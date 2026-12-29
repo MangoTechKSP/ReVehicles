@@ -31,7 +31,9 @@ internal sealed partial class Jet
             float k=Mathf.Sqrt(Mathf.Max(0,(21.06f-z)/.51f));
             x=.638f*k;h=.536f*k;
         }
-        return V(side*(x+dr)*Mathf.Cos(a),Mathf.Lerp(loft[j-1,3],loft[j,3],t)+(h+dr)*Mathf.Sin(a),z);
+        float y=Mathf.Lerp(loft[j-1,3],loft[j,3],t)+(h+dr)*Mathf.Sin(a);
+        if(er&&z< -6.8f)y+=ErRise(z,a);
+        return V(side*(x+dr)*Mathf.Cos(a),y,z);
     }
     void Band(int s,float z0,float z1,float a,float b,int c,float dr=0)
     {
@@ -62,7 +64,7 @@ internal sealed partial class Jet
             Vector3 Surround(float u,float depth){
                 float x=Mathf.Cos(u*Tau),y=Mathf.Sin(u*Tau);
                 float r=1/Mathf.Max(Mathf.Abs(x),Mathf.Abs(y));
-                return Skin(s,z+(neo?.267f:shortBoeing?.254f:.306f)*x*r,a+.167f*y*r,depth);
+                return Skin(s,z+(neo?.267f:(shortBoeing||er)?.254f:.306f)*x*r,a+.167f*y*r,depth);
             }
             // Tangent-match the curved skin across panel boundaries. Without
             // a shared normal each pane was visible as a rectangular tile.
@@ -93,7 +95,8 @@ internal sealed partial class Jet
             Chin(s,WellStart+.06f,19.6f);
             Band(s,19.6f,21.06f,-Mathf.PI/2,-.25f,SkinPaint);
             Band(s,-21.06f+AftShift,17.36f,.85f,Mathf.PI/2,SkinPaint);
-            if(seven)SevenBarrel(s);
+            if(er)ErBarrel(s);
+            else if(seven)SevenBarrel(s);
             else if(shortBoeing)EightBarrel(s);
             else{
                 float start=-21.06f;

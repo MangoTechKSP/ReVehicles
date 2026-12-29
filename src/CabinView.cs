@@ -118,7 +118,7 @@ internal sealed class CabinView
     internal void Stand()
     {
         if (!Active || Seat < 0) return;
-        float pilotAisle=JetModel.ShortBoeing(aircraft)?MaxEightSeats.FrontBulkhead+.19f:16.65f;
+        float pilotAisle=aircraft==Airliner.B739?ErSeats.FrontBulkhead+.19f:JetModel.ShortBoeing(aircraft)?MaxEightSeats.FrontBulkhead+.19f:16.65f;
         eye = airbus&&Seat<2?new Vector3(0,.61f,17.8f):new Vector3(0, 1, Seat < 2 ? pilotAisle : eye.z);
         Seat = -1;
         Revision++;
@@ -182,6 +182,7 @@ internal sealed class CabinView
     bool Clear(float x, float y, float z)
     {
         if(aircraft==Airliner.A319)return A319Seats.Eye(x,y,z);
+        if(aircraft==Airliner.B739)return ErSeats.Eye(x,y,z);
         if(aircraft==Airliner.B737)return SevenSeats.Eye(x,y,z);
         if(aircraft==Airliner.B738)return NGSeats.Eye(x,y,z);
         if(aircraft==Airliner.A321Acf)return AcfSeats.Eye(x,y,z);

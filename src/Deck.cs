@@ -7,7 +7,7 @@ internal sealed partial class Jet
         EcamEng, EcamDoor, EcamWheel, EcamFlight, EcamStatus, Chrono, TableLeft, TableRight,
         NgEng, NgSys, NgClockLeft, NgClockRight, NgSwap, NgTuneLeft, NgTuneRight,
         Rmp1Mhz, Rmp1Khz, Rmp1Swap, Rmp1Tx, Rmp2Mhz, Rmp2Khz, Rmp2Swap, Rmp2Tx,
-        WxPower, WxTilt, PanelDim }
+        WxPower, WxTilt, PanelDim, ErChecklistLeft, ErChecklistRight, ErVisorLeft, ErVisorRight }
     internal struct Switch
     {
         internal Command action;
@@ -114,7 +114,11 @@ internal sealed partial class Jet
             }
         }
         Overhead();
-        Hot(Command.Send,"Request ATC clearance",V(-.302f,-.024f,17.926f),V(.224f,.202f,.164f));
+        if(er){
+            erCduIndex=switches.Count;
+            for(int s=-1;s<=1;s+=2)
+                Hot(Command.Send,"Request ATC clearance",V(s*.302f,.039f,17.994f),V(.157f,.066f,.082f));
+        }else Hot(Command.Send,"Request ATC clearance",V(-.302f,-.024f,17.926f),V(.224f,.202f,.164f));
         Hot(Command.Brake,"Parking brake",V(-.121f,.137f,17.432f),V(.065f,.077f,.075f));
         Rod(0xb63427,V(-.12f,.111f,17.43f),V(-.12f,.161f,17.43f),.019f);
         LowerPanel();
@@ -166,15 +170,18 @@ internal sealed partial class Jet
             Rod(Bakelite,hub-V(.13f,0,0),hub+V(.13f,0,0),.023f,16);
             Box(Bakelite,hub+V(0,.022f,-.016f),V(.109f,.11f,.066f));
             Box(0x51555c,hub+V(0,.018f,-.053f),V(.08f,.052f,.009f));
-            Box(0xdee0d9,hub+V(0,.051f,-.061f),V(.097f,.128f,.004f));
-            Box(Guard,hub+V(0,.114f,-.065f),V(.069f,.015f,.007f));
-            Legend(seven?"737-700":ng?"737-800":max8?"737-8":"737-9",hub+V(0,.094f,-.064f),.009f,Marker);
-            string[] checks={"FLAPS","GEAR","BRAKE","SPEED","TRIM","LIGHTS"};
-            for(int k=0;k<checks.Length;k++){
-                Legend(checks[k],hub+V(-.018f,.075f-.013f*k,-.064f),.0066f,Marker);
-                Box(0x6a7986,hub+V(.02f,.074f-.013f*k,-.064f),V(.026f,.0016f,.001f));
+            if(er)ErChecklist(i,hub);
+            else{
+                Box(0xdee0d9,hub+V(0,.051f,-.061f),V(.097f,.128f,.004f));
+                Box(Guard,hub+V(0,.114f,-.065f),V(.069f,.015f,.007f));
+                Legend(ng?NgModel:max8?"737-8":"737-9",hub+V(0,.094f,-.064f),.009f,Marker);
+                string[] checks={"FLAPS","GEAR","BRAKE","SPEED","TRIM","LIGHTS"};
+                for(int k=0;k<checks.Length;k++){
+                    Legend(checks[k],hub+V(-.018f,.075f-.013f*k,-.064f),.0066f,Marker);
+                    Box(0x6a7986,hub+V(.02f,.074f-.013f*k,-.064f),V(.026f,.0016f,.001f));
+                }
+                Box(0xfdc447,hub+V(.049f,-.018f,-.051f),V(.012f,.014f,.008f));
             }
-            Box(0xfdc447,hub+V(.049f,-.018f,-.051f),V(.012f,.014f,.008f));
             for(int s=-1;s<=1;s+=2){
                 var c=hub+V(.162f*s,.185f,-.015f);
                 bool outer=s==(i==0?-1:1);

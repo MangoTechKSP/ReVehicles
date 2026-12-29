@@ -8,7 +8,12 @@ internal sealed partial class Jet
     {
         if(!cabin)return;
         if(upperCabin && upperCabin.gameObject.activeSelf==flightDeck)upperCabin.gameObject.SetActive(!flightDeck);
-        if(rows==null)rows=new[]{cabin.Find("Seating -1"),cabin.Find("Seating 1")};
+        if(rows==null){
+            var left=cabin.Find("Seating -1");
+            var right=cabin.Find("Seating 1");
+            rows=er?new[]{left,right,cabin.Find("737-900ER folding tables"),cabin.Find("737-900ER sliding shades"),
+                cabin.Find("737-900ER service areas")}:new[]{left,right};
+        }
         foreach(var row in rows)if(row && row.gameObject.activeSelf==flightDeck)row.gameObject.SetActive(!flightDeck);
     }
     internal void ShowCabin(bool on)

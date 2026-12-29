@@ -194,9 +194,13 @@ internal sealed partial class Jet
             if(lowGear.gameObject.activeSelf!=(gear>.5f))lowGear.gameObject.SetActive(gear>.5f);
             return;
         }
-        if(a319&&cabin&&cabin.gameObject.activeInHierarchy)StepShades(dt);
+        if((a319||er)&&cabin&&cabin.gameObject.activeInHierarchy){
+            StepShades(dt);
+            if(er)StepTrays(dt);
+        }
         if(neo&&cabin&&cabin.gameObject.activeInHierarchy)AirbusMotion(roll,pitch,leverThrust,spoiler,FlapSelector<0?flap:FlapSelector/4f,gear,dt);
         else if(yokes[0]&&yokes[0].gameObject.activeInHierarchy){
+        if(er)ErShadeMotion(dt);
         foreach(var yoke in yokes)yoke.localRotation=Quaternion.Euler(pitch*10,0,-roll*76);
         gearLever.localRotation=Quaternion.Euler(Mathf.Lerp(42,-42,gear),0,0);
         flapLever.localRotation=Quaternion.Euler(32-68*(FlapSelector<0?JetModel.FlapPosition(flap,false):FlapSelector/8f),0,0);

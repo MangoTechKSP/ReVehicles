@@ -27,7 +27,7 @@ Each row is one aircraft. The order prioritizes the first pair, then common deri
 | 6 | P1 | A320-214 | 30-50 | CFM56-5B4, LCD deck, fences and 150 seats. [Engineering preview](validation.md#006-alpha1---airbus-a320-214) |
 | 7 | P1 | [737-700](737-700.md) | 24-42 | Plain tips, CFM56-7B24, 128 passengers and one overwing exit per side. [Engineering preview](validation.md#007-alpha1---boeing-737-700) |
 | 8 | P1 | [A319-112](A319-112.md) | 24-42 | CFM56-5B6, 124 seats, dual radios and integral stairs. [Engineering preview](validation.md#008-alpha1---airbus-a319-112) |
-| 9 | P1 | 737-900ER | 25-46 | Exit pair and tail skid |
+| 9 | P1 | [737-900ERW](737-900ER.md) | 25-46 | 204 seats, mid exits, CFM56-7B27 and two-position skid. [Engineering preview](validation.md#009-alpha1---boeing-737-900er) |
 | 10 | P1 | A321-200 | 30-52 | Original exit layout, powerplant and high lift |
 | 11 | P1 | 737-300 | 45-70 | Classic instruments and CFM56-3 accessory fairings |
 | 12 | P1 | 737-400 | 25-45 | Classic stretch, exits and tail protection |

@@ -11,11 +11,11 @@ internal sealed partial class Jet
             if(i!=6)yield return SevenSeats.Exit+.508f*i;
     }
 
-    internal float DoorHalf(int s,float z)=>a319?.405f:seven?(s<0&&z>0?.43f:.38f):.47f;
+    internal float DoorHalf(int s,float z)=>a319?.405f:(seven||er)?(s<0&&z>0?.43f:.38f):.47f;
     internal float DoorUpper(int s,float z)
     {
         if(a319)return AtHeight(s,z,Skin(s,z,-.25f).y+1.85f);
-        if(!seven)return .85f;
+        if(!seven&&!er)return .85f;
         return AtHeight(s,z,Skin(s,z,-.25f).y+(s<0?1.83f:1.65f));
     }
     float AtHeight(int s,float z,float y)

@@ -32,7 +32,8 @@ internal sealed partial class Jet
                     Panel(Glass,Skin(s,z-.135f,.149f,.02f),Skin(s,z+.135f,.149f,.02f),
                         Skin(s,z+.135f,.35f,.02f),Skin(s,z-.135f,.35f,.02f),true);
                 }
-                if(shortBoeing)foreach(float z in seven?SevenWindows():MaxEightWindows())WindowAt(z);
+                if(er)foreach(float z in ErWindows())WindowAt(z);
+                else if(shortBoeing)foreach(float z in seven?SevenWindows():MaxEightWindows())WindowAt(z);
                 else for(int i=0;i<42;i++)WindowAt(13.69f-.612f*i);
                 Grid(Glass,6,3,(u,v)=>Skin(s,17.37f+1.96f*u,Mathf.Lerp(.34f+1.04f*u*u,.61f+.96f*u,v),.047f),s>0);
                 Vector3 WingVertex(int sign,float x,float t,int face)=>Foil(sign,x,t,face)+Vector3.forward*WingShift;

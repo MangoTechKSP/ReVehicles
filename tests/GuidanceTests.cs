@@ -82,7 +82,7 @@ internal static class GuidanceTests
             float verticalLift = lift*(float)Math.Cos(s.Bank/Deg);
             s.RollRate -= dt*Deg*axial*JetModel.RollMoment(mix,-s.RollRate/Deg,rate)/(mass*14);
             // Scale the reference longitudinal inertia by length squared.
-            float scale=s.Type==Airliner.A319?JetModel.A319Length/42.12f:s.Type==Airliner.A321Acf?44.51f/42.12f:s.Type==Airliner.B737?JetModel.SevenLength/42.12f:1;
+            float scale=s.Type==Airliner.B739?JetModel.ErLength/42.12f:s.Type==Airliner.A319?JetModel.A319Length/42.12f:s.Type==Airliner.A321Acf?44.51f/42.12f:s.Type==Airliner.B737?JetModel.SevenLength/42.12f:1;
             float pitchInertia=mass*80*(scale*scale);
             s.PitchRate -= dt*Deg*axial*JetModel.PitchMoment(surfacePitch,s.Alpha,-s.PitchRate/Deg,rate)/pitchInertia;
             s.Bank += s.RollRate*dt;
@@ -211,6 +211,9 @@ internal static class GuidanceTests
             Flight(tick,120,1.08f,70.51f,turn,type:Airliner.A321Acf);
             Flight(tick,143,.95f,87,turn,-8,15,1.5f,type:Airliner.A321Acf);
             Flight(tick,195,.54f,66,turn,12,-23,-2,true,type:Airliner.A321Acf);
+            Flight(tick,120,1.10f,65.573f,turn,type:Airliner.B739);
+            Flight(tick,148,.94f,85.139f,turn,-9,17,1.6f,type:Airliner.B739);
+            Flight(tick,190,.54f,57,turn,12,-23,-2,true,type:Airliner.B739);
             Flight(tick,117,1.12f,62.309f,turn,type:Airliner.B738);
             Flight(tick,145,.93f,79.015f,turn,-9,17,1.6f,type:Airliner.B738);
             Flight(tick,190,.54f,54,turn,12,-23,-2,true,type:Airliner.B738);
@@ -225,7 +228,7 @@ internal static class GuidanceTests
             Flight(tick,187,.54f,50,turn,12,-24,-2,true,type:Airliner.B737);
         }
         Console.WriteLine("Worst absolute final error ALT {0:F3} m GS {1:F3} m/s HDG {2:F3} deg. Peak VS {3:F3} m/s bank {4:F3} deg",maxHeight,maxSpeed,maxHeading,maxRate,maxBank);
-        Console.WriteLine("PASS 36 MAX 9, 16 MAX 8, 16 A320neo, 24 A321neo, 24 737-800W, 24 A320-214, 24 737-700 and 24 A319-112 reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
+        Console.WriteLine("PASS 36 MAX 9, 16 MAX 8, 16 A320neo, 24 A321neo, 24 737-800W, 24 A320-214, 24 737-700, 24 A319-112 and 24 737-900ERW reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
     }
 }
 #endif

@@ -10,7 +10,7 @@ internal sealed partial class Jet
         // Match the deck edge to the pressure barrel at both vestibules.
         // The common flight-deck floor starts at 15.87 m and spans 2.55 m.
         const float join=15.87f;
-        float end=seven?SevenSeats.RearGalley-.515f:-12.035f;
+        float end=er?ErSeats.RearGalley-.515f:seven?SevenSeats.RearGalley-.515f:-12.035f;
         Box(carpet,V(0,-.505f,(join+end)/2),V(2.55f,.05f,join-end));
         for(int s=-1;s<=1;s+=2){
             Grid(carpet,1,48,(u,v)=>{
@@ -21,7 +21,7 @@ internal sealed partial class Jet
                 return V(s*Mathf.Lerp(1.275f,rim.x*Mathf.Sqrt(1-h*h),u),-.48f,z);
             },s>0);
         }
-        float rear=seven?SevenSeats.RunnerEnd:-10.47f;
+        float rear=er?-13.43f:seven?SevenSeats.RunnerEnd:-10.47f;
         Box(runner,V(0,-.477f,(15.27f+rear)*.5f),V(.56f,.007f,15.27f-rear));
     }
 
@@ -98,6 +98,7 @@ internal sealed partial class Jet
                 for(int k=0;k<12;k++)
                     Box(k==11?Annun:Steel,V(.514f+(k%3)*.025f,.74f-(k/3)*.031f,bulk-.05f),V(.019f,.021f,.009f));
             }
+            if(er)continue; // No premium cabin or divider in the 204-seat fit.
             // A tied-back pleated divider follows the bin underside.
             // The wall side of the divider rolls in with the liner.
             Vector3 Screen(float u,float v,float d){

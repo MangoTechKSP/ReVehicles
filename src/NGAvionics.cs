@@ -5,6 +5,7 @@ internal sealed partial class Jet
     enum LowerPage { Blank, Engine, System }
     LowerPage lowerPage=LowerPage.System;
     int standbyVhf=118500;
+    internal int NGStandbyKHz { get=>standbyVhf; set=>standbyVhf=Mathf.Clamp(value,118000,136975); }
     struct NgTimer
     {
         int state;
@@ -20,12 +21,18 @@ internal sealed partial class Jet
     NgTimer captainClock,officerClock;
     internal int NGAction(Command action,int active)
     {
-        if(!seven)return active;
+        if(!seven&&!er)return active;
         switch(action){
             case Command.NgEng:lowerPage=lowerPage==LowerPage.Engine?LowerPage.Blank:LowerPage.Engine;break;
             case Command.NgSys:lowerPage=lowerPage==LowerPage.System?LowerPage.Blank:LowerPage.System;break;
             case Command.NgClockLeft:captainClock.Push(Time.time);break;
             case Command.NgClockRight:officerClock.Push(Time.time);break;
+            case Command.ErChecklistLeft:case Command.ErChecklistRight:
+                if(er)ErSelectCheck(action);
+                break;
+            case Command.ErVisorLeft:case Command.ErVisorRight:
+                if(er)erShadeMask^=action==Command.ErVisorLeft?1:2;
+                break;
             case Command.NgTuneLeft:standbyVhf=Mathf.Max(118000,standbyVhf-25);break;
             case Command.NgTuneRight:standbyVhf=Mathf.Min(136975,standbyVhf+25);break;
             case Command.NgSwap:
@@ -45,15 +52,18 @@ internal sealed partial class Jet
         for(int s=-1;s<=1;s+=2){
             screen(V(s*NGOut,NGRow,NGFace),.238f,.226f,0,0,320,240,0);
             screen(V(s*NGIn,NGRow,NGFace),.238f,.226f,640,0,320,240,0);
-            if(seven)screen(V(.87f*s,.29f,18.087f),.065f,.036f,s<0?3:109,276,96,42,0);
+            if(seven||er)screen(V(.87f*s,.29f,18.087f),.065f,.036f,s<0?3:109,276,96,42,0);
             else screen(V(.87f*s,.286f,18.087f),.071f,.026f,1183,248,94,36,0);
         }
         screen(V(0,NGRow,NGFace),.238f,.206f,320,0,320,240,0);
         screen(NGLower(0,0,.043f),.21f,.191f,960,0,320,240,NGTilt);
-        if(seven){
-            screen(SevenRound(0),.077f,.077f,99,75,123,123,0);
-            screen(SevenRound(1),.078f,.078f,1063,257,62,62,0);
-            screen(SevenRound(2),.078f,.078f,1136,257,62,62,0);
+        if(seven||er){
+            if(er)ErScreens(screen);
+            else{
+                screen(SevenRound(0),.077f,.077f,99,75,123,123,0);
+                screen(SevenRound(1),.078f,.078f,1063,257,62,62,0);
+                screen(SevenRound(2),.078f,.078f,1136,257,62,62,0);
+            }
             screen(SevenFlap,.062f,.062f,1209,257,62,62,0);
             for(int i=0;i<2;i++)
                 screen(SevenMfd(i)+V(0,.007f,-.0016f),.015f,.0023f,220+i*11,280,8,3,0);
@@ -68,7 +78,7 @@ internal sealed partial class Jet
     {
         // Primary engine indications: the single simulated spool supplies
         // both engines. No assumed exhaust temperature or fuel quantity.
-        Word(331,218,seven?"CFM56-7B24":"CFM56-7B26",Cw,2);
+        Word(331,218,NgPowerplant,Cw,2);
         Word(542,218,enginesOn?"ENG RUN":"CUTOFF",enginesOn?Cg:Ca,2);
         Word(472,177,"N1",Cw,2);
         for(int i=0;i<2;i++){
@@ -96,7 +106,7 @@ internal sealed partial class Jet
         if(caution=="STALL"||caution=="GEAR")Word(336,19,caution,caution=="STALL"?0xff3923:Ca,2);
         if(indicatedDoor>.01f)Word(495,19,"DOOR OPEN",Ca,2);
 
-        if(seven){
+        if(seven||er){
             SevenDials(feet,heading);
             if(lowerPage==LowerPage.Engine){SevenEnginePage(n1);return;}
             if(lowerPage==LowerPage.Blank)return;
@@ -126,7 +136,7 @@ internal sealed partial class Jet
         Trace(r,42,r-6,53,Cg);Trace(r,42,r+6,53,Cg);
         Word(1050,12,"GS "+knots,Cc,2);
         Word(1134,12,"FT "+feet,Cc,2);
-        if(seven)return;
+        if(seven||er)return;
 
         // Standby heading card and paired elapsed-time windows. Keep these
         // inside the unused upper-right strip of the common 1280x320 atlas.
@@ -144,7 +154,7 @@ internal sealed partial class Jet
 
     void SevenEnginePage(float n1)
     {
-        Word(1060,214,"CFM56-7B24",Cw,3);
+        Word(1060,214,NgPowerplant,Cw,3);
         Trace(992,203,1248,203,0x536273);
         Word(1112,158,"N1",Cc,2);
         Word(1093,93,"THR CMD",Cc,2);

@@ -30,14 +30,28 @@ internal sealed partial class Jet
     internal void SevenHulls()
     {
         if(!seven||contactMeshes.Count!=0)return;
+        NgHulls();
+    }
+    void NgHulls()
+    {
         for(int s=-1;s<=1;s+=2){
-            float[] x={1.35f,3.44f,5.8f,12.9f,SevenTipRoot,JetModel.SevenSpan/2};
+            float[] x=er?new[]{1.35f,3.44f,5.8f,12.9f,16.44f,17.19f}:
+                new[]{1.35f,3.44f,5.8f,12.9f,SevenTipRoot,JetModel.SevenSpan/2};
             ContactHull("Wing hull "+s,x.Length,12,(r,i)=>{
                 float t=.5f-.5f*Mathf.Cos(Tau*i/12);
-                var p=r==x.Length-1?SevenTipPoint(s,1,t,0):Foil(s,x[r],t,i<6?1:-1);
-                if(r==x.Length-1)p.y+=.005f*Mathf.Sin(Tau*i/12);
+                var p=seven&&r==x.Length-1?SevenTipPoint(s,1,t,0):Foil(s,x[r],t,i<6?1:-1);
+                if(seven&&r==x.Length-1)p.y+=.005f*Mathf.Sin(Tau*i/12);
                 return p+V(0,0,WingShift);
             });
+            if(er){
+                // Two hulls preserve the tight transition at the winglet elbow.
+                for(int segment=0;segment<2;segment++)
+                    ContactHull("ER winglet "+s+" "+segment,5,12,(r,i)=>{
+                        float u=segment==0?r*.055f:.22f+.195f*r;
+                        float t=.5f-.5f*Mathf.Cos(Tau*i/12);
+                        return NgTip(s,u,t,i<6?1:-1)+Vector3.forward*WingShift;
+                    });
+            }
             var center=V(s*NgEngineX,NgMountY,NgEngineZ+WingShift);
             float[] z={-2.421f,-1.366f,-.96f,-.471f,.991f,1.191f,1.47f};
             float[] rad={.431f,.863f,.972f,1.046f,1.08f,1.065f,.917f};

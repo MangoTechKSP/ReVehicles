@@ -5,7 +5,7 @@ internal sealed partial class Jet
 {
     internal readonly bool max8;
     float AftShift=>seven?JetModel.SevenTailShift:shortBoeing?2.65f:0;
-    float WingShift=>seven?JetModel.SevenWingShift:shortBoeing?3.27f:1.73f;
+    float WingShift=>er?JetModel.ErWingShift:seven?JetModel.SevenWingShift:shortBoeing?3.27f:1.73f;
     float MaxMainZ=>JetModel.MainStation(type);
     const float MaxNoseZ=JetModel.BoeingNose;
     Transform StationGroup(string name,float shift)

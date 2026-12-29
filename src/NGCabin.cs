@@ -47,8 +47,8 @@ internal sealed partial class Jet
     {
         upperCabin=Begin("737NG fixed shelves and lights",cabin,Vector3.zero);
         const float front=NGSeats.FrontBulkhead;
-        float end=(seven?SevenSeats.RearGalley:NGSeats.RearGalley)-.463f;
-        int segments=seven?15:19;
+        float end=(er?ErSeats.RearGalley:seven?SevenSeats.RearGalley:NGSeats.RearGalley)-.463f;
+        int segments=er?21:seven?15:19;
         float step=(front-end)/segments;
         for(int n=0;n<segments;n++){
             float z=front-(n+.5f)*step;
@@ -69,6 +69,16 @@ internal sealed partial class Jet
                 float length=(hi-lo)/bays;
                 for(int i=0;i<bays;i++)NGShelf(s,hi-length*(i+.5f),length-.008f);
             }
+            if(er){
+                Run(s<0?15.024f:14.86f,ErSeats.MidExit+.375f,13);
+                Run(ErSeats.MidExit-.375f,ErSeats.RearLav+.036f,4);
+                for(int row=0;row<ErSeats.Rows;row++){
+                    int n=ErSeats.Columns(row,s);
+                    if(n==0)continue;
+                    ServiceUnit(s,ErSeats.Row(row),n==2,row+1);
+                }
+                continue;
+            }
             if(seven){
                 Run(14.673f,SevenSeats.Divider+.021f,1);
                 Run(SevenSeats.Divider-.021f,SevenSeats.RearLav+.027f,10);
@@ -81,6 +91,7 @@ internal sealed partial class Jet
             for(int row=0;row<NGSeats.Rows;row++)
                 ServiceUnit(s,NGSeats.Row(row),NGSeats.Columns(row)==2,row+1);
         }
+        if(er){ErSigns();return;}
         if(seven){
             SevenSigns();
             return;

@@ -1,5 +1,39 @@
 # Flight readiness
 
+## 0.0.9-alpha.1 - Boeing 737-900ER
+
+The [reference sheet](737-900ER.md) covers the 204-seat aircraft, engine rating and geometry assumptions. All 51 [Unity views](../Pics/737-900ER-apron.png) were generated from the mod geometry. The editor has no game crew models.
+
+### Geometry and moving parts
+
+- The Unity bounds were 42.120 m long, 35.790 m across and 12.551 m high. The rounded nose and tail extent is 10 mm over the drawing. Axle separation measured 17.17 m. Both inlet lips were 14.73 m aft of the nose, with 560 mm nominal ground clearance. Each fan has 24 blades. Minimum sampled liner margin was 8.88 mm.
+- Seventeen neutral convex hulls passed 16 PhysX ray checks, including both segments of each blended winglet. Articulated gear and skid support use separate probes. Flex does not recook hulls. The four main doors passed 404 sampled poses. The three fixed exit windows per side were present in the run of 50 windows.
+- The initial lower shell would have contacted before the retracted shoe. After correcting the shoe height, the nominal limits were 8.63° for the shell, 8.16° for the retracted shoe and 7.46° for the extended shoe. At static strut height even the compressed shoe precedes the shell. The test checked 305 actuator and compression combinations. Compare [retracted](../Pics/737-900ER-skid-retracted.png) and [extended](../Pics/737-900ER-skid-extended.png).
+- Nose retraction and bay closure passed 81 positions. Torque-link closure stayed within 0.1 mm across 57 steering and strut poses. The [new outboard covers and strut fairings](../Pics/737-900ER-main-gear.png) passed 38 suspension positions on each of the five 737 variants. The lower panel kept at least 61 mm radial clearance from the nominal tyre envelope.
+- At 9,720 flap vertex samples the smallest longitudinal mount separation was 56.6 mm. The pylon check found 32.0 mm margin. Measured port and starboard spar-end rises were 1.318 and 1.079 m under unequal test inputs. Both blended tips followed their end spars.
+
+### Deck, cabin and cost
+
+The [deck](../Pics/737-900ER-deck.png) registered 35 click targets. VHF tuning and exchange, separate visor rotations, both [check page](../Pics/737-900ER-checklist.png) commands and the [standby display and skid indication](../Pics/737-900ER-isfd.png) ran in the editor. The nose comparison with cabin geometry enabled and disabled differed in 11 of 324,000 pixels above threshold. This single view cannot exclude all clipping.
+
+The seating test checked 204 distinct passenger labels. The [180 folding trays](../Pics/737-900ER-table.png) use one dynamic mesh and [92 shades](../Pics/737-900ER-window-closed.png) use another. A seated ray picked a specific tray and a separate ray picked a shade. Neighbouring states stayed fixed. Review found a gap at the latch, visible facets on the headrests and a possible click through the viewer's own seatback. The mounting pin now shares the latch tilt, and the fabric panels share boundary normals. Seatbacks now limit the viewer's own picking ray. The full KSP camera and mouse path still needs a live test.
+
+| Unity state | Meshes | Triangles | Submeshes |
+| --- | ---: | ---: | ---: |
+| Exterior | 113 | 485,336 | 302 |
+| Distant | 2 | 3,028 | 13 |
+| Open cabin | 140 | 1,176,204 | 423 |
+| Forward cockpit | 134 | 607,194 | 388 |
+| After leaving | 113 | 485,336 | 302 |
+
+These counts include enabled renderers before frustum culling. They do not measure frame time. The cabin builds on demand. The forward cockpit hides the seating banks, service areas, shelves, tables and shades, then restores them when looking back. The tray mesh uses 59,220 vertices. It uploads positions and normals during movement. Test the cost of first entry and of moving a table on target hardware.
+
+### Build and regression
+
+The .NET Framework 4.7.2 build passed against the local KSP references with no warnings or errors. The CPU suite covered all nine seat maps, nine new touchdown drops, skid load and alert priority, 212 reduced-order guidance trials, 18 envelope faults and adapter contracts. The worst final guidance errors were 0.901 m, 0.079 m/s and 0.024°. These are results from the test harness. The Unity 2019.4 editor ran the nine aircraft checks and a focused ER view test. The install archive passed clean extraction, payload comparison and ten rejection cases including nested GameData and nested mod directories.
+
+KSP was not launched. Verify actual part loading, SPH placement, runway and tail contacts, flight balance, camera and crew visibility, radio persistence, live ReAtmo/FAR and ReCam/city combinations, save migration and performance in a separate sandbox before regular use. The skid is a reversible engineering approximation. No EVA route or damage model was validated.
+
 ## 0.0.8-alpha.1 - Airbus A319-112
 
 The [model references and station table](A319-112.md) specify the early CFM56-5B6 variant and its 124-seat cabin. See [profile](../Pics/A319-112-profile.png), [steps](../Pics/A319-112-stairs.png), [flight deck](../Pics/A319-112-deck.png), [flight controls](../Pics/A319-112-ecamflight.png), [radio](../Pics/A319-112-rmp.png) and [asymmetric row](../Pics/A319-112-row22.png). All 52 views are original Unity previews.

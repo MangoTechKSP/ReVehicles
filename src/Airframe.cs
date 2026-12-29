@@ -18,7 +18,9 @@ internal static class Airframe
         foreach(var c in stockColliders)c.enabled=false;
         foreach(var t in jet.root.GetComponentsInChildren<Transform>())t.gameObject.layer=part.gameObject.layer;
         bool airbus=JetModel.IsAirbus(type),acf=type==Airliner.A321Acf;
-        if(type==Airliner.A319){
+        if(type==Airliner.B739){
+            jet.ErHulls();
+        }else if(type==Airliner.A319){
             jet.A319FuselageHulls();
         }else if(airbus){
             float stretch=acf?JetModel.AcfStretch:0,shift=acf?JetModel.AcfWingShift:0;
@@ -86,7 +88,7 @@ internal static class Airframe
         Vector3 midpoint=j.a319?root.TransformPoint(0,0,21.06f-JetModel.A319Length*.5f):j.seven?root.TransformPoint(0,0,JetModel.SevenTailShift*.5f):j.acf?root.TransformPoint(0,0,-1.195f):j.shortBoeing?root.TransformPoint(0,0,1.325f):root.position;
         float range=cam?Vector3.Distance(cam.transform.position,midpoint):float.PositiveInfinity;
         float height=cam?(cam.orthographic?cam.orthographicSize:range*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f)):0;
-        float halfExtent=j.a319?JetModel.A319Span*.5f:j.seven?JetModel.SevenSpan*.5f:j.acf?22.255f:j.shortBoeing?19.735f:21.06f;
+        float halfExtent=j.er?JetModel.ErLength*.5f:j.a319?JetModel.A319Span*.5f:j.seven?JetModel.SevenSpan*.5f:j.acf?22.255f:j.shortBoeing?19.735f:21.06f;
         float pixels=cam&&height>.001f?halfExtent*cam.pixelHeight/height:float.PositiveInfinity;
         j.Range(pixels,exploring);
         bool visible=exploring||range<25;

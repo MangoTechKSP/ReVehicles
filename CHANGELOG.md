@@ -1,5 +1,16 @@
 # Change log
 
+## 0.0.9-alpha.1 - Boeing 737-900ER
+
+- Add one 737-900ERW part with CFM56-7B27 engines, blended winglets, a revised lower tail profile, two mid exits and a 204-seat cabin.
+- Add an articulated two-position skid with a ground probe, load response and independent cockpit caution lamp. Preserve stall and gear warning priority.
+- Fit the 737 family with curved strut fairings and outboard wheel covers with two service openings.
+- Add independent control-wheel check pages and folding visors, plus a working integrated standby display. Retain VHF standby tuning across saves.
+- Model 180 folding tables and 92 shades with two shared dynamic meshes. Add fabric headrest covers, seat-specific tray latches and exit-row spacing.
+- Keep the install asset rooted at `GameData/ReVehicles`. The ZIP includes nine aircraft, one plugin and the standard license.
+
+This engineering preview has Unity and host-side test coverage. KSP loading, flight, live crew and mod interoperability remain unverified. See the [test record](docs/validation.md).
+
 ## 0.0.8-alpha.1 - Airbus A319-112
 
 - Add the short-body A319 with CFM56-5B6 engines, wingtip fences and a 124-seat cabin. The last row has only 22E and 22F.

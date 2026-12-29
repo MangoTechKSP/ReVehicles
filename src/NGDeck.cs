@@ -6,6 +6,8 @@ internal sealed partial class Jet
 {
     const float NGOut=.672f,NGIn=.387f,NGRow=.191f,NGFace=18.091f;
     const float NGStandbyX=-.191f,NGGearX=.192f,NGTilt=50f;
+    string NgModel=>er?"737-900ER":seven?"737-700":"737-800";
+    string NgPowerplant=>er?"CFM56-7B27":seven?"CFM56-7B24":"CFM56-7B26";
     static Vector3 NGGearAxis=>V(NGGearX,.187f,18.072f);
     static Vector3 NGLower(float x,float y,float d)=>
         V(0,.006f,17.994f)+Quaternion.Euler(NGTilt,0,0)*V(x,y,-d);
@@ -43,8 +45,8 @@ internal sealed partial class Jet
             var id=V(.732f*s,.358f,18.119f);
             Box(Trim,id,V(.109f,.05f,.028f));
             Box(Knob,id-V(0,0,.014f),V(.094f,.038f,.003f));
-            Legend(seven?"737-700":"737-800",id+V(0,.007f,-.016f),.011f,Guard);
-            Legend(seven?"CFM56-7B24":"CFM56-7B26",id+V(0,-.008f,-.016f),.007f,Guard);
+            Legend(NgModel,id+V(0,.007f,-.016f),.011f,Guard);
+            Legend(NgPowerplant,id+V(0,-.008f,-.016f),.007f,Guard);
             // AP, autothrottle and FMC annunciator lenses above each ND.
             for(int j=0;j<3;j++){
                 var p=V(s*(.313f+.042f*j),.371f,18.119f);
@@ -56,7 +58,8 @@ internal sealed partial class Jet
             Legend(s<0?"SPEED BRAKE ARMED":"SPEED BRAKE EXT",V(.356f*s,.337f,18.101f),.0057f,Trim);
         }
 
-        if(seven)SevenStandby();
+        if(er){ErStandby();NgMfdPanel();}
+        else if(seven)SevenStandby();
         else LateStandby();
 
         // Three gear lamps and a gated wheel handle, right of the upper DU.
@@ -137,6 +140,11 @@ internal sealed partial class Jet
             Rod(Guard,peg,peg-V(0,0,.009f),.008f,12);
             Rod(i==2?Trim:Knob,peg-V(0,0,.009f),peg-V(0,0,.018f),.006f,12);
         }
+        NgMfdPanel();
+    }
+
+    void NgMfdPanel()
+    {
         Box(Plate,V(0,.365f,18.124f),V(.27f,.078f,.04f));
         for(int i=0;i<2;i++){
             float x=-.103f+.071f*i;

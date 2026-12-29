@@ -87,9 +87,13 @@ internal sealed partial class Jet
         Vector3 P(float u,float y,float d)=>origin+lean*V(u,y-.328f,-d);
         Box(Steel,V(x,-.291f,z-.038f),V(.054f,.37f,.125f),Quaternion.Euler(-12,0,0));
         Box(Steel,V(x,-.452f,z),V(.069f,.049f,.405f));
-        Upholstery(cloth,V(x,-.057f,z),Quaternion.Euler(-90,0,0),w,.46f,.102f,.065f,.006f);
-        Upholstery(cloth,origin,lean,w,.81f,.101f,.086f,.016f,.066f);
-        Upholstery(classic?(seven?0x30443e:0x304657):eight?0x772e42:premium?0x735345:0x3b5269,P(0,.606f,-.081f),lean,w*.84f,.207f,.089f,.05f,.008f);
+        bool erPassenger=er&&z<16;
+        if(erPassenger)ErLeather(x,z,w);
+        else{
+            Upholstery(cloth,V(x,-.057f,z),Quaternion.Euler(-90,0,0),w,.46f,.102f,.065f,.006f);
+            Upholstery(cloth,origin,lean,w,.81f,.101f,.086f,.016f,.066f);
+            Upholstery(classic?(seven?0x30443e:0x304657):eight?0x772e42:premium?0x735345:0x3b5269,P(0,.606f,-.081f),lean,w*.84f,.207f,.089f,.05f,.008f);
+        }
         if(z>16)return;
         // Loose two-piece lap belt. Each webbing has a shallow crown and a
         // folded tail. Keep every vertex above the seat pan and between arms.
@@ -114,6 +118,7 @@ internal sealed partial class Jet
                 Box(0x293848,buckle+V(.007f,.004f,.006f),V(.017f,.002f,.024f),angle);
             }
             // Seatback stitch channels and shaped lateral padding.
+            if(erPassenger)continue;
             Grid(bolster,5,6,(u,v)=>{
                 float taper=1-.24f*v;
                 return P(s*w*(.286f+.194f*u)*taper,.061f+.452f*v,
@@ -121,6 +126,7 @@ internal sealed partial class Jet
             },s<0);
             Grid(classic?0x95abba:eight?0xb98d71:0x617487,1,6,(u,v)=>P(s*w*(.285f+.007f*u)*(1-.24f*v),.061f+.452f*v,-.061f),s<0);
         }
+        if(erPassenger)return;
         // Sewn cover draped over the crown and onto the front of the pad.
         if(neo||premium||classic){
             Vector3 Cloth(float u,float v){

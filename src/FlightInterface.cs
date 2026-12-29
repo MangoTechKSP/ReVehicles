@@ -80,13 +80,13 @@ public sealed partial class RVJet
     {
         if(!walk.Active)return;
         var camera=walk.ViewCamera.transform;
-        j.ConfigureView(camera.localPosition.z>(airbus?17.13f:JetModel.ShortBoeing(aircraft)?MaxEightSeats.FrontBulkhead:16f) && (camera.localRotation*Vector3.forward).z>.82f);
+        j.ConfigureView(camera.localPosition.z>(airbus?17.13f:j.er?ErSeats.FrontBulkhead:JetModel.ShortBoeing(aircraft)?MaxEightSeats.FrontBulkhead:16f) && (camera.localRotation*Vector3.forward).z>.82f);
         if(camera.localPosition.z<13)return;
         Vector3 up=vessel.upAxis,north=vessel.north;
         float hdg=Mathf.Repeat(Vector3.SignedAngle(north,Vector3.ProjectOnPlane(model.forward,up),up),360);
-        if(JetModel.HasSlatsOnly(aircraft)||j.seven)j.equivalentKnots=equivalentKnots;
+        if(JetModel.HasSlatsOnly(aircraft)||j.seven||j.er)j.equivalentKnots=equivalentKnots;
         if(airbus)j.AirbusPilotSide=walk.Seat==1?1:0;
-        j.PanelState(gear,flap,spoiler,door,engine,cabinLight,vessel.ActionGroups[KSPActionGroup.Brakes],alert);
+        j.PanelState(gear,flap,spoiler,door,engine,cabinLight,vessel.ActionGroups[KSPActionGroup.Brakes],alert,erSkidAlert>0);
         j.DrawInstruments(speed,alt,vs,pitch,bank,hdg,SelectedSpeed,SelectedAltitude,SelectedHeading,AutopilotOn,spool,frequency);
     }
     void OpenAirports()
@@ -152,7 +152,12 @@ public sealed partial class RVJet
             case Jet.Command.NgSwap:
             case Jet.Command.NgTuneLeft:
             case Jet.Command.NgTuneRight:
-                if(aircraft==Airliner.B737&&Airframe.Find(model,out var ngDeck))frequency=ngDeck.NGAction(action,frequency);
+            case Jet.Command.ErChecklistLeft:case Jet.Command.ErChecklistRight:
+            case Jet.Command.ErVisorLeft:case Jet.Command.ErVisorRight:
+                if((aircraft==Airliner.B737||aircraft==Airliner.B739)&&Airframe.Find(model,out var ngDeck)){
+                    frequency=ngDeck.NGAction(action,frequency);
+                    ngStandby=ngDeck.NGStandbyKHz;
+                }
                 break;
             case Jet.Command.RadioDown:frequency=Math.Max(118000,frequency-25);break;
             case Jet.Command.RadioUp:frequency=Math.Min(136975,frequency+25);break;
@@ -177,7 +182,13 @@ public sealed partial class RVJet
         }
         for(int s=-1;s<=1;s+=2)
         {
-            if(aircraft==Airliner.B737){
+            if(aircraft==Airliner.B739){
+                Block(new Vector3(1.01f*s,.46f,ErSeats.FrontBulkhead),new Vector3(1.26f,1.77f,.05f));
+                Block(new Vector3(.965f*s,.46f,s<0?15.324f:15.25f),new Vector3(1.18f,1.77f,s<0?.528f:.66f));
+                Block(new Vector3(.965f*s,.46f,-12.4785f),new Vector3(1.18f,1.77f,.603f));
+                Block(new Vector3(.965f*s,.46f,-14.295f),new Vector3(1.18f,1.77f,.63f));
+                if(s<0)Block(new Vector3(-.902f,.32f,-12.91f),new Vector3(1.05f,1.42f,.205f));
+            }else if(aircraft==Airliner.B737){
                 Block(new Vector3(1.01f*s,.46f,SevenSeats.FrontBulkhead),new Vector3(1.26f,1.77f,.05f));
                 Block(new Vector3(.965f*s,.46f,SevenSeats.RearGalley-.15f),new Vector3(1.18f,1.77f,.62f));
                 if(s<0)Block(new Vector3(-.874f,.23f,SevenSeats.FrontBulkhead-.112f),new Vector3(.933f,1.40f,.17f));
@@ -245,13 +256,19 @@ public sealed partial class RVJet
                     Block(airbus?new Vector3(.53f*s,.1f,18.56f):new Vector3(.52f*s,.44f,17.43f),new Vector3(.37f,.78f,.33f));
             }
         }
-        // A seated passenger can still reach a shade. Test intervening
-        // occupants even when the seat-switching action is disabled.
-        if(aircraft==Airliner.A319&&walk.Seat>=2){
-            for(int i=2;i<A319Seats.Capacity;i++){
-                if(i==walk.Seat||!A319Seats.Seat(i,out float x,out float z)||
-                   Mathf.Abs(z-ray.origin.z)>distance+.27f||!walk.Occupied(i))continue;
-                Block(new Vector3(x,.37f,z-.032f),new Vector3(i<A319Seats.FirstEconomy?.53f:.42f,.94f,.47f));
+        // Seated passengers can reach shades and trays, but cannot reach
+        // through an occupant or an intervening ER seatback.
+        if((aircraft==Airliner.A319||aircraft==Airliner.B739)&&walk.Seat>=2){
+            int firstEconomy=2+4*JetModel.PremiumRows(aircraft);
+            for(int i=2;i<JetModel.Capacity(aircraft);i++){
+                if(!JetModel.Seat(aircraft,i,out float x,out float z)||
+                   Mathf.Abs(z-ray.origin.z)>distance+.27f)continue;
+                // The viewer has no avatar, but their own seat back still
+                // occludes the latch and passengers behind them.
+                if(i!=walk.Seat&&walk.Occupied(i))
+                    Block(new Vector3(x,.37f,z-.032f),new Vector3(i<firstEconomy?.53f:.42f,.94f,.47f));
+                else if(aircraft==Airliner.B739)
+                    Block(new Vector3(x,.345f,z-.204f),new Vector3(.414f,.64f,.092f));
             }
         }
         return distance;
@@ -284,7 +301,7 @@ public sealed partial class RVJet
         Jet.Command action=Jet.Command.Panel;
         int seat=-1,target=-1;
         string label=null;
-        if(ray.origin.z>(airbus?17.37f:JetModel.ShortBoeing(aircraft)?MaxEightSeats.FrontBulkhead+.03f:16.24f))for(int i=0;i<jet.switches.Count;i++){
+        if(ray.origin.z>(airbus?17.37f:jet.er?ErSeats.FrontBulkhead+.03f:JetModel.ShortBoeing(aircraft)?MaxEightSeats.FrontBulkhead+.03f:16.24f))for(int i=0;i<jet.switches.Count;i++){
             var sw=jet.switches[i];
             if(Hit(sw.Center,sw.half*2)){label=sw.name;action=sw.action;target=i;}
         }
@@ -297,7 +314,7 @@ public sealed partial class RVJet
             var crossing=ray.GetPoint(wall);
             int side=k<2?-1:1;
             float width=2*jet.DoorHalf(side,station);
-            float height=jet.seven||jet.a319?jet.OpeningHeight(side,station):1.86f;
+            float height=jet.seven||jet.er||jet.a319?jet.OpeningHeight(side,station):1.86f;
             if(wall<=0||Mathf.Abs(crossing.z-station)>width*.5f||crossing.y<-.45f||crossing.y>height-.45f)continue;
             // The jamb remains reachable while the leaf is outboard.
             bool jamb=Requested(k) && Hit(new Vector3(Mathf.Sign(center.x)*(airbus?1.817f:1.72f),.41f,station+width*.5f-.092f),new Vector3(.15f,.51f,.174f));
@@ -306,8 +323,8 @@ public sealed partial class RVJet
                 target=1000+k;
             }
         }
-        float forward=jet.seven?SevenSeats.FrontLav:jet.ng?NGSeats.FrontLav:airbus?15.22f:max8?14.73f:14.22f;
-        float rear=jet.a319?A319Seats.RearPartition:jet.seven?SevenSeats.RearLav:jet.ng?NGSeats.RearLav:jet.ceo?CeoSeats.RearLav:acf?-14.65f:airbus?-7.60f:max8?-9.89f:-12.06f;
+        float forward=jet.er?ErSeats.FrontLav:jet.seven?SevenSeats.FrontLav:jet.ng?NGSeats.FrontLav:airbus?15.22f:max8?14.73f:14.22f;
+        float rear=jet.er?ErSeats.RearLav:jet.a319?A319Seats.RearPartition:jet.seven?SevenSeats.RearLav:jet.ng?NGSeats.RearLav:jet.ceo?CeoSeats.RearLav:acf?-14.65f:airbus?-7.60f:max8?-9.89f:-12.06f;
         if(ray.origin.z<forward&&ray.origin.z>rear&&walk.Seat<0){
             int capacity=JetModel.Capacity(aircraft),firstEconomy=2+4*JetModel.PremiumRows(aircraft);
             for(int i=2;i<capacity;i++){
@@ -319,8 +336,11 @@ public sealed partial class RVJet
                 seat=i;label=walk.Occupied(i)?"Occupied":"Sit";
             }
         }
-        int shade=-1;
-        if(jet.a319&&jet.FindShade(ray,best,out int hitShade,out float shadeDist)&&shadeDist>0&&shadeDist<best){
+        int shade=-1,tray=-1;
+        if(jet.er&&jet.FindTray(ray,best,out int traySeat,out float trayDist)&&trayDist>0&&trayDist<best){
+            best=trayDist;tray=traySeat;target=4000+tray;seat=-1;label="Tray table";
+        }
+        if((jet.a319||jet.er)&&jet.FindShade(ray,best,out int hitShade,out float shadeDist)&&shadeDist>0&&shadeDist<best){
             shade=hitShade;target=3000+shade;seat=-1;label="Window shade";
         }
         if(label==null){pressedButton=-1;return;}
@@ -345,6 +365,7 @@ public sealed partial class RVJet
             if(!click)return;
             if(target>=1000&&target<1004){if(e.button==0)ToggleEntry(target-1000);}
             else if(shade>=0){if(e.button==0)jet.ToggleShade(shade);}
+            else if(tray>=0){if(e.button==0)jet.ToggleTray(tray);}
             else if(seat>=2){if(e.button==0)walk.Sit(model,seat);}
             else if(e.button==0||dial||action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
                 Act(action,e.button==0?1:-1);

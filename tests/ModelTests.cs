@@ -223,7 +223,7 @@ internal static class ModelTests
             Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
             Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
         }
-        Check(total==1282,"all eight cabin manifests");
+        Check(total==1486,"all nine cabin manifests");
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
         for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
         Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
@@ -245,7 +245,7 @@ internal static class ModelTests
             Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
             Near(sink,0,.001,"737-800W settled sink rate");
         }
-        Console.WriteLine("PASS eight typed variants, legacy configuration, 1282 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+        Console.WriteLine("PASS nine typed variants, legacy configuration, 1486 seat labels, 737-800W cabin, takeoff thrust and nine drops");
     }
     static void CheckSeven()
     {
@@ -347,6 +347,82 @@ internal static class ModelTests
         }
         Console.WriteLine("PASS A320-214: 150 cabin seats, CFM56-5B4, five detents, slats-only lift, 9 touchdown drops and WV015 ground clearance");
     }
+    static void CheckEr()
+    {
+        const Airliner type=Airliner.B739;
+        Check(JetModel.IsNg(type)&&!JetModel.ShortBoeing(type)&&!JetModel.IsAirbus(type)&&
+            JetModel.Title(type)=="737-900ERW"&&JetModel.PremiumRows(type)==0&&JetModel.Capacity(type)==206,"ER variant");
+        Near(JetModel.NoseStation(type)-JetModel.MainStation(type),17.17,.0001,"ER wheelbase");
+        Near(JetModel.TakeoffThrust(type),242.86,.001,"CFM56-7B27 SAC static thrust");
+        Near(JetModel.DynamicLoad(1.225f,100,type),763.175,.01,"ER NG wing area");
+        int trays=0;
+        for(int row=0;row<35;row++){
+            string labels=row==0?"CBA":row==26?"CDBE":row==27?"CDBEA":"CDBEAF";
+            int first=ErSeats.First(row);
+            Check(ErSeats.First(row+1)-first==labels.Length,"ER reduced rows");
+            for(int n=0;n<labels.Length;n++){
+                int i=first+n;
+                Check(JetModel.Seat(type,i,out float x,out float z)&&ErSeats.RowOf(i)==row,"ER seat row");
+                Check(JetModel.SeatLabel(type,i)==(row+1).ToString()+labels[n],"ER seat letter");
+                Check((labels[n]<='C')==(x<0)&&z>ErSeats.RearLav&&z<ErSeats.FrontLav,"ER asymmetric seat bank");
+                Check(ErSeats.Eye(0,1,z+.13f)&&!ErSeats.Eye(x,.65f,z),"ER stand in aisle");
+                if(!ErSeats.HasTray(i))continue;
+                trays++;
+                Check(row!=15&&row!=16&&row!=26&&row!=34,"ER tray outside exit path");
+                bool matched=false;
+                for(int next=ErSeats.First(row+1);next<ErSeats.First(row+2);next++)
+                    if(ErSeats.Letter(next)==ErSeats.Letter(i))matched=true;
+                Check(matched,"ER tray has a passenger seat behind");
+            }
+        }
+        Check(trays>160,"ER tray coverage");
+        foreach(float z in new[]{ErSeats.ForwardLeft,ErSeats.ForwardRight,ErSeats.RearDoor})
+            Check(ErSeats.Eye(1.31f,.9f,z)&&!ErSeats.Eye(1.41f,.9f,z),"ER door limits");
+        Check(ErSeats.Eye(0,1,17.17f)&&!ErSeats.Eye(.60f,1,16.98f),"ER cockpit partition");
+        foreach(float mass in new[]{44.676f,65.573f,85.366f})foreach(float dt in new[]{.01f,.02f,.04f}){
+            float sink=1.8f,compression=0;
+            for(int i=0;i<8/dt;i++){
+                float support=compression<0?0:JetModel.NormalForce(1,compression,-sink,type);
+                sink+=(9.81f-support/mass)*dt;
+                compression+=sink*dt;
+                Check(compression<.45f&&support>=0,"ER touchdown stroke");
+            }
+            Near(JetModel.ErClearance+.2f-compression,.64f-.16f*(mass-44.676f)/(85.366f-44.676f),.001,"ER cowl clearance");
+            Near(sink,0,.001,"ER touchdown damping");
+        }
+        float skid=JetModel.ErSkidStep(0,1,JetModel.FlapTarget(6),false,2.5f);
+        Near(skid,1,.0001,"ER landing skid deployment");
+        Near(JetModel.ErSkidStep(0,1,JetModel.FlapTarget(5),false,3),0,.0001,"ER takeoff skid position");
+        Near(JetModel.ErSkidStep(skid,0,1,true,3),1,.0001,"ER loaded shoe holds");
+        Near(JetModel.ErSkidStep(skid,0,1,false,3),0,.0001,"ER skid retract");
+        foreach(float extension in new[]{0f,1f}){
+            float arm=JetModel.ErMain-JetModel.ErSkidZ(extension);
+            float height=3.20f+JetModel.ErSkidY(extension);
+            double pitch=Math.Atan2(height,arm);
+            Near(pitch*180/Math.PI,extension==0?8.159:7.457,.015,"ER geometric tail limit");
+            double Gap(double angle)=>height*Math.Cos(angle)-arm*Math.Sin(angle);
+            Check(Gap(pitch-.005)>0&&Gap(pitch+.005)<0,"ER strike geometry");
+        }
+        Near(JetModel.ErSkidForce(0,-3),0,.0001,"ER no force before contact");
+        Near(JetModel.ErSkidForce(.01f,1),0,.0001,"ER shoe cannot pull on runway");
+        Near(JetModel.ErSkidForce(.5f,-4),360,.0001,"ER skid impulse bound");
+        Check(JetModel.Annunciation(true,true,true,true,true)=="STALL","Skid cannot mask stall");
+        Check(JetModel.Annunciation(false,true,true,true,true)=="GEAR","Skid cannot mask gear");
+        Check(JetModel.Annunciation(false,false,true,true,true)=="TAIL SKID","Skid annunciation");
+        Near(JetModel.ErSkidAlert(0,true,.02f),2.5,.0001,"ER strike alert");
+        Near(JetModel.ErSkidAlert(2.5f,false,3),0,.0001,"ER strike alert timeout");
+        // Equivalent mass at the tail for a simplified pitching body.
+        foreach(float dt in new[]{.01f,.02f,.04f,.08f}){
+            float sink=1.2f,depth=0,peak=0;
+            for(int i=0;i<2/dt;i++){
+                sink-=JetModel.ErSkidForce(depth,-sink)/20*dt;
+                depth+=sink*dt;
+                peak=Math.Max(peak,depth);
+            }
+            Check(peak>0&&peak<JetModel.ErSkidTravel&&depth<0&&sink<0&&sink>=-1.2f,"ER skid absorbs and releases");
+        }
+        Console.WriteLine("PASS 737-900ERW: 204 seats, "+trays+" trays, CFM56-7B27, nine drops, skid deployment, contact and recovery");
+    }
     static void CheckA319()
     {
         const Airliner type=Airliner.A319;
@@ -432,6 +508,7 @@ internal static class ModelTests
         CheckSeven();
         CheckCeo();
         CheckA319();
+        CheckEr();
         CheckAcf();
         var places=new System.Collections.Generic.HashSet<Tuple<float,float>>();
         int economy=0;

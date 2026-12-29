@@ -174,6 +174,7 @@ internal sealed partial class Jet
             Rod(Al,p+V(0,-.11f,.553f),p+V(0,0,.612f),.042f,12);
         }else{
             Rod(Pin,hub+V(-.134f,.989f,0),hub+V(.134f,.989f,0),.061f,18);
+            if(!neo){BoeingStrutDoor(s,p);return;}
             var panel=p+V(s*.238f,-.33f,0);
             Box(0xbac6d0,panel,V(.041f,.816f,.657f),Quaternion.Euler(0,0,s*6));
             var angle=Quaternion.Euler(0,0,s*6);
@@ -220,6 +221,96 @@ internal sealed partial class Jet
     // the crown form four true circumferential channels with rounded lips.
     static readonly float[] beadX={0,.125f,.146f,.153f,.188f,.195f,.216f,.465f,.486f,.493f,.528f,.535f,.556f,.71f,.813f,.897f,.958f,.994f,1,.989f,.954f,.891f,.826f};
     static readonly float[] beadR={1,1,.997f,.971f,.971f,.996f,.999f,.993f,.989f,.962f,.961f,.986f,.989f,.98f,.961f,.931f,.887f,.825f,.766f,.704f,.646f,.59f,.551f};
+    // A retracted 737 leaves the outer wheel face in the airstream.
+    // The cover turns with that wheel. The inboard wheel retains its brake face.
+    void BoeingWheelCover(int side,Vector3 c,float width,float radius)
+    {
+        Vector3 Face(float a,float r,float inset=0){
+            float depth=1.046f-.128f*Mathf.Pow(r/.55f,3);
+            return c+V(side*(width*depth-inset),radius*r*Mathf.Cos(a),radius*r*Mathf.Sin(a));
+        }
+        void Ring(int paint,float outer,float inner,float inset=0){
+            Grid(paint,64,3,(u,v)=>Face(u*Tau,Mathf.Lerp(outer,inner,v),inset),side<0);
+        }
+        Ring(StrutPaint,.55f,.508f);
+        Ring(StrutPaint,.356f,.254f);
+        Ring(Pin,.254f,.249f);
+        Ring(StrutPaint,.249f,.058f,.0008f);
+        Rod(StrutPaint,Face(0,0,.006f),Face(0,0,.0007f),radius*.061f,32);
+        for(int i=0;i<8;i++){
+            float a=(i+.5f)*Tau/8;
+            Rod(Steel,Face(a,.221f,.002f),Face(a,.221f,-.001f),.0053f,8);
+            Rod(Al,Face(a,.221f,-.001f),Face(a,.221f,-.0018f),.0032f,6);
+        }
+        // Two through apertures, one rounded slot and one circular port.
+        for(int end=0;end<2;end++){
+            float mid=end*Mathf.PI;
+            const float half=Mathf.PI/8;
+            Grid(StrutPaint,24,4,(u,v)=>Face(mid+half+u*(Mathf.PI-2*half),.508f-.152f*v),side<0);
+            Vector3 Port(float u,float edge,float depth){
+                float a=Tau*u,x=Mathf.Cos(a),y=Mathf.Sin(a);
+                float f=1/Mathf.Max(Mathf.Abs(x),Mathf.Abs(y));
+                float slot=end==0?.168f:.091f;
+                float shape=end==0?Mathf.Pow(x*x*x*x+y*y*y*y,-.25f):1;
+                float angle=mid+x*Mathf.Lerp(slot*shape,half*f,edge);
+                float radial=.432f+y*Mathf.Lerp(.04f*shape,.076f*f,edge);
+                return Face(angle,radial,depth);
+            }
+            Grid(StrutPaint,32,4,(u,v)=>Port(u,v,0),side<0);
+            Grid(Steel,32,1,(u,v)=>Port(u,0,.013f*v),side>0);
+            Grid(Rubber,32,1,(u,v)=>Vector3.Lerp(Face(mid,.432f,.014f),Port(u,0,.013f),v),side<0);
+            if(end==0)Rod(Pin,Face(mid,.432f,.015f),Face(mid,.432f,.008f),.009f,12);
+        }
+        // Moulded rub strips and an out-of-balance mark on the tyre.
+        for(int i=0;i<2;i++){
+            float rr=.787f+.029f*i;
+            Grid(TyreWall,64,4,(u,v)=>c+V(side*width*(.999f-.006f*i+.008f*Mathf.Sin(v*Mathf.PI)),
+                radius*(rr+.009f*v)*Mathf.Cos(u*Tau),radius*(rr+.009f*v)*Mathf.Sin(u*Tau)),side>0);
+        }
+        var dot=c+V(side*width,radius*.741f,0);
+        Rod(0xa23920,dot-V(side*.003f,0,0),dot+V(side*.002f,0,0),.009f,12);
+    }
+
+    void BoeingStrutDoor(int s,Vector3 p)
+    {
+        // A shallow upper overlap and turned lip on the lower panel leave
+        // the entire tyre envelope clear at maximum oleo compression.
+        Vector3 Point(float u,float v,float inset=0){
+            float f=2*u-1;
+            float rolled=Mathf.Clamp01((v-.645f)/.355f);
+            float x=.21f+.069f*v+.14f*rolled*rolled+.009f*(1-f*f);
+            float y=.041f-.79f*v+.091f*f*f*rolled;
+            return p+V(s*(x-inset),y,f*(.304f+.075f*v));
+        }
+        Grid(0xc8d1d7,18,16,(u,v)=>Point(u,v),s<0);
+        Grid(0x87959f,18,16,(u,v)=>Point(u,v,.014f),s>0);
+        for(int j=0;j<2;j++){
+            Grid(Steel,16,1,(u,v)=>Point(j,u,.014f*v),(s<0)^(j==1));
+            Grid(Al,18,1,(u,v)=>Point(u,j,.014f*v),(s>0)^(j==1));
+        }
+        Grid(0xd6dde0,12,7,(u,v)=>Point(u,.46f*v,-.009f),s<0);
+        Grid(Pin,18,1,(u,v)=>Point(u,.46f,-.009f+.01f*v),s<0);
+        var boss=Point(.48f,.238f,-.009f);
+        Ball(0xc5cfd5,boss,V(.018f,.074f,.125f),18);
+        var access=Point(.146f,.353f,-.011f);
+        Rod(Steel,access,access+V(s*.006f,0,0),.029f,18);
+        Rod(Al,access+V(s*.006f,0,0),access+V(s*.009f,0,0),.021f,16);
+        foreach(float level in new[]{.106f,.492f,.697f}){
+            var rib=Point(.5f,level,.025f);
+            Box(Pin,rib,V(.032f,.026f,.59f));
+            Rod(StrutPaint,rib,V(p.x,rib.y,p.z),.032f);
+            for(int j=-1;j<=1;j+=2){
+                var end=rib+V(0,0,j*.252f);
+                Rod(Al,end,V(p.x,rib.y+.065f,p.z),.016f);
+            }
+        }
+        for(int j=0;j<2;j++)for(int k=1;k<=10;k++){
+            float v=k/11f;
+            var q=Point(j==0?.055f:.945f,v,v<.46f?-.009f:0);
+            Rod(Pin,q-V(.002f*s,0,0),q+V(.002f*s,0,0),.005f,8);
+        }
+    }
+
     void Wheel(int s,int side,Vector3 hub,float r)
     {
         bool nose=s==0;
@@ -243,6 +334,11 @@ internal sealed partial class Jet
         }
         Bevel(StrutPaint,.68f,.928f,.567f,.592f);
         Bevel(Al,.928f,.963f,.592f,.55f);
+        if(!neo&&!nose&&s==side){
+            Bevel(Pin,.963f,.918f,.55f,.544f);
+            BoeingWheelCover(side,c,width,r);
+            return;
+        }
         Bevel(Pin,.963f,.722f,.55f,.496f);
         Bevel(StrutPaint,.742f,.894f,.32f,.246f);
         Bevel(Pin,.894f,.894f,.246f,.174f);

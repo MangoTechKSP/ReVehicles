@@ -1,6 +1,6 @@
 using System;
 
-internal enum Airliner { Max9, Max8, A320Neo, A321Acf, B738, A320Ceo, B737, A319 }
+internal enum Airliner { Max9, Max8, A320Neo, A321Acf, B738, A320Ceo, B737, A319, B739 }
 
 internal static class JetModel
 {
@@ -15,6 +15,7 @@ internal static class JetModel
             case nameof(Airliner.A321Acf):return Airliner.A321Acf;
             case nameof(Airliner.B738):return Airliner.B738;
             case nameof(Airliner.B737):return Airliner.B737;
+            case nameof(Airliner.B739):return Airliner.B739;
             case nameof(Airliner.A319):return Airliner.A319;
             case nameof(Airliner.A320Ceo):return Airliner.A320Ceo;
             default:return acf?Airliner.A321Acf:airbus?Airliner.A320Neo:max8?Airliner.Max8:Airliner.Max9;
@@ -23,8 +24,8 @@ internal static class JetModel
     internal static bool IsAirbus(Airliner type)=>type==Airliner.A320Neo||type==Airliner.A321Acf||IsCeo(type);
     internal static bool HasSlatsOnly(Airliner type)=>type==Airliner.A321Acf||IsCeo(type);
     internal static bool IsCeo(Airliner type)=>type==Airliner.A320Ceo||type==Airliner.A319;
-    internal static bool IsNg(Airliner type)=>type==Airliner.B738||type==Airliner.B737;
-    internal static bool ShortBoeing(Airliner type)=>type==Airliner.Max8||IsNg(type);
+    internal static bool IsNg(Airliner type)=>type==Airliner.B738||type==Airliner.B737||type==Airliner.B739;
+    internal static bool ShortBoeing(Airliner type)=>type==Airliner.Max8||type==Airliner.B738||type==Airliner.B737;
     internal static string Title(Airliner type)
     {
         switch(type){
@@ -33,6 +34,7 @@ internal static class JetModel
             case Airliner.A319:return "A319-112";
             case Airliner.A320Ceo:return "A320-214";
             case Airliner.A321Acf:return "A321neo";
+            case Airliner.B739:return "737-900ERW";
             case Airliner.B738:return "737-800W";
             case Airliner.B737:return "737-700";
             default:return "737 MAX 9";
@@ -43,6 +45,29 @@ internal static class JetModel
     // 737-800 wing planform, m². EASA E.004 issue 07 p. 14: two CFM56-7B26
     // engines at 11,699 daN each, standard static takeoff rating.
     internal const float NgArea=124.6f, NgThrust=233.98f;
+    // 737-900ERW, D6-58325-7 Rev C 2-6 and 2-16. Standard fuel tanks.
+    // EASA E.004 issue 07 section 6, CFM56-7B27 SAC, 12,143 daN each.
+    internal const float ErThrust=242.86f,ErWingShift=1.90f,ErSpan=35.79f,ErLength=42.11f;
+    internal const float ErMain=-.20f,ErCenter=ErMain+17.17f/9,ErClearance=.56f;
+    internal const float ErSkidTravel=.115f;
+    internal static float ErSkidY(float extension)=>-.995f-.175f*extension;
+    internal static float ErSkidZ(float extension)=>-15.58f-.13f*extension;
+    // Two-position landing skid. Trigger, travel time and the reversible
+    // spring/damper are estimates. Never drive the shoe into a loaded stop.
+    internal static float ErSkidStep(float value,float gear,float flap,bool loaded,float dt) =>
+        loaded?value:Approach(value,gear>=.99f&&flap>=FlapTarget(6)?1:0,dt,2.5f);
+    internal static float ErSkidForce(float depth,float outwardSpeed)
+    {
+        if(!(depth>0))return 0;
+        float force=1650*depth+2900*Math.Max(0,depth-ErSkidTravel)-160*outwardSpeed;
+        return Math.Max(0,Math.Min(360,force));
+    }
+    // The dedicated skid lamp remains lit even when a flight warning
+    // takes the shared annunciator and its associated audio cue.
+    internal static string Annunciation(bool stall,bool gear,bool skid,bool door,bool engine)=>
+        stall?"STALL":gear?"GEAR":skid?"TAIL SKID":door?"DOOR":engine?"RUN":"CUTOFF";
+    internal static float ErSkidAlert(float previous,bool touch,float dt)=>
+        touch?2.5f:Math.Max(0,previous-dt);
     // D6-58325-7 Rev C, 2-11. CFM56-7B24 SAC, EASA E.004 section 6:
     // two engines with 10,765 daN static takeoff thrust each.
     internal const float SevenMain=4.37f,SevenCenter=SevenMain+(BoeingNose-SevenMain)/9;
@@ -134,8 +159,8 @@ internal static class JetModel
         if(!IsNg(type))return NormalForce(share,compression,outwardSpeed);
         // D6-58325-7, 2-17 and 2-19. Fit measured nacelle clearances at
         // empty and maximum taxi mass, then stiffen near bottom-out.
-        bool seven=type==Airliner.B737;
-        float empty=(seven?37.648f:41.412f)*9.81f,loaded=(seven?70.306f:79.242f)*9.81f;
+        bool seven=type==Airliner.B737,er=type==Airliner.B739;
+        float empty=(er?44.676f:seven?37.648f:41.412f)*9.81f,loaded=(er?85.366f:seven?70.306f:79.242f)*9.81f;
         float low=seven?.125f:.12f,high=seven?.275f:.28f;
         float spring=compression<low?empty*compression/low:empty+(loaded-empty)*(compression-low)/(high-low);
         spring+=Math.Max(0,compression-high)*5400;
@@ -171,9 +196,9 @@ internal static class JetModel
     internal const float Max9Center=Max9Main+(BoeingNose-Max9Main)/9;
     // Two LEAP-1B27 engines, EASA E.115 p. 7, 12,471 daN each at takeoff.
     internal const float Max8Thrust=249.42f;
-    internal static float Center(Airliner type)=>type==Airliner.A319?A319Center:type==Airliner.B737?SevenCenter:type==Airliner.A321Acf?AcfCenter:IsAirbus(type)?NeoCenter:ShortBoeing(type)?Max8Center:Max9Center;
+    internal static float Center(Airliner type)=>type==Airliner.B739?ErCenter:type==Airliner.A319?A319Center:type==Airliner.B737?SevenCenter:type==Airliner.A321Acf?AcfCenter:IsAirbus(type)?NeoCenter:ShortBoeing(type)?Max8Center:Max9Center;
     internal static float NoseStation(Airliner type)=>IsAirbus(type)?15.99f:BoeingNose;
-    internal static float MainStation(Airliner type)=>type==Airliner.A319?A319Main:type==Airliner.B737?SevenMain:type==Airliner.A321Acf?AcfMain:IsAirbus(type)?3.35f:ShortBoeing(type)?Max8Main:Max9Main;
+    internal static float MainStation(Airliner type)=>type==Airliner.B739?ErMain:type==Airliner.A319?A319Main:type==Airliner.B737?SevenMain:type==Airliner.A321Acf?AcfMain:IsAirbus(type)?3.35f:ShortBoeing(type)?Max8Main:Max9Main;
     internal static float TakeoffThrust(Airliner type)
     {
         switch(type){
@@ -182,6 +207,7 @@ internal static class JetModel
             case Airliner.A319:return A319Thrust;
             case Airliner.A320Ceo:return CeoThrust;
             case Airliner.A321Acf:return AcfThrust;
+            case Airliner.B739:return ErThrust;
             case Airliner.B738:return NgThrust;
             case Airliner.B737:return SevenThrust;
             default:return 260;
@@ -195,12 +221,13 @@ internal static class JetModel
             case Airliner.A319:return A319Seats.Capacity;
             case Airliner.A320Ceo:return CeoSeats.Capacity;
             case Airliner.A321Acf:return AcfSeats.Capacity;
+            case Airliner.B739:return ErSeats.Capacity;
             case Airliner.B738:return NGSeats.Capacity;
             case Airliner.B737:return SevenSeats.Capacity;
             default:return 180;
         }
     }
-    internal static int PremiumRows(Airliner type)=>type==Airliner.A320Neo?0:type==Airliner.B737||type==Airliner.A319?2:ShortBoeing(type)||type==Airliner.A320Ceo?3:4;
+    internal static int PremiumRows(Airliner type)=>type==Airliner.A320Neo||type==Airliner.B739?0:type==Airliner.B737||type==Airliner.A319?2:ShortBoeing(type)||type==Airliner.A320Ceo?3:4;
     internal static float Center(bool airbus,bool max8,bool acf=false)=>Center(Resolve(null,airbus,max8,acf));
     internal static float NoseStation(bool airbus)=>NoseStation(airbus?Airliner.A320Neo:Airliner.Max9);
     internal static float MainStation(bool airbus,bool max8,bool acf=false)=>MainStation(Resolve(null,airbus,max8,acf));
@@ -283,6 +310,7 @@ internal static class JetModel
     internal static bool Seat(Airliner type,int index,out float x,out float z)
     {
         switch(type){
+            case Airliner.B739:return ErSeats.Seat(index,out x,out z);
             case Airliner.B738:return NGSeats.Seat(index,out x,out z);
             case Airliner.B737:return SevenSeats.Seat(index,out x,out z);
             case Airliner.A319:return A319Seats.Seat(index,out x,out z);
@@ -297,6 +325,7 @@ internal static class JetModel
     internal static string SeatLabel(Airliner type,int index)
     {
         if(index<2||index>=Capacity(type))return "";
+        if(type==Airliner.B739)return (1+ErSeats.RowOf(index)).ToString()+ErSeats.Letter(index);
         if(type==Airliner.A319&&index>=A319Seats.First(A319Seats.ShortRow))
             return index==A319Seats.Capacity-2?"22E":"22F";
         int premium=PremiumRows(type);

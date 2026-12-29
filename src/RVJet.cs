@@ -21,6 +21,10 @@ public sealed partial class RVJet : ModuleCommand
     float EffectiveFlap=>JetModel.HighLift(aircraft,flap,cleanOne);
     public static IRVTower Tower { get; set; }
     [KSPField(isPersistant = true)] public int frequency = 118000;
+    [KSPField(isPersistant=true)] public int ngStandby=118500;
+    [KSPField(isPersistant=true)] public float erSkidExtension;
+    [KSPField(guiName="Tail skid")] public string skidStatus="RETRACTED";
+    float erSkidCompression,erSkidAlert;
     [KSPField(isPersistant=true)] public bool a319Tx2;
     [KSPField(isPersistant=true)] public int a319OtherVhf;
     [KSPField(isPersistant=true)] public int a319Standby1=118500,a319Standby2=124000;
@@ -158,6 +162,7 @@ public sealed partial class RVJet : ModuleCommand
         if(HighLogic.LoadedSceneIsFlight)GameEvents.onGamePause.Add(SilenceWarnings);
         aircraft=JetModel.Resolve(variant,airbus,max8,acf);
         airbus=JetModel.IsAirbus(aircraft);
+        Fields[nameof(skidStatus)].guiActive=aircraft==Airliner.B739;
         var stairEvent=Events[nameof(ToggleAirstairs)];
         stairEvent.guiActive=aircraft==Airliner.A319;
         stairEvent.guiName=StairsLabel;
@@ -173,6 +178,11 @@ public sealed partial class RVJet : ModuleCommand
         model = Airframe.Install(part,aircraft);
         if(model&&Airframe.Find(model,out var initial)){
             if(initial.a319)RestoreRadios(initial);
+            if(initial.er||initial.seven)initial.NGStandbyKHz=ngStandby;
+            if(initial.er){
+                erSkidExtension=Mathf.Clamp01(erSkidExtension);
+                initial.ErSkidPose(erSkidExtension,0);
+            }
             initial.acfCleanOne=cleanOne;
             initial.AirstairsSelected=UseAirstairs;
             initial.SetEntries(doorL1,doorL2,doorR1,doorR2);
@@ -287,6 +297,7 @@ public sealed partial class RVJet : ModuleCommand
         }
         viewWasActive = walk.Active;
         if(Airframe.Find(model,out var airframe)){
+            if(airframe.er)airframe.ErSkidPose(erSkidExtension,erSkidCompression);
             airframe.FlapSelector=detent;
             airframe.acfCleanOne=cleanOne;
             if(airbus){
@@ -331,7 +342,7 @@ public sealed partial class RVJet : ModuleCommand
         contact = grounded = false;
         if(Airframe.Find(model,out var rig)){
             rig.ResetContacts(dt);
-            if(rig.seven)rig.leverThrust=c.mainThrottle;
+            if(rig.seven||rig.er)rig.leverThrust=c.mainThrottle;
         }
         if (gear > .99f)
         {
@@ -340,11 +351,12 @@ public sealed partial class RVJet : ModuleCommand
             Wheel(rb, v, f, u, -offset, main, 4f/9, 0);
             Wheel(rb, v, f, u, offset, main, 4f/9, 0);
         }
+        if(aircraft==Airliner.B739)TailSkid(rb,v,u,dt);
         ReportGroundContact();
         AdvanceEntries(dt);
         gear = JetModel.Approach(gear, retract ? 0 : 1, dt, 8);
         float rho = (float)vessel.atmDensity;
-        if(JetModel.HasSlatsOnly(aircraft)||aircraft==Airliner.B737)
+        if(JetModel.HasSlatsOnly(aircraft)||aircraft==Airliner.B737||aircraft==Airliner.B739)
             equivalentKnots=JetModel.EquivalentKnots((v-ambientWind).magnitude,rho);
         if(JetModel.HasSlatsOnly(aircraft)){
             slatsOnly=JetModel.AcfSlatsOnly(detent,lastLever,slatsOnly,equivalentKnots);
@@ -408,9 +420,9 @@ public sealed partial class RVJet : ModuleCommand
         rb.AddTorque(axialLoad * (f * rollMoment
             + r * JetModel.PitchMoment(surfacePitch, alpha, Vector3.Dot(w, r), rate)
             + u * JetModel.YawMoment(surfaceYaw, beta, Vector3.Dot(w, u), rate)));
-        alert = alpha > JetModel.StallAngle(highLift) && forward > 25 ? "STALL" :
-            !contact && vessel.radarAltitude < 150 && vessel.verticalSpeed < -2 && gear < .99f
-                ? "GEAR" : door > 0 ? "DOOR" : engine ? "RUN" : "CUTOFF";
+        alert=JetModel.Annunciation(alpha>JetModel.StallAngle(highLift)&&forward>25,
+            !contact&&vessel.radarAltitude<150&&vessel.verticalSpeed< -2&&gear<.99f,
+            erSkidAlert>0,door>0,engine);
     }
 
     // Follow the stock wheel contract without forcing the vessel situation.
@@ -447,6 +459,42 @@ public sealed partial class RVJet : ModuleCommand
             if (markers[i] && markers[i].GetType().FullName == "ReCivil.BuildingSurface") return false;
         int layer = surface.gameObject.layer;
         return layer == 15 || !Physics.GetIgnoreLayerCollision(part.gameObject.layer, layer);
+    }
+
+    // A skid strike creates a restoring moment but is not weight on wheels.
+    // It must never authorize boarding, inhibit a gear command or claim landing.
+    void TailSkid(Rigidbody rb,Vector3 velocity,Vector3 up,float dt)
+    {
+        float y=JetModel.ErSkidY(erSkidExtension),z=JetModel.ErSkidZ(erSkidExtension);
+        const float reach=.78f;
+        float scale=Mathf.Max(.0001f,Mathf.Abs(model.lossyScale.y));
+        var origin=model.TransformPoint(0,y+reach,z);
+        float d=reach*scale;
+        int count=Physics.RaycastNonAlloc(origin,-up,hits,d,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+        int nearest=-1;
+        for(int i=0;i<count;i++){
+            if(hits[i].rigidbody==rb||hits[i].distance>=d||Vector3.Dot(up,hits[i].normal)<.45f||
+               !IsWheelSurface(hits[i].collider,hits[i].rigidbody))continue;
+            nearest=i;d=hits[i].distance;
+        }
+        float depth=nearest<0?0:Mathf.Max(0,reach-d/scale);
+        bool touch=depth>0;
+        if(touch){
+            var hit=hits[nearest];
+            var support=hit.rigidbody;
+            var relative=support?rb.GetPointVelocity(hit.point)-support.GetPointVelocity(hit.point):
+                velocity+Vector3.Cross(rb.angularVelocity,hit.point-rb.worldCenterOfMass);
+            float normal=JetModel.ErSkidForce(depth,Vector3.Dot(relative,hit.normal));
+            var slip=Vector3.ProjectOnPlane(relative,hit.normal);
+            var force=normal*(hit.normal-Vector3.ClampMagnitude(slip,.18f));
+            rb.AddForceAtPosition(force,hit.point);
+            if(support&&!support.isKinematic)support.AddForceAtPosition(-force,hit.point);
+        }
+        erSkidCompression=Mathf.Clamp01(depth/JetModel.ErSkidTravel);
+        erSkidExtension=JetModel.ErSkidStep(erSkidExtension,gear,flap,touch,dt);
+        erSkidAlert=JetModel.ErSkidAlert(erSkidAlert,touch,dt);
+        skidStatus=touch?"CONTACT":erSkidAlert>0?"CHECK SKID":erSkidExtension>=1?"EXTENDED":
+            erSkidExtension<=0?"RETRACTED":"MOVING";
     }
 
     void Wheel(Rigidbody rb, Vector3 velocity, Vector3 f, Vector3 u,

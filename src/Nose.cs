@@ -60,7 +60,7 @@ internal sealed partial class Jet
             float a=-.89f+i*.57f;
             Grid(0xb2bbc4,24,1,(u,v)=>Skin(s,19.74f+u*1.17f,a+.015f*v,.004f),s>0);
         }
-        if(seven){SevenProbes(s);return;}
+        if(seven||er){SevenProbes(s);return;}
         var pitot=Skin(s,19.23f,.49f,.012f);
         var tip=pitot+V(.144f*s,.018f,.097f);
         Ball(Al,pitot,V(.025f,.038f,.091f),16);

@@ -25,7 +25,7 @@ internal sealed partial class Jet
     void Cfm56(Transform wing,Vector3 origin,int s)
     {
         Vector3 c=V(s*NgEngineX,NgMountY,NgEngineZ);
-        Begin(seven?"CFM56-7B24":"CFM56-7B26",wing,c,origin);
+        Begin(er?"CFM56-7B27":seven?"CFM56-7B24":"CFM56-7B26",wing,c,origin);
         // The pylon spine is limited by the suction surface. Wing flex
         // carries the spinner, engine and fairings in the same frame.
         float[] rail={-3.02f,-2.54f,-2.11f,-1.65f,-1.14f,-.59f,-.18f,.18f,.47f,.71f};
