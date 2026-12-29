@@ -1,5 +1,13 @@
 # Flight readiness
 
+## 0.0.1-alpha.4 - Mechanism review
+
+The forward-and-up nose gear motion and the open-door condition follow the [737 MAX general familiarization material, nose landing gear section](https://fliphtml5.com/cnmzq/cwxd/B737MAX_General_Fam._NT_Mar19/). The actual hinge locations, timing, tire profile and bay depth are estimates. The shell still covers the internal wheel well. Internal clearance and hydraulic linkage travel remain incomplete.
+
+The editor sweep takes 81 samples, checks forward travel during the main swing, and verifies the final oleo position, hidden gear and shut door. The exterior has 350560 triangles across 87 active meshes and 245 submeshes. At distance, two meshes contain 3228 triangles. A full cabin has 825004 triangles. The forward pilot view has 420492. The test reads both transformed tip vertices to catch differences between model displacement and rendered movement. With 1160 kN and -740 kN m, the measured port and starboard rises were 1.318 m and 1.079 m. Both were within 0.01 m of the modeled values. This checks geometry only. Actual aircraft stiffness remains unverified.
+
+KSP launch, in-flight acceptance and optional-mod runtime checks remain pending. This build retains the limitations described below.
+
 ## 0.0.1-alpha.3 - Engineering checks
 
 Unity 2019.4.18f1c1 used the Microsoft Basic Render Driver. The authored bounds were 35.880 x 12.296 x 42.120 m. The 12 paint changes reused the same mesh count. A nose strut fixture checked 0.18 m compression, 17 degrees of steering, forward rotation and extension after unload. The images use simulated inputs. They are editor renders.

@@ -1,5 +1,11 @@
 # Change log
 
+## 0.0.1-alpha.4 - Forward nose-gear retraction
+
+- Correct the nose gear direction. Retract forward and up, with two independent fuselage-mounted doors that stay open when the gear is down.
+- Stow the retracted assemblies, profile the tire tread and widen the paint comparison view.
+- Exercise 81 positions during retraction and measure mesh displacement against the load model at both wingtips.
+
 ## 0.0.1-alpha.3 - Wing response and aircraft paint
 
 - Add 12 original liveries with independent fuselage, stripe, fin, nacelle, wingtip and wordmark colors. Save the selection with each aircraft.

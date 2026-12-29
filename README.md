@@ -16,7 +16,7 @@ Each aircraft has one PART and one controller derived from ModuleCommand. Its ri
 
 Use **Previous livery** or **Next livery** in the SPH part menu. The flight panel has the same controls. The selected scheme is saved with the part. The [paint chart](Pics/737-9-liveries.png) shows pairs from left to right, starting with Pacific and Citrus, then Meridian and Northern Lights, Ember and Bluebird, Jade and Mulberry, Silver Arrow and Dune, Nightfall and Polar White.
 
-The two wings bend independently under lift and roll moment. The engine, flaps, leading edges, ailerons and winglets follow their local spar. The [gear close-up](Pics/737-9-gear.png) shows the steerable nose assembly. At a small screen size, the [distance model](Pics/737-9-distance.png) shares the same paint and flight state.
+The two wings bend independently under lift and roll moment. The engine, flaps, leading edges, ailerons and winglets follow their local spar. The [gear close-up](Pics/737-9-gear.png) shows the steerable nose assembly. The [stowed view](Pics/737-9-stowed.png) shows the closed bay. At a small screen size, the [distance model](Pics/737-9-distance.png) shares the same paint and flight state.
 
 ### Optional integrations
 

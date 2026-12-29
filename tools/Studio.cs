@@ -26,7 +26,7 @@ public static class Studio
         cam.targetTexture=rt;
         cam.transform.position=new Vector3(-57,4,9);
         cam.transform.LookAt(new Vector3(0,2.8f,0));
-        cam.fieldOfView=17;
+        cam.fieldOfView=18.4f;
         int meshes=jet.root.GetComponentsInChildren<MeshFilter>(true).Length;
         for(int i=0;i<Jet.Schemes.Length;i++){
             jet.Repaint(i);
@@ -97,6 +97,8 @@ public static class Studio
         Shot("distance",new Vector3(-169,52,188),new Vector3(0,1,0),45);
         jet.Range(350,false);
         jet.ShowCabin(true);
+        var checkWings=new JetModel.WingResponse();
+        jet.Pose(0,0,0,0,0,0,1,0,checkWings,0);
         PaintChart(jet);
         var oleo=jet.root.Find("Nose gear/Oleo 0");
         var neutral=oleo.localPosition;
@@ -124,14 +126,37 @@ public static class Studio
         var wings=new JetModel.WingResponse();
         jet.Pose(0,0,0,0,0,1,1,0,wings,0);
         Shot("entry",new Vector3(-5,1.35f,13.6f),new Vector3(-1.3f,.4f,15.18f),48);
+        var tips=jet.root.GetComponentsInChildren<Transform>().Where(t=>t.name=="Advanced technology tip").OrderBy(t=>t.position.x).ToArray();
+        if(tips.Length!=2)throw new System.Exception("Wingtip count");
+        Vector3 Tip(int index){
+            var tf=tips[index];var mesh=tf.GetComponent<MeshFilter>().sharedMesh;
+            return tf.TransformPoint(mesh.vertices[0]);
+        }
+        var port=Tip(0);var starboard=Tip(1);
+        float lastZ=oleo.position.z;
+        for(int i=0;i<=80;i++){
+            float extension=1-i/80f;
+            jet.Pose(0,0,0,0,0,0,extension,0,wings,.1f);
+            if(i<60 && oleo.position.z<lastZ-.002f)throw new System.Exception("Nose gear moved aft");
+            lastZ=oleo.position.z;
+        }
+        if(oleo.gameObject.activeInHierarchy || oleo.position.z<16.9f ||
+            Quaternion.Angle(Quaternion.identity,jet.root.Find("Nose bay 1").localRotation)>.01f)
+            throw new System.Exception("Gear or bay closure");
+        Debug.Log("RVTEST forward retraction and bay closure at 81 positions");
         for(int i=0;i<160;i++){
             wings.Step(1160,-740,.02f);
             jet.Pose(.45f,.3f,.4f,.85f,.58f,0,0,.6f,wings,.02f);
         }
+        float portRise=Tip(0).y-port.y,starboardRise=Tip(1).y-starboard.y;
+        Debug.Log("RVTEST measured wingtip rise "+portRise+" / "+starboardRise);
+        if(Mathf.Abs(portRise-wings.left)>.04f || Mathf.Abs(starboardRise-wings.right)>.04f)
+            throw new System.Exception("Visual bend diverges from wing load");
         Debug.Log("RVTEST tip response "+wings.left+" / "+wings.right);
         if(Mathf.Abs(jet.DoorPosition(0).z-15)>.001f)throw new System.Exception("Door did not return");
         jet.ShowCabin(false);
         ground.SetActive(false);
-        Shot("controls",new Vector3(-24,12,-28),new Vector3(0,.6f,0),44);
+        Shot("stowed",new Vector3(-4,-4.5f,18.72f),new Vector3(0,-1.68f,16.25f),46);
+        Shot("controls",new Vector3(-24,12,-28),new Vector3(0,.6f,0),47);
     }
 }
