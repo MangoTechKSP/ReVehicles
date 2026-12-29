@@ -1,0 +1,13 @@
+/.work/
+/bin/
+/obj/
+**/__pycache__/
+*.user
+*.blend1
+*.log
+*.zip
+/GameData/ReVehicles/Plugins/*.dll
+/GameData/ReVehicles/Assets/*.rv
+/Studio/Library/
+/Studio/Logs/
+/Studio/Temp/
