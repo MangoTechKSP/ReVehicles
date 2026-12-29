@@ -26,7 +26,26 @@ public static class Studio
     public static void Run()
     {
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
-        var jet=new Jet(null);
+        var aircraft=new GameObject("Preview host").transform;
+        var jet=new Jet(aircraft);
+        void Inventory(string name){
+            var filters=jet.root.GetComponentsInChildren<MeshFilter>();
+            Debug.Log("RVTEST "+name+" meshes "+filters.Length+" tris "+filters.Sum(f=>f.sharedMesh.triangles.Length/3)+" submeshes "+filters.Sum(f=>f.sharedMesh.subMeshCount));
+        }
+        Inventory("outside");
+        if(jet.root.Find("Cabin"))throw new System.Exception("Cabin built before entry");
+        jet.ShowCabin(true);
+        if(jet.switches.Count<15)throw new System.Exception("Not enough interactive controls");
+        jet.Occupants(180);
+        Inventory("full manifest");
+        jet.ConfigureView(true);
+        Inventory("forward view");
+        jet.ConfigureView(false);
+        jet.Occupants(0);
+        jet.ShowCabin(false);
+        Inventory("outside after exit");
+        jet.ShowCabin(true);
+        jet.DrawInstruments(112,1524,3.8f,4,6,251,115,2000,267,true,.68f,118250);
         var fs=jet.root.GetComponentsInChildren<MeshFilter>();
         Bounds bounds=new Bounds(Vector3.zero,Vector3.zero);
         foreach(var m in fs)bounds.Encapsulate(m.GetComponent<Renderer>().bounds);
@@ -44,14 +63,25 @@ public static class Studio
         ground.transform.position=Vector3.down*3.21f;ground.transform.localScale=Vector3.one*60;
         ground.GetComponent<Renderer>().sharedMaterial=new Material(Shader.Find("Standard")){color=new Color(.36f,.38f,.41f)};
         Shot("apron",new Vector3(-34,11,37),new Vector3(0,1,0),34);
+        Shot("nose",new Vector3(-8,.19f,22.8f),new Vector3(0,.07f,18.26f),32);
+        Shot("galley",new Vector3(0,.77f,14.36f),new Vector3(0,.44f,15.73f),72);
+        Shot("aft",new Vector3(0,.79f,-12.22f),new Vector3(0,.4f,-13.68f),72);
         Shot("engine",new Vector3(-9,-.2f,10),new Vector3(-5,-1.6f,3),35);
         jet.Occupants(10);
         Shot("cabin",new Vector3(0,1.015f,-10.9f),new Vector3(0,.66f,8),68);
+        Shot("window",new Vector3(-1.39f,.655f,1.376f),new Vector3(-2.31f,.46f,1.57f),67);
         Shot("premium",new Vector3(.12f,.9f,14.58f),new Vector3(-.55f,.45f,11.25f),68);
         jet.Occupants(0);
-        Shot("deck",new Vector3(0,.775f,17.44f),new Vector3(0,.406f,18.32f),80);
+        jet.ConfigureView(true);
+        Shot("captain",new Vector3(-.52f,.79f,17.52f),new Vector3(-.43f,.36f,18.18f),84);
+        Shot("deck",new Vector3(0,.76f,17.19f),new Vector3(0,.245f,18.17f),73);
+        jet.ConfigureView(false);
+        jet.Pose(0,0,0,0,0,1,1,0,0,0);
+        Shot("entry",new Vector3(-5,1.35f,13.6f),new Vector3(-1.3f,.4f,15.18f),48);
         jet.Pose(.45f,.3f,.4f,.85f,.8f,0,0,.6f,1.7f,.02f);
         for(int i=0;i<100;i++)jet.Pose(.45f,.3f,.4f,.85f,.8f,0,0,.6f,1.7f,.02f);
+        if(Mathf.Abs(jet.DoorPosition(0).z-15)>.001f)throw new System.Exception("Door did not return");
+        jet.ShowCabin(false);
         ground.SetActive(false);
         Shot("controls",new Vector3(-24,12,-28),new Vector3(0,.6f,0),44);
     }

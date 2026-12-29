@@ -1,0 +1,163 @@
+using UnityEngine;
+using KSP.Localization;
+
+public sealed partial class RVJet
+{
+    // This guide deliberately uses only mouse controls. Pilots keep keyboard
+    // control when reading it in flight. Only the pointed window owns clicks.
+    bool tutorialVisible, guideChinese, guideLanguageChosen;
+    int guideIndex;
+    Rect guideRect;
+    Vector2 guideScroll;
+    string guideLock;
+    GUIStyle guideBody, guideTitle;
+
+    public void OpenTutorial()
+    {
+        if (!OwnsActiveCommand()) return;
+        if (!guideLanguageChosen)
+        {
+            guideChinese = (Localizer.CurrentLanguage ?? "").StartsWith("zh",
+                System.StringComparison.OrdinalIgnoreCase);
+            guideLanguageChosen = true;
+        }
+        if (guideRect.width < 1) guideRect = new Rect(Screen.width - 582, 56, 560, 450);
+        FitGuide();
+        tutorialVisible = true;
+    }
+
+    void FitGuide()
+    {
+        guideRect.width = Mathf.Clamp(Screen.width - 12, 1, 560);
+        guideRect.height = Mathf.Clamp(Screen.height - 12, 1, 450);
+        guideRect.x = Mathf.Clamp(guideRect.x, 0, Screen.width - guideRect.width);
+        guideRect.y = Mathf.Clamp(guideRect.y, 0, Screen.height - guideRect.height);
+    }
+
+    bool TutorialUnderPointer => tutorialVisible && guideRect.Contains(
+        new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y));
+
+    void LockGuideMouse(bool capture)
+    {
+        if (capture && guideLock == null)
+        {
+            guideLock = "ReVehicles.Guide." + GetInstanceID();
+            InputLockManager.SetControlLock(ControlTypes.CAMERACONTROLS | ControlTypes.ACTIONS_ALL, guideLock);
+        }
+        else if (!capture && guideLock != null)
+        {
+            InputLockManager.RemoveControlLock(guideLock);
+            guideLock = null;
+        }
+    }
+
+    void CloseTutorial()
+    {
+        tutorialVisible = false;
+        LockGuideMouse(false);
+    }
+
+    void DrawTutorial()
+    {
+        if (!tutorialVisible) return;
+        if (!Application.isFocused || !OwnsActiveCommand() || vessel.packed)
+        {
+            CloseTutorial();
+            return;
+        }
+        FitGuide();
+        LockGuideMouse(TutorialUnderPointer);
+        int id = GetInstanceID() ^ 0x3A51C73;
+        guideRect = GUI.Window(id, guideRect, GuideWindow, "ReVehicles   /   737 MAX 9");
+        FitGuide();
+    }
+
+    void GuideWindow(int id)
+    {
+        float w = guideRect.width, h = guideRect.height;
+        if (guideBody == null)
+        {
+            guideBody = new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 15,
+                alignment = TextAnchor.UpperLeft, richText = false };
+            guideTitle = new GUIStyle(guideBody) { fontSize = 18, fontStyle = FontStyle.Bold };
+        }
+        if (GUI.Button(new Rect(w-94, 26, 80, 26), guideChinese ? "English" : "中文"))
+        {
+            guideChinese = !guideChinese;
+            guideScroll = Vector2.zero;
+        }
+        int col = guideChinese ? 0 : 2;
+        int count = GuidePages.GetLength(0);
+        GUI.Label(new Rect(14, 25, w-112, 30), (guideIndex+1) + " / " + count + "   " +
+            GuidePages[guideIndex,col], guideTitle);
+        float innerWidth = Mathf.Max(1, w-52);
+        var body = new GUIContent(GuidePages[guideIndex,col+1]);
+        float fullHeight = guideBody.CalcHeight(body, innerWidth) + 10;
+        guideScroll = GUI.BeginScrollView(new Rect(14,59,w-28,Mathf.Max(1,h-131)), guideScroll,
+            new Rect(0,0,innerWidth,fullHeight));
+        GUI.Label(new Rect(0,0,innerWidth,fullHeight),body,guideBody);
+        GUI.EndScrollView();
+        GUI.Label(new Rect(14,h-69,w-28,24),guideChinese
+            ? "仅供 KSP 模组体验。尚未通过游戏试飞，禁止用于真实飞行。"
+            : "KSP preview only. No in-game flight qualification. Never use for real flight.");
+        float bw = (w-40)/3;
+        if (GUI.Button(new Rect(12,h-40,bw,30),guideChinese ? "上一页" : "Previous"))
+        {
+            guideIndex = (guideIndex + count - 1) % count;
+            guideScroll = Vector2.zero;
+        }
+        if (GUI.Button(new Rect(20+bw,h-40,bw,30),guideChinese ? "下一页" : "Next"))
+        {
+            guideIndex = (guideIndex + 1) % count;
+            guideScroll = Vector2.zero;
+        }
+        if (GUI.Button(new Rect(28+2*bw,h-40,bw,30),guideChinese ? "关闭" : "Close")) CloseTutorial();
+        GUI.DragWindow(new Rect(0,0,w,23));
+    }
+
+    static readonly string[,] GuidePages =
+    {
+        {
+            "准备与启动",
+            "在沙盒存档的航天飞机机库中搜索 737，从 Pods 分类单独放置整机，安排至少一名有操纵权限的驾驶员后选择跑道发射。先确认轮子着地，开启刹车，油门归零。\n\n点工具栏飞机图标，或右键机身选择 Flight deck。确认机上有 LiquidFuel，关闭舱门，等 DOOR 提示消失。舱门全程约 5 秒，未完全关好无法启动。\n\n点 Engine start，观察 RUN 和 N1。零油门慢车目标为 18%。若回到 CUTOFF，检查燃油及所在天体的大气。发动机需要含氧大气且密度至少为 0.02 kg/m³。",
+            "Prepare and start",
+            "Use a sandbox save. In the spaceplane hangar, search Pods for 737. Place the aircraft alone, assign a pilot with control authority and launch on the runway. Confirm wheel contact, set brakes and cut throttle.\n\nOpen the aircraft toolbar icon or right-click the part and choose Flight deck. Verify LiquidFuel. Close the doors and wait for DOOR to clear. Full travel takes about five seconds. The engine switch needs fully closed doors.\n\nSelect Engine start. Look for RUN and an idle N1 target of 18%. If CUTOFF returns, check fuel and atmosphere. The engines need oxygen and a density of at least 0.02 kg/m³."
+        },
+        {
+            "滑行与起飞",
+            "先退出 Walk 模式，再用 KSP 的飞行按键。松开刹车，轻推油门，用偏航控制前轮方向。速度越高，前轮允许的转角越小。\n\n对正跑道，确认 Gear 为 100%、Speed brakes 为 0%。用 Flaps 行的 + 逐档放襟翼。每档 25%，每档运动约 6 秒，百分比表示行程。\n\n平稳加油，保持直线。加速后轻柔抬头，确认正爬升再点 Gear 收轮，等待约 8 秒。逐档收襟翼，监控速度和升降率。当前模型没有经验证的抬轮速度。若出现 STALL，减小迎角并恢复速度。",
+            "Taxi and take off",
+            "Leave Walk mode before using KSP flight keys. Release brakes, add a little throttle and steer with yaw. Nosewheel authority decreases with speed.\n\nLine up with Gear at 100% and Speed brakes at 0%. Use + in the Flaps row. Each step commands 25% of travel and takes about six seconds. The readout represents travel, not degrees.\n\nAdvance throttle smoothly. Keep straight and raise the nose gently after accelerating. Confirm a climb before selecting Gear up. Allow eight seconds. Retract flaps in steps while watching speed and vertical speed. No rotation speed has been validated. If STALL appears, reduce angle of attack and regain speed."
+        },
+        {
+            "自动驾驶",
+            "稳定飞行后，确认离地高度大于 45 m、发动机运转、扰流板收好、操纵轴回中。点 A/P HOLD CURRENT 或驾驶舱遮光板最右侧 OFF 窗。CMD 表示接通，系统捕获当前海拔高度、航向和水平地速，并按模型限制修正目标。\n\n接通后用面板的 + / - 调整 ALT（每次 100 m）、HDG（5°）、GS（5 m/s）。遮光板三个旋钮从左到右为速度、航向、高度，左键增加、右键减少。机上显示用节和英尺。\n\n点 A/P DISCONNECT 或 CMD 断开。任一姿态轴输入超过 40%、接近地面、速度异常、失速风险、开扰流板或失去动力时也会断开。留意状态行，断开后手动油门立即生效。本功能不提供自动着陆。",
+            "Autopilot",
+            "Stabilize above 45 m of terrain clearance with engines running, speed brakes stowed and flight axes centered. Select A/P HOLD CURRENT or click OFF at the far right of the glare shield. CMD confirms capture of altitude above sea level, heading and horizontal ground speed within model limits.\n\nUse the panel buttons for ALT (100 m), HDG (5°) and GS (5 m/s). The three knobs adjust speed, heading and altitude from left to right. Left-click to increase, right-click to decrease. Cockpit readouts use knots and feet.\n\nSelect A/P DISCONNECT or CMD to take over. More than 40% pitch, roll or yaw input, low clearance, unsafe speed, stall risk, speed brakes or loss of power can disconnect the system. Check the status line. Manual throttle resumes immediately. There is no autoland."
+        },
+        {
+            "舱内探索与选座",
+            "停稳飞机并刹车后点 Explore cabin。按住鼠标中键环视，Zoom + / - 调整视野。点 Walk 或 Stand & walk 后，W/S 前后走，A/D 横移，Q 降低视点，E 升高视点，按住 Shift 加速。走动期间飞行轴和油门会锁定。\n\n沿过道靠近空座，瞄准并单击入座。已被乘员占用的座位不可选。点 Stand & walk 起身。进入驾驶舱前回到过道中央，把视点调回普通高度。靠近舱门可点击尝试开关，仍须满足停车条件。\n\n松开移动键和 Shift，点 Flight controls 恢复操纵，或 Exit view 退出。右键菜单的 View numpad keys 可禁用小键盘视角快捷键。",
+            "Walk and choose a seat",
+            "Park and set brakes, then select Explore cabin. Hold the middle mouse button to look around. Zoom + / - changes the field of view. Select Walk or Stand & walk. W/S moves forward and back, A/D moves sideways, Q lowers the view, E raises it and Shift speeds up walking. Walk mode locks flight axes and throttle.\n\nMove close to an empty seat, aim and click to sit. Occupied seats cannot be selected. Use Stand & walk to get up. Center yourself in the aisle and return to normal eye height before entering the flight deck. Clicking a nearby door also checks the parking interlock.\n\nRelease movement keys and Shift before selecting Flight controls or Exit view. To disable keypad shortcuts, turn off View numpad keys in the part menu."
+        },
+        {
+            "驾驶舱与通讯",
+            "点 Captain、First officer、Cabin 切换机长、副驾和客舱。小键盘 1、3、5 同样切换，0 退出。8/2 前后，4/6 左右，7/9 降升视点。\n\n中键转头观察头顶板。舱灯、舱门和发动机开关从左到右排列。主仪表中央是起落架手柄。中央操纵台左侧为减速板，右侧襟翼杆靠后部分放出、靠前部分收起。红色手柄控制停车刹车。\n\n在 Flight deck 面板用 MHz 左右的按钮调 COM 1，步进 25 kHz。点 Request clearance 发送请求。Tower offline 表示没有接入塔台服务，发送请求并不代表已收到许可。",
+            "Cockpit and radio",
+            "Choose Captain, First officer or Cabin. Keypad 1, 3 and 5 select the same views. Keypad 0 exits. Use 8/2 to move forward/back, 4/6 to move sideways and 7/9 to lower/raise the view.\n\nLook up with the middle mouse button. The overhead controls operate lights, doors and engines from left to right. Find the gear lever in the center of the main panel. The center pedestal has a speed brake on the left and flap lever on the right. Click the aft part to extend flaps or the forward part to retract. The red lever operates the parking brake.\n\nTune COM 1 in 25 kHz steps beside the MHz readout on the Flight deck panel. Select Request clearance. Tower offline means no tower service is connected. A transmission alone is not clearance."
+        },
+        {
+            "进近与着陆",
+            "回到驾驶席，确认已恢复 Flight controls。先检查手动油门，主动断开自动驾驶，再对准跑道。通过油门和姿态逐渐减速、建立平稳下降，逐档放襟翼。\n\n提前点 Gear，等面板达到 100%。在离地不足 150 m、下降快于 2 m/s 且起落架未完全放下时可能看到 GEAR。不要等警报才检查。若失速、偏离跑道或下降不稳，停止进近并复飞。\n\n接近跑道时轻抬机头，减小下降率。主轮接地后平稳放下前轮，油门归零，再放减速板、使用 KSP 刹车并保持直线。转弯前先减速。",
+            "Approach and landing",
+            "Return to a pilot seat and check Flight controls. Check manual throttle before disconnecting the autopilot. Line up, reduce speed gradually with power and attitude, establish a steady descent and extend flaps in steps.\n\nSelect Gear early and wait for 100%. GEAR may appear below 150 m of clearance with a descent faster than 2 m/s and gear not fully extended. Check before the warning. Go around if the approach becomes unstable, the aircraft stalls or alignment is lost.\n\nRaise the nose gently near the runway to reduce descent rate. After main-wheel contact, lower the nose smoothly, cut throttle, deploy speed brakes and use KSP brakes while tracking straight. Slow down before turning."
+        },
+        {
+            "停机与开门",
+            "停在平地，保持刹车，收回减速板和襟翼。油门归零，点 Engine cutoff。观察 N1 下降，确认发动机已关。\n\n只有检测到有效轮地接触、地表速度低于 0.5 m/s、N1 低于 2%、油门低于 1% 时才可开门。点 Open door，等待约 5 秒。若条件失效，舱门会重新关闭。\n\n无法开门时，先检查飞机是否仍在滑动、轮子是否承重，再核对油门和 N1。再次启动前先点 Close door，等门完全关闭。拖动教程标题栏可移动窗口。本教程不会暂停游戏。",
+            "Park and open doors",
+            "Stop on level ground, set brakes and retract speed brakes and flaps. Cut throttle, select Engine cutoff and watch N1 fall. Confirm the engines are off.\n\nOpening requires loaded wheel contact, surface speed below 0.5 m/s, N1 below 2% and throttle below 1%. Select Open door and allow about five seconds. If conditions are lost the doors close again.\n\nIf the doors stay shut, check for creeping movement and wheel loading, then verify throttle and N1. Before restarting, select Close door and wait until fully closed. Drag this guide by its title bar to move it. Reading does not pause the game."
+        }
+    };
+}

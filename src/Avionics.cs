@@ -1,0 +1,146 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+internal sealed partial class Jet
+{
+    // One shared, low-frequency instrument atlas. Dimensions are independent
+    // of the player's screen resolution. Its backing store is reused in flight.
+    const int W=1280,H=320;
+    Texture2D atlas;
+    Color32[] ink;
+    Material glassMat;
+    float nextInstrument;
+    const int Cw=0xedf4fa,Cg=0x56f996,Cm=0xec7cfa,Ca=0xffb454,Cb=0x050a12,Cc=0x60dfe9;
+    static readonly string[] alphabet={
+        "75557","26227","71747","71717","55711","74717","74757","71111","75757","75717",
+        "25755","65656","74447","65556","74647","74644","74557","55755","72227","11152",
+        "55655","44447","57755","57775","75557","75744","75573","75655","74717","72222",
+        "55557","55552","55775","55255","55222","71247","00700","00002","11244","00000"};
+    void Fill(int x,int y,int w,int h,int rgb)
+    {
+        Color32 c=new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
+        int right=Mathf.Min(W,x+w),bottom=Mathf.Min(H,y+h);
+        for(int j=Mathf.Max(0,y);j<bottom;j++)
+            for(int i=Mathf.Max(0,x);i<right;i++)ink[j*W+i]=c;
+    }
+    void Word(int x,int y,string t,int color,int size=1)
+    {
+        foreach(char c in t){
+            int k=c>='0'&&c<='9'?c-'0':c>='A'&&c<='Z'?c-'A'+10:c=='-'?36:c=='.'?37:c=='/'?38:39;
+            for(int j=0;j<5;j++)for(int i=0;i<3;i++)
+                if(((alphabet[k][j]-'0')&(4>>i))!=0)Fill(x+i*size,y+(4-j)*size,size,size,color);
+            x+=4*size;
+        }
+    }
+    void Trace(float x,float y,float a,float b,int c)
+    {
+        int n=Mathf.CeilToInt(Mathf.Max(Mathf.Abs(a-x),Mathf.Abs(b-y)));
+        for(int i=0;i<=n;i++){
+            float t=(float)i/Mathf.Max(1,n);
+            Fill((int)Mathf.Lerp(x,a,t),(int)Mathf.Lerp(y,b,t),2,2,c);
+        }
+    }
+    void Arc(int x,int y,int r,float a,float b,int c)
+    {
+        for(float u=a;u<b;u+=.013f)Fill(x+(int)(r*Mathf.Cos(u)),y+(int)(r*Mathf.Sin(u)),2,2,c);
+    }
+    void AddScreens(Transform parent)
+    {
+        var verts=new List<Vector3>();var uv=new List<Vector2>();var indices=new List<int>();
+        void Screen(Vector3 p,float w,float h,int x,int y,int width,int height,float tilt=0)
+        {
+            int start=verts.Count;
+            for(int i=0;i<4;i++){
+                int u=i/2,v=(i==1||i==2)?1:0;
+                verts.Add(p+Quaternion.Euler(tilt,0,0)*V((u-.5f)*w,(v-.5f)*h,0));
+                uv.Add(new Vector2((x+.5f+(width-1)*u)/W,(y+.5f+(height-1)*v)/H));
+            }
+            indices.AddRange(new[]{start,start+1,start+2,start,start+2,start+3});
+        }
+        for(int j=0;j<4;j++)
+            Screen(V((j<2?-1:1)*(j==0||j==3?.684f:.268f),.205f,18.098f),.376f,.281f,j*320,0,320,240);
+        for(int j=-2;j<=2;j++)Screen(V(j*.148f,.494f,17.966f),.08f,.026f,84*(j+2),243,84,30);
+        Screen(V(0,.322f,18.064f),.088f,.082f,96,72,128,123);
+        for(int s=-1;s<=1;s+=2)
+            Screen(V(.302f*s,-.04f,17.967f)+Quaternion.Euler(50,0,0)*V(0,.071f,-.043f),.149f,.11f,440,242,156,78,50);
+        var t=new GameObject("Flight displays").transform;t.SetParent(parent,false);
+        var mesh=new Mesh{name="Display atlas"};mesh.SetVertices(verts);mesh.SetUVs(0,uv);mesh.SetTriangles(indices,0);mesh.RecalculateNormals();
+        t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+        var shader=Shader.Find("Unlit/Texture")??Shader.Find("KSP/Unlit")??Shader.Find("Standard");
+        glassMat=new Material(shader);
+        atlas=new Texture2D(W,H,TextureFormat.RGBA32,false){filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+        ink=new Color32[W*H];glassMat.mainTexture=atlas;
+        var renderer=t.gameObject.AddComponent<MeshRenderer>();
+        renderer.sharedMaterial=glassMat;renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+        DrawInstruments(0,0,0,0,0,0,0,0,0,false,0,118000);
+    }
+    internal void DrawInstruments(float speed,float alt,float vs,float pitch,float bank,float heading,
+        float selectedSpeed,float selectedAlt,float selectedHeading,bool ap,float n1,int frequency)
+    {
+        if(atlas==null||(Application.isPlaying && Time.unscaledTime<nextInstrument))return;
+        nextInstrument=Time.unscaledTime+.2f;
+        Fill(0,0,W,H,Cb);
+        int kt=Mathf.RoundToInt(speed*1.943844f),ft=Mathf.RoundToInt(alt*3.28084f),rate=Mathf.RoundToInt(vs*196.85f);
+        int bug=Mathf.RoundToInt(selectedHeading)%360;
+        string hdg=Mathf.RoundToInt(heading).ToString("000");
+        Word(12,249,hdg,Cw,3);Word(96,249,Mathf.RoundToInt(selectedSpeed*1.943844f).ToString("000"),Cw,3);
+        Word(181,249,bug.ToString("000"),Cw,3);Word(260,249,Mathf.RoundToInt(selectedAlt*3.28084f).ToString("00000"),Cw,3);
+        Word(345,249,ap?"CMD":"OFF",ap?Cg:Ca,3);
+        Word(444,306,"REVEHICLES     COM 1",Cw,2);
+        Word(445,288,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Cc,2);
+        Word(445,271,"737-9        LEAP 1B",Cg,2);Word(445,251,"ATC          REQUEST",Cw,2);
+        float sin=Mathf.Sin(bank*Mathf.Deg2Rad),cos=Mathf.Cos(bank*Mathf.Deg2Rad);
+        for(int x=0;x<=960;x+=960){
+            Word(x+15,218,"GS "+kt,Cw,2);Word(x+111,218,ap?"CMD    HDG    ALT":"FLT DIR   MANUAL",Cg,2);
+            for(int y=-65;y<=65;y++)for(int i=-73;i<=73;i++){
+                float horizon=y*cos-i*sin+pitch*2.8f;
+                ink[(y+136)*W+x+160+i]=Mathf.Abs(horizon)<1?new Color32(245,245,243,255):
+                    horizon>0?new Color32(32,107,187,255):new Color32(137,82,35,255);
+            }
+            for(int j=-18;j<=18;j++){
+                float off=(j*5-pitch)*2.8f;
+                if(Mathf.Abs(off)>53)continue;
+                float l=j%2==0?22:10;
+                Trace(x+160-sin*off-l*cos,136+cos*off-l*sin,x+160-sin*off+l*cos,136+cos*off+l*sin,Cw);
+            }
+            Fill(x+128,134,22,4,Ca);Fill(x+171,134,22,4,Ca);Fill(x+158,134,5,4,Ca);
+            for(int k=-1;k<=1;k+=2){
+                int u=x+(k<0?26:238);
+                Fill(u,66,56,138,0x344457);
+                for(int j=-3;j<=3;j++){
+                    int value=k<0?kt+j*10:ft+j*100;
+                    if(k<0&&value<0)continue;
+                    Word(u+5,132+j*20,value.ToString(),Cw,j==0?2:1);
+                    Fill(u+46,135+j*20,9,2,Cw);
+                }
+            }
+            Word(x+21,44,"GS KT",Cc,2);Word(x+233,44,"ALT FT",Cc,2);
+            Word(x+228,21,"VS "+rate,Cg,2);
+            Arc(x+160,-32,87,.63f,2.52f,Cw);Word(x+146,27,hdg,Cw,2);
+        }
+        for(int k=0;k<2;k++){
+            int x=k==0?407:800;
+            Word(x-69,219,"HDG  "+hdg,Cw,2);
+            Word(x+26,219,"TRUE",Cg,2);
+            for(int i=1;i<=3;i++)Arc(x,29,i*(k==0?28:47),.38f,2.76f,i==3?Cw:0x34566c);
+            for(int i=-5;i<=5;i++){
+                float t=i*.17453f;
+                int r=k==0?84:141;
+                Trace(x+r*Mathf.Sin(t),29+r*Mathf.Cos(t),x+(r-7)*Mathf.Sin(t),29+(r-7)*Mathf.Cos(t),Cw);
+            }
+            float e=Mathf.Clamp(Mathf.DeltaAngle(heading,bug),-60,60)*Mathf.Deg2Rad;
+            if(ap)Trace(x,28,x+Mathf.Sin(e)*125,28+Mathf.Cos(e)*125,Cm);
+            Trace(x,41,x-6,23,Cw);Trace(x,41,x+6,23,Cw);Trace(x-6,23,x+6,23,Cw);
+            Word(x-61,6,"GS "+kt,Cc,2);
+        }
+        Word(507,191,"N1      N1",Cw,2);
+        for(int i=0;i<2;i++){
+            int x=524+i*67;Arc(x,149,27,-2.6f,2.6f,Cw);
+            float a=(.82f-n1*1.45f)*Mathf.PI;
+            Trace(x,149,x+25*Mathf.Cos(a),149+25*Mathf.Sin(a),Cg);
+            Word(x-13,103,Mathf.RoundToInt(n1*100).ToString("00"),Cg,2);
+        }
+        Word(501,62,"SIM   BOTH ENG",Cc,2);
+        atlas.SetPixels32(ink);atlas.Apply(false,false);
+    }
+}

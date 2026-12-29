@@ -1,5 +1,14 @@
 # Change log
 
+## 0.0.1-alpha.2 - 737 MAX 9 cockpit and cabin
+
+- Replace the nose and windshield, recess 84 passenger windows and add pressure probes, wipers, a radome seam and nose-gear fittings.
+- Build the four main displays, standby instrument, control wheels, overhead controls, thrust quadrant and paired control display units. Use live simulation data in the cockpit camera.
+- Add an onboard autopilot with manual takeover, capture limits and disconnect protection. Add the stock launcher, optional ReCam shortcuts, optional ReCivil airport selector and a seven-page bilingual tutorial.
+- Add a dedicated walk mode with separate flight inputs, both pilot views, passenger seat selection, boarding-door hotspots, two galleys and a revised cabin ceiling and seating.
+- Create the interior on demand. Gate display refresh and hide seating sections behind the forward cockpit camera.
+- Correct control moment signs, ground contact handling and thermal load. This is a test build. No KSP flight, performance or integration qualification has been performed.
+
 ## 0.0.1-alpha.1 - 737 MAX 9 engineering preview
 
 - Add the first procedural airframe, two engines, landing gear, moving surfaces, visual wing flex, boarding doors, flight deck and 178 passenger seats.

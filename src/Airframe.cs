@@ -23,7 +23,17 @@ internal static class Airframe
             Hull(jet.root,new Vector3(5.03f*s,-1.68f,3.24f),new Vector3(1.76f,2.06f,3.16f));
             Hull(jet.root,new Vector3(s*9,.06f,-2.16f),new Vector3(14,.29f,2.4f),Quaternion.Euler(0,s*21,s*5));
         }
-        jet.Occupants(part.protoModuleCrew.Count);
+        // Include extended gear in placement bounds until the first unpacked
+        // physics tick. Remove before spring forces are applied.
+        if(HighLogic.LoadedSceneIsEditor || (HighLogic.LoadedSceneIsFlight &&
+            part.vessel && part.vessel.situation==Vessel.Situations.PRELAUNCH)){
+            var placement=new GameObject("Gear placement bounds").transform;
+            placement.SetParent(jet.root,false);
+            placement.gameObject.layer=jet.root.gameObject.layer;
+            foreach(int side in new[]{-1,0,1})
+                Hull(placement,new Vector3(2.86f*side,-3.15f,side==0?15.2f:-1.9f),new Vector3(.17f,.1f,.18f));
+        }
+        jet.ShowCabin(false);
         return jet.root;
     }
     static void Hull(Transform root,Vector3 center,Vector3 size,Quaternion rotation=default(Quaternion))
@@ -46,8 +56,20 @@ internal static class Airframe
         Jet j;
         if(!root||!live.TryGetValue(root,out j))return;
         var cam=Camera.main;
-        j.ShowCabin(exploring||!cam||(cam.transform.position-root.position).sqrMagnitude<1600);
-        j.Occupants(count);
+        bool visible=exploring||(cam&&(cam.transform.position-root.position).sqrMagnitude<625);
+        j.ShowCabin(visible);
+        if(visible){j.Occupants(count);if(!exploring)j.ConfigureView(false);}
+    }
+    internal static bool Find(Transform root,out Jet jet)=>live.TryGetValue(root,out jet);
+    internal static void SetPilotView(Transform root,int seat)
+    {
+        if(root&&live.TryGetValue(root,out var jet))jet.PilotView(seat);
+    }
+    internal static void Instruments(Transform root,float speed,float alt,float vs,float pitch,float bank)
+    {
+        if(!root||!live.TryGetValue(root,out var jet))return;
+        var mod=RVJet.ActiveAircraft;
+        if(mod&&mod.ModelRoot==root)mod.UpdateDisplays(jet,speed,alt,vs,pitch,bank);
     }
     internal static void Remove(Transform root)
     {

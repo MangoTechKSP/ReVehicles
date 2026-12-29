@@ -4,6 +4,68 @@ internal static class JetModel
 {
     // Engineering estimates for the prototype, not certified flight data.
     internal const float Area = 127f;
+    // SI surface-relative velocity, metric tonnes, kN and kN m throughout.
+    internal static float DynamicLoad(float density, float speed) =>
+        .0005f * Math.Max(0, density) * Area * speed * speed;
+
+    internal static float PitchDegrees(float forwardUp) =>
+        (float)(Math.Asin(Math.Max(-1, Math.Min(1, forwardUp))) * 180 / Math.PI);
+
+    internal static float BankDegrees(float rightUp, float topUp) =>
+        (float)(Math.Atan2(-rightUp, topUp) * 180 / Math.PI);
+
+    // Positive KSP roll raises the left wing. Positive torque about the
+    // model's +Z (longitudinal) axis raises the right wing, hence the minus.
+    internal static float RollMoment(float roll, float omegaForward, float rate) =>
+        -.95f * roll - rate * 16 * omegaForward;
+    internal static float PitchMoment(float pitch, float alpha, float omegaRight, float rate) =>
+        -.56f * pitch + .95f * alpha - rate * 8 * omegaRight;
+    internal static float YawMoment(float yaw, float beta, float omegaUp, float rate) =>
+        .65f * yaw + 1.2f * beta - rate * 12 * omegaUp;
+
+    internal static float Steering(float command, float speed) =>
+        command * (3 + 37 / (1 + .014f * speed * speed));
+    internal static float NormalForce(float share, float compression, float outwardSpeed) =>
+        share * Math.Max(0, Math.Min(3200, 3532 * compression - 780 * outwardSpeed));
+
+    // Engineering assumptions for two LEAP-class engines. Only a small part
+    // of fuel power reaches the airframe. KSP integrates kW over the step.
+    internal const float FuelKgPerKnSecond = .016f;
+    internal static double HeatKw(double consumedUnits, float dt) =>
+        dt > 0 ? consumedUnits * 5 * 43000 * .00045 / dt : 0;
+
+    internal static float StallAngle(float flap) => (1.53f + .94f * flap - .26f - 1.08f * flap) / 5.1f;
+
+    // Same left/right alternation as the occupied seat manifest.
+    internal static bool PassengerSeat(int index, out float x, out float z)
+    {
+        x = z = 0;
+        if (index < 2 || index >= 180) return false;
+        bool premium = index < 18;
+        int n = index - (premium ? 2 : 18);
+        int columns = premium ? 2 : 3;
+        int row = n / (2 * columns), col = n / 2 % columns;
+        x = (index % 2 == 0 ? -1 : 1) * (premium ? .69f + .69f * col : .535f + .49f * col);
+        z = premium ? 13.55f - 1.05f * row : 9.2f - .79f * row;
+        return true;
+    }
+
+    // Local eye clearance in metres. Keep the centre route continuous
+    // between the seat rows, galleys, centre pedestal and overhead console.
+    internal static bool ClearEye(float x, float y, float z)
+    {
+        x = Math.Abs(x);
+        if (z < -13.65f || z > 17.83f || y < .32f || y > 1.45f) return false;
+        if (z >= 15.9f)
+        {
+            if (x > .95f || y > 1.025f || y < .53f) return false;
+            if (z > 16.93f && x > .21f && y < .94f) return false;
+            return true;
+        }
+        if (z > 15.53f) return x < .30f && y <= 1.03f;
+        if (z >= 14.49f || z < -12.32f) return x < 1.34f && (x < .58f || y < 1.05f);
+        return x <= .195f;
+    }
     internal static bool SafeDoor(bool landed, double speed, float spool, float throttle) =>
         landed && speed < 0.5 && spool < 0.02f && throttle < 0.01f;
 

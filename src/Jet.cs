@@ -22,17 +22,25 @@ internal sealed partial class Jet
         root.SetParent(parent,false);
         Begin("Pressure vessel",root,Vector3.zero);
         Shell();
-        Begin("Cabin",root,Vector3.zero);
-        Interior();
-        for(int i=0;i<9;i++){
-            var lamp=new GameObject("Indirect light").AddComponent<Light>();
-            lamp.transform.SetParent(current,false);
-            lamp.transform.localPosition=V(0,1.41f,-11.7f+i*3.62f);
-            lamp.range=4.8f;lamp.intensity=1.07f;lamp.color=new Color(1,.945f,.844f);
-            lamp.renderMode=LightRenderMode.ForceVertex;
-        }
         foreach(int s in new[]{-1,1}) { Wing(s); Tail(s); Gear(s); }
         Gear(0);
+        Flush();
+        if(!parent)EnsureCabin();
+    }
+    internal void EnsureCabin()
+    {
+        if(cabin)return;
+        cabin=Begin("Cabin",root,Vector3.zero);
+        Interior();
+        for(int i=0;i<10;i++){
+            var lamp=new GameObject("Indirect light").AddComponent<Light>();
+            lamp.transform.SetParent(cabin,false);
+            lamp.transform.localPosition=V(0,i==9?.9f:1.41f,-11.7f+i*3.25f);
+            lamp.range=4.8f;lamp.intensity=1.34f;lamp.color=new Color(.75f,.855f,1);
+            lamp.renderMode=LightRenderMode.ForceVertex;
+        }
+        DeckMotion();
+        foreach(var child in cabin.GetComponentsInChildren<Transform>(true))child.gameObject.layer=root.gameObject.layer;
         Flush();
     }
     Transform Begin(string name,Transform parent,Vector3 pivot,Vector3 origin=default(Vector3))
@@ -54,6 +62,9 @@ internal sealed partial class Jet
         bool metal=rgb==Al||rgb==Steel;
         m.SetFloat("_Metallic",metal?.54f:.04f);
         m.SetFloat("_Glossiness",metal||rgb==Glass?.76f:rgb==White||rgb==Navy?.51f:.23f);
+        if(rgb==0xe8e9ea||rgb==0xdbe1e6||rgb==0xd8dce1||rgb==0x203248||rgb==0x343a41||rgb==0x4e5966){
+            m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",m.color*(rgb==0x203248?.26f:.17f));
+        }
         if(rgb==0xfff4cd||rgb==0x8deaff||rgb==0x70eac2||rgb==0xfff4dd||rgb==0xaddcfb||rgb==0x65da9c||rgb==0x6bd8ee||rgb==0x3179ae){
             m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",m.color*.8f);
         }
@@ -71,6 +82,7 @@ internal sealed partial class Jet
         mesh.RecalculateNormals();mesh.RecalculateBounds();
         current.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
         current.gameObject.AddComponent<MeshRenderer>().sharedMaterials=materials.ToArray();
+        if(Application.isPlaying)mesh.UploadMeshData(true);
         vertices.Clear();faces.Clear();
     }
     List<int> Indices(int c)
@@ -121,6 +133,8 @@ internal sealed partial class Jet
     internal void Release()
     {
         if(root)foreach(var mf in root.GetComponentsInChildren<MeshFilter>(true))UnityEngine.Object.Destroy(mf.sharedMesh);
+        if(atlas)UnityEngine.Object.Destroy(atlas);
+        if(glassMat)UnityEngine.Object.Destroy(glassMat);
         foreach(var m in mats.Values)UnityEngine.Object.Destroy(m);
         if(root)UnityEngine.Object.Destroy(root.gameObject);
     }

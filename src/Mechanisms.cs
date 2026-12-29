@@ -35,6 +35,20 @@ internal sealed partial class Jet
         wheels.Add(new Joint(g,nose?Vector3.right:Vector3.forward,nose?1:-s));
         float r=nose?.343f:.56f;
         var hub=V(p.x,-3.2f+r,p.z);
+        if(nose){
+            for(int side=-1;side<=1;side+=2){
+                var m=V(side*.195f,-1.986f,15.77f);
+                Box(White,m,V(.032f,.411f,1.674f),Quaternion.Euler(-9,0,0));
+                Box(0xb32d2d,m+V(.018f*side,-.09f,-.617f),V(.012f,.378f,.041f),Quaternion.Euler(-9,0,0));
+                for(int k=0;k<3;k++){
+                    var from=hub+V(.027f*side,.28f+.124f*k,.007f);
+                    Rod(0x35404b,from,from+V(.098f*side,.066f,-.113f),.015f,8);
+                    Rod(Al,from+V(.098f*side,.066f,-.113f),from+V(.003f*side,.122f,-.027f),.016f,8);
+                }
+            }
+            Rod(Al,hub+V(0,.29f,0),hub+V(0,.54f,.32f),.046f);
+            Rod(Steel,hub+V(0,.54f,.32f),hub+V(0,1.09f,.91f),.055f);
+        }
         Rod(Steel,p,Vector3.Lerp(p,hub,.68f),.11f);
         Rod(Al,Vector3.Lerp(p,hub,.62f),hub,.075f);
         Rod(White,p+V(-s*.65f,0,-.65f),hub+V(0,.36f,0),.058f);
@@ -57,6 +71,13 @@ internal sealed partial class Jet
     float bend;
     internal void Pose(float roll,float pitch,float yaw,float flap,float spoiler,float door,float gear,float spool,float loadG,float dt)
     {
+        if(yokes[0]&&yokes[0].gameObject.activeInHierarchy){
+        foreach(var yoke in yokes)yoke.localRotation=Quaternion.Euler(pitch*10,0,-roll*76);
+        gearLever.localRotation=Quaternion.Euler(Mathf.Lerp(42,-42,gear),0,0);
+        flapLever.localRotation=Quaternion.Euler(32-68*flap,0,0);
+        brakeLever.localRotation=Quaternion.Euler(29-68*spoiler,0,0);
+        quadrant.localRotation=Quaternion.Euler(-31+63*spool,0,0);
+        }
         bend=Mathf.Lerp(bend,Mathf.Clamp(loadG,-1,2.5f),1-Mathf.Exp(-4*dt));
         for(int i=0;i<flex.Count;i++)flex[i].Turn(bend*(.24f+.134f*(i%7)));
         foreach(var a in ailerons)a.Turn(roll*19);

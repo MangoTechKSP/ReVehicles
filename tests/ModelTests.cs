@@ -6,8 +6,88 @@ internal static class ModelTests
     {
         if (!ok) throw new InvalidOperationException(name);
     }
+    static void Near(double actual, double expected, double tolerance, string name)
+    {
+        Check(Math.Abs(actual - expected) <= tolerance, name);
+    }
+    static void CheckGear()
+    {
+        float nose = JetModel.NormalForce(1f / 9, .2f, 0);
+        float main = JetModel.NormalForce(4f / 9, .2f, 0);
+        Near(nose + 2 * main, 72 * 9.81, .1, "loaded weight, kN");
+        Near(nose * 15.2 - main * 2 * 1.9, 0, .01, "ground pitch balance");
+        Check(JetModel.NormalForce(1, .01f, 5) == 0, "no wheel suction");
+        Check(JetModel.NormalForce(1, .2f, -30) == 3200, "strut load limit");
+        Check(JetModel.Steering(1, 4) > JetModel.Steering(1, 60), "high-speed steering");
+        Near(JetModel.Steering(1, 8), -JetModel.Steering(-1, 8), .001, "steering symmetry");
+        // Vertical drop in SI units. Integrate the combined three-wheel reaction.
+        foreach (float dt in new[] { .01f, .02f, .04f })
+        {
+            float compression = 0, descent = 1.8f;
+            for (int i = 0; i < 5 / dt; i++)
+            {
+                float reaction = compression < 0 ? 0 : JetModel.NormalForce(1, compression, -descent);
+                descent += (9.81f - reaction / 72) * dt;
+                compression += descent * dt;
+                Check(compression < .45f, "touchdown ground clearance");
+            }
+            Near(compression, .2, .001, "settled strut");
+            Near(descent, 0, .001, "damped touchdown");
+        }
+    }
+    static void CheckFlight()
+    {
+        Near(JetModel.PitchDegrees(.5f), 30, .001, "nose-up positive");
+        Near(JetModel.PitchDegrees(1.00001f), 90, .001, "rounding at vertical");
+        Near(JetModel.BankDegrees(-.5f, .8660254f), 30, .001, "right bank");
+        Near(JetModel.BankDegrees(.5f, -.8660254f), -150, .001, "inverted bank");
+        Check(JetModel.RollMoment(1, 0, 1) < 0, "right wing drops");
+        Check(JetModel.PitchMoment(1, 0, 0, 1) < 0, "nose rises");
+        Check(JetModel.YawMoment(1, 0, 0, 1) > 0, "nose turns right");
+        foreach (float w in new[] { -1f, -.05f, .05f, 1f })
+        {
+            Check(w * JetModel.RollMoment(0, w, .2f) < 0, "roll damping");
+            Check(w * JetModel.PitchMoment(0, 0, w, .2f) < 0, "pitch damping");
+            Check(w * JetModel.YawMoment(0, 0, w, .2f) < 0, "yaw damping");
+        }
+        Near(JetModel.DynamicLoad(1.225f, 100), 777.875, .001, "dynamic pressure times area in kN");
+        Near(JetModel.DynamicLoad(0, 200), 0, 0, "vacuum");
+        Near(JetModel.DynamicLoad(1, 20), 4 * JetModel.DynamicLoad(1, 10), .001, "quadratic scaling");
+        Near(JetModel.HeatKw(.02, .02f), JetModel.HeatKw(.04, .04f), .0001, "thermal power invariance");
+        Near(JetModel.HeatKw(0, .02f), 0, 0, "no heat without fuel");
+        Near(JetModel.HeatKw(1, 0), 0, 0, "paused heat");
+        Check(JetModel.StallAngle(1) < JetModel.StallAngle(0), "flap-dependent stall");
+    }
+    static void CheckCabin()
+    {
+        float x, z;
+        Check(!JetModel.PassengerSeat(1, out x, out z), "pilot is not a passenger");
+        Check(!JetModel.PassengerSeat(180, out x, out z), "manifest end");
+        var coordinates = new System.Collections.Generic.HashSet<Tuple<float,float>>();
+        for (int index = 2; index < 180; index++)
+        {
+            Check(JetModel.PassengerSeat(index, out x, out z), "known manifest seat");
+            Check(coordinates.Add(Tuple.Create(x, z)), "unique seat");
+            Check((index % 2 == 0 ? x < 0 : x > 0), "alternating sides");
+            Check(JetModel.ClearEye(0, 1, z + .13f), "stand in aisle");
+            Check(!JetModel.ClearEye(x, .65f, z), "walking cannot intersect seat");
+        }
+        Near(x, 1.515, .001, "last window seat");
+        Near(z, -11.34, .001, "last row");
+        for (int i = -1360; i <= 1780; i++)
+            Check(JetModel.ClearEye(0, 1, i * .01f), "continuous centre route");
+        Check(JetModel.ClearEye(1.2f, .84f, 15), "forward galley");
+        Check(JetModel.ClearEye(-1.2f, .84f, -13), "rear galley");
+        Check(!JetModel.ClearEye(-1.2f, 1.26f, -13), "rear roof");
+        Check(!JetModel.ClearEye(.72f, .82f, 17.4f), "pilot head");
+        Check(JetModel.ClearEye(.72f, 1, 17.4f), "cockpit traverse");
+        Check(!JetModel.ClearEye(0, .9f, 17.99f), "glareshield");
+    }
     static void Main()
     {
+        CheckCabin();
+        CheckFlight();
+        CheckGear();
         Check(JetModel.SafeDoor(true, 0, 0, 0), "parked");
         Check(!JetModel.SafeDoor(false, 0, 0, 0), "airborne");
         Check(!JetModel.SafeDoor(true, .5, 0, 0), "taxi");
@@ -27,6 +107,6 @@ internal static class ModelTests
         for (int i = 0; i < 100; i++) position = JetModel.Approach(position, 1, .02f, 4);
         Check(Math.Abs(position - .5f) < .001, "actuator rate");
         Check(JetModel.Approach(position, 0, 12, 4) == 0, "actuator stop");
-        Console.WriteLine("PASS: door interlocks, 6941 polar samples, stall, devices, actuator travel");
+        Console.WriteLine("PASS: 178 seat coordinates, aisle and deck bounds, axes, air loads, rate damping, thermal power, landing balance and drops, steering, door interlocks, 6941 polar samples, stall, devices, actuator travel");
     }
 }

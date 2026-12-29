@@ -15,14 +15,30 @@ Each aircraft has one PART and one controller derived from ModuleCommand. Its ri
 ### Reproduction
 
 1. Supply local KSP 1.12.5 managed references. Build with `dotnet build ReVehicles.csproj -c Release -p:Managed="PATH_TO_KSP_x64_Data/Managed"` using the .NET Framework 4.7.2 targeting pack. Only the plugin is staged.
-2. Run `dotnet run --project tests/ModelTests.csproj -c Release`. For screenshots run `tools/Preview.ps1 -Unity "PATH_TO_Unity.exe"` with Unity 2019.4.18f1. The editor uses the same geometry sources as the DLL.
+2. Run `dotnet run --project tests/ModelTests.csproj -c Release`. Run `dotnet run --project tests/GuidanceTests.csproj -c Release` for the reduced-order autopilot trials. For screenshots run `tools/Preview.ps1 -Unity "PATH_TO_Unity.exe"` with Unity 2019.4.18f1. The editor uses the same geometry sources as the DLL.
 3. Run `python tools/package.py`. The zip contains the plugin, one part configuration, license, notes and validation record. Source is available from the matching tag.
 
 ### Intended sandbox test procedure
 
-Merge the archive's GameData folder with a clean 1.12.5 test installation. The part references a stock structural model during loading. The controller replaces its visuals and colliders at startup. The editor icon may show the stock model. Place the 737 alone as the root in the SPH. Verify runway placement and command authority before engine start. Open **Flight deck** in the part menu. Use the panel for engines, high lift, speed brakes, doors and COM1. Gear is mapped to G. A tower provider can implement IRVTower.Transmit and call RVJet.Receive on the game thread.
+Merge the archive's GameData folder with a clean 1.12.5 test installation. The part references a stock structural model during loading. The controller replaces its visuals and colliders at startup. The editor icon may show the stock model. Place the 737 alone as the root in the SPH. Assign a qualified pilot. Zero minimum crew allows placement, but an uncrewed command source may lack CommNet control. Verify runway placement and command authority before engine start. Open **Flight deck** in the part menu. Use the panel for engines, high lift, speed brakes, doors and COM1. Gear is mapped to G. A tower provider can implement IRVTower.Transmit and call RVJet.Receive on the game thread.
 
-**Explore cabin** opens a separate camera. Hold the middle mouse button to look. I/K moves forward or back, J/L moves sideways and U/O changes height. Backspace closes the view. Keep RCS disabled and avoid conflicting key bindings. The camera is constrained to the aisle and vestibules. The first two manifest positions represent pilots. Additional positions fill the cabin. Passenger meshes are stylized approximations and do not reproduce individual roster appearance.
+### Aircraft controls
+
+Select the aircraft icon in the stock flight launcher or use **Flight deck** on the part. **Aircraft tutorial** opens a seven-page English and Chinese guide. Reading the guide does not pause the flight.
+
+- **Explore cabin** opens a separate camera. Select **Walk** to reserve WASD, Q/E and Shift for moving, changing height and accelerating. Hold the middle mouse button to look. Release the keys and select **Flight controls** to resume manual flight. All camera controls have on-screen buttons. A numeric keypad is optional.
+- Select a nearby empty seat or use **Captain** and **First officer**. Use **Stand & walk** to return to the aisle. The two leading manifest positions represent pilots. The other 178 seats use stylized occupants. View selection does not transfer crew between parts.
+- Select an entry door while parked, with wheels loaded, engines off, throttle below 1%, indicated N1 below 2% and speed below 0.5 m/s. The prototype operates all four doors together.
+- **A/P HOLD CURRENT** or the rightmost **OFF / CMD** window captures heading, altitude and horizontal ground speed within the simulated envelope. The three center selectors change speed, heading and altitude. Left-click to increase and right-click to decrease. The panel uses metric units. The flight deck displays knots and feet. The engine indication is a modeled spool fraction. No certified avionics, route following or autoland are provided.
+- Opening the speed brakes, large manual attitude input, insufficient power, low clearance or a stall risk disconnects guidance. Check manual throttle before disconnecting. Refer to the guide for the other limits.
+
+### Optional integrations
+
+A compatible ReCam build discovers the public static ReVehiclesBridge. It reads Available and CabinActive and can call TogglePanel() and OpenTutorial(). ReVehicles yields camera and cockpit input when ReCam.ToolbarApi.BlocksVehicleInput is set. Earlier ReCam versions may lack the shortcuts.
+
+If ReCivil.PositionApi.OpenLaunchSites is present, the flight panel can open the airport selector. Only ReCivil handles placement. Enable runway and taxiway contacts in ReCivil where required. Wheel probes ignore this vessel, triggers and ReCivil building markers. Neither add-on is required to load this plugin. Cross-mod behavior still needs a live simulator test.
+
+[Head-on details](Pics/737-9-nose.png) · [Captain](Pics/737-9-captain.png) · [Forward galley](Pics/737-9-galley.png) · [Aft galley](Pics/737-9-aft.png) · [Door](Pics/737-9-entry.png) · [Window](Pics/737-9-window.png) · [First class](Pics/737-9-premium.png)
 
 ## License and contributions
 

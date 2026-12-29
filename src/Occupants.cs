@@ -3,9 +3,25 @@ internal sealed partial class Jet
 {
     Transform cabin,people;
     int seated=-1;
+    readonly Transform[] pilots=new Transform[2];
+    internal void PilotView(int seat)
+    {
+        for(int i=0;i<2;i++)if(pilots[i])pilots[i].gameObject.SetActive(seat!=i);
+    }
+    Transform[] rows;
+    internal void ConfigureView(bool flightDeck)
+    {
+        if(!cabin)return;
+        if(rows==null)rows=new[]{cabin.Find("Seating -1"),cabin.Find("Seating 1")};
+        foreach(var row in rows)if(row && row.gameObject.activeSelf==flightDeck)row.gameObject.SetActive(!flightDeck);
+        if(people)for(int i=2;i<people.childCount;i++){
+            var row=people.GetChild(i).gameObject;
+            if(row.activeSelf==flightDeck)row.SetActive(!flightDeck);
+        }
+    }
     internal void ShowCabin(bool on)
     {
-        if(!cabin)cabin=root.Find("Cabin");
+        if(on)EnsureCabin();
         if(cabin&&cabin.gameObject.activeSelf!=on)cabin.gameObject.SetActive(on);
     }
     // The first two manifest positions belong to the flight crew.
@@ -14,16 +30,20 @@ internal sealed partial class Jet
         count=Mathf.Clamp(count,0,180);
         if(count==seated)return;
         if(people){
-            Object.Destroy(people.GetComponent<MeshFilter>().sharedMesh);
+            foreach(var mf in people.GetComponentsInChildren<MeshFilter>(true))Object.Destroy(mf.sharedMesh);
             people.gameObject.SetActive(false);
             Object.Destroy(people.gameObject);
         }
         seated=count;
         if(count==0)return;
-        people=Begin("Manifest",root.Find("Cabin"),Vector3.zero);
+        people=new GameObject("Manifest").transform;
+        people.SetParent(root.Find("Cabin"),false);
         people.gameObject.layer=root.gameObject.layer;
         int[] shirts={0x7a4259,0x4f8294,0xbda58b,0x405955,0x955544};
         for(int i=0;i<count;i++){
+            if(i<2)pilots[i]=Begin("Pilot "+i,people,Vector3.zero);
+            else if(i==2||(i-18)%24==0)Begin("Rows "+i,people,Vector3.zero);
+            current.gameObject.layer=root.gameObject.layer;
             bool crew=i<2,first=i<18;
             int n=crew?i:first?i-2:i-18;
             int row=n/(first?4:6),col=n/2%(first?2:3),s=i%2==0?-1:1;

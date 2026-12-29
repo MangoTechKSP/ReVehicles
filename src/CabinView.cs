@@ -4,56 +4,205 @@ using UnityEngine;
 internal sealed class CabinView
 {
     Camera camera;
+    Transform owner;
     RenderTexture target;
-    Vector3 eye=new Vector3(0,1,13);
-    float heading=180,elevation;
-    public bool Active=>camera!=null;
-    public void Toggle(Transform model)
+    Vector3 eye;
+    float heading, elevation;
+    string lockName;
+    string movementLock;
+    bool walking;
+    const float BarHeight = 32;
+    internal bool Active => camera != null;
+    internal Camera ViewCamera => camera;
+    internal int Seat { get; private set; } = -1;
+    internal Rect ViewRect
     {
-        if(Active){Close();return;}
-        if(!model)return;
-        camera=new GameObject("ReVehicles walkthrough").AddComponent<Camera>();
-        camera.enabled=false;
-        camera.transform.SetParent(model,false);
-        camera.nearClipPlane=.025f;camera.farClipPlane=120;
-        camera.fieldOfView=66;
-        camera.clearFlags=CameraClearFlags.SolidColor;
-        camera.backgroundColor=new Color(.56f,.71f,.84f);
-        target=new RenderTexture(1280,720,24);
-        camera.targetTexture=target;
-    }
-    public void Close()
-    {
-        if(camera){camera.targetTexture=null;Object.Destroy(camera.gameObject);}
-        if(target){target.Release();Object.Destroy(target);}
-        camera=null;target=null;
-    }
-    static float Axis(KeyCode plus,KeyCode minus)=>(Input.GetKey(plus)?1:0)-(Input.GetKey(minus)?1:0);
-    public void Step(bool allowed)
-    {
-        if(!Active)return;
-        if(!allowed||Input.GetKeyDown(KeyCode.Backspace)){Close();return;}
-        if(Input.GetMouseButton(2)){
-            heading+=Input.GetAxis("Mouse X")*2;
-            elevation=Mathf.Clamp(elevation-Input.GetAxis("Mouse Y")*2,-82,82);
+        get
+        {
+            float width = Mathf.Min(Screen.width * .96f, (Screen.height * .96f - BarHeight) * 16 / 9);
+            float height = width * 9 / 16;
+            return new Rect((Screen.width - width) / 2, (Screen.height - height - BarHeight) / 2, width, height);
         }
-        float dt=Mathf.Min(.05f,Time.unscaledDeltaTime);
-        var delta=new Vector3(Axis(KeyCode.L,KeyCode.J),Axis(KeyCode.O,KeyCode.U),Axis(KeyCode.I,KeyCode.K));
-        eye+=Quaternion.Euler(0,heading,0)*Vector3.ClampMagnitude(delta,1)*dt*1.8f;
-        eye.z=Mathf.Clamp(eye.z,-13.45f,17.55f);
-        float width=eye.z>14.15f&&eye.z<15.52f||eye.z<-12.25f?1.36f:.195f;
-        eye.x=Mathf.Clamp(eye.x,-width,width);
-        eye.y=Mathf.Clamp(eye.y,eye.z>16?.65f:.33f,eye.z>16?1.04f:1.42f);
-        camera.transform.localPosition=eye;
-        camera.transform.localRotation=Quaternion.Euler(elevation,heading,0);
-        camera.Render();
     }
-    public void Draw()
+
+    internal void Toggle(Transform model)
     {
-        if(!Active)return;
-        float w=Mathf.Min(Screen.width*.95f,Screen.height*1.55f),h=w*.5625f;
-        Rect rect=new Rect((Screen.width-w)*.5f,(Screen.height-h)*.5f,w,h);
-        GUI.DrawTexture(rect,target);
-        GUI.Box(new Rect(rect.x,rect.yMax-30,w,30),"IJKL walk   U/O height   Middle drag look   Backspace exit");
+        if (Active) Close();
+        else Show(model, -1);
+    }
+
+    internal void Show(Transform model, int seat)
+    {
+        if (!model || seat < -1 || seat > 1) return;
+        if (!Active || owner != model)
+        {
+            Close();
+            owner = model;
+            camera = new GameObject("ReVehicles walkthrough").AddComponent<Camera>();
+            camera.enabled = false;
+            camera.transform.SetParent(model, false);
+            camera.nearClipPlane = .025f;
+            camera.farClipPlane = 30000;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(.56f,.71f,.84f);
+            target = new RenderTexture(1280, 720, 24);
+            camera.targetTexture = target;
+            lockName = "ReVehicles.View." + camera.GetInstanceID();
+            InputLockManager.SetControlLock(ControlTypes.CAMERACONTROLS, lockName);
+        }
+        SetWalking(false);
+        Seat = seat;
+        Airframe.SetPilotView(owner, Seat);
+        eye = seat < 0 ? new Vector3(0, 1, 13) : new Vector3(seat == 0 ? -.52f : .52f, .79f, 17.52f);
+        heading = seat < 0 ? 180 : 0;
+        elevation = seat < 0 ? 0 : 9;
+        camera.fieldOfView = seat < 0 ? 66 : 72;
+        Position();
+    }
+
+    internal void Close(bool forceRelease = false)
+    {
+        walking = false;
+        ReleaseMovement(forceRelease);
+        if (lockName != null)
+        {
+            InputLockManager.RemoveControlLock(lockName);
+            lockName = null;
+        }
+        if (owner && Seat >= 0) Airframe.SetPilotView(owner, -1);
+        if (camera) { camera.targetTexture = null; Object.Destroy(camera.gameObject); }
+        if (target) { target.Release(); Object.Destroy(target); }
+        camera = null;
+        target = null;
+        owner = null;
+        Seat = -1;
+    }
+
+    internal bool Sit(Transform model, int index)
+    {
+        float x, z;
+        if (!model || !JetModel.PassengerSeat(index, out x, out z)) return false;
+        var part = model.GetComponentInParent<Part>();
+        if (part && index < part.protoModuleCrew.Count) return false;
+        Show(model, -1);
+        Seat = index;
+        eye = new Vector3(x, .65f, z + .13f);
+        heading = elevation = 0;
+        Position();
+        return true;
+    }
+
+    internal void Stand()
+    {
+        if (!Active || Seat < 0) return;
+        if (Seat < 2) Airframe.SetPilotView(owner, -1);
+        eye = new Vector3(0, 1, Seat < 2 ? 16.65f : eye.z);
+        Seat = -1;
+        Position();
+    }
+
+    void SetWalking(bool enable)
+    {
+        walking = enable;
+        if (!enable) { ReleaseMovement(false); return; }
+        Stand();
+        if (movementLock != null) return;
+        movementLock = lockName + ".Walk";
+        InputLockManager.SetControlLock(ControlTypes.PITCH | ControlTypes.YAW | ControlTypes.ROLL
+            | ControlTypes.THROTTLE | ControlTypes.THROTTLE_CUT_MAX | ControlTypes.WHEEL_STEER | ControlTypes.WHEEL_THROTTLE, movementLock);
+    }
+
+    void ReleaseMovement(bool force)
+    {
+        if (movementLock == null || walking) return;
+        if (!force && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ||
+            Input.GetKey(KeyCode.X) || Input.GetKey(KeyCode.Z) ||
+            Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.A) ||
+            Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.Q) || Input.GetKey(KeyCode.E))) return;
+        InputLockManager.RemoveControlLock(movementLock);
+        movementLock = null;
+    }
+
+    internal void Zoom(float deltaDegrees)
+    {
+        if (Active) camera.fieldOfView = Mathf.Clamp(camera.fieldOfView + deltaDegrees, 27, 94);
+    }
+
+    static float Axis(KeyCode plus, KeyCode minus) => (Input.GetKey(plus) ? 1 : 0) - (Input.GetKey(minus) ? 1 : 0);
+
+    internal void InputStep(Transform model, bool allowed, bool keys)
+    {
+        if (!allowed) { Close(true); return; }
+        ReleaseMovement(false);
+        // Backspace triggers stock Abort. IJKL and H/N control spacecraft translation.
+        // KEYBOARDINPUT includes CAMERACONTROLS, which this inset itself locks.
+        if(ReVehiclesBridge.OtherUIBusy || RVJet.ActiveAircraft?.GuideCapturesInput==true)return;
+        bool accept = !InputLockManager.IsLocked(ControlTypes.CAMERAMODES) && GUIUtility.keyboardControl == 0;
+        keys &= accept;
+        if (keys)
+        {
+            if (Input.GetKeyDown(KeyCode.Keypad0)) { Close(); return; }
+            if (Input.GetKeyDown(KeyCode.Keypad1)) Show(model, 0);
+            if (Input.GetKeyDown(KeyCode.Keypad3)) Show(model, 1);
+            if (Input.GetKeyDown(KeyCode.Keypad5)) Show(model, -1);
+        }
+        if (!Active) return;
+        bool shift = walking && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
+        if (accept && Input.GetMouseButton(2) && ViewRect.Contains(new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y)))
+        {
+            float sensitivity = camera.fieldOfView / 33;
+            heading += Input.GetAxis("Mouse X") * sensitivity;
+            elevation = Mathf.Clamp(elevation - Input.GetAxis("Mouse Y") * sensitivity, -90, 90);
+        }
+        if (accept && (walking || keys))
+        {
+            float dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
+            Vector3 delta = walking
+                ? new Vector3(Axis(KeyCode.D, KeyCode.A), Axis(KeyCode.E, KeyCode.Q), Axis(KeyCode.W, KeyCode.S))
+                : Vector3.zero;
+            if (keys)
+                delta += new Vector3(Axis(KeyCode.Keypad6, KeyCode.Keypad4), Axis(KeyCode.Keypad9, KeyCode.Keypad7),
+                    Axis(KeyCode.Keypad8, KeyCode.Keypad2));
+            if (delta.sqrMagnitude > 0)
+            {
+                Stand();
+                delta = Quaternion.Euler(0, heading, 0) * Vector3.ClampMagnitude(delta, 1) * dt * (shift ? 3.1f : 1.45f);
+                // Resolve one axis at a time, sliding along seats without teleporting through them.
+                if (JetModel.ClearEye(eye.x, eye.y + delta.y, eye.z)) eye.y += delta.y;
+                if (JetModel.ClearEye(eye.x + delta.x, eye.y, eye.z)) eye.x += delta.x;
+                if (JetModel.ClearEye(eye.x, eye.y, eye.z + delta.z)) eye.z += delta.z;
+            }
+        }
+        Position();
+    }
+
+    void Position()
+    {
+        camera.transform.localPosition = eye;
+        camera.transform.localRotation = Quaternion.Euler(elevation, heading, 0);
+    }
+
+    internal void Render()
+    {
+        if (Active) camera.Render();
+    }
+
+    internal void Draw()
+    {
+        if (!Active) return;
+        Rect rect = ViewRect;
+        GUI.DrawTexture(rect, target);
+        GUILayout.BeginArea(new Rect(rect.x, rect.yMax, rect.width, BarHeight), GUI.skin.box);
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("Captain")) Show(owner, 0);
+        if (GUILayout.Button("First officer")) Show(owner, 1);
+        if (GUILayout.Button("Cabin")) Show(owner, -1);
+        if (GUILayout.Button(walking ? "Flight controls" : Seat >= 0 ? "Stand & walk" : "Walk")) SetWalking(!walking);
+        if (GUILayout.Button("Zoom +")) Zoom(-5);
+        if (GUILayout.Button("Zoom -")) Zoom(5);
+        if (rect.width > 990) GUILayout.Label(walking ? "WASD  Q/E height  Shift fast  MMB look" : "Flight controls active  /  MMB look");
+        if (GUILayout.Button("Exit view")) Close();
+        GUILayout.EndHorizontal();
+        GUILayout.EndArea();
     }
 }
