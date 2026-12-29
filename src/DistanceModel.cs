@@ -62,7 +62,7 @@ internal sealed partial class Jet
         }
         lowGear=Begin("Distant gear",lowShell,Vector3.zero);
         foreach(int s in new[]{0,-1,1}){
-            var hub=neo?V(s*3.795f,s==0?-3.457f:-3.24f,s==0?15.99f:3.35f):V(s*2.86f,s==0?-2.857f:-2.64f,s==0?MaxNoseZ:MaxMainZ);
+            var hub=neo?V(s*3.795f,s==0?-3.457f:-3.24f,s==0?15.99f:NeoMain):V(s*2.86f,s==0?-2.857f:-2.64f,s==0?MaxNoseZ:MaxMainZ);
             Rod(Steel,hub,hub+Vector3.up*1.82f,.109f,6);
             Rod(Rubber,hub-Vector3.right*.34f,hub+Vector3.right*.34f,s==0?.343f:.56f,10);
         }
@@ -73,28 +73,31 @@ internal sealed partial class Jet
     {
         foreach(int s in new[]{-1,1}){
             float[] z={-16.51f,-15.46f,-13.05f,-11.35f,-8.94f,16.49f,17.547f,18.4f,19.24f,19.9f,20.56f,20.92f,21.06f};
+            for(int j=0;j<5;j++)z[j]+=NeoAft;
             for(int j=1;j<z.Length;j++){
                 Grid(SkinPaint,2,12,(u,v)=>Skin(s,Mathf.Lerp(z[j-1],z[j],u),Mathf.Lerp(-.43f,Mathf.PI/2,v)),s>0);
                 Grid(Belly,2,6,(u,v)=>Skin(s,Mathf.Lerp(z[j-1],z[j],u),Mathf.Lerp(-Mathf.PI/2,-.43f,v)),s>0);
             }
-            for(int i=0;i<41;i++){
-                float p=14.61f-i*.544f;
+            void Pane(float p){
                 Panel(Glass,Skin(s,p-.13f,.156f,.028f),Skin(s,p+.13f,.156f,.028f),
                     Skin(s,p+.13f,.35f,.028f),Skin(s,p-.13f,.35f,.028f),true);
             }
+            if(acf)foreach(var station in AcfWindows())Pane(station);
+            else for(int i=0;i<41;i++)Pane(14.61f-i*.544f);
             Grid(Glass,11,4,(u,v)=>Skin(s,18.136f+1.659f*u,.185f+.215f*v+.87f*u*u,.048f),s>0);
+            Vector3 Wing(float x,float t,float face)=>NeoFoil(s,x,t,face)+Vector3.forward*NeoWing;
             foreach(int face in new[]{-1,1})
-                Grid(Al,9,7,(u,v)=>NeoFoil(s,1.935f+14.355f*u,v,face),s*face<0);
-            Panel(Tip,NeoFoil(s,16.29f,0,0),V(s*17.9f,2.87f,-1.742f),V(s*17.9f,2.87f,-2.39f),NeoFoil(s,16.29f,1,0),true);
-            var engine=V(5.75f*s,-2,8.20f);
+                Grid(Al,9,7,(u,v)=>Wing(1.935f+14.355f*u,v,face),s*face<0);
+            Panel(Tip,Wing(16.29f,0,0),V(s*17.9f,2.87f,-1.742f+NeoWing),V(s*17.9f,2.87f,-2.39f+NeoWing),Wing(16.29f,1,0),true);
+            var engine=V(5.75f*s,-2,8.20f+NeoWing);
             Rod(Cowl,engine-V(0,0,1.78f),engine+V(0,0,1.38f),1.298f,20);
             Rod(Al,engine+V(0,0,1.38f),engine+V(0,0,1.72f),1.242f,20);
             Rod(Dark,engine+V(0,0,1.72f),engine+V(0,0,1.735f),1.025f,20);
             Rod(Steel,engine-V(0,0,3.24f),engine-V(0,0,1.78f),.552f,12);
             Box(Al,engine+V(0,.94f,-1.23f),V(.39f,1.44f,3.14f));
-            Panel(Al,V(s*.38f,.886f,-10.353f),V(s*6.225f,1.527f,-14.01f),
-                V(s*6.225f,1.527f,-15.799f),V(s*.38f,.886f,-14.652f),true);
+            Panel(Al,V(s*.38f,.886f,-10.353f+NeoAft),V(s*6.225f,1.527f,-14.01f+NeoAft),
+                V(s*6.225f,1.527f,-15.799f+NeoAft),V(s*.38f,.886f,-14.652f+NeoAft),true);
         }
-        Panel(Fin,V(0,1.566f,-7.69f),V(0,8.076f,-13.457f),V(0,8.076f,-16.139f),V(0,1.566f,-16.31f),true);
+        Panel(Fin,V(0,1.566f,-7.69f+NeoAft),V(0,8.076f,-13.457f+NeoAft),V(0,8.076f,-16.139f+NeoAft),V(0,1.566f,-16.31f+NeoAft),true);
     }
 }

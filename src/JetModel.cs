@@ -77,18 +77,22 @@ internal static class JetModel
     // tooling datum. The part root is moved to the supported mass centre.
     internal const float NeoCenter=3.35f+12.64f/9;
     internal const float NeoArea=122.6f,NeoThrust=241.28f;
+    // A321-251NX. EASA E.110, section 6, LEAP-1A32 takeoff 14305 daN per engine.
+    internal const float AcfMain=-.91f,AcfCenter=AcfMain+16.90f/9,AcfThrust=286.10f;
+    internal const float AcfStretch=6.94f,AcfWingShift=-4.26f;
+    internal const int MaxCapacity=AcfSeats.Capacity;
     // Stations in model metres. Keep the static nose-wheel load at 1/9.
     internal const float BoeingNose=16.97f, Max8Main=1.37f, Max9Main=-.20f;
     internal const float Max8Center=Max8Main+(BoeingNose-Max8Main)/9;
     internal const float Max9Center=Max9Main+(BoeingNose-Max9Main)/9;
     // Two LEAP-1B27 engines, EASA E.115 p. 7, 12,471 daN each at takeoff.
     internal const float Max8Thrust=249.42f;
-    internal static float Center(bool airbus,bool max8)=>airbus?NeoCenter:max8?Max8Center:Max9Center;
+    internal static float Center(bool airbus,bool max8,bool acf=false)=>acf?AcfCenter:airbus?NeoCenter:max8?Max8Center:Max9Center;
     internal static float NoseStation(bool airbus)=>airbus?15.99f:BoeingNose;
-    internal static float MainStation(bool airbus,bool max8)=>airbus?3.35f:max8?Max8Main:Max9Main;
-    internal static float TakeoffThrust(bool airbus,bool max8)=>airbus?NeoThrust:max8?Max8Thrust:260f;
-    internal static int Capacity(bool airbus,bool max8)=>airbus?176:max8?MaxEightSeats.Capacity:180;
-    internal static int PremiumRows(bool airbus,bool max8)=>airbus?0:max8?(MaxEightSeats.FirstEconomy-2)/4:4;
+    internal static float MainStation(bool airbus,bool max8,bool acf=false)=>acf?AcfMain:airbus?3.35f:max8?Max8Main:Max9Main;
+    internal static float TakeoffThrust(bool airbus,bool max8,bool acf=false)=>acf?AcfThrust:airbus?NeoThrust:max8?Max8Thrust:260f;
+    internal static int Capacity(bool airbus,bool max8,bool acf=false)=>acf?AcfSeats.Capacity:airbus?176:max8?MaxEightSeats.Capacity:180;
+    internal static int PremiumRows(bool airbus,bool max8,bool acf=false)=>acf?4:airbus?0:max8?(MaxEightSeats.FirstEconomy-2)/4:4;
     internal static readonly string[] AirbusPositions={"0","1","2","3","FULL"};
     internal static float NeoRow(int row)=>14.543f-row*.751f-(row>=11?.132f:0)-(row>=12?.106f:0);
     internal static float NeoSlat(float travel)
@@ -105,6 +109,30 @@ internal static class JetModel
         return values[i]+(values[i+1]-values[i])*(v-i);
     }
     internal static float NeoTrailing(float travel)=>Stage(neoFlap,travel);
+    // UK.TC.A.00010, section 3, A321-251NX. Lever detent 1 can be slats only.
+    static readonly float[] acfFlap={0,10,14,21,34};
+    internal static float AcfSlat(float travel)=>Stage(neoSlat,travel);
+    internal static float AcfTrailing(float travel)=>Stage(acfFlap,travel);
+    internal static float AcfTrailing(float travel,float cleanOne)
+    {
+        float weight=Math.Max(0,1-Math.Abs(4*travel-1));
+        return AcfTrailing(travel)-10*weight*Math.Max(0,Math.Min(1,cleanOne));
+    }
+    // Display and selector use the same air-relative speed, including wind.
+    internal static float EquivalentKnots(float airspeed,float density)=>
+        Math.Max(0,airspeed)*(float)Math.Sqrt(Math.Max(0,density)/1.225f)*1.9438445f;
+    // Equivalent airspeed approximates IAS. Retain the previous selection
+    // between thresholds, including after a save/reload.
+    internal static bool AcfSlatsOnly(int lever,int previous,bool latched,float knots)
+    {
+        if(lever!=1||knots<=100)return false;
+        if(knots>=210||previous==0)return true;
+        return previous==1&&latched;
+    }
+    // High-lift effectiveness is an engineering estimate. Feed the same
+    // fraction to lift, drag, the stall warning and the autopilot.
+    internal static float AcfHighLift(float travel,float cleanOne)=>
+        .25f*AcfSlat(travel)+.75f*AcfTrailing(travel,cleanOne)/34;
 
     // Follow the forward vestibule floor while preserving manual eye height.
     internal static float WalkHeight(float y,float from,float to)
@@ -123,8 +151,20 @@ internal static class JetModel
         if(z>=15.50f||z< -7.86f)return x<1.46f&&(x<.58f||y<1.07f);
         return x<.202f;
     }
-    internal static bool Seat(bool airbus,bool max8,int index,out float x,out float z)=>
-        !airbus&&max8?MaxEightSeats.Seat(index,out x,out z):Seat(airbus,index,out x,out z);
+    internal static bool Seat(bool airbus,bool max8,int index,out float x,out float z,bool acf=false)=>
+        acf?AcfSeats.Seat(index,out x,out z):!airbus&&max8?MaxEightSeats.Seat(index,out x,out z):Seat(airbus,index,out x,out z);
+    internal static string SeatLabel(bool airbus,bool max8,int index,bool acf=false)
+    {
+        if(index<2||index>=Capacity(airbus,max8,acf))return "";
+        int premium=PremiumRows(airbus,max8,acf);
+        bool front=index<2+premium*4;
+        int n=index-2-(front?0:premium*4),cols=front?2:3;
+        int row=acf?AcfSeats.RowOf(index):(front?0:premium)+n/(2*cols);
+        // Economy seats keep their original letters in a reduced-width row.
+        int pos=acf?index-AcfSeats.First(row):n%(2*cols);
+        int col=pos/2;
+        return (row+1).ToString()+(front?"ACDF":"ABCDEF")[pos%2==0?cols-1-col:cols+col];
+    }
     internal static bool Seat(bool airbus,int index,out float x,out float z)
     {
         if(!airbus)return PassengerSeat(index,out x,out z);
@@ -225,13 +265,15 @@ internal static class JetModel
     // DynamicLoad is q * S in kN. Only credit an observed opposing force
     // within the baseline parasite term. Wind deltas retain their sign.
     internal const float BodyDrag=.021f;
-    internal static float DragCredit(bool replaced,float load,float opposingKn)
+    // Increment from 6.94 m of additional barrel, pi*D*L*Cf/S with Cf ~0.003.
+    static float Parasite(bool acf)=>acf?BodyDrag+.0021f:BodyDrag;
+    internal static float DragCredit(bool replaced,float load,float opposingKn,bool acf=false)
     {
         if(!replaced || !(load>1e-5f) || !(opposingKn>0) || float.IsInfinity(opposingKn))return 0;
-        return Math.Min(BodyDrag,opposingKn/load);
+        return Math.Min(Parasite(acf),opposingKn/load);
     }
-    internal static float Drag(float cl, float flap, float spoiler, float gear, float alpha) =>
-        BodyDrag + 0.045f * cl * cl + 0.095f * flap * flap + 0.11f * spoiler
+    internal static float Drag(float cl, float flap, float spoiler, float gear, float alpha,bool acf=false) =>
+        Parasite(acf) + 0.045f * cl * cl + 0.095f * flap * flap + 0.11f * spoiler
         + 0.019f * gear + 0.52f * (float)Math.Pow(Math.Sin(alpha), 2);
 
     internal static float Approach(float current, float target, float dt, float seconds)
@@ -245,8 +287,8 @@ internal static class JetModel
 // hole in the manifest. Place duplicates and legacy indices in unused seats.
 internal sealed class SeatMap<T> where T:class
 {
-    readonly T[] assigned=new T[180];
-    readonly T[] pending=new T[180];
+    readonly T[] assigned=new T[JetModel.MaxCapacity];
+    readonly T[] pending=new T[JetModel.MaxCapacity];
     internal T this[int i]=>i>=0&&i<assigned.Length?assigned[i]:null;
     internal void Clear()=>System.Array.Clear(assigned,0,assigned.Length);
     internal void Assign(System.Collections.Generic.IList<T> crew,System.Func<T,int> seat,int capacity=180)

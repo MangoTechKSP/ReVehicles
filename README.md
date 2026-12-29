@@ -1,10 +1,20 @@
 # ReVehicles
 
-Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N) and Boeing 737 MAX 8.
+Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8 and Airbus A321neo (A321-251NX ACF).
 
 **Engineering preview.** No in-game qualification yet. Do not rely on these builds for a career save. See [flight readiness](docs/validation.md) and the [fleet plan](docs/fleet.md).
 
 Each aircraft has one PART and one controller derived from ModuleCommand. Its rigid body carries the loads. Separate visual transforms animate the doors, controls and elastic response. The project does not distribute KSP or Unity assemblies.
+
+## A321neo engineering preview
+
+![A321neo ACF in Unity](Pics/A321neo-apron.png)
+
+[On approach](Pics/A321neo-approach.png) | [Double-slotted flaps](Pics/A321neo-flaps.png) | [Main gear](Pics/A321neo-main-gear.png) | [Flight deck](Pics/A321neo-deck.png) | [Pedestal](Pics/A321neo-pedestal.png) | [Business](Pics/A321neo-business.png) | [Economy](Pics/A321neo-economy.png) | [Door 3](Pics/A321neo-cross-aisle.png) | [Aft galley](Pics/A321neo-aft.png) | [Paints](Pics/A321neo-liveries.png)
+
+Choose **A321neo** in the SPH for the A321-251NX Cabin Flex configuration. It has 16 business and 190 economy seats, two pilot positions and 36 passenger rows. Use the central aisle to reach the forward galley, the cross aisle at Door 3 and the rear service area. The four outer entries at stations 1 and 4 operate independently. Door 3, the overwing hatches, cargo panels and lavatory doors are fixed.
+
+The A321 has a separate trailing-edge schedule. Select 1 on the ground for **1+F** or select 1 from clean above 100 knots equivalent airspeed for **1** with slats only. With the lever at 1, the modeled system retracts the flaps at 210 knots and restores them at 100 knots. This uses equivalent airspeed as a proxy for indicated airspeed. Read **EAS KT** on the navigation or flight-control display. The shared autopilot still holds horizontal ground speed. The two engine master levers move together and operate one common propulsion system.
 
 ## 737 MAX 8 engineering preview
 
@@ -71,7 +81,7 @@ The two wings bend independently under lift and roll moment. The engine, flaps, 
 
 1. Supply local KSP 1.12.5 managed references. Build with `dotnet build ReVehicles.csproj -c Release -p:Managed="PATH_TO_KSP_x64_Data/Managed"` using the .NET Framework 4.7.2 targeting pack. Only the plugin is staged.
 2. Run `dotnet run --project tests/ModelTests.csproj -c Release`. Run `dotnet run --project tests/GuidanceTests.csproj -c Release` for the reduced-order autopilot trials. Run `dotnet run --project tests/LinkTests.csproj -c Release` for adapter contract checks. For screenshots run `tools/Preview.ps1 -Unity "PATH_TO_Unity.exe"` with Unity 2019.4.18f1. The editor uses the same geometry sources as the DLL.
-3. Run `python tools/package.py`. The install ZIP has one top-level directory, `GameData`. Its only child is `ReVehicles`, containing the plugin, three part configurations and the unmodified license. Packaging checks the archive and extracts it into a temporary KSP root. Run `python tests/PackageTests.py` to exercise invalid install layouts. Source, notes and validation records are available from the matching tag.
+3. Run `python tools/package.py`. The install ZIP has one top-level directory, `GameData`. Its only child is `ReVehicles`, containing the plugin, four part configurations and the unmodified license. Packaging checks the archive and extracts it into a temporary KSP root. Run `python tests/PackageTests.py` to exercise invalid install layouts. Source, notes and validation records are available from the matching tag.
 
 ### Intended sandbox test procedure
 

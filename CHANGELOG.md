@@ -1,5 +1,13 @@
 # Change log
 
+## 0.0.4-alpha.1 - Airbus A321-251NX Cabin Flex
+
+- Add the 44.51 m A321neo as an independent part with its own landing footprint, wing and engine locations, tail, double-slotted flaps and LEAP-1A32 rating.
+- Fit 16 business and 190 economy seats. Include an aft galley pair, a mid-cabin cross aisle, six attendant stations and four closed lavatory modules. Expand the native crew index map to 208 while keeping the existing limit on visible native appearances.
+- Distinguish slats-only 1 from 1+F on the A321. Use the same wind-corrected equivalent airspeed for flap selection and the cockpit readout.
+- Refine the A320neo and A321neo center pedestals, window frames, engine controls, radio positions, flight-control displays, forward fuselage shading and inspection panels.
+- Keep one install root for all four parts. Include malformed-archive regression checks in the release workflow.
+
 ## 0.0.3-alpha.1 - Standard Boeing 737 MAX 8
 
 - Add a separate standard 737-8 with LEAP-1B27 engines, the shorter pressure barrel, staggered forward doors, two pairs of overwing exits and right-side cargo seams.

@@ -68,7 +68,7 @@ public sealed partial class RVJet
         FitGuide();
         LockGuideMouse(TutorialUnderPointer);
         int id = GetInstanceID() ^ 0x3A51C73;
-        guideRect = GUI.Window(id, guideRect, GuideWindow, airbus?"ReVehicles   /   A320neo":max8?"ReVehicles   /   737 MAX 8":"ReVehicles   /   737 MAX 9");
+        guideRect = GUI.Window(id, guideRect, GuideWindow, acf?"ReVehicles   /   A321neo":airbus?"ReVehicles   /   A320neo":max8?"ReVehicles   /   737 MAX 8":"ReVehicles   /   737 MAX 9");
         FitGuide();
     }
 
@@ -90,9 +90,18 @@ public sealed partial class RVJet
         var pages=airbus?AirbusPages:GuidePages;
         int count = pages.GetLength(0);
         GUI.Label(new Rect(14, 25, w-112, 30), (guideIndex+1) + " / " + count + "   " +
-            pages[guideIndex,col], guideTitle);
+            (acf&&guideIndex==0&&guideChinese?"A321neo 入门":pages[guideIndex,col]), guideTitle);
         float innerWidth = Mathf.Max(1, w-52);
         var body = new GUIContent(pages[guideIndex,col+1]);
+        if(acf && guideIndex==0)body.text=guideChinese
+            ? "在飞机库搜索 A321neo，单独放置 A321-251NX ACF，指派有控制权限的飞行员，再通过右键菜单打开 Flight deck。驾驶舱 2 席，商务舱 16 席，经济舱 190 席。即使没有显示乘员模型，已分配的座位仍由该乘员占用。模组空重 52 吨，标准油箱满载燃油约 18.51 吨。"
+            : "Search the SPH for A321neo. Place the A321-251NX ACF alone, assign a pilot and open Flight deck from the part menu. Two pilot seats, 16 business seats and 190 economy seats are available. Assigned seats stay occupied even if the crew model is missing. This model weighs 52 t empty and carries 18.51 t of fuel without additional centre tanks.";
+        if(acf && guideIndex==2)body.text+=guideChinese
+            ? "\n\n地面低速选择 1 时，1+F 同时伸出缝翼和襟翼。加速到约 210 节等效空速，襟翼自动收回，仅保留缝翼。空中从 0 选 1 通常只放缝翼。FULL 时缝翼 27°，襟翼 34°。"
+            : "\n\nAt low taxi speed, selecting 1 gives 1+F with both slats and flaps. Near 210 kt equivalent airspeed the flaps automatically retract, leaving the slats out. Selecting 1 from 0 in flight normally extends only the slats. FULL gives 27° slats and 34° flaps.";
+        if(acf && guideIndex==4)body.text+=guideChinese
+            ? "\n\n第 26 排靠窗位置是折叠乘务员座椅。该排仅提供 B、C、D、E 四个客座。第 3 号门的横向过道可探索，门扇固定。"
+            : "\n\nRow 26 has passenger seats B, C, D and E. Foldaway crew seats take the window positions. You can explore the cross aisle at door 3, but these exit panels are fixed.";
         if(max8 && guideIndex==0)body.text=(guideChinese
             ? "选择标准型 737 MAX 8。驾驶舱有两个座位，客舱前 3 排每排 4 座，后 25 排每排 6 座，共 162 个客座。模组空重 48 吨，满油另加 20 吨。\n\n"
             : "Select the standard 737 MAX 8. There are two pilot seats and 162 passenger seats, with three rows of four and 25 rows of six. This model weighs 48 t empty and carries up to 20 t of fuel.\n\n")+body.text;

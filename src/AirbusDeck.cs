@@ -8,11 +8,11 @@ internal sealed partial class Jet
     const int BusAmber=0xf1b45e,BusRed=0xa73428,BusPad=0x435e73;
     const float BusTilt=62,BusMcdZ=17.935f,BusMcdY=-.044f;
     readonly Transform[] sideControllers=new Transform[2];
-    Transform busThrust,busFlaps,busSpeedBrake,busGear,busParking;
+    Transform busThrust,busFlaps,busSpeedBrake,busGear,busParking,busMasters;
 
     void AirbusDeck()
     {
-        Begin("A320 instrument panel",cabin,Vector3.zero);
+        Begin(acf?"A321 instrument panel":"A320 instrument panel",cabin,Vector3.zero);
         Box(0x34424d,V(0,-.51f,17.33f),V(1.974f,.06f,2.258f));
         Box(BusFrame,V(0,.036f,18.196f),V(1.846f,.751f,.075f));
         Box(BusBlue,V(0,.113f,18.161f),V(1.91f,.556f,.051f));
@@ -184,7 +184,7 @@ internal sealed partial class Jet
             Hot(Command.Guide,"Aircraft tutorial",menu,V(.106f,.076f,.062f));
         }
         Legend("LOC     APPR",BusFCUPoint(0,.424f,17.96f),.007f);
-        Legend("A320NEO",BusFCUPoint(0,.51f,17.96f),.009f);
+        Legend(acf?"A321NEO":"A320NEO",BusFCUPoint(0,.51f,17.96f),.009f);
     }
 
     static Vector3 BusFms(int s,float x,float y,float d)=>
@@ -219,58 +219,47 @@ internal sealed partial class Jet
         Hot(Command.Send,"MCDU | Request clearance",At(0,.081f,.039f),V(.19f,.075f,.108f));
     }
 
+    const float BusSelectorZ=17.275f,BusThrustZ=17.609f,BusMasterZ=17.435f;
+    static Vector3 BusRadioCenter(int s)=>V(.188f*s,.047f,17.639f);
     void BusPedestal()
     {
         Box(BusFrame,V(0,-.291f,17.52f),V(.49f,.366f,.571f));
         Box(BusBlue,V(0,-.036f,17.403f),V(.495f,.158f,.797f));
-        Box(Plate,V(0,.043f,17.608f),V(.239f,.018f,.276f));
-        string[] thrustMarks={"TOGA","FLX","CL","IDLE"};
-        string[] flapMarks={"0","1","2","3","FULL"};
+        Box(BusFrame,V(0,.044f,BusThrustZ),V(.217f,.014f,.257f));
+        Box(BusFrame,V(0,.046f,BusMasterZ),V(.201f,.011f,.143f));
         for(int s=-1;s<=1;s+=2){
-            var axis=V(.104f*s,.043f,17.608f);
-            Rod(Bakelite,axis,axis+V(.024f*s,0,0),.111f,32);
-            Rod(BusFrame,axis,axis+V(.026f*s,0,0),.075f,22);
-            for(int j=0;j<10;j++){
-                float a=j*Tau/10;
-                Box(White,axis+V(.012f*s,.111f*Mathf.Cos(a),.111f*Mathf.Sin(a)),
-                    V(.022f,.002f,.019f),Quaternion.Euler(a*Mathf.Rad2Deg,0,0));
+            BusQuadrant(s);
+            BusRadioPanel(s);
+            var master=V(.059f*s,.052f,BusMasterZ);
+            Rod(Chrome,master,master+V(0,.003f,0),.021f,12);
+            Rod(Guard,master+V(0,.003f,0),master+V(0,.009f,0),.017f,12);
+            Legend("ON",master+V(0,.001f,.037f),.0065f,Letter,90);
+            Legend("OFF",master+V(0,.001f,-.035f),.0065f,Letter,90);
+            Box(Guard,master+V(0,.002f,-.053f),V(.036f,.006f,.022f));
+            Box(Plate,master+V(0,.0055f,-.053f),V(.03f,.002f,.016f));
+
+            // The speedbrake and flap gates lie aft of the engine masters.
+            var gate=V(.18f*s,.047f,BusSelectorZ);
+            Box(BusFrame,gate,V(.118f,.007f,.211f));
+            Box(Guard,gate+V(0,.004f,0),V(.025f,.006f,.155f));
+            for(int k=-1;k<=1;k+=2)
+                Box(Trim,gate+V(k*.015f,.004f,0),V(.003f,.005f,.156f));
+            string[] marks=s>0?new[]{"0","1","2","3","FULL"}:new[]{"RET","","1/2","","FULL"};
+            for(int j=0;j<5;j++){
+                float z=.11f*Mathf.Sin((36-18*j)*Mathf.Deg2Rad);
+                Box(Letter,gate+V(.022f*s,.0046f,z),V(.01f,.001f,.002f));
+                if(marks[j].Length>0)Legend(marks[j],gate+V(.04f*s,.0048f,z),.007f,Letter,90);
             }
-            Box(Guard,V(.033f*s,.056f,17.611f),V(.026f,.009f,.216f));
-            for(int j=0;j<4;j++)
-                Legend(thrustMarks[j],V(.074f*s,.056f,17.708f-.059f*j),.007f,Letter,90);
-            Box(Dark,V(.18f*s,.045f,17.614f),V(.013f,.01f,.206f));
-            for(int j=0;j<5;j++)
-            {
-                float z=17.696f-j*.042f;
-                Box(Letter,V(.196f*s,.048f,z),V(.012f,.002f,.002f));
-                if(s>0)Legend(flapMarks[j],V(.219f,.049f,z),.009f,Letter,90);
-            }
-            Legend(s>0?"FLAPS":"SPD BRK",V(.18f*s,.048f,17.745f),.011f,Letter,90);
-            var master=V(.061f*s,.054f,17.421f);
-            Box(Guard,master,V(.048f,.017f,.074f));
-            Rod(Al,master,master+V(0,.035f,0),.009f);
-            Box(Bakelite,master+V(0,.047f,0),V(.035f,.031f,.039f));
-            Legend(s<0?"ENG 1":"ENG 2",master+V(0,-.008f,.055f),.007f,Letter,90);
-            // Radio management panel beside the engine masters.
-            var radio=V(.173f*s,.047f,17.341f);
-            Box(BusFrame,radio,V(.13f,.014f,.243f));
-            Box(Guard,radio+V(0,.009f,.076f),V(.116f,.006f,.037f));
-            for(int j=0;j<6;j++)
-            {
-                var key=radio+V((j%3-1)*.036f,.014f,.029f-(j/3)*.032f);
-                Box(Bakelite,key,V(.03f,.013f,.025f));
-                Legend(new[]{"VHF1","VHF2","VHF3","HF1","AM","HF2"}[j],key+V(0,.007f,0),.006f,Letter,90);
-            }
-            var knob=radio+V(0,.008f,-.068f);
-            Rod(Bakelite,knob,knob+V(0,.019f,0),.027f,18);
-            Rod(BusLight,knob+V(0,.018f,0),knob+V(0,.032f,0),.018f,14);
-            Hot(s<0?Command.RadioDown:Command.RadioUp,s<0?"COM 1 -25 kHz":"COM 1 +25 kHz",
-                radio+V(0,.022f,0),V(.12f,.059f,.232f));
+            Legend(s>0?"FLAPS":"SPEED BRK",gate+V(0,.005f,.09f),.008f,Letter,90);
+            Fastener(gate+V(-s*.05f,.004f,-.096f),.0037f,90);
+            Fastener(master+V(.033f*s,0,.062f),.0036f,90);
         }
-        Rod(Dark,V(0,.044f,17.423f),V(0,.064f,17.423f),.022f,16);
-        Box(Knob,V(0,.07f,17.423f),V(.018f,.02f,.038f));
-        Legend("NORM",V(0,.047f,17.46f),.008f,Letter,90);
-        Hot(Command.Engine,"Engine masters",V(0,.083f,17.427f),V(.172f,.081f,.079f));
+        Rod(Dark,V(0,.05f,BusMasterZ),V(0,.065f,BusMasterZ),.022f,16);
+        Box(Knob,V(0,.074f,BusMasterZ),V(.018f,.022f,.038f));
+        Box(Plate,V(0,.086f,BusMasterZ+.008f),V(.003f,.002f,.015f));
+        Legend("NORM",V(0,.053f,BusMasterZ+.038f),.007f,Letter,90);
+        Legend("CRANK      IGN",V(0,.053f,BusMasterZ-.022f),.006f,Letter,90);
+        Hot(Command.Engine,"Engine masters",V(0,.084f,BusMasterZ),V(.171f,.086f,.083f));
         Box(Guard,V(0,.046f,17.249f),V(.136f,.015f,.135f));
         Legend("PARK BRK",V(0,.055f,17.295f),.009f,Letter,90);
         Hot(Command.Brake,"Parking brake",V(0,.096f,17.248f),V(.116f,.084f,.09f));
@@ -348,7 +337,7 @@ internal sealed partial class Jet
             var axis=V(.932f*s,.189f,17.617f);
             Begin("Sidestick surround",cabin,Vector3.zero);
             Box(BusFrame,axis-V(0,.012f,0),V(.195f,.026f,.23f));
-            Grid(Rubber,36,32,(u,v)=>{
+            Grid(Rubber,28,28,(u,v)=>{
                 float a=Tau*u,rad=.071f-.03f*v+.0043f*Mathf.Cos(4*Tau*v);
                 return axis+V(Mathf.Cos(a)*rad,.059f*v,Mathf.Sin(a)*rad*.94f);
             },true);
@@ -358,15 +347,15 @@ internal sealed partial class Jet
             sideControllers[s<0?0:1]=stick;
             var grip=axis+V(-.016f*s,.181f,-.009f);
             // Narrow waist, forward trigger, thumb rest and palm swell.
-            Grid(Bakelite,32,38,(u,v)=>{
+            Grid(Bakelite,28,32,(u,v)=>{
                 float a=Tau*u,bend=Mathf.Sin(v*Mathf.PI);
                 float ribs=.0023f*Mathf.Cos(v*Tau*6)*Mathf.Max(0,Mathf.Sin(a))*bend;
                 float rad=.024f+.012f*bend+.008f*Mathf.Pow(v,5)+ribs;
                 return axis+V(-s*.016f*v+rad*Mathf.Cos(a),.025f+.158f*v,
                     -.009f*v-.013f*bend+rad*Mathf.Sin(a)*.948f);
             },true);
-            Ball(Guard,grip,V(.043f,.034f,.04f),32);
-            Ball(Bakelite,grip+V(-s*.019f,-.013f,-.006f),V(.037f,.023f,.038f),24);
+            Ball(Guard,grip,V(.043f,.034f,.04f),20);
+            Ball(Bakelite,grip+V(-s*.019f,-.013f,-.006f),V(.037f,.023f,.038f),16);
             var trigger=grip+V(0,-.027f,.027f);
             Box(Dark,trigger,V(.037f,.044f,.017f),Quaternion.Euler(-22,0,0));
             for(int n=0;n<3;n++)
@@ -374,28 +363,46 @@ internal sealed partial class Jet
             var takeover=grip+V(-.024f*s,.011f,-.027f);
             Rod(Guard,takeover,takeover+V(-.009f*s,.006f,-.014f),.018f,24);
             Rod(BusRed,takeover,takeover+V(-.011f*s,.008f,-.018f),.014f,28);
-            Ball(BusRed,takeover+V(-.011f*s,.008f,-.018f),V(.012f,.012f,.009f),20);
+            Ball(BusRed,takeover+V(-.011f*s,.008f,-.018f),V(.012f,.012f,.009f),14);
             Hot(Command.Disconnect,"Sidestick | AP disconnect",takeover,V(.081f,.068f,.069f),stick);
         }
-        var pivot=V(0,.046f,17.609f);
+        var masterPivot=V(0,.056f,BusMasterZ);
+        busMasters=Begin("Engine master switches",cabin,masterPivot);
+        for(int s=-1;s<=1;s+=2){
+            var p=masterPivot+V(.059f*s,0,0);
+            Rod(Chrome,p,p+V(0,.031f,0),.008f,10);
+            Rod(Trim,p+V(0,.021f,0),p+V(0,.033f,0),.012f,10);
+            Box(Bakelite,p+V(0,.041f,0),V(.038f,.027f,.026f));
+            Box(Plate,p+V(0,.055f,0),V(.033f,.003f,.022f));
+            Legend(s<0?"ENG 1":"ENG 2",p+V(0,.057f,0),.0068f,Letter,90);
+        }
+        var pivot=V(0,.046f,BusThrustZ);
         busThrust=Begin("Thrust levers",cabin,pivot);
         for(int s=-1;s<=1;s+=2){
             var h=pivot+V(.038f*s,.143f,0);
-            Box(BusTrim,h-V(0,.068f,0),V(.022f,.143f,.041f));
-            Rod(Guard,h-V(.034f*s,0,0),h+V(.041f*s,0,0),.031f,22);
-            Rod(BusRed,h+V(.041f*s,0,0),h+V(.047f*s,0,0),.014f,12);
-            Legend(s<0?"1":"2",h-V(0,0,.032f),.012f);
-            Rod(Bakelite,h+V(0,-.048f,.015f),h+V(0,.031f,.044f),.009f,10);
-            Rod(Guard,h+V(-.029f,.035f,.044f),h+V(.029f,.035f,.044f),.013f,12);
+            // Black lifting handles and pivot pins ride with each thrust
+            // lever. The red disconnect cap stays on the outboard end.
+            Box(Bakelite,h-V(0,.062f,0),V(.028f,.128f,.037f));
+            Rod(Guard,h-V(.034f*s,0,0),h+V(.039f*s,0,0),.027f,20);
+            for(int i=-1;i<=1;i+=2){
+                var rim=h+V(.031f*i,0,0);
+                Rod(Bakelite,rim,rim+V(.003f*i,0,0),.028f,18);
+            }
+            Rod(Plate,h+V(.039f*s,0,0),h+V(.042f*s,0,0),.019f,14);
+            Rod(BusRed,h+V(.042f*s,0,0),h+V(.047f*s,0,0),.013f,14);
+            var hinge=h-V(0,.041f,.003f);
+            Rod(Trim,hinge-V(.017f,0,0),hinge+V(.017f,0,0),.007f,10);
+            Box(Guard,h+V(0,-.011f,.027f),V(.031f,.077f,.012f),Quaternion.Euler(27,0,0));
+            Box(Bakelite,h+V(0,.023f,.045f),V(.059f,.018f,.024f),Quaternion.Euler(18,0,0));
         }
-        var flap=V(.18f,.047f,17.614f);
+       var flap=V(.18f,.047f,BusSelectorZ);
         busFlaps=Begin("Airbus flap selector",cabin,flap);
         Rod(Chrome,flap,flap+V(0,.109f,0),.009f);
         Box(Bakelite,flap+V(0,.11f,0),V(.064f,.031f,.044f));
         Box(White,flap+V(0,.127f,0),V(.034f,.004f,.029f));
         Hot(Command.FlapDown,"Extend flaps",flap+V(0,.101f,-.034f),V(.077f,.085f,.065f),busFlaps);
         Hot(Command.FlapUp,"Retract flaps",flap+V(0,.101f,.034f),V(.077f,.085f,.065f),busFlaps);
-        var brake=V(-.18f,.047f,17.614f);
+        var brake=V(-.18f,.047f,BusSelectorZ);
         busSpeedBrake=Begin("Airbus speed brake",cabin,brake);
         Rod(Chrome,brake,brake+V(0,.11f,0),.009f);
         Rod(Bakelite,brake+V(-.031f,.113f,0),brake+V(.031f,.113f,0),.021f,14);
@@ -425,6 +432,7 @@ internal sealed partial class Jet
         busSpeedBrake.localRotation=Quaternion.Euler(Mathf.Lerp(36,-36,brake),0,0);
         busFlaps.localRotation=Quaternion.Euler(Mathf.Lerp(36,-36,flaps),0,0);
         busGear.localRotation=Quaternion.Euler(Mathf.Lerp(39,-39,gear),0,0);
+        busMasters.localRotation=Quaternion.Euler(enginesOn?22:-22,0,0);
         busParking.localRotation=Quaternion.Euler(0,parked?90:0,0);
     }
 
@@ -437,7 +445,7 @@ internal sealed partial class Jet
             screen(V(s*.662f,.161f,18.085f),.249f,.211f,s<0?0:960,0,320,240,0);
             screen(V(s*.363f,.161f,18.085f),.249f,.211f,640,0,320,240,0);
             screen(BusFms(s,0,.086f,.036f),.141f,.102f,440,242,156,78,BusTilt);
-            screen(V(.173f*s,.061f,17.417f),.112f,.031f,679,244,165,36,90);
+            screen(BusRadioCenter(s)+V(0,.014f,.076f),.102f,.031f,679,244,165,36,90);
             screen(BusFCUPoint(.63f*s,.465f,17.966f),.047f,.036f,862,244,89,60,0);
             screen(BusFCUPoint(.684f*s,.465f,17.966f),.047f,.036f,962,244,89,60,0);
         }
@@ -451,11 +459,12 @@ internal sealed partial class Jet
         screen(BusFCUPoint(-.028f,.477f,17.942f),.029f,.004f,1062,244,35,10,0);
     }
 
+    internal float equivalentKnots;
     void AirbusInstruments(float n1,bool ap,float vs)
     {
         Fill(320,0,320,240,Cb);
         Fill(440,242,156,78,Cb);
-        Word(447,305,"A320NEO    ATC",Cw,2);
+        Word(447,305,acf?"A321NEO    ATC":"A320NEO    ATC",Cw,2);
         // Preserve the actual tuned frequency in the radio region and copy
         // its numeric field to the MCDUs in the shared raster.
         Word(447,283,"VHF 1",Cc,2);
@@ -476,6 +485,13 @@ internal sealed partial class Jet
             Fill(s*960+107,216,213,24,Cb);
             Word(s*960+112,218,ap?"HDG  ALT  AP1":"MANUAL",Cg,2);
         }
+        if(acf){
+            // Both NDs read x=640..959. The F/CTL monitor uses x=480..639.
+            string eas=Mathf.RoundToInt(equivalentKnots).ToString("000");
+            Word(649,199,"EAS "+eas+" KT",Cc,2);
+            Word(488,5,"EAS KT",Cw,2);
+            Word(555,5,eas,Cg,2);
+        }
         Word(330,50,enginesOn?"ENG RUN":"ENG OFF",enginesOn?Cg:Ca,2);
         Word(330,32,indicatedSpoilers>.03f?"SPEED BRK":"SPLR STOW",indicatedSpoilers>.03f?Ca:Cg,2);
         Word(330,13,parked?"PARK BRK":ap?"AP 1":"MANUAL",parked?Ca:Cw,2);
@@ -487,7 +503,14 @@ internal sealed partial class Jet
         Word(488,113,"GEAR",Cw,2);
         Word(555,113,travel?"TRANS":indicatedGear>.5f?"DOWN":"UP",travel?Ca:Cg,2);
         Word(488,91,"FLAPS",Cw,2);
-        Word(555,91,Mathf.RoundToInt(100*indicatedFlaps)+" PCT",Cg,2);
+        // A321 detent 1 can keep the slats out with the trailing edge clean.
+        // Read physical travel so an auto-retraction never shows a false stop.
+        int slot=FlapSelector<0?Mathf.Clamp(Mathf.RoundToInt(indicatedFlaps*4),0,4):FlapSelector;
+        bool one=acf&&slot==1;
+        bool transit=Mathf.Abs(indicatedFlaps-.25f*slot)>.001f||
+            one&&acfCleanOne>.001f&&acfCleanOne<.999f;
+        string setting=transit?"TRANS":one&&acfCleanOne<=.001f?"1+F":JetModel.AirbusPositions[slot];
+        Word(555,91,setting,transit?Cc:Cg,2);
         Word(488,69,"SPLR",Cw,2);
         Word(555,69,Mathf.RoundToInt(100*indicatedSpoilers)+" PCT",Cg,2);
         Word(488,47,"DOOR",Cw,2);

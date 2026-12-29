@@ -12,8 +12,8 @@ internal sealed class NativeCrew
     const int Limit=12;
     readonly SeatMap<ProtoCrewMember> seats=new SeatMap<ProtoCrewMember>();
     readonly List<Snapshot> active=new List<Snapshot>(Limit);
-    readonly float[] retry=new float[180];
-    readonly float[] distances=new float[180];
+    readonly float[] retry=new float[JetModel.MaxCapacity];
+    readonly float[] distances=new float[JetModel.MaxCapacity];
     readonly int[] nearest=new int[Limit];
     readonly Plane[] planes=new Plane[6];
     readonly List<Material> materials=new List<Material>();
@@ -46,11 +46,11 @@ internal sealed class NativeCrew
         if(!k&&person.seat!=null)k=person.seat.kerbalRef;
         return k&&k.InPart==part&&ReferenceEquals(k.protoCrewMember,person)?k:null;
     }
-    bool airbus,max8;
+    bool airbus,max8,acf;
     Vector3 Place(int seat)
     {
         if(seat<2)return airbus?new Vector3(seat==0?-.53f:.53f,-.247f,18.53f):new Vector3(seat==0?-.52f:.52f,.093f,17.4f);
-        JetModel.Seat(airbus,max8,seat,out float x,out float z);
+        JetModel.Seat(airbus,max8,seat,out float x,out float z,acf);
         return new Vector3(x,.033f,z);
     }
     static void Warn(Exception e)
@@ -183,7 +183,7 @@ internal sealed class NativeCrew
     {
         GeometryUtility.CalculateFrustumPlanes(camera,planes);
         count=0;
-        int capacity=JetModel.Capacity(airbus,max8);
+        int capacity=JetModel.Capacity(airbus,max8,acf);
         for(int i=0;i<capacity;i++){
             distances[i]=float.PositiveInfinity;
             if(i==hidden||!Occupied(i))continue;
@@ -199,12 +199,13 @@ internal sealed class NativeCrew
             if(j<Limit){nearest[j]=i;if(count<Limit)count++;}
         }
     }
-    internal void Prepare(Part part,Transform root,Camera camera,int hidden,bool neo,bool maxEight)
+    internal void Prepare(Part part,Transform root,Camera camera,int hidden,bool neo,bool maxEight,bool isAcf)
     {
         airbus=neo;
         max8=maxEight;
+        acf=isAcf;
         var crew=part.protoModuleCrew;
-        seats.Assign(crew,p=>p.seatIdx,JetModel.Capacity(airbus,max8));
+        seats.Assign(crew,p=>p.seatIdx,JetModel.Capacity(airbus,max8,acf));
         if(!group){
             group=new GameObject("ReVehicles native IVA visuals");
             group.layer=root.gameObject.layer;

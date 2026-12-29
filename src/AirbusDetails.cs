@@ -6,6 +6,7 @@ internal sealed partial class Jet
     // deck frame, before the airframe's station and floor corrections.
     void BusDetailPass()
     {
+        BusEyeReference();
         BusRoofFittings();
         BusFCUFittings();
         for(int s=-1;s<=1;s+=2)
@@ -15,8 +16,152 @@ internal sealed partial class Jet
                 .456f+.036f*v+.014f*Mathf.Sin(v*Mathf.PI)-.008f*u,
                 Mathf.Lerp(18.137f,18.621f-.418f*u,v)),s>0);
             BusSideConsole(s);
+            BusSpeaker(s);
             BusFootwell(s);
         }
+    }
+
+    // Concentric, slotted drum. The moving levers and their printed
+    // detents use the same pitch axis. Front is positive Z in this frame.
+    void BusQuadrant(int s)
+    {
+        var axis=V(0,.046f,BusThrustZ);
+        Vector3 At(float x,float a,float r)=>axis+V(s*x,r*Mathf.Cos(a),r*Mathf.Sin(a));
+        void ArcStrip(int c,float x,float w,float radius,float start=-1.5f,float end=1.5f,int n=26)
+        {
+            Grid(c,1,n,(u,v)=>At(x+w*u,Mathf.Lerp(start,end,v),radius),s>0);
+        }
+        const float drum=.084f;
+        ArcStrip(BusBlue,0,.02f,drum);
+        ArcStrip(BusBlue,.055f,.036f,drum);
+        ArcStrip(BusFrame,.091f,.014f,drum);
+        ArcStrip(Guard,.02f,.035f,drum-.006f);
+        for(int k=0;k<2;k++){
+            float x=k==0?.02f:.055f;
+            Grid(BusFrame,1,26,(u,v)=>At(x,3*v-1.5f,drum-.006f*u),(k==0)==(s>0));
+            ArcStrip(BusBlue,.02f,.035f,drum,k==0?-1.5f:1f,k==0?-1f:1.5f,5);
+        }
+        // Takeoff trim band, centreline travel ticks, and amber reverse gate.
+        ArcStrip(0x65da9c,.092f,.003f,drum+.0007f,-.55f,.25f,8);
+        for(int i=-6;i<=6;i++){
+            float a=i*.19f;
+            ArcStrip(BusLight,.096f,i%2==0?.008f:.005f,drum+.0008f,a-.007f,a+.007f,1);
+            ArcStrip(Chrome,0,i%2==0?.009f:.005f,drum+.0008f,a-.007f,a+.007f,1);
+        }
+        for(int i=0;i<4;i++){
+            float a=new[]{.63f,.29f,-.045f,-.56f}[i];
+            Legend(new[]{"TOGA","FLX","CL","IDLE"}[i],At(.074f,a,drum+.0013f),.0065f,Letter,90+a*Mathf.Rad2Deg);
+            ArcStrip(Letter,.055f,.005f,drum+.001f,a-.009f,a+.009f,1);
+        }
+        for(int i=0;i<5;i++){
+            float a=-.76f-.094f*i;
+            Grid(BusAmber,1,1,(u,v)=>At(.059f+u*.027f,a+u*.066f+v*.035f,drum+.0011f),s>0);
+        }
+        Legend("REV",At(.073f,-1.26f,drum+.001f),.0065f,BusAmber,90-1.26f*Mathf.Rad2Deg);
+        // Rolled trim-wheel tyre with conspicuous, flush white sectors.
+        Rod(Bakelite,At(.105f,0,0),At(.126f,0,0),.097f,32);
+        Grid(Guard,40,10,(u,v)=>At(.1155f+.012f*Mathf.Sin(Tau*v),Tau*u,.099f+.013f*Mathf.Cos(Tau*v)),s<0);
+        for(int j=0;j<8;j++)
+            Grid(White,3,4,(u,v)=>At(.1155f+.0124f*Mathf.Sin(1.9f*v-.95f),
+                j*Tau/8+.232f*u-.116f,.099f+.0136f*Mathf.Cos(1.9f*v-.95f)),s<0);
+    }
+
+    void BusRadioPanel(int s)
+    {
+        // The tuning display and its clickable housing share a single datum.
+        var radio=BusRadioCenter(s);
+        Box(BusFrame,radio,V(.114f,.014f,.218f));
+        Box(Guard,radio+V(0,.009f,.076f),V(.106f,.006f,.036f));
+        string[] bands={"VHF1","VHF2","VHF3","HF1","AM","HF2"};
+        for(int j=0;j<6;j++){
+            var key=radio+V((j%3-1)*.033f,.014f,.033f-(j/3)*.029f);
+            Box(Bakelite,key,V(.029f,.013f,.024f));
+            Legend(bands[j],key+V(0,.007f,0),.0058f,Letter,90);
+        }
+        var knob=radio+V(.018f,.008f,-.055f);
+        Rod(Bakelite,knob,knob+V(0,.013f,0),.026f,16);
+        Rod(BusLight,knob+V(0,.013f,0),knob+V(0,.025f,0),.021f,16);
+        Rod(Knob,knob+V(0,.025f,0),knob+V(0,.035f,0),.015f,12);
+        Box(Plate,knob+V(0,.036f,.007f),V(.002f,.002f,.012f));
+        for(int j=-1;j<=1;j+=2){
+            var key=radio+V(-.032f,.012f,-.055f+.015f*j);
+            Box(Guard,key,V(.031f,.012f,.023f));
+            Legend(j>0?"NAV":"SEL",key+V(0,.007f,0),.006f,Letter,90);
+            Fastener(radio+V(.049f*j,.007f,-.098f),.0032f,90);
+        }
+        Hot(s<0?Command.RadioDown:Command.RadioUp,s<0?"COM 1 -25 kHz":"COM 1 +25 kHz",
+            radio+V(0,.019f,0),V(.112f,.054f,.212f));
+        // Compact audio control panel, microphone keys above receiver pots.
+        var acp=V(.188f*s,.047f,17.456f);
+        Box(BusFrame,acp,V(.114f,.007f,.139f));
+        string[] receivers={"1","2","3","INT"};
+        for(int i=0;i<4;i++){
+            var key=acp+V((i-1.5f)*.026f,.007f,.044f);
+            Box(Guard,key,V(.023f,.01f,.021f));
+            Legend(receivers[i],key+V(0,.006f,0),.006f,Letter,90);
+            for(int j=0;j<2;j++){
+                var p=key-V(0,.003f,.033f+.035f*j);
+                Rod(Guard,p,p+V(0,.016f,0),.0106f,8);
+                Rod(BusTrim,p+V(0,.016f,0),p+V(0,.018f,0),.0076f,8);
+                Box(Guard,p+V(0,.019f,.003f),V(.0018f,.0012f,.007f));
+            }
+        }
+        Legend("VHF   INT   NAV",acp+V(0,.0043f,-.053f),.006f,Letter,90);
+    }
+
+    void BusEyeReference()
+    {
+        // From either design eye the red centre ball masks the opposite
+        // white one. All three sighting centres are on the crew eye plane.
+        var red=V(0,.79f,18.255f);
+        const float depth=.035f;
+        float dx=.53f*depth/(red.z-17.52f);
+        var basePoint=red+V(0,-.026f,depth);
+        Rod(BusFrame,basePoint,basePoint+V(0,0,.103f),.011f,10);
+        Rod(Guard,basePoint-V(dx,0,0),basePoint+V(dx,0,0),.005f,8);
+        for(int s=-1;s<=1;s++){
+            var p=red+V(s*dx,0,s==0?0:depth);
+            Rod(Plate,basePoint+V(dx*s,0,0),p,.003f,6);
+            Ball(s==0?BusRed:White,p,V(.009f,.009f,.009f),10);
+        }
+    }
+
+    void BusSpeaker(int s)
+    {
+        // The inner kick panel follows the 16-degree taper of the map rack.
+        var wall=Quaternion.Euler(0,-16*s,0);
+        var q=Quaternion.Euler(0,74*s,0);
+        var origin=V(.966f*s,.12f,17.941f)+wall*V(-.0955f*s,.046f,0);
+        Vector3 Face(float x,float y,float d)=>origin+q*V(x,y,-d);
+        Box(BusBlue,Face(0,0,.002f),V(.264f,.253f,.007f),q);
+        var centre=Face(0,-.014f,.006f);
+        Rod(BusFrame,centre,Face(0,-.014f,.012f),.092f,8);
+        Rod(Guard,Face(0,-.014f,.012f),Face(0,-.014f,.016f),.078f,8);
+        for(int i=-6;i<=6;i++){
+            float w=.136f-.018f*Mathf.Max(0,Mathf.Abs(i)-3);
+            Box(Plate,Face(0,-.014f+.01f*i,.017f),V(w,.004f,.003f),q);
+        }
+        for(int a=-1;a<=1;a+=2)for(int b=-1;b<=1;b+=2)
+            Rod(Trim,Face(.118f*a,.113f*b,.005f),Face(.118f*a,.113f*b,.008f),.004f,7);
+        // A transverse window ledge closes the open slot over the speaker.
+        var p=V(1.005f*s,.392f,17.96f);
+        Box(BusFrame,p,V(.19f,.011f,.33f),wall);
+        Box(Guard,p+wall*V(0,.006f,0),V(.131f,.004f,.226f),wall);
+        for(int i=-3;i<=3;i++)
+            Box(Plate,p+wall*V(.017f*i,.009f,0),V(.009f,.004f,.209f),wall);
+        // A short rail and a horizontal locking grip stay below the side light.
+        var a0=V(s*1.538f,.386f,17.296f);
+        var a1=V(s*1.014f,.459f,18.106f);
+        Vector3 Rail(float u)=>Vector3.Lerp(a0,a1,u);
+        var back0=V(1.581f*s,.39f,17.278f);
+        var back1=V(1.039f*s,.47f,18.12f);
+        Panel(BusBlue,a0,a1,back1,back0,true);
+        Panel(BusFrame,a0,a1,V(1.041f*s,.384f,18.097f),V(1.203f*s,.166f,17.297f),true);
+        Rod(BusFrame,a0,a1,.015f,8);
+        Rod(Chrome,a0-V(.014f*s,0,0),a1-V(.014f*s,0,0),.0048f,8);
+        var lug=Rail(.41f);var grip=lug+V(-.063f*s,.026f,-.009f);
+        Rod(BusTrim,lug,grip,.015f,10);
+        Rod(BusLight,grip,grip+(Rail(.23f)-lug),.012f,10);
     }
 
     void BusRoofFittings()

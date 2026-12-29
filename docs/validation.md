@@ -1,5 +1,45 @@
 # Flight readiness
 
+## 0.0.4-alpha.1 - A321-251NX Cabin Flex
+
+### References and model decisions
+
+The [Airbus A321 planning manual, June 2024](https://www.aircraft.airbus.com/sites/g/files/jlcbta126/files/2024-06/AC_A321_0624.pdf) gives airport dimensions in 2-2-0 Fig. 012, a two-class arrangement in 2-4-1 Fig. 012 and ACF door stations in 2-7-0 Fig. 047. All longitudinal distances below are metres aft of the nose. The original loft keeps the flight deck in place. It extends the pressure barrel 6.94 m and moves the wing and main gear 4.26 m aft relative to the A320neo.
+
+| Feature | Model reference |
+| --- | --- |
+| Length, span, nominal height | 44.51 m, 35.80 m, 11.91 m |
+| Nose gear, wheelbase, main track | 5.07 m, 16.90 m, 7.59 m |
+| Intake station and lateral offset | 15.40 m, 5.75 m |
+| Door 1, two overwing exits, Door 3, Door 4 | 5.04, 18.70, 19.54, 26.82, 36.47 |
+| Forward, rear and bulk cargo seams | 8.56, 30.02, 33.22 |
+| Passenger fit | 16 at 36 in pitch, 190 at approximately 29 to 30 in pitch |
+| Engine rating | Two LEAP-1A32 engines at 143.05 kN each |
+| Simulation mass | Estimated 52 t empty plus 18.51 t of LiquidFuel with no auxiliary tanks |
+
+Thrust follows [EASA E.110, page 8](https://www.easa.europa.eu/sites/default/files/dfu/EASA_E110_TCDS_Issue_13_LEAP-1A-1C.pdf#page=8). The slat/flap stops use [UK CAA UK.TC.A.00010, page 102](https://www.caa.co.uk/Documents/Download/3934/ca692457-336e-4190-840e-cd26cf498935/3673#page=102). The modeled positions in degrees are 0/0, 18/0, 18/10, 22/14, 22/21 and 27/34. Secondary element angle, track travel, load coefficients and timing are engineering estimates. The 122.6 square metre reference area is shared with the A320 in the force model. Added zero-lift drag coefficient is 0.0021. Nominal nose load is one ninth of the weight.
+
+The cabin uses the published class totals. The exact short row and monument positions are original layout choices. Row 26 omits its two window seats by Door 3. The six folding attendant seats are visual fittings and do not add passenger capacity. Use the four working entries for boarding. Door 3 and both overwing exit pairs remain fixed.
+
+Photo comparisons include [D-AIEA on approach](https://www.planespotters.net/photo/1445946/d-aiea-lufthansa-airbus-a321-271nx) for Cabin Flex spacing, [a BA A321-251NX underside](https://midi-prints.co.uk/store/p/british-airways-a321-200) for the flap fairings, [the Wizz Air A321neo deck](https://hvg.hu/tudomany/20200713_wizz_air_flotta_frissitese_airbus_a321_neo) and [the SAS A320neo deck](https://www.jetphotos.com/photo/10153093) for shared pedestal controls. The [Airbus eye-position guidance](https://safetyfirst.airbus.com/app/themes/mh_newsdesk/pdf/safety_first_25.pdf#page=10) informs the alignment balls. No reference imagery is bundled.
+
+### A321neo verification
+
+Unity measured 44.513 x 35.800 x 11.905 m, 0.477 m static nacelle clearance, and a minimum sampled 0.137 m longitudinal separation between the main mounting envelope and inboard flap over 11,016 vertex samples. All ten secondary flap sections traveled 0.123 m on their local rails at FULL. CONF 1 held both flap elements at rest with 18 degrees of slat extension. The four entry leaves passed 404 poses, the gear and high-lift sweep passed 81 positions and the stay pins closed within 0.1 mm in 57 steering and suspension poses. The nose test found zero pixels above the difference threshold out of 324,000 at the test angle. Both Airbus decks registered 27 control regions.
+
+| Visible scene | MAX 9 | A320neo | MAX 8 | A321neo |
+| --- | ---: | ---: | ---: | ---: |
+| Outside triangles | 429,884 | 428,484 | 434,380 | 478,890 |
+| Full triangles | 814,988 | 838,322 | 804,608 | 953,300 |
+| Forward view triangles | 546,048 | 559,354 | 551,548 | 617,236 |
+| Distant triangles | 2,924 | 3,548 | 2,956 | 3,620 |
+
+The A321neo full scene uses 155 mesh renderers and 480 submeshes before native crew. The distance model uses two renderers and 11 submeshes. The cabin is created on demand. The renderer limits nearby native crew to 12 and leaves unavailable models empty. A separate review raised the need to distinguish ground speed and airspeed. The instrument feed now receives the same horizontal speed as guidance. Both Airbus A321 navigation displays and the F/CTL page show the equivalent airspeed used by flap logic.
+
+Release compilation produced no warnings or errors. CPU checks covered 206 passenger locations, aisle and door access, nine A321 landing impacts, the 1 and 1+F transition, 92 reduced-order guidance runs across the four aircraft, 18 fault cases and optional integration doubles. Maximum final errors in these trials were 0.901 m in altitude, 0.079 m/s in ground speed and 0.024 degrees in heading. The release check rejected seven malformed archive variants and extracted only GameData/ReVehicles.
+
+No KSP session or GPU benchmark ran on this host. Validate tail clearance during rotation, contact stability, flight and save behavior, crew appearance, live FAR and weather forces, and camera integration in a separate sandbox. Flight controls, propulsive response and animated flap tracks remain approximations. The shared engine control has no individual engine failure logic. Some cockpit controls are decorative. No warning audio ships in this build.
+
 ## 0.0.3-alpha.1 - Standard 737 MAX 8 and revised MAX 9
 
 ### Dimensions and choices

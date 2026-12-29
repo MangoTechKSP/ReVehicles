@@ -38,7 +38,7 @@ internal sealed partial class Jet
         int n=Mathf.Max(1,Mathf.CeilToInt((z1-z0)*3))+(z1>19?85:0),m=Mathf.Max(1,Mathf.CeilToInt((b-a)*34));
         Grid(c,n,m,(u,v)=>{
             float z=Mathf.Lerp(z0,z1,u),angle=Mathf.Lerp(a,b,v);
-            if(c==SkinPaint&&z>=(neo?-8.94f:-12+AftShift)&&z<=(neo?16.49f:15))
+            if(c==SkinPaint&&z>=(neo?-8.94f+NeoAft:-12+AftShift)&&z<=(neo?16.49f:15))
                 flatNormals[vertices.Count]=V(s*Mathf.Cos(angle)/(neo?1.975f:1.88f),Mathf.Sin(angle)/(neo?2.07f:1.94f),0).normalized;
             return Skin(s,z,angle,dr);
         },s>0);
@@ -54,6 +54,10 @@ internal sealed partial class Jet
                 a+h*scale*Mathf.Sign(y)*Mathf.Pow(Mathf.Abs(y),.72f),depth);
         }
         bool passenger=w>.12f;
+        // Increase radial sampling at each window without increasing the
+        // size of the distant model. A multiple of eight preserves all four
+        // corner rays shared with the rectangular skin patch.
+        int segments=passenger&&neo?40:24;
         if(passenger){
             Vector3 Surround(float u,float depth){
                 float x=Mathf.Cos(u*Tau),y=Mathf.Sin(u*Tau);
@@ -62,23 +66,23 @@ internal sealed partial class Jet
             }
             // Tangent-match the curved skin across panel boundaries. Without
             // a shared normal each pane was visible as a rectangular tile.
-            Grid(SkinPaint,24,3,(u,v)=>{
+            Grid(SkinPaint,segments,3,(u,v)=>{
                 Vector3 pt=Vector3.Lerp(Surround(u,0),Rim(u,1.08f,.006f),v);
-                if(pt.z>=(neo?-8.94f:-12+AftShift)&&pt.z<=(neo?16.49f:15)){
+                if(pt.z>=(neo?-8.94f+NeoAft:-12+AftShift)&&pt.z<=(neo?16.49f:15)){
                     float rx=neo?1.975f:1.88f,ry=neo?2.07f:1.94f;
                     flatNormals[vertices.Count]=V(pt.x/(rx*rx),pt.y/(ry*ry),0).normalized;
                 }
                 return pt;
             },s>0);
-            Grid(0xd8dce1,24,3,(u,v)=>Vector3.Lerp(Surround(u,-.055f),Rim(u,1.45f,-.055f),v),s<0);
+            Grid(0xd8dce1,segments,3,(u,v)=>Vector3.Lerp(Surround(u,-.055f),Rim(u,1.45f,-.055f),v),s<0);
         }
-        Grid(Al,24,1,(u,v)=>Rim(u,1.08f-.11f*v,.006f+.012f*v),s>0);
-        Grid(Dark,24,1,(u,v)=>Rim(u,.97f-.07f*v,.018f-.005f*v),s>0);
-        Grid(Glass,24,1,(u,v)=>Rim(u,.9f*(1-v),.013f+.009f*v),s>0);
-        Grid(0xe4e7ee,24,4,(u,v)=>Rim(u,1.45f-.43f*v,-.055f-.088f*Mathf.Sin(v*2.2f)),s<0);
-        Grid(0xabbcce,24,1,(u,v)=>Rim(u,1.02f-.10f*v,-.126f+.021f*v),s<0);
-        if(passenger)Grid(0x576776,24,1,(u,v)=>Rim(u,.92f-.02f*v,-.105f+.118f*v),s<0);
-        else Grid(0x8deaff,24,1,(u,v)=>Rim(u,.92f*(1-v),-.104f),s<0);
+        Grid(Al,segments,1,(u,v)=>Rim(u,1.08f-.11f*v,.006f+.012f*v),s>0);
+        Grid(Dark,segments,1,(u,v)=>Rim(u,.97f-.07f*v,.018f-.005f*v),s>0);
+        Grid(Glass,segments,1,(u,v)=>Rim(u,.9f*(1-v),.013f+.009f*v),s>0);
+        Grid(0xe4e7ee,segments,4,(u,v)=>Rim(u,1.45f-.43f*v,-.055f-.088f*Mathf.Sin(v*2.2f)),s<0);
+        Grid(0xabbcce,segments,1,(u,v)=>Rim(u,1.02f-.10f*v,-.126f+.021f*v),s<0);
+        if(passenger)Grid(0x576776,segments,1,(u,v)=>Rim(u,.92f-.02f*v,-.105f+.118f*v),s<0);
+        else Grid(0x8deaff,segments,1,(u,v)=>Rim(u,.92f*(1-v),-.104f),s<0);
     }
     void Shell()
     {

@@ -15,7 +15,7 @@ internal sealed partial class Jet
         "75557","26227","71747","71717","55711","74717","74757","71111","75757","75717",
         "25755","65656","74447","65556","74647","74644","74557","55755","72227","11152",
         "55655","44447","57755","57775","75557","75744","75573","75655","74717","72222",
-        "55557","55552","55775","55255","55222","71247","00700","00002","11244","00000"};
+        "55557","55552","55775","55255","55222","71247","00700","00002","11244","00000","02720"};
     void Fill(int x,int y,int w,int h,int rgb)
     {
         Color32 c=new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
@@ -26,7 +26,7 @@ internal sealed partial class Jet
     void Word(int x,int y,string t,int color,int size=1)
     {
         foreach(char c in t){
-            int k=c>='0'&&c<='9'?c-'0':c>='A'&&c<='Z'?c-'A'+10:c=='-'?36:c=='.'?37:c=='/'?38:39;
+            int k=c>='0'&&c<='9'?c-'0':c>='A'&&c<='Z'?c-'A'+10:c=='-'?36:c=='.'?37:c=='/'?38:c=='+'?40:39;
             for(int j=0;j<5;j++)for(int i=0;i<3;i++)
                 if(((alphabet[k][j]-'0')&(4>>i))!=0)Fill(x+i*size,y+(4-j)*size,size,size,color);
             x+=4*size;
@@ -100,7 +100,7 @@ internal sealed partial class Jet
         Word(345,249,ap?"CMD":"OFF",ap?Cg:Ca,3);
         Word(444,306,"REVEHICLES     COM 1",Cw,2);
         Word(445,288,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Cc,2);
-        Word(445,271,neo?"A320 NEO     LEAP 1A":max8?"737-8        LEAP 1B":"737-9        LEAP 1B",Cg,2);Word(445,251,"ATC          REQUEST",Cw,2);
+        Word(445,271,acf?"A321 NEO     LEAP 1A":neo?"A320 NEO     LEAP 1A":max8?"737-8        LEAP 1B":"737-9        LEAP 1B",Cg,2);Word(445,251,"ATC          REQUEST",Cw,2);
         bool transit=indicatedGear>.001f && indicatedGear<.999f;
         bool cautionOn=caution=="GEAR" || indicatedDoor>.01f || transit;
         bool warningOn=caution=="STALL";

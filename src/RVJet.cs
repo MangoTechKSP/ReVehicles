@@ -11,6 +11,12 @@ public sealed partial class RVJet : ModuleCommand
 {
     [KSPField] public bool airbus;
     [KSPField] public bool max8;
+    [KSPField] public bool acf;
+    [KSPField(isPersistant=true)] public bool slatsOnly;
+    [KSPField(isPersistant=true)] public float cleanOne;
+    int lastLever;
+    float equivalentKnots;
+    float EffectiveFlap=>acf?JetModel.AcfHighLift(flap,cleanOne):flap;
     public static IRVTower Tower { get; set; }
     [KSPField(isPersistant = true)] public int frequency = 118000;
     [KSPField(isPersistant = true)] public bool engine, open, spoilers, retract;
@@ -108,14 +114,20 @@ public sealed partial class RVJet : ModuleCommand
     public override void OnStart(StartState state)
     {
         base.OnStart(state);
+        if(acf)airbus=true;
         if(airbus)max8=false;
         detent=airbus?Mathf.Clamp(detent,0,4):JetModel.RestoreFlaps(detent,namedFlaps);
+        lastLever=detent;
+        cleanOne=acf?Mathf.Clamp01(cleanOne):0;
         namedFlaps=true;
         if(entryMask<0)doorL1=doorL2=doorR1=doorR2=door;
         entryMask=JetModel.EntryMask(entryMask,open);
         open=entryMask!=0;
-        model = Airframe.Install(part,airbus,max8);
-        if(model&&Airframe.Find(model,out var initial))initial.SetEntries(doorL1,doorL2,doorR1,doorR2);
+        model = Airframe.Install(part,airbus,max8,acf);
+        if(model&&Airframe.Find(model,out var initial)){
+            initial.acfCleanOne=cleanOne;
+            initial.SetEntries(doorL1,doorL2,doorR1,doorR2);
+        }
         SelectPaint(livery);
         if (!model) alert = "Airframe unavailable";
         else Airframe.Pose(model, 0, 0, 0, flap, spoiler, door, gear, spool, wings, 0);
@@ -158,7 +170,7 @@ public sealed partial class RVJet : ModuleCommand
         walk.Draw();
         CockpitGUI();
         if (panel && HighLogic.LoadedSceneIsFlight && vessel == FlightGlobals.ActiveVessel)
-            window = GUILayout.Window(GetInstanceID(), window, Draw, airbus?"ReVehicles | A320neo":max8?"ReVehicles | 737-8":"ReVehicles | 737-9");
+            window = GUILayout.Window(GetInstanceID(), window, Draw, acf?"ReVehicles | A321neo":airbus?"ReVehicles | A320neo":max8?"ReVehicles | 737-8":"ReVehicles | 737-9");
     }
     void Draw(int id)
     {
@@ -174,8 +186,10 @@ public sealed partial class RVJet : ModuleCommand
         if (GUILayout.Button("Speed brakes " + spoiler.ToString("P0"))) SpeedBrakes();
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("-")) RetractFlaps();
-        GUILayout.Label("Flaps "+(airbus?JetModel.AirbusPositions:JetModel.Positions)[detent]+
-            (Mathf.Abs(flap-(airbus?detent*.25f:JetModel.FlapTarget(detent)))>.001f?"  MOVING":""));
+        string setting=acf&&detent==1&&!slatsOnly?"1+F":(airbus?JetModel.AirbusPositions:JetModel.Positions)[detent];
+        bool moving=Mathf.Abs(flap-(airbus?detent*.25f:JetModel.FlapTarget(detent)))>.001f||
+            acf&&detent==1&&Mathf.Abs(cleanOne-(slatsOnly?1:0))>.001f;
+        GUILayout.Label("Flaps "+setting+(moving?"  MOVING":""));
         if (GUILayout.Button("+")) Extend();
         GUILayout.EndHorizontal();
         GUILayout.BeginHorizontal();
@@ -218,6 +232,7 @@ public sealed partial class RVJet : ModuleCommand
         viewWasActive = walk.Active;
         if(Airframe.Find(model,out var airframe)){
             airframe.FlapSelector=detent;
+            airframe.acfCleanOne=cleanOne;
             if(airbus){
                 airframe.AirbusPilotSide=walk.Seat==1?1:0;
                 airframe.leverThrust=vessel.ctrlState.mainThrottle;
@@ -228,7 +243,7 @@ public sealed partial class RVJet : ModuleCommand
         }
         Airframe.Pose(model, surfaceRoll, surfacePitch, surfaceYaw, flap, spoiler, door, gear, spool, wings, Time.deltaTime);
         Vector3 up = vessel.upAxis;
-        Airframe.Instruments(model, (float)vessel.srfSpeed, (float)vessel.altitude, (float)vessel.verticalSpeed,
+        Airframe.Instruments(model, (float)vessel.horizontalSrfSpeed, (float)vessel.altitude, (float)vessel.verticalSpeed,
             JetModel.PitchDegrees(Vector3.Dot(model.forward, up)),
             JetModel.BankDegrees(Vector3.Dot(model.right, up), Vector3.Dot(model.up, up)));
         if(walk.Active)walk.Render(part);
@@ -260,7 +275,7 @@ public sealed partial class RVJet : ModuleCommand
         if(Airframe.Find(model,out var rig))rig.ResetContacts(dt);
         if (gear > .99f)
         {
-            float main=JetModel.MainStation(airbus,max8),offset=airbus?3.795f:2.86f;
+            float main=JetModel.MainStation(airbus,max8,acf),offset=airbus?3.795f:2.86f;
             Wheel(rb, v, f, u, 0, JetModel.NoseStation(airbus), 1f/9, c.yaw);
             Wheel(rb, v, f, u, -offset, main, 4f/9, 0);
             Wheel(rb, v, f, u, offset, main, 4f/9, 0);
@@ -268,12 +283,20 @@ public sealed partial class RVJet : ModuleCommand
         ReportGroundContact();
         AdvanceEntries(dt);
         gear = JetModel.Approach(gear, retract ? 0 : 1, dt, 8);
+        float rho = (float)vessel.atmDensity;
+        if(acf){
+            equivalentKnots=JetModel.EquivalentKnots((v-ambientWind).magnitude,rho);
+            slatsOnly=JetModel.AcfSlatsOnly(detent,lastLever,slatsOnly,equivalentKnots);
+            // During retraction from slats only keep the trailing edge at zero.
+            if(flap<=0)cleanOne=slatsOnly?1:0;
+            else if(detent!=0)cleanOne=JetModel.Approach(cleanOne,slatsOnly?1:0,dt,6);
+            lastLever=detent;
+        }
         flap = JetModel.Approach(flap, (airbus?detent*.25f:JetModel.FlapTarget(detent)), dt, 24);
         spoiler = JetModel.Approach(spoiler, spoilers ? 1 : 0, dt, 1.4f);
-        float rho = (float)vessel.atmDensity;
         if (!vessel.mainBody.atmosphereContainsOxygen || rho < .02f) engine = false;
         spool = JetModel.Approach(spool, engine ? .18f + .82f * c.mainThrottle : 0, dt, 6);
-        float thrust = engine ? JetModel.TakeoffThrust(airbus,max8) * spool * spool * Mathf.Clamp01(rho / 1.225f) : 0;
+        float thrust = engine ? JetModel.TakeoffThrust(airbus,max8,acf) * spool * spool * Mathf.Clamp01(rho / 1.225f) : 0;
         if (thrust > 0)
         {
             double demand = thrust * JetModel.FuelKgPerKnSecond * dt / 5;
@@ -304,15 +327,16 @@ public sealed partial class RVJet : ModuleCommand
         float port=JetModel.Spoiler(spoiler,surfaceRoll,-1);
         float starboard=JetModel.Spoiler(spoiler,surfaceRoll,1);
         float symmetric=(port+starboard)*.5f;
-        float cl = JetModel.Lift(alpha, flap, symmetric);
-        float drag = JetModel.Drag(cl, flap, symmetric, gear, alpha);
+        float highLift=EffectiveFlap;
+        float cl = JetModel.Lift(alpha, highLift, symmetric);
+        float drag = JetModel.Drag(cl, highLift, symmetric, gear, alpha,acf);
         float lift = axialLoad * cl;
         bool replacesBody=false;
         Vector3 weatherLoad=vessel.parts.Count==1
             ? atmosphere.Weather(vessel,out replacesBody) : Vector3.zero;
         // Replacement modes already supply body drag. Keep induced, device
         // and gear drag plus lift and control moments on the modeled wing.
-        drag-=JetModel.DragCredit(replacesBody,qS,-Vector3.Dot(weatherLoad,v.normalized));
+        drag-=JetModel.DragCredit(replacesBody,qS,-Vector3.Dot(weatherLoad,v.normalized),acf);
         rb.AddForce(f * thrust + Vector3.Cross(v, r).normalized * lift
             - qS * (v.normalized * drag + r * (.34f * beta)));
         var w = rb.angularVelocity;
@@ -323,7 +347,7 @@ public sealed partial class RVJet : ModuleCommand
         rb.AddTorque(axialLoad * (f * rollMoment
             + r * JetModel.PitchMoment(surfacePitch, alpha, Vector3.Dot(w, r), rate)
             + u * JetModel.YawMoment(surfaceYaw, beta, Vector3.Dot(w, u), rate)));
-        alert = alpha > JetModel.StallAngle(flap) && forward > 25 ? "STALL" :
+        alert = alpha > JetModel.StallAngle(highLift) && forward > 25 ? "STALL" :
             !contact && vessel.radarAltitude < 150 && vessel.verticalSpeed < -2 && gear < .99f
                 ? "GEAR" : door > 0 ? "DOOR" : engine ? "RUN" : "CUTOFF";
     }

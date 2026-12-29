@@ -1,27 +1,37 @@
 from pathlib import Path
 import re, zipfile, hashlib
+from xml.etree import ElementTree
 root=Path(__file__).resolve().parents[1]
 cfg=root/'GameData/ReVehicles/Parts/737-9.cfg'
 dll=root/'GameData/ReVehicles/Plugins/ReVehicles.dll'
 airbus=cfg.with_name('A320neo.cfg')
+acf=cfg.with_name('A321neo.cfg')
 max8=cfg.with_name('737-8.cfg')
-for part,identifier,capacity in [(cfg,'RV737MAX9',180),(airbus,'RVA320NEO',176),(max8,'RV737MAX8',164)]:
+parts=[(cfg,'RV737MAX9',180),(airbus,'RVA320NEO',176),(max8,'RV737MAX8',164),(acf,'RVA321NEO',208)]
+expected={part for part,_,_ in parts}
+if set(cfg.parent.rglob('*.cfg'))!=expected:
+    raise ValueError("Part catalogue and install manifest differ")
+for part,identifier,capacity in parts:
     text=part.read_text()
     assert len(re.findall(r'^\s*PART\s*$',text,re.M))==1
     assert len(re.findall(r'^\s*MODULE\s*$',text,re.M))==1
     assert 'name = RVJet' in text and text.count('{')==text.count('}')
     assert 'name = '+identifier in text and 'CrewCapacity = '+str(capacity) in text
-    assert ('airbus = true' in text)==(part==airbus)
+    assert ('airbus = true' in text)==(part in (airbus,acf))
+    assert ('acf = true' in text)==(part==acf)
     assert ('max8 = true' in text)==(part==max8)
 assert dll.read_bytes()[:2]==b'MZ' and dll.stat().st_size>20000
 assert dll.stat().st_mtime>=max(f.stat().st_mtime for f in (root/'src').glob('*.cs')), 'Rebuild after editing the source'
 assert (root/'LICENSE').stat().st_size==34020
 for doc in ('README.md','CONTRIBUTING.md'):
     assert '\u672c\u9879\u76ee\u7981\u6b62 Claude \u6a21\u578b\u7f16\u8f91\u3001\u4fee\u6539\u4ee3\u7801\u6216\u63d0\u4ea4 PR\u3002' in (root/doc).read_text(encoding='utf8')
-out=root/'ReVehicles-0.0.3-alpha.1.zip'
+version=ElementTree.parse(root/'ReVehicles.csproj').findtext('PropertyGroup/Version')
+if not version or not re.fullmatch(r'\d+\.\d+\.\d+(?:-[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*)?',version):
+    raise ValueError("Expected a release version in ReVehicles.csproj")
+out=root/('ReVehicles-'+version+'.zip')
 # The only install root is GameData/ReVehicles. The license travels with the
 # plugin, while development docs and the changelog stay on the release page.
-files={f.relative_to(root).as_posix():f for f in (cfg,airbus,max8,dll)}
+files={f.relative_to(root).as_posix():f for f in [part for part,_,_ in parts]+[dll]}
 files['GameData/ReVehicles/LICENSE']=root/'LICENSE'
 
 def validate_archive(archive):

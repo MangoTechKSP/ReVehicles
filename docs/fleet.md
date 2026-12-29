@@ -22,7 +22,7 @@ Each row is one aircraft. The order prioritizes the first pair, then common deri
 | 1 | P0 | 737 MAX 9 | 90-150 | LEAP-1B lower nacelle, long body, deck and base systems |
 | 2 | P0 | A320neo (A320-251N) | 65-110 | LEAP-1A, sidesticks, FCU, six display units and door stations |
 | 3 | P1 | 737 MAX 8 | 22-38 | Shorter barrel, exits, rotation and tail clearance |
-| 4 | P1 | A321neo | 30-48 | Long fuselage, exit layout, wing and high lift |
+| 4 | P1 | A321neo (A321-251NX ACF) | 30-48 | Long fuselage, exit layout, wing and high lift |
 | 5 | P1 | 737-800 | 38-58 | CFM56-7B intake, NG deck, wingtip options |
 | 6 | P1 | A320-214 | 30-50 | CFM56-5B nacelle, older deck and wingtip fences |
 | 7 | P1 | 737-700 | 24-42 | NG short body, balance and overwing exit |

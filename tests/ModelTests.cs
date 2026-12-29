@@ -48,7 +48,8 @@ internal static class ModelTests
         float nose = JetModel.NormalForce(1f / 9, .2f, 0);
         float main = JetModel.NormalForce(4f / 9, .2f, 0);
         Near(nose + 2 * main, 72 * 9.81, .1, "loaded weight, kN");
-        Near(nose * 15.2 - main * 2 * 1.9, 0, .01, "ground pitch balance");
+        Near(nose * (JetModel.BoeingNose-JetModel.Max9Center) +
+             2*main*(JetModel.Max9Main-JetModel.Max9Center), 0, .01, "ground pitch balance");
         Check(JetModel.NormalForce(1, .01f, 5) == 0, "no wheel suction");
         Check(JetModel.NormalForce(1, .2f, -30) == 3200, "strut load limit");
         Check(JetModel.Steering(1, 4) > JetModel.Steering(1, 60), "high-speed steering");
@@ -116,8 +117,80 @@ internal static class ModelTests
         Check(JetModel.ClearEye(.72f, 1, 17.4f), "cockpit traverse");
         Check(!JetModel.ClearEye(0, .9f, 17.99f), "glareshield");
     }
+    static void CheckAcf()
+    {
+        int count=JetModel.Capacity(true,false,true);
+        Check(count==208&&JetModel.PremiumRows(true,false,true)==4,"A321 manifest");
+        var places=new System.Collections.Generic.HashSet<Tuple<float,float>>();
+        var labels=new System.Collections.Generic.HashSet<string>();
+        for(int i=-1;i<=count;i++){
+            bool valid=JetModel.Seat(true,false,i,out float x,out float z,true);
+            Check(valid==(i>=2&&i<count),"A321 seat range");
+            if(!valid)continue;
+            int row=AcfSeats.RowOf(i);
+            Check(row>=0&&row<36&&i>=AcfSeats.First(row)&&i<AcfSeats.First(row)+2*AcfSeats.Columns(row),"A321 row");
+            Check(places.Add(Tuple.Create(x,z))&&labels.Add(JetModel.SeatLabel(true,false,i,true)),"A321 distinct seat");
+            Check(Math.Abs(x)<1.6f&&Math.Abs(x)>.52f&&(i%2==0?x<0:x>0),"A321 seating width");
+            Check(AcfSeats.Eye(0,1,z+.13f)&&!AcfSeats.Eye(x,.65f,z),"A321 stand in aisle");
+        }
+        Check(places.Count==206&&labels.Contains("1A")&&labels.Contains("4F")&&labels.Contains("36F"),"A321 cabin count");
+        Check(!labels.Contains("26A")&&!labels.Contains("26F")&&labels.Contains("26B")&&labels.Contains("26E"),"A321 short row");
+        Check(JetModel.SeatLabel(true,false,148,true)=="27C"&&JetModel.SeatLabel(true,false,207,true)=="36F","A321 aft labels");
+        Check(JetModel.SeatLabel(true,false,175)=="29F"&&JetModel.SeatLabel(false,true,163)=="28F"&&
+            JetModel.SeatLabel(false,false,179)=="31F","legacy seat labels");
+        for(int row=1;row<36;row++)Check(AcfSeats.Row(row-1)-AcfSeats.Row(row)>.736f,"A321 pitch");
+        for(int i=-1593;i<=1896;i++)Check(AcfSeats.Eye(0,.61f,i*.01f),"A321 continuous aisle");
+        foreach(float z in new[]{16.02f,-5.76f,-15.41f})foreach(float x in new[]{1.38f,-1.38f}){
+            Check(AcfSeats.Eye(x,.90f,z)&&!AcfSeats.Eye(x,1.30f,z),"A321 door vestibule");
+        }
+        Check(!AcfSeats.Eye(1,.90f,-6.35f)&&!AcfSeats.Eye(0,1,-16f),"A321 galley bounds");
+        var map=new SeatMap<string>();
+        string[] crew=new string[count];
+        for(int i=0;i<count;i++)crew[i]=i.ToString();
+        map.Assign(crew,int.Parse,count);
+        Check(map[207]=="207"&&map[208]==null,"A321 high seat index");
+        map.Assign(new[]{"207","160","160"},int.Parse,164);
+        Check(map[207]==null&&map[0]=="207"&&map[160]=="160"&&map[1]=="160","manifest shrink");
+        float main=JetModel.MainStation(true,false,true),nose=JetModel.NoseStation(true);
+        Near(main,-.91,.001,"A321 main station");
+        Near(nose-main,16.90,.001,"A321 wheelbase");
+        Near(JetModel.Center(true,false,true),main+(nose-main)/9,1e-5,"A321 static centre");
+        Near(JetModel.TakeoffThrust(true,false,true),286.10,.001,"A321 installed thrust");
+        Near(JetModel.Drag(0,0,0,0,0,true),.0231,.00001,"A321 parasite drag");
+        Near(JetModel.DragCredit(true,500,150,true),.0231,.00001,"A321 body replacement");
+        float[] leading={0,18,22,22,27},trailing={0,10,14,21,34};
+        for(int i=0;i<5;i++){
+            Near(JetModel.AcfSlat(i*.25f)*27,leading[i],.0001,"A321 slats");
+            Near(JetModel.AcfTrailing(i*.25f),trailing[i],.0001,"A321 flaps");
+            Near(JetModel.AcfTrailing(i*.25f,1),i==1?0:trailing[i],.0001,"A321 CONF 1");
+        }
+        Check(Math.Abs(JetModel.EquivalentKnots(100,1.225f)-194.38445f)<.001f&&
+            Math.Abs(JetModel.EquivalentKnots(200,.30625f)-194.38445f)<.001f&&
+            JetModel.EquivalentKnots(100,-.1f)==0,"Displayed EAS and slat schedule units");
+        Check(!JetModel.AcfSlatsOnly(1,0,false,97)&&JetModel.AcfSlatsOnly(1,0,false,150),"A321 taxi and approach");
+        Check(!JetModel.AcfSlatsOnly(1,2,false,209)&&JetModel.AcfSlatsOnly(1,1,false,210)&&
+            JetModel.AcfSlatsOnly(1,1,true,180)&&!JetModel.AcfSlatsOnly(1,1,true,100),"A321 flap latch");
+        for(int i=0;i<=100;i++){
+            float t=i*.01f;
+            Check(JetModel.AcfHighLift(t,1)>=0&&JetModel.AcfHighLift(t,1)<=JetModel.AcfHighLift(t,0)&&
+                JetModel.AcfHighLift(t,0)<=1,"A321 flap force bounds");
+        }
+        foreach(float mass in new[]{52,70.51f,87})foreach(float dt in new[]{.01f,.02f,.04f}){
+            float sink=1.8f,compression=0;
+            for(int i=0;i<6/dt;i++){
+                float support=compression<0?0:JetModel.NormalForce(1,compression,-sink);
+                sink+=(9.81f-support/mass)*dt;
+                compression+=sink*dt;
+                Check(compression<.45f,"A321 shock stroke");
+            }
+            Near(compression,mass*9.81/3532,.001,"A321 settled compression");
+            Near(sink,0,.001,"A321 settled vertical speed");
+        }
+        Console.WriteLine("PASS A321neo ACF: 206 passenger seats, short row, aisle, doors, gear balance, 9 drops, LEAP-1A32 and 1/1+F selection");
+    }
     static void Main()
     {
+        CheckAcf();
         var places=new System.Collections.Generic.HashSet<Tuple<float,float>>();
         int economy=0;
         for(int i=-1;i<=180;i++){

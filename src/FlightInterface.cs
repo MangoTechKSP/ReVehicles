@@ -84,10 +84,10 @@ public sealed partial class RVJet
         if(camera.localPosition.z<13)return;
         Vector3 up=vessel.upAxis,north=vessel.north;
         float hdg=Mathf.Repeat(Vector3.SignedAngle(north,Vector3.ProjectOnPlane(model.forward,up),up),360);
-        float gs=Vector3.ProjectOnPlane(vessel.srf_velocity,up).magnitude;
+        if(acf)j.equivalentKnots=equivalentKnots;
         if(airbus)j.AirbusPilotSide=walk.Seat==1?1:0;
         j.PanelState(gear,flap,spoiler,door,engine,cabinLight,vessel.ActionGroups[KSPActionGroup.Brakes],alert);
-        j.DrawInstruments(gs,alt,vs,pitch,bank,hdg,SelectedSpeed,SelectedAltitude,SelectedHeading,AutopilotOn,spool,frequency);
+        j.DrawInstruments(speed,alt,vs,pitch,bank,hdg,SelectedSpeed,SelectedAltitude,SelectedHeading,AutopilotOn,spool,frequency);
     }
     void OpenAirports()
     {
@@ -160,6 +160,16 @@ public sealed partial class RVJet
                 // Tied-back class divider and the opaque outboard screen.
                 Block(new Vector3(.507f*s,.685f,11.42f),new Vector3(.21f,1.333f,.044f));
                 Block(new Vector3(1.261f*s,.717f,11.42f),new Vector3(1.014f,.57f,.033f));
+            }else if(acf){
+                // Port lavatories and starboard catering units have different depths.
+                Block(new Vector3(.99f*s,.46f,s<0?16.924f:AcfSeats.FrontGalley+.157f),new Vector3(1.24f,1.77f,.638f));
+                Block(new Vector3(.99f*s,.46f,s<0?-6.50f:AcfSeats.MidGalley-.15f),new Vector3(1.24f,1.77f,.64f));
+                Block(new Vector3(.925f*s,.46f,AcfSeats.RearGalley-.15f),new Vector3(1.10f,1.77f,.65f));
+                Block(new Vector3(.956f*s,.44f,AcfSeats.FrontPartition+.10f),new Vector3(1.16f,1.76f,.26f));
+                Block(new Vector3(.99f*s,.44f,AcfSeats.RearPartition+.184f),new Vector3(1.24f,1.76f,.85f));
+                Block(new Vector3(1.555f*s,.25f,-5.07f),new Vector3(.43f,1.45f,.24f));
+                Block(new Vector3(.509f*s,.697f,11.362f),new Vector3(.276f,1.366f,.046f));
+                Block(new Vector3(1.201f*s,.742f,11.362f),new Vector3(.967f,.515f,.035f));
             }else{
                 Block(new Vector3(.925f*s,.46f,airbus?16.94f:15.91f),new Vector3(1.10f,1.77f,.59f));
                 Block(new Vector3(.925f*s,.46f,airbus?-9.31f:-13.85f),new Vector3(1.10f,1.77f,.59f));
@@ -223,10 +233,10 @@ public sealed partial class RVJet
                 target=1000+k;
             }
         }
-        if(ray.origin.z<(airbus?15.22f:max8?14.73f:14.22f)&&ray.origin.z>(airbus?-7.60f:max8?-9.89f:-12.06f)&&walk.Seat<0){
-            int capacity=JetModel.Capacity(airbus,max8),firstEconomy=2+4*JetModel.PremiumRows(airbus,max8);
+        if(ray.origin.z<(airbus?15.22f:max8?14.73f:14.22f)&&ray.origin.z>(acf?-14.65f:airbus?-7.60f:max8?-9.89f:-12.06f)&&walk.Seat<0){
+            int capacity=JetModel.Capacity(airbus,max8,acf),firstEconomy=2+4*JetModel.PremiumRows(airbus,max8,acf);
             for(int i=2;i<capacity;i++){
-                if(!JetModel.Seat(airbus,max8,i,out var x,out var z)||Mathf.Abs(z-ray.origin.z)>1.45f)continue;
+                if(!JetModel.Seat(airbus,max8,i,out var x,out var z,acf)||Mathf.Abs(z-ray.origin.z)>1.45f)continue;
                 bool occupied=walk.Occupied(i);
                 if(!Hit(new Vector3(x,occupied?.37f:.31f,z-.032f),
                     new Vector3(i<firstEconomy?.53f:.42f,occupied?.94f:.82f,.47f)))continue;
@@ -236,7 +246,7 @@ public sealed partial class RVJet
         }
         if(label==null){pressedButton=-1;return;}
         if(e.type==EventType.Repaint){
-            if(seat>=2)label+="  /  "+SeatName(seat);
+            if(seat>=2)label+="  /  "+JetModel.SeatLabel(airbus,max8,seat,acf);
             else if(action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
                 label+=AutopilotOn?"   L +   R -":"   Engage CMD first";
             GUI.Box(new Rect(Mathf.Clamp(p.x+15,0,Mathf.Max(0,Screen.width-283)),Mathf.Max(0,p.y-33),280,28),label);
@@ -256,12 +266,5 @@ public sealed partial class RVJet
                 Act(action,e.button==0?1:-1);
             e.Use();
         }
-    }
-    string SeatName(int seat)
-    {
-        int premium=JetModel.PremiumRows(airbus,max8);
-        bool front=seat<2+premium*4;
-        int n=seat-2-(front?0:premium*4),cols=front?2:3,col=n/2%cols;
-        return ((front?1:1+premium)+n/(2*cols)).ToString()+(front?"ACDF":"ABCDEF")[n%2==0?cols-1-col:cols+col];
     }
 }

@@ -22,10 +22,12 @@ internal sealed partial class Jet
         return V(x*s, -.914f + .106f*(x-1.93f) + camber + washout + face*half, lead - chord*t);
     }
 
+    readonly System.Collections.Generic.List<Joint> aftElements=new System.Collections.Generic.List<Joint>(10);
+
     void AirbusWing(int s)
     {
-        NeoFillet(s);
-        Transform parent = root;
+        Transform parent=StationGroup("Airbus wing "+s,NeoWing);
+        NeoFillet(s,parent);
         Vector3 last = Vector3.zero;
         for (int i=0; i<7; i++)
         {
@@ -70,6 +72,23 @@ internal sealed partial class Jet
                 float x=Mathf.Lerp(a,b,(j+.5f)/3);
                 Grid(Steel,20,1,(u,v)=>P(x+.061f*Mathf.Cos(u*Tau)*(.86f+.14f*v),
                     .366f+.024f*Mathf.Sin(u*Tau)*(.86f+.14f*v),1)+Vector3.up*.005f,s>0);
+            }
+            // Inspection covers and fuel panel seams below the wing. Lay
+            // the outlines on the changing aerofoil instead of flat decals.
+            if(i<6){
+                Grid(0x909da9,6,1,(u,v)=>P(Mathf.Lerp(a,b,u),.559f+.0026f*v,-1)-Vector3.up*.004f,s>0);
+                for(int panel=0;panel<3;panel++){
+                    float mid=Mathf.Lerp(a,b,(panel+.5f)/3);
+                    float chord=P(mid,0,0).z-P(mid,1,0).z;
+                    Vector3 Port(float angle,float k)=>P(mid+.161f*k*Mathf.Cos(angle),
+                        .449f+.221f*k*Mathf.Sin(angle)/chord,-1)-Vector3.up*.006f;
+                    Grid(0x6f7b85,22,1,(u,v)=>Port(u*Tau,.955f+.045f*v),s<0);
+                    Grid(0xbac5cb,22,1,(u,v)=>Port(u*Tau,.954f*v),s<0);
+                    for(int pin=0;pin<8;pin++){
+                        float f=pin*Tau/8;
+                        Rod(0x717b84,Port(f,.886f),Port(f,.886f)-Vector3.up*.002f,.006f,5);
+                    }
+                }
             }
             if(i==0)
             {
@@ -122,18 +141,56 @@ internal sealed partial class Jet
             }
             float left=i==0?2.065f:a+.008f,right=b-.008f;
             var pivot=Aft(left,0,0);
-            var flight=Begin(outboard?"Neo aileron":"Neo single-slot flap",spar,pivot,origin);
+            bool doubleSlot=acf&&!outboard;
+            var flight=Begin(outboard?"Neo aileron":doubleSlot?"ACF main flap":"Neo single-slot flap",spar,pivot,origin);
             var partJoint=new Joint(flight,(Aft(right,0,0)-pivot)*s,outboard?s:1);
             (outboard?ailerons:flaps).Add(partJoint);
+            // Close the main element with a tapered cove. The second element
+            // sits on its own tracks in the moving main-flap reference frame.
+            Vector3 Main(float x,float t,float face){
+                if(!doubleSlot)return Aft(x,t,face);
+                float bevel=Mathf.SmoothStep(1,.16f,Mathf.InverseLerp(.83f,1,t));
+                return Aft(x,.692f*t,face*bevel);
+            }
             foreach(int f in new[]{1,-1})
-                Grid(0xb9c6ce,5,10,(u,v)=>Aft(Mathf.Lerp(left,right,u),v,f),f*s<0);
+                Grid(0xb9c6ce,5,10,(u,v)=>Main(Mathf.Lerp(left,right,u),v,f),f*s<0);
             Grid(Al,5,9,(u,v)=>{
                 float x=Mathf.Lerp(left,right,u);
                 return Aft(x,0,-Mathf.Cos(v*Mathf.PI))+Vector3.forward*(.064f*Mathf.Sin(Mathf.PI*v));
             },s<0);
             foreach(float x in new[]{left,right})
-                Grid(Steel,9,1,(u,v)=>Aft(x,u,2*v-1),x==left?s>0:s<0);
-            Panel(Steel,P(left,1,1),P(right,1,1),P(right,1,-1),P(left,1,-1),true);
+                Grid(Steel,9,1,(u,v)=>Main(x,u,2*v-1),x==left?s>0:s<0);
+            Grid(Steel,5,1,(u,v)=>Main(Mathf.Lerp(left,right,u),1,2*v-1),s<0);
+            if(doubleSlot){
+                Vector3 Rear(float x,float t,float face){
+                    float thickness=Mathf.Sqrt(Mathf.Clamp01(t*8f));
+                    return Aft(x,.696f+.304f*t,face*thickness);
+                }
+                var hinge=Rear(left,0,0);
+                var aft=Begin("ACF aft flap",flight,hinge,pivot);
+                aftElements.Add(new Joint(aft,(Rear(right,0,0)-hinge)*s,1));
+                foreach(int face in new[]{-1,1})
+                    Grid(0xb6c3ca,5,12,(u,v)=>Rear(Mathf.Lerp(left,right,u),v*v,face),face*s<0);
+                foreach(float x in new[]{left,right})
+                    Grid(Steel,9,1,(u,v)=>Rear(x,u*u,2*v-1),x==left?s>0:s<0);
+                Grid(Steel,5,1,(u,v)=>Rear(Mathf.Lerp(left,right,u),1,2*v-1),s<0);
+                // Telescoping arms slide back under the main flap at retraction.
+                foreach(float u in new[]{.19f,.81f}){
+                    float x=Mathf.Lerp(left,right,u);
+                    var pin=Rear(x,.18f,-1)-Vector3.up*.012f;
+                    Rod(Al,pin,pin+V(0,.014f,.204f),.013f,9);
+                    Ball(Steel,pin,V(.023f,.023f,.052f),10);
+                }
+                // Smaller secondary track fairings alternate with the large
+                // main canoes. Leave the hinge pins at the open end visible.
+                float station=Mathf.Lerp(left,right,.54f);
+                var shoe=Rear(station,.06f,-1)-Vector3.up*.021f;
+                AcfShoe(shoe);
+                Begin("ACF track carriage",flight,pivot,pivot);
+                var rail=Main(station,.54f,-1)-Vector3.up*.031f;
+                Rod(Steel,rail,shoe+V(0,-.021f,-.144f),.029f,10);
+                Ball(Al,rail,V(.045f,.042f,.098f),12);
+            }
             // Airbus AC 2-2-0 gives track centre lines at 4.87, 8.30 and 11.91 m.
             if(i==1||i==2||i==4)
             {
@@ -153,11 +210,11 @@ internal sealed partial class Jet
         NeoSharklet(s);
     }
 
-    void NeoFillet(int s)
+    void NeoFillet(int s,Transform mount)
     {
         // The fairing is fixed to the fuselage. It overlaps only the fixed rib
         // and never follows the track of the moving inboard Fowler flap.
-        Begin("Neo wing body fairing",root,Vector3.zero);
+        Begin("Neo wing body fairing",mount,Vector3.zero);
         const float skin=1.975f, shoulder=2.039f;
         Vector3 Fair(float t,float v)
         {
@@ -194,6 +251,16 @@ internal sealed partial class Jet
                 return Vector3.Lerp(p,V(inner*s,p.y,p.z+(t==0?.40f:-.44f)),v);
             },(t==0)==(s>0));
         }
+    }
+
+    void AcfShoe(Vector3 center)
+    {
+        Vector3 Pin(float u,float v){
+            float r=.058f*Mathf.Pow(Mathf.Max(0,Mathf.Sin(Mathf.PI*v)),.62f);
+            return center+V(r*Mathf.Cos(u*Tau),r*1.27f*Mathf.Sin(u*Tau)-.025f,-.401f+.625f*v);
+        }
+        Grid(0xa7b2bc,14,14,Pin);
+        Grid(Steel,14,1,(u,v)=>Pin(u,.62f+.015f*v)-Vector3.up*.0014f);
     }
 
     void NeoCanoe(Vector3 p,float scale)

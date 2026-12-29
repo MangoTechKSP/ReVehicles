@@ -2,9 +2,15 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
-    internal readonly bool neo;
+    internal readonly bool neo,acf;
+    internal float acfCleanOne;
+    // Extend only the constant pressure barrel. Keep the nose, fin, APU,
+    // wing mounting and landing gear positions at their own stations.
+    float NeoAft=>acf?-JetModel.AcfStretch:0;
+    float NeoWing=>acf?JetModel.AcfWingShift:0;
+    float NeoMain=>JetModel.MainStation(true,false,acf);
     internal float FrontDoor=>neo?16.02f:max8?MaxEightSeats.ForwardLeft:15;
-    internal float RearDoor=>neo?-8.47f:max8?MaxEightSeats.RearDoor:-13;
+    internal float RearDoor=>acf?AcfSeats.RearDoor:neo?-8.47f:max8?MaxEightSeats.RearDoor:-13;
     internal Vector3 DeckOffset=>neo?V(0,-.34f,1.13f):Vector3.zero;
     internal float DoorStation(int index)=>max8&&index==2?MaxEightSeats.ForwardRight:index%2==0?FrontDoor:RearDoor;
     static readonly float[,] neoTaper={
@@ -13,9 +19,11 @@ internal sealed partial class Jet
         {-13.05f,1.344f,1.255f,.586f},{-11.35f,1.757f,1.761f,.239f},
         {-9.72f,1.952f,2.031f,.034f},{-8.94f,1.975f,2.07f,0}
     };
-    static Vector3 NeoSkin(int side,float z,float a,float dr=0)
+    Vector3 NeoSkin(int side,float z,float a,float dr=0)
     {
         if(z>16.49f)return AirbusForwardSkin(side,z,a,dr);
+        float worldZ=z;
+        if(z< -8.94f)z-=NeoAft;
         float x=1.975f,h=2.07f,y=0;
         if(z< -8.94f){
             int j=1;
@@ -31,39 +39,17 @@ internal sealed partial class Jet
             }
             x=At(1);h=At(2);y=At(3);
         }
-        return V(side*(x+dr)*Mathf.Cos(a),y+(h+dr)*Mathf.Sin(a),z);
+        return V(side*(x+dr)*Mathf.Cos(a),y+(h+dr)*Mathf.Sin(a),worldZ);
     }
     void AirbusBody()
     {
         for(int s=-1;s<=1;s+=2){
-            Band(s,-16.51f,WellStart,-Mathf.PI/2,-.47f,Belly);
-            Band(s,-16.51f,16.49f,-.47f,-.425f,StripePaint);
-            Band(s,-16.51f,16.49f,-.425f,-.25f,SkinPaint);
-            Band(s,-16.51f,16.49f,.85f,Mathf.PI/2,SkinPaint);
-            Band(s,-16.51f,-8.94f,-.25f,.85f,SkinPaint);
-            Band(s,-8f,15.55f,-.25f,.088f,SkinPaint);
-            Band(s,-8f,15.55f,.422f,.85f,SkinPaint);
-            float cursor=-8f;
-            void Aperture(float z){
-                if(z-.267f>cursor+.0001f)Band(s,cursor,z-.267f,.088f,.422f,SkinPaint);
-                Window(s,z,.255f,.132f,.098f);
-                cursor=z+.267f;
-            }
-            for(int i=0;i<24;i++)Aperture(-7.18f+i*.534f);
-            Aperture(5.78f);Aperture(6.63f);
-            for(int i=0;i<15;i++)Aperture(7.31f+i*.534f);
-            Band(s,cursor,15.55f,.088f,.422f,SkinPaint);
-            // Plug contours on the two overwing emergency exits.
-            foreach(float z in new[]{5.78f,6.63f}){
-                RoundedSeam(s,z,.233f,.348f,.28f,.075f,Steel);
-                var handle=Skin(s,z,.466f,.019f);
-                Box(0x6c737b,handle,V(.016f,.028f,.119f),Quaternion.Euler(0,0,s*26));
-            }
-            if(s>0){
-                RoundedSeam(s,12.9f,-.622f,.837f,.309f,.101f,Steel);
-                RoundedSeam(s,-1.63f,-.622f,.885f,.309f,.101f,Steel);
-                RoundedSeam(s,-5.23f,-.618f,.532f,.27f,.074f,Steel);
-            }
+            Band(s,-16.51f+NeoAft,WellStart,-Mathf.PI/2,-.47f,Belly);
+            Band(s,-16.51f+NeoAft,16.49f,-.47f,-.425f,StripePaint);
+            Band(s,-16.51f+NeoAft,16.49f,-.425f,-.25f,SkinPaint);
+            Band(s,-16.51f+NeoAft,16.49f,.85f,Mathf.PI/2,SkinPaint);
+            Band(s,-16.51f+NeoAft,RearDoor-.47f,-.25f,.85f,SkinPaint);
+            if(acf)AcfBarrel(s);else A320Barrel(s);
             foreach(float station in new[]{FrontDoor,RearDoor})Jamb(s,station);
             AirbusNose(s);
             Titles(s);
@@ -71,23 +57,49 @@ internal sealed partial class Jet
             for(int j=0;j<2;j++){
                 Grid(j==0?Belly:StripePaint,38,8,(u,v)=>{
                     float top=Mathf.Lerp(-.444f,1.565f,u);
-                    return Skin(s,-8.97f-7.48f*u,j==0?Mathf.Lerp(-.464f,top,v):top+.039f*v,.012f+.004f*j);
+                    return Skin(s,-8.97f+NeoAft-7.48f*u,j==0?Mathf.Lerp(-.464f,top,v):top+.039f*v,.012f+.004f*j);
                 },s<0);
             }
-            var badge=Skin(s,-7.28f,.534f,.027f);
-            Legend("A320 NEO",badge,.088f,Title,0,-s*90);
+            var badge=Skin(s,-7.28f+NeoAft,.534f,.027f);
+            Legend(acf?"A321 NEO":"A320 NEO",badge,.088f,Title,0,-s*90);
         }
-        Rod(Steel,V(0,1.06f,-16.51f),V(0,1.06f,-16.42f),.117f,32);
-        Rod(Dark,V(0,1.06f,-16.513f),V(0,1.06f,-16.51f),.09f,32);
-        Ball(SkinPaint,V(0,2.054f,.55f),V(.4f,.14f,.85f),24);
-        Ball(0xee3434,V(0,2.071f,4.17f),V(.081f,.038f,.071f));
-        Ball(Belly,V(0,-1.65f,4.4f),V(1.968f,.566f,4.64f),46);
+        Rod(Steel,V(0,1.06f,-16.51f+NeoAft),V(0,1.06f,-16.42f+NeoAft),.117f,32);
+        Rod(Dark,V(0,1.06f,-16.513f+NeoAft),V(0,1.06f,-16.51f+NeoAft),.09f,32);
+        Ball(SkinPaint,V(0,2.054f,.55f+NeoWing),V(.4f,.14f,.85f),24);
+        Ball(0xee3434,V(0,2.071f,4.17f+NeoWing),V(.081f,.038f,.071f));
+        Ball(Belly,V(0,-1.65f,4.4f+NeoWing),V(1.968f,.566f,4.64f),46);
         for(int n=0;n<3;n++){
-            float z=12.73f-n*6.34f;
+            float z=12.73f-n*(acf?9.51f:6.34f);
             Panel(White,V(-.026f,2.044f,z),V(-.019f,2.376f,z-.185f),
                 V(-.019f,2.376f,z-.24f),V(-.026f,2.044f,z-.32f),true);
         }
         EntryLeaves();
+    }
+    void A320Barrel(int s)
+    {
+        Band(s,-8f,15.55f,-.25f,.088f,SkinPaint);
+        Band(s,-8f,15.55f,.422f,.85f,SkinPaint);
+        float cursor=-8f;
+        void Aperture(float z){
+            if(z-.267f>cursor+.0001f)Band(s,cursor,z-.267f,.088f,.422f,SkinPaint);
+            Window(s,z,.255f,.132f,.098f);
+            cursor=z+.267f;
+        }
+        for(int i=0;i<24;i++)Aperture(-7.18f+i*.534f);
+        Aperture(5.78f);Aperture(6.63f);
+        for(int i=0;i<15;i++)Aperture(7.31f+i*.534f);
+        Band(s,cursor,15.55f,.088f,.422f,SkinPaint);
+        // Plug contours on the two overwing emergency exits.
+        foreach(float z in new[]{5.78f,6.63f}){
+            RoundedSeam(s,z,.233f,.348f,.28f,.075f,Steel);
+            var handle=Skin(s,z,.466f,.019f);
+            Box(0x6c737b,handle,V(.016f,.028f,.119f),Quaternion.Euler(0,0,s*26));
+        }
+        if(s>0){
+            RoundedSeam(s,12.9f,-.622f,.837f,.309f,.101f,Steel);
+            RoundedSeam(s,-1.63f,-.622f,.885f,.309f,.101f,Steel);
+            RoundedSeam(s,-5.23f,-.618f,.532f,.27f,.074f,Steel);
+        }
     }
     // Follow the curved shell along every straight panel edge. A single
     // chord joining the corner radii would disappear under the fuselage.
@@ -114,7 +126,8 @@ internal sealed partial class Jet
     }
     void AirbusTail(int s)
     {
-        Begin("A320 stabilizers",root,Vector3.zero);
+        var mount=StationGroup("Airbus tail "+s,NeoAft);
+        Begin("A320 stabilizers",mount,Vector3.zero);
         Vector3 FinPoint(float u,float v){
             float z=Mathf.Lerp(Mathf.Lerp(-7.69f,-13.457f,u),Mathf.Lerp(-14.16f,-15.36f,u),v);
             return V(s*(Mathf.Lerp(.112f,.035f,u)+Mathf.Sin(v*Mathf.PI)*Mathf.Lerp(.205f,.043f,u)),1.566f+6.51f*u,z);
@@ -127,18 +140,18 @@ internal sealed partial class Jet
         }
         Panel(Fin,FinPoint(1,0),FinPoint(1,1),V(0,8.076f,-15.36f),V(0,8.076f,-13.457f),true);
         if(s<0){
-            rudder=Begin("A320 rudder",root,V(0,1.566f,-14.16f));
+            rudder=Begin("A320 rudder",mount,V(0,1.566f,-14.16f));
             Panel(Fin,V(0,1.566f,-14.16f),V(0,8.076f,-15.36f),V(0,8.076f,-16.139f),V(0,1.566f,-16.31f),true);
             Ball(White,V(0,8.058f,-15.89f),V(.057f,.047f,.078f));
         }
         var h=V(s*.38f,.886f,-13.52f);var k=V(s*6.225f,1.527f,-15.263f);
         var lead=V(s*.38f,.886f,-10.353f);var tip=V(s*6.225f,1.527f,-14.01f);
-        Begin("A320 horizontal stabilizer",root,Vector3.zero);
+        Begin("A320 horizontal stabilizer",mount,Vector3.zero);
         foreach(int face in new[]{-1,1})Grid(0xb8c5cc,8,14,(u,v)=>
             Vector3.Lerp(Vector3.Lerp(lead,tip,u),Vector3.Lerp(h,k,u),v)+
             V(0,face*Mathf.Sin(v*Mathf.PI)*Mathf.Lerp(.178f,.049f,u),0),face*s<0);
         Rod(Al,lead,tip,.035f,14);
-        elevators.Add(new Joint(Begin("A320 elevator",root,h),(k-h)*s,1));
+        elevators.Add(new Joint(Begin("A320 elevator",mount,h),(k-h)*s,1));
         Panel(0xbac5cf,h,k,k-V(0,0,.536f),h-V(0,0,1.132f),true);
     }
 }

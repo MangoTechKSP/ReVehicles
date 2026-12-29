@@ -19,7 +19,7 @@ internal sealed class CabinView
         Application.isFocused && !ReVehiclesBridge.OtherUIBusy;
     const float BarHeight = 32;
     internal bool Active => camera != null;
-    bool airbus,max8;
+    bool airbus,max8,acf;
     internal Camera ViewCamera => camera;
     readonly NativeCrew visuals=new NativeCrew();
     internal bool Occupied(int i)=>visuals.Occupied(i);
@@ -52,6 +52,7 @@ internal sealed class CabinView
             owner = model;
             airbus=Airframe.Find(owner,out var jet)&&jet.neo;
             max8=jet!=null&&jet.max8;
+            acf=jet!=null&&jet.acf;
             camera = new GameObject("ReVehicles walkthrough").AddComponent<Camera>();
             camera.enabled = false;
             camera.transform.SetParent(model, false);
@@ -105,7 +106,7 @@ internal sealed class CabinView
     internal bool Sit(Transform model, int index)
     {
         float x, z;
-        if (!model || !JetModel.Seat(airbus,max8,index, out x, out z)) return false;
+        if (!model || !JetModel.Seat(airbus,max8,index, out x, out z,acf)) return false;
         if (Occupied(index)) return false;
         if (!Show(model, -1)) return false;
         Seat = index;
@@ -181,6 +182,7 @@ internal sealed class CabinView
 
     bool Clear(float x, float y, float z)
     {
+        if(acf)return AcfSeats.Eye(x,y,z);
         if(airbus)return JetModel.NeoEye(x,y,z);
         if(max8)return JetModel.Max8Eye(x,y,z);
         // The galley behind the flight deck extends to 16.20 m. The rear
@@ -256,7 +258,7 @@ internal sealed class CabinView
     {
         if (!Active) return;
         if (!target || (!target.IsCreated() && !target.Create())) { Close(true); return; }
-        visuals.Prepare(part,owner,camera,Seat,airbus,max8);
+        visuals.Prepare(part,owner,camera,Seat,airbus,max8,acf);
         if(Seat>=2&&Occupied(Seat))Stand();
         visuals.Render(camera);
     }

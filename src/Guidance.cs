@@ -16,7 +16,7 @@ internal sealed class RVGuidance
         // changes the norm of the ground velocity even at zero sideslip.
         internal float AirSpeed, AxialSpeed, AlongWind, CrossWind, UpWind;
         internal float Density, Weight, Flap, Gear, Mach;
-        internal bool Airbus,Max8;
+        internal bool Airbus,Max8,Acf;
         internal bool Ground, Powered, Override, Spoilers;
     }
     internal struct Command
@@ -127,8 +127,8 @@ internal sealed class RVGuidance
 
         float cl = s.Weight / (axialLoad * (float)Math.Cos(s.Bank / Deg));
         float trim = Clip((cl - .26f - 1.08f * s.Flap) / 5.1f, -.13f, JetModel.StallAngle(s.Flap) - .04f);
-        float drag = qS * JetModel.Drag(cl, s.Flap, 0, s.Gear, trim);
-        float thrust = JetModel.TakeoffThrust(s.Airbus,s.Max8) * Math.Min(1, s.Density / 1.225f);
+        float drag = qS * JetModel.Drag(cl, s.Flap, 0, s.Gear, trim,s.Acf);
+        float thrust = JetModel.TakeoffThrust(s.Airbus,s.Max8,s.Acf) * Math.Min(1, s.Density / 1.225f);
         float margin = (thrust * .92f - drag) * v / s.Weight;
         float speedError = Speed - s.Speed;
         float heightError = Altitude - s.Height;
@@ -200,7 +200,7 @@ public sealed partial class RVJet
             PitchRate = -Vector3.Dot(omega, r), RollRate = -Vector3.Dot(omega, f), YawRate = Vector3.Dot(omega, u),
             Density = (float)vessel.atmDensity, Mach = vessel.speedOfSound > 0 ? trueSpeed / (float)vessel.speedOfSound : float.NaN,
             Weight = (float)(vessel.GetTotalMass() * gravity),
-            Airbus=airbus, Max8=max8, Gear = gear, Flap = flap, Spoilers = spoilers || spoiler > .05f,
+            Airbus=airbus, Max8=max8, Acf=acf, Gear = gear, Flap = EffectiveFlap, Spoilers = spoilers || spoiler > .05f,
             Powered = engine && vessel.mainBody.atmosphereContainsOxygen,
             Ground = contact || vessel.LandedOrSplashed || part.GroundContact,
             Override = RVGuidance.OverrideInput(raw.pitch, raw.roll, raw.yaw, raw.mainThrottle)

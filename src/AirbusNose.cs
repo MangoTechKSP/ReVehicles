@@ -40,6 +40,23 @@ internal sealed partial class Jet
         return V(s*(x+dr)*Mathf.Cos(angle),q.z+(h+dr)*Mathf.Sin(angle),z);
     }
 
+    // Resolve the normal in the loft coordinates, independently of UV
+    // patches. Adjacent chin, cheek, windshield and radome grids have
+    // different tessellation and would otherwise produce visible creases.
+    Vector3 NeoFinish(int s,float z,float angle,Vector3 point)
+    {
+        if(z>=21.0599f){
+            flatNormals[vertices.Count]=Vector3.forward;
+            return point;
+        }
+        float a=Mathf.Clamp(angle,-Mathf.PI*.5f,Mathf.PI*.5f);
+        var tangent=AirbusForwardSkin(s,z,a+.003f)-AirbusForwardSkin(s,z,a-.003f);
+        var axis=AirbusForwardSkin(s,Mathf.Min(z+.003f,21.06f),a)-
+                 AirbusForwardSkin(s,Mathf.Max(z-.003f,16.49f),a);
+        flatNormals[vertices.Count]=(s*Vector3.Cross(tangent,axis)).normalized;
+        return point;
+    }
+
     // Rear fixed pane, sliding side light, and forward windshield. The
     // diagonal rear corner, near-vertical B pillar and raked A pillar are
     // cut into the pressure shell. No second shell crosses the openings.
@@ -70,7 +87,7 @@ internal sealed partial class Jet
                         var edge=Vector3.Lerp(sill[0],brow[0],v);
                         pt+=(edge-AirbusForwardSkin(s,aft,angle))*Mathf.Pow(u,5);
                     }
-                    return pt;
+                    return inside?pt:NeoFinish(s,pt.z,angle,pt);
                 },reverse);
             }
             for(int i=0;i<3;i++){
@@ -85,7 +102,8 @@ internal sealed partial class Jet
                         float a=roof?Mathf.Lerp(k,top,v):Mathf.Lerp(belt,k,v);
                         var pt=AirbusForwardSkin(s,z,a,depth);
                         var offset=Vector3.Lerp(edge[i],edge[i+1],u)-AirbusForwardSkin(s,z,k);
-                        return pt+offset*Mathf.Pow(roof?1-v:v,2.1f);
+                        pt+=offset*Mathf.Pow(roof?1-v:v,2.1f);
+                        return inside?pt:NeoFinish(s,z,a,pt);
                     },reverse);
                 }
             }
@@ -94,8 +112,11 @@ internal sealed partial class Jet
             AirbusPane(s,i,sill[i],sill[i+1],brow[i+1],brow[i]);
         // Uniform polar spacing resolves the blunt tip with no flat cap.
         for(int strip=0;strip<2;strip++){
-            Grid(SkinPaint,36,strip==0?16:26,(u,v)=>AirbusForwardSkin(s,
-                Mathf.Lerp(fore,21.06f,2*u-u*u),Mathf.Lerp(strip==0?-top:belt,strip==0?belt:top,v)),s>0);
+            Grid(SkinPaint,36,strip==0?16:26,(u,v)=>{
+                float z=Mathf.Lerp(fore,21.06f,2*u-u*u);
+                float a=Mathf.Lerp(strip==0?-top:belt,strip==0?belt:top,v);
+                return NeoFinish(s,z,a,AirbusForwardSkin(s,z,a));
+            },s>0);
         }
         AirbusSensors(s);
     }
