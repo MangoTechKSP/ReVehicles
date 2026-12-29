@@ -8,6 +8,7 @@ internal sealed partial class Jet
 {
     const int White=0xe9eff3, Navy=0x102743, Aqua=0x11b9ad, Glass=0x173247,
         Al=0xa9b5c2, Dark=0x212831, Rubber=0x15171b, Steel=0x657584;
+    const int InletMetal=0xcdd4db;
     const float Tau=2*Mathf.PI;
     static Vector3 V(float x,float y,float z)=>new Vector3(x,y,z);
     readonly List<Vector3> vertices=new List<Vector3>();
@@ -41,6 +42,7 @@ internal sealed partial class Jet
             lamp.renderMode=LightRenderMode.ForceVertex;
         }
         DeckMotion();
+        CabinLighting(true);
         foreach(var child in cabin.GetComponentsInChildren<Transform>(true))child.gameObject.layer=root.gameObject.layer;
         Flush();
     }
@@ -61,12 +63,12 @@ internal sealed partial class Jet
         m=new Material(shader);
         m.color=new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
         bool metal=rgb==Al||rgb==Steel;
-        m.SetFloat("_Metallic",metal?.54f:.04f);
-        m.SetFloat("_Glossiness",metal||rgb==Glass?.76f:rgb==White||rgb==Navy||rgb>0xffffff?.51f:.23f);
+        m.SetFloat("_Metallic",rgb==InletMetal?.39f:metal?.54f:.04f);
+        m.SetFloat("_Glossiness",rgb==InletMetal?.61f:metal||rgb==Glass?.76f:rgb==White||rgb==Navy||rgb>0xffffff?.51f:.23f);
         if(rgb==0xe8e9ea||rgb==0xdbe1e6||rgb==0xd8dce1||rgb==0x203248||rgb==0x343a41||rgb==0x4e5966){
             m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",m.color*(rgb==0x203248?.26f:.17f));
         }
-        if(rgb==0xfff4cd||rgb==0x8deaff||rgb==0x70eac2||rgb==0xfff4dd||rgb==0xaddcfb||rgb==0x65da9c||rgb==0x6bd8ee||rgb==0x3179ae){
+        if(rgb==Letter||rgb==0xfff4cd||rgb==0x8deaff||rgb==0x70eac2||rgb==0xfff4dd||rgb==0xaddcfb||rgb==0x65da9c||rgb==0x6bd8ee||rgb==0x3179ae){
             m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",m.color*.8f);
         }
         mats.Add(rgb,m);

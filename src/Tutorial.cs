@@ -158,6 +158,18 @@ public sealed partial class RVJet
             "停在平地，保持刹车，收回减速板和襟翼。油门归零，点 Engine cutoff。观察 N1 下降，确认发动机已关。\n\n只有检测到有效轮地接触、地表速度低于 0.5 m/s、N1 低于 2%、油门低于 1% 时才可开门。点 Open door，等待约 5 秒。若条件失效，舱门会重新关闭。\n\n无法开门时，先检查飞机是否仍在滑动、轮子是否承重，再核对油门和 N1。再次启动前先点 Close door，等门完全关闭。拖动教程标题栏可移动窗口。本教程不会暂停游戏。",
             "Park and open doors",
             "Stop on level ground, set brakes and retract speed brakes and flaps. Cut throttle, select Engine cutoff and watch N1 fall. Confirm the engines are off.\n\nOpening requires loaded wheel contact, surface speed below 0.5 m/s, N1 below 2% and throttle below 1%. Select Open door and allow about five seconds. If conditions are lost the doors close again.\n\nIf the doors stay shut, check for creeping movement and wheel loading, then verify throttle and N1. Before restarting, select Close door and wait until fully closed. Drag this guide by its title bar to move it. Reading does not pause the game."
+        },
+        {
+            "顶板和外部灯光",
+            "在机长位抬头，或按住鼠标右键或中键向上看。顶板靠风挡的一排白色开关可以单独操作。LAND 控制两侧着陆灯，TAXI 控制前轮滑行灯，前轮未完全放下时滑行灯会熄灭。NAV 是左右航行灯，BEACON 是红色防撞灯。CABIN 控制客舱主照明和顶棚灯带。\n\nDOOR 和 ENGINE 沿用停机与舱门互锁。仪表板上的前轮和主轮指示灯在收放中显示 TRANS，到位后显示 DOWN。操纵盘外侧的红色按钮可以断开自动驾驶。",
+            "Overhead and lights",
+            "Look up from a pilot seat by dragging with the right or middle mouse button. Use the seven white switches nearest the windshield. LAND operates the two landing lights. TAXI illuminates the taxi beam only with the nose gear fully down. NAV controls the position lights and BEACON flashes the red anti-collision light. CABIN controls the cabin lights and ceiling wash.\n\nDOOR and ENGINE respect the parked-door interlock. The gear indicators show TRANS during travel and DOWN when extended. Use the red outboard control wheel button to disconnect the autopilot."
+        },
+        {
+            "风场与兼容性",
+            "在右键菜单查看 Aerodynamics。未安装其他气动模组时，由飞机自身计算升阻力。单装 ReAtmo 时，先用原版气动配合风力测试。机翼会读取已经施加的载荷。开启替换模式时，飞机仅抵扣已测得的部分机身阻力。\n\n安装 FAR 时，优先使用其风场。遇到冲突提示请勿起飞。自动驾驶保持水平地速，失速保护依据相对空气速度。强顺风时要留足空速余量。",
+            "Wind and compatibility",
+            "Read Aerodynamics in the part menu before takeoff. Without a provider the aircraft computes its own forces. With ReAtmo alone, start with stock aerodynamics plus wind. The wings read loads already applied to the aircraft. Replacement mode credits only the measured body drag up to the baseline term.\n\nFAR wind has priority. Do not depart if the modifier conflict warning appears. The autopilot holds horizontal ground speed. Stall protection uses relative airflow, so allow additional margin with a strong tailwind."
         }
     };
 }

@@ -51,7 +51,7 @@ internal static class Airframe
         if(!root||!live.TryGetValue(root,out j))return;
         j.Pose(roll,pitch,yaw,flap,spoiler,door,gear,spool,wings,dt);
     }
-    internal static void Refresh(Transform root,int count,bool exploring)
+    internal static void Refresh(Transform root,bool exploring)
     {
         Jet j;
         if(!root||!live.TryGetValue(root,out j))return;
@@ -62,13 +62,9 @@ internal static class Airframe
         j.Range(pixels,exploring);
         bool visible=exploring||range<25;
         j.ShowCabin(visible);
-        if(visible){j.Occupants(count);if(!exploring)j.ConfigureView(false);}
+        if(visible&&!exploring)j.ConfigureView(false);
     }
     internal static bool Find(Transform root,out Jet jet)=>live.TryGetValue(root,out jet);
-    internal static void SetPilotView(Transform root,int seat)
-    {
-        if(root&&live.TryGetValue(root,out var jet))jet.PilotView(seat);
-    }
     internal static void Instruments(Transform root,float speed,float alt,float vs,float pitch,float bank)
     {
         if(!root||!live.TryGetValue(root,out var jet))return;

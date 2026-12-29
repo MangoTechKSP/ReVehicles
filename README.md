@@ -12,6 +12,18 @@ Each aircraft has one PART and one controller derived from ModuleCommand. Its ri
 
 [Cabin](Pics/737-9-cabin.png) · [Flight deck](Pics/737-9-deck.png) · [Powerplant](Pics/737-9-engine.png) · [Control surfaces](Pics/737-9-controls.png)
 
+### Flight deck and interior
+
+[Overhead](Pics/737-9-overhead.png) | [Mode controls](Pics/737-9-mcp.png) | [Pedestal](Pics/737-9-pedestal.png) | [Gear in transit](Pics/737-9-transit.png) | [Inlet](Pics/737-9-inlet.png) | [Seat detail](Pics/737-9-seatback.png) | [Exhaust](Pics/737-9-exhaust.png)
+
+Look up from a pilot seat. The forward utility row operates the landing lights, cabin lighting, nose-gear taxi lamp, boarding doors, beacon, engines and navigation lights. The taxi beam needs fully extended gear. Use the outboard red control-wheel button to disconnect the autopilot. Many smaller panel switches, circuit guards and individual keypad keys are visual details. Their presence does not imply a complete airline systems simulation.
+
+### Crew appearance
+
+The walkthrough uses KSP IVA meshes and materials at runtime. No character assets are included. A matching live Kerbal takes priority. Without one, the controller asks the game for the assigned crew member's IVA appearance using a separate record. A failed lookup has no placeholder. The editor previews have no access to game models and are intentionally empty.
+
+Only the nearest 12 visible crew within 8 m are considered. One appearance can be sampled per frame. These are seated snapshots, without facial animation. The optional TextureReplacer 4.5.3 integration and the seating pose still require in-game review. Mods depending on stock portrait or IVA startup events may not apply to the separate camera.
+
 ### Paint and wing response
 
 Use **Previous livery** or **Next livery** in the SPH part menu. The flight panel has the same controls. The selected scheme is saved with the part. The [paint chart](Pics/737-9-liveries.png) shows pairs from left to right, starting with Pacific and Citrus, then Meridian and Northern Lights, Ember and Bluebird, Jade and Mulberry, Silver Arrow and Dune, Nightfall and Polar White.
@@ -23,6 +35,7 @@ The two wings bend independently under lift and roll moment. The engine, flaps, 
 - ReCam can discover the flight panel and guide, read cabin state and request entry or exit with `ReVehiclesBridge.SetCabinActive(bool)`. The native launcher remains available on its own.
 - ReCivil can open its launch-site selector through the flight panel. This closes the cabin view. Enable runway and taxiway contact in ReCivil when testing those surfaces.
 - With ReAtmo 1.5.13, use stock aerodynamics plus wind for the initial test. The aircraft can observe the last weather force for visual wing loading. ReAtmo supplies its own wind impulse. With both mods present, FAR has priority.
+- With both mods present, the default is **FAR only**. To opt into a local ReAtmo wind fallback, enable wind and vessel effects in ReAtmo and select **ReAtmo wind with FAR** on the aircraft. Check **Aerodynamics** for the active source. An installed FAR wind provider keeps priority even if it currently returns zero. This aircraft never registers a global provider.
 - For FAR, inspect **Aerodynamics** on the part before takeoff. The aircraft uses FAR's wind provider and reserves the local force calculation on this part. Other parts keep their normal FAR behavior. An occupied or missing force modifier blocks engine start. Resolve any conflict before flying. Read the [compatibility notes](docs/validation.md) before combining weather and aerodynamics mods.
 
 ### Reproduction
@@ -37,10 +50,10 @@ Merge the archive's GameData folder with a clean 1.12.5 test installation. The p
 
 ### Aircraft controls
 
-Select the aircraft icon in the stock flight launcher or use **Flight deck** on the part. **Aircraft tutorial** opens a seven-page English and Chinese guide. Reading the guide does not pause the flight.
+Select the aircraft icon in the stock flight launcher or use **Flight deck** on the part. **Aircraft tutorial** opens a nine-page English and Chinese guide. Reading the guide does not pause the flight.
 
-- **Explore cabin** opens a separate camera. Select **Walk** to reserve WASD, Q/E and Shift for moving, changing height and accelerating. Hold the middle mouse button to look. Release the keys and select **Flight controls** to resume manual flight. All camera controls have on-screen buttons. A numeric keypad is optional.
-- Select a nearby empty seat or use **Captain** and **First officer**. Use **Stand & walk** to return to the aisle. The two leading manifest positions represent pilots. The other 178 seats use stylized occupants. View selection does not transfer crew between parts.
+- **Explore cabin** opens a separate camera. Select **Walk** to reserve WASD, Q/E and Shift for moving, changing height and accelerating. Drag with the middle or right mouse button to look. A right click on a selector is accepted on release if the pointer stayed on the same control. Release the keys and select **Flight controls** to resume manual flight. All camera controls have on-screen buttons. A numeric keypad is optional.
+- Select a nearby empty seat or use **Captain** and **First officer**. Use **Stand & walk** to return to the aisle. The first two seats are for pilots. Seat assignments survive gaps in the manifest. A missing character model leaves a visually empty seat that remains reserved for the assigned crew member. View selection does not transfer crew between parts.
 - Select an entry door while parked, with wheels loaded, engines off, throttle below 1%, indicated N1 below 2% and speed below 0.5 m/s. The prototype operates all four doors together.
 - **A/P HOLD CURRENT** or the rightmost **OFF / CMD** window captures heading, altitude and horizontal ground speed within the simulated envelope. The three center selectors change speed, heading and altitude. Left-click to increase and right-click to decrease. The panel uses metric units. The flight deck displays knots and feet. The engine indication is a modeled spool fraction. No certified avionics, route following or autoland are provided.
 - Opening the speed brakes, large manual attitude input, insufficient power, low clearance or a stall risk disconnects guidance. Check manual throttle before disconnecting. Refer to the guide for the other limits.

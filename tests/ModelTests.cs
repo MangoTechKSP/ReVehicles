@@ -120,6 +120,20 @@ internal static class ModelTests
     {
         CheckCabin();
         CheckFlight();
+        Near(JetModel.DragCredit(false,500,140),0,1e-6,"wind delta is additive");
+        Near(JetModel.DragCredit(true,500,0),0,1e-6,"zero measured load");
+        Near(JetModel.DragCredit(true,500,-20),0,1e-6,"tailwind");
+        Near(JetModel.DragCredit(true,500,5),.01,1e-6,"partial body replacement");
+        Near(JetModel.DragCredit(true,500,150),.021,1e-6,"protect wing drag");
+        Near(JetModel.DragCredit(true,0,10),0,1e-6,"parked replacement");
+        Near(JetModel.DragCredit(true,300,float.NaN),0,1e-6,"missing load");
+        var map=new SeatMap<string>();
+        map.Assign(new[]{"-1","7","7b","1","191","179"},p=>int.Parse(p.TrimEnd('b')));
+        Check(map[0]=="-1"&&map[1]=="1"&&map[2]=="7b"&&map[3]=="191"&&map[4]==null&&map[7]=="7"&&map[179]=="179","preserve valid seat numbers");
+        map.Assign(new[]{"179"},int.Parse);
+        Check(map[7]==null&&map[0]==null&&map[179]=="179"&&map[-1]==null&&map[180]==null,"transfer clears old seats");
+        map.Clear();
+        Check(map[179]==null,"no stale seats");
         CheckFlex();
         CheckGear();
         Check(JetModel.SafeDoor(true, 0, 0, 0), "parked");

@@ -63,6 +63,15 @@ internal sealed partial class Jet
         Screen(V(0,.322f,18.064f),.088f,.082f,96,72,128,123);
         for(int s=-1;s<=1;s+=2)
             Screen(V(.302f*s,-.04f,17.967f)+Quaternion.Euler(50,0,0)*V(0,.071f,-.043f),.149f,.11f,440,242,156,78,50);
+        for(int i=-1;i<=1;i++)
+            Screen(V(i*.034f,.222f+(i==0?.03f:0),18.066f),.028f,.015f,607,245,60,27);
+        for(int s=-1;s<=1;s+=2){
+            Screen(V(.084f*s,.127f,17.356f),.119f,.032f,679,244,165,36,90);
+            Screen(V(.684f*s,.466f,17.972f),.042f,.034f,862,244,89,60);
+            Screen(V(.738f*s,.466f,17.972f),.042f,.034f,962,244,89,60);
+        }
+        for(int i=-2;i<=2;i++)
+            Screen(V(i*.148f+.052f,.451f,17.952f),.019f,.0034f,1062,244,35,10);
         var t=new GameObject("Flight displays").transform;t.SetParent(parent,false);
         var mesh=new Mesh{name="Display atlas"};mesh.SetVertices(verts);mesh.SetUVs(0,uv);mesh.SetTriangles(indices,0);mesh.RecalculateNormals();
         t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
@@ -89,6 +98,19 @@ internal sealed partial class Jet
         Word(444,306,"REVEHICLES     COM 1",Cw,2);
         Word(445,288,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Cc,2);
         Word(445,271,"737-9        LEAP 1B",Cg,2);Word(445,251,"ATC          REQUEST",Cw,2);
+        bool transit=indicatedGear>.001f && indicatedGear<.999f;
+        bool cautionOn=caution=="GEAR" || indicatedDoor>.01f || transit;
+        bool warningOn=caution=="STALL";
+        Fill(607,245,60,27,indicatedGear>=.999f?0x145b31:transit?0x981e16:0x101619);
+        if(indicatedGear>.001f)Word(614,253,transit?"TRANS":"DOWN",transit?0xffd29a:Cg,2);
+        Word(685,255,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Ca,4);
+        Fill(862,244,89,60,cautionOn?0xf8911f:0x553525);
+        Fill(962,244,89,60,0x471d1a);
+        Word(871,279,"MASTER",cautionOn?Cb:0xd59c70,3);
+        Word(866,253,"CAUTION",cautionOn?Cb:0xd59c70,3);
+        Word(984,279,"FIRE",0xc38170,3);
+        Word(984,253,"WARN",0xc38170,3);
+        Fill(1062,244,35,10,ap?Cg:0x343b40);
         float sin=Mathf.Sin(bank*Mathf.Deg2Rad),cos=Mathf.Cos(bank*Mathf.Deg2Rad);
         for(int x=0;x<=960;x+=960){
             Word(x+15,218,"GS "+kt,Cw,2);Word(x+111,218,ap?"CMD    HDG    ALT":"FLT DIR   MANUAL",Cg,2);
@@ -103,6 +125,7 @@ internal sealed partial class Jet
                 float l=j%2==0?22:10;
                 Trace(x+160-sin*off-l*cos,136+cos*off-l*sin,x+160-sin*off+l*cos,136+cos*off+l*sin,Cw);
             }
+            if(warningOn){Fill(x+126,159,68,19,0xe82d1e);Word(x+131,161,"STALL",Cw,3);}
             Fill(x+128,134,22,4,Ca);Fill(x+171,134,22,4,Ca);Fill(x+158,134,5,4,Ca);
             for(int k=-1;k<=1;k+=2){
                 int u=x+(k<0?26:238);
@@ -114,6 +137,16 @@ internal sealed partial class Jet
                     Fill(u+46,135+j*20,9,2,Cw);
                 }
             }
+            int color=ap?Cm:0x667287;
+            Word(x+27,202,Mathf.RoundToInt(selectedSpeed*1.943844f).ToString("000"),color,2);
+            Word(x+243,202,Mathf.RoundToInt(selectedAlt*3.28084f).ToString("00000"),color,2);
+            for(int j=-3;j<=3;j++){
+                float a=j*.174533f;
+                int length=j==0?8:4;
+                Trace(x+160+Mathf.Sin(a)*55,136+Mathf.Cos(a)*55,x+160+Mathf.Sin(a)*(55+length),136+Mathf.Cos(a)*(55+length),Cw);
+            }
+            Fill(x+16,126,63,18,Cb);Word(x+25,128,kt.ToString("000"),Cg,3);
+            Fill(x+241,126,69,18,Cb);Word(x+243,128,ft.ToString("00000"),Cg,3);
             Word(x+21,44,"GS KT",Cc,2);Word(x+233,44,"ALT FT",Cc,2);
             Word(x+228,21,"VS "+rate,Cg,2);
             Arc(x+160,-32,87,.63f,2.52f,Cw);Word(x+146,27,hdg,Cw,2);
@@ -140,7 +173,11 @@ internal sealed partial class Jet
             Trace(x,149,x+25*Mathf.Cos(a),149+25*Mathf.Sin(a),Cg);
             Word(x-13,103,Mathf.RoundToInt(n1*100).ToString("00"),Cg,2);
         }
-        Word(501,62,"SIM   BOTH ENG",Cc,2);
+        Word(499,86,enginesOn?"ENG RUN":"FUEL CUTOFF",enginesOn?Cg:Ca,2);
+        Word(499,65,"FLAPS "+Mathf.RoundToInt(indicatedFlaps*40),Cw,2);
+        Word(499,46,indicatedSpoilers>.03f?"SPD BRK EXT":"SPD BRK DN",indicatedSpoilers>.03f?Ca:Cg,2);
+        Word(499,28,parked?"PARK BRAKE":lampsOn?"CABIN ON":"CABIN OFF",parked?Ca:Cc,2);
+        if(warningOn||cautionOn)Word(499,8,warningOn?"STALL":caution=="GEAR"?"GEAR":transit?"TRANSIT":"DOOR",warningOn?0xff3923:Ca,2);
         atlas.SetPixels32(ink);atlas.Apply(false,false);
     }
 }

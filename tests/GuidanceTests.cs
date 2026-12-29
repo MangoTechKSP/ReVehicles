@@ -15,27 +15,48 @@ internal static class GuidanceTests
         return new RVGuidance.Sample {
             Height = 2200, Clearance = 1900, Speed = speed, Density = rho, Heading = 355,
             Weight = mass * 9.81f, Powered = true, Alpha = alpha, Pitch = alpha * Deg,
-            Mach = speed / 330, Gear = 0, Flap = 0
+            AirSpeed = speed, AxialSpeed = speed * (float)Math.Cos(alpha), Mach = speed / 330, Gear = 0, Flap = 0
         };
     }
     // Point-mass longitudinal dynamics and coordinated turn. The roll and
     // pitch torques use the production aerodynamic model, with estimated
     // effective inertias. Not a substitute for testing the Unity rigidbody.
-    static void Flight(float dt, float v, float density, float mass, int direction)
+    static void Wind(ref RVGuidance.Sample s, float horizontalAir, float north, float east, float up)
+    {
+        float angle = s.Heading / Deg;
+        s.AlongWind = (float)(north*Math.Cos(angle) + east*Math.Sin(angle));
+        s.CrossWind = (float)(east*Math.Cos(angle) - north*Math.Sin(angle));
+        s.UpWind = up;
+        float along = horizontalAir+s.AlongWind;
+        s.Speed = (float)Math.Sqrt(along*along+s.CrossWind*s.CrossWind);
+        float verticalAir = s.Vertical-up;
+        s.AirSpeed = (float)Math.Sqrt(horizontalAir*horizontalAir+verticalAir*verticalAir);
+        s.Mach = s.AirSpeed/330;
+        s.Alpha = s.Pitch/Deg-(float)Math.Atan2(verticalAir,horizontalAir);
+        s.AxialSpeed = s.AirSpeed*(float)Math.Cos(s.Alpha)*(float)Math.Cos(s.Beta);
+    }
+    static float maxHeight, maxSpeed, maxHeading, maxRate, maxBank;
+    static void Flight(float dt, float v, float density, float mass, int direction,
+        float north = 0, float east = 0, float up = 0, bool variableStep = false)
     {
         var s = Steady(v, density, mass);
+        float horizontalAir = v;
+        s.Pitch -= Deg * (float)Math.Atan2(up,v);
+        Wind(ref s,horizontalAir,north,east,up);
         var ap = new RVGuidance();
         var cmd = new RVGuidance.Command { Throttle = .45f, Pitch = s.Alpha * .95f / .56f };
         ap.Engage(s, cmd);
-        Require(ap.Active && ap.Speed == v && ap.Altitude == 2200 && ap.Heading == 355, "capture");
+        Require(ap.Active && ap.Speed == s.Speed && ap.Altitude == 2200 && ap.Heading == 355, "capture");
         ap.Alt(direction * 100);
         ap.Hdg(direction * 30);
         ap.Spd(direction * 5);
         float spool = .18f + .82f * cmd.Throttle;
         float surfacePitch=cmd.Pitch,surfaceRoll=0;
         float lastPitch = cmd.Pitch, lastRoll = 0, lastLever = cmd.Throttle;
-        for (int i=0;i<145/dt;i++)
+        float elapsed = 0;
+        for (int i=0; elapsed < 145; i++,elapsed+=dt)
         {
+            if(variableStep) dt = i%3 == 0 ? .08f : i%3 == 1 ? .01f : .02f;
             ap.Step(s,dt);
             Require(ap.Active, "unexpected disconnect: " + ap.Status);
             cmd = ap.Output;
@@ -44,7 +65,7 @@ internal static class GuidanceTests
             Require(cmd.Throttle >= 0 && cmd.Throttle <= 1 && Math.Abs(cmd.Pitch) <= .85f &&
                 Math.Abs(cmd.Roll) <= .75f && Math.Abs(cmd.Yaw) <= .35f, "bounded commands");
             lastPitch = cmd.Pitch; lastRoll = cmd.Roll; lastLever = cmd.Throttle;
-            float speed = (float)Math.Sqrt(s.Speed*s.Speed+s.Vertical*s.Vertical);
+            float speed = s.AirSpeed;
             float qS = JetModel.DynamicLoad(s.Density,speed);
             float axial = qS*(float)Math.Pow(Math.Cos(s.Alpha),2);
             float rate = 10/speed;
@@ -56,23 +77,28 @@ internal static class GuidanceTests
             float drag = qS*JetModel.Drag(cl,0,(l+r)*.5f,0,s.Alpha);
             spool = JetModel.Approach(spool,.18f+.82f*cmd.Throttle,dt,6);
             float thrust = 260*spool*spool*density/1.225f;
-            float path = (float)Math.Atan2(s.Vertical,s.Speed);
+            float path = (float)Math.Atan2(s.Vertical-up,horizontalAir);
             float lift = axial*cl;
             float verticalLift = lift*(float)Math.Cos(s.Bank/Deg);
             s.RollRate -= dt*Deg*axial*JetModel.RollMoment(mix,-s.RollRate/Deg,rate)/(mass*14);
             s.PitchRate -= dt*Deg*axial*JetModel.PitchMoment(surfacePitch,s.Alpha,-s.PitchRate/Deg,rate)/(mass*80);
             s.Bank += s.RollRate*dt;
             s.Pitch += s.PitchRate*dt;
-            s.Heading = RVGuidance.Wrap(s.Heading+dt*Deg*lift*(float)Math.Sin(s.Bank/Deg)/(mass*s.Speed));
-            s.YawRate = Deg*9.81f*(float)Math.Sin(s.Bank/Deg)/s.Speed;
-            s.Speed += dt*(thrust*(float)Math.Cos(s.Pitch/Deg)-drag*(float)Math.Cos(path)-verticalLift*(float)Math.Sin(path))/mass;
+            s.Heading = RVGuidance.Wrap(s.Heading+dt*Deg*lift*(float)Math.Sin(s.Bank/Deg)/(mass*horizontalAir));
+            s.YawRate = Deg*9.81f*(float)Math.Sin(s.Bank/Deg)/horizontalAir;
+            horizontalAir += dt*(thrust*(float)Math.Cos(s.Pitch/Deg)-drag*(float)Math.Cos(path)-verticalLift*(float)Math.Sin(path))/mass;
             s.Vertical += dt*((thrust*(float)Math.Sin(s.Pitch/Deg)+verticalLift*(float)Math.Cos(path)-drag*(float)Math.Sin(path))/mass-9.81f);
             s.Height += s.Vertical*dt;
             s.Clearance = s.Height-300;
-            s.Mach = s.Speed/330;
-            s.Alpha = s.Pitch/Deg-(float)Math.Atan2(s.Vertical,s.Speed);
+            Wind(ref s,horizontalAir,north,east,up);
+            maxRate = Math.Max(maxRate,Math.Abs(s.Vertical));
+            maxBank = Math.Max(maxBank,Math.Abs(s.Bank));
         }
-        Console.WriteLine("dt={0}, rho={1}, mass={2}, GS={3:F2}, ALT={4:F2}, HDG={5:F2}, VS={6:F2}",dt,density,mass,s.Speed,s.Height,s.Heading,s.Vertical);
+        maxHeight = Math.Max(maxHeight,Math.Abs(ap.Altitude-s.Height));
+        maxSpeed = Math.Max(maxSpeed,Math.Abs(ap.Speed-s.Speed));
+        maxHeading = Math.Max(maxHeading,Math.Abs(RVGuidance.HeadingError(ap.Heading,s.Heading)));
+        Console.WriteLine("dt={0}, rho={1}, wind N/E/U={2}/{3}/{4}, GS={5:F2}, ALT={6:F2}, HDG={7:F2}, VS={8:F2}",
+            dt,density,north,east,up,s.Speed,s.Height,s.Heading,s.Vertical);
         Require(Math.Abs(ap.Altitude-s.Height)<3 && Math.Abs(s.Vertical)<.35f, "altitude capture");
         Require(Math.Abs(ap.Speed-s.Speed)<1.0f, "speed capture");
         Require(Math.Abs(RVGuidance.HeadingError(ap.Heading,s.Heading))<.5f, "heading capture");
@@ -81,7 +107,7 @@ internal static class GuidanceTests
     {
         Require(RVGuidance.HeadingError(1,359)==2 && RVGuidance.HeadingError(359,1)==-2, "wrap");
         var ap = new RVGuidance();
-        for (int i=0;i<12;i++)
+        for (int i=0;i<18;i++)
         {
             var s=Steady(120,1,70);
             ap.Engage(s,new RVGuidance.Command());
@@ -95,16 +121,61 @@ internal static class GuidanceTests
                 case 4:s.Mach=.87f;break;
                 case 5:s.Powered=false;break;
                 case 6:s.Override=true;break;
-                case 7:s.Speed=42;break;
+                case 7:s.AxialSpeed=42;break;
                 case 8:s.Vertical=float.NaN;break;
                 case 9:s.Spoilers=true;break;
                 case 10:s.Density=0;break;
                 case 11:s.Beta=.4f;break;
+                case 12:s.UpWind=19;break;
+                case 13:s.Vertical=-26;break;
+                case 14:s.Clearance=93;s.Vertical=-16;break;
+                case 15:s.AirSpeed=float.NaN;break;
+                case 16:s.Vertical=26;break;
+                case 17:s.AlongWind=-116;break;
             }
             ap.Step(s,.02f);Require(!ap.Active,"fault "+i);
             ap.Engage(s,new RVGuidance.Command());Require(!ap.Active,"reengagement lockout "+i);
         }
         var nominal=Steady(120,1,70);
+        // A high ground speed with a tailwind does not guarantee enough
+        // dynamic pressure. A strong headwind alone is not a stall either.
+        var slow=Steady(80,1,70);
+        Wind(ref slow,80,60,25,0);
+        Require(slow.Speed>130 && !ap.Safe(slow),"tailwind cannot mask low airspeed");
+        var head=Steady(120,1,70);
+        Wind(ref head,120,-72,0,0);
+        Require(head.Speed<53 && ap.Safe(head),"safe airspeed with low groundspeed");
+        var cross=Steady(120,1,70);
+        Wind(ref cross,120,0,48,0);
+        ap.Engage(cross,new RVGuidance.Command());
+        Require(ap.Active && ap.Speed==cross.Speed, "horizontal ground speed capture");
+        ap.Spd(-15);
+        float selection = ap.Speed;
+        var gust = cross;
+        Wind(ref gust,120,55,48,0);
+        ap.Step(gust,.02f);
+        Require(ap.Speed>selection,"temporary wind envelope");
+        ap.Step(cross,.02f);
+        Require(ap.Speed==selection,"gust releases target clamp");
+        foreach(int direction in new[]{-1,1})
+        {
+            var s=nominal;
+            ap.Engage(s,new RVGuidance.Command());
+            ap.Hdg(direction*10);
+            ap.Step(s,.02f);
+            Require(direction*ap.Output.Roll>0 && direction*JetModel.RollMoment(ap.Output.Roll,0,.1f)<0,"bank and torque signs");
+            s.Beta=direction*.20f;
+            ap.Step(s,.02f);
+            Require(direction*ap.Output.Yaw>0, "rudder reduces sideslip");
+            s.Override=RVGuidance.OverrideInput(0,direction*.401f,0,.55f);
+            ap.Step(s,.02f);
+            Require(!ap.Active && ap.Status=="Manual override","immediate stick priority in crosswind");
+            Require(!RVGuidance.OverrideInput(.4f,-.4f,.4f,.55f) && RVGuidance.OverrideInput(direction*.41f,0,0,.55f)
+                && RVGuidance.OverrideInput(0,0,direction*.41f,.55f),"axis thresholds");
+        }
+        ap.Engage(nominal,new RVGuidance.Command());
+        ap.Step(nominal,.15f);
+        Require(!ap.Active && ap.Status=="Physics timestep","large timestep disconnect");
         ap.Engage(nominal, new RVGuidance.Command { Throttle = .58f });
         ap.Alt(float.NaN); ap.Hdg(float.PositiveInfinity); ap.Spd(float.NegativeInfinity);
         Require(ap.Altitude==2200 && ap.Heading==355 && ap.Speed==120,"reject invalid adjustments");
@@ -121,7 +192,15 @@ internal static class GuidanceTests
             Flight(dt,150,.80f,63,d);
             Flight(dt,205,.50f,56,d);
         }
-        Console.WriteLine("PASS 24 reduced-order trials and 12 disconnect cases");
+        foreach(int direction in new[]{-1,1})
+        foreach(float east in new[]{-35f,35f})
+        {
+            Flight(.02f,150,.8f,63,direction,0,east);
+            Flight(.08f,150,.8f,63,direction,-12,east,2);
+            Flight(.04f,150,.8f,63,direction,12,east,-2,true);
+        }
+        Console.WriteLine("Worst absolute final error ALT {0:F3} m GS {1:F3} m/s HDG {2:F3} deg. Peak VS {3:F3} m/s bank {4:F3} deg",maxHeight,maxSpeed,maxHeading,maxRate,maxBank);
+        Console.WriteLine("PASS 36 reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
     }
 }
 #endif

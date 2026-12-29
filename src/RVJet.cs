@@ -18,6 +18,9 @@ public sealed partial class RVJet : ModuleCommand
     [KSPField(guiActive = true, guiName = "COM 1")] public string reply = "No clearance";
     readonly AeroLink atmosphere=new AeroLink();
     Vector3 ambientWind;
+    [KSPField(isPersistant=true,guiActive=true,guiName="ReAtmo wind with FAR")]
+    [UI_Toggle(enabledText="Use if available",disabledText="FAR only")]
+    public bool useReAtmoWind;
     [KSPField(guiActive=true,guiName="Aerodynamics")] public string airSource="RVJet";
     readonly CabinView walk = new CabinView();
     [KSPField(isPersistant = true, guiActive = true, guiName = "View numpad keys")]
@@ -167,21 +170,23 @@ public sealed partial class RVJet : ModuleCommand
         if (!model || !HighLogic.LoadedSceneIsFlight || vessel == null) { ReleaseCabinControls(); return; }
         bool allowed = Application.isFocused && OwnsActiveCommand() && !vessel.packed;
         if (!allowed && AutopilotOn) director.Disconnect("Control unavailable");
-        if (walk.Seat >= 2 && walk.Seat < part.protoModuleCrew.Count) walk.Stand();
         walk.InputStep(model, allowed, viewKeys);
         if (Time.unscaledTime >= nextRefresh || (walk.Active && !viewWasActive))
         {
             nextRefresh = Time.unscaledTime + .4f;
-            Airframe.Refresh(model, part.protoModuleCrew.Count, walk.Active);
-            if (walk.Active) Airframe.SetPilotView(model, walk.Seat < 2 ? walk.Seat : -1);
+            Airframe.Refresh(model, walk.Active);
         }
         viewWasActive = walk.Active;
+        if(Airframe.Find(model,out var airframe)){
+            airframe.SetLights(landingLight,taxiLight,redBeacon,positionLight,gear);
+            airframe.SyncCabinLight(cabinLight);
+        }
         Airframe.Pose(model, surfaceRoll, surfacePitch, surfaceYaw, flap, spoiler, door, gear, spool, wings, Time.deltaTime);
         Vector3 up = vessel.upAxis;
         Airframe.Instruments(model, (float)vessel.srfSpeed, (float)vessel.altitude, (float)vessel.verticalSpeed,
             JetModel.PitchDegrees(Vector3.Dot(model.forward, up)),
             JetModel.BankDegrees(Vector3.Dot(model.right, up), Vector3.Dot(model.up, up)));
-        if(walk.Active)walk.Render();
+        if(walk.Active)walk.Render(part);
     }
     bool viewWasActive;
     JetModel.WingResponse wings;
@@ -197,7 +202,8 @@ public sealed partial class RVJet : ModuleCommand
             placementBounds=null;
         }
         var rb = part.Rigidbody;
-        ambientWind=atmosphere.Wind(vessel.mainBody,rb.worldCenterOfMass);
+        atmosphere.AllowWeatherWind=useReAtmoWind;
+        ambientWind=atmosphere.Wind(vessel.mainBody,rb.position);
         airSource=atmosphere.Status;
         var c = vessel.ctrlState;
         c = GuidedControls(c);
@@ -261,7 +267,7 @@ public sealed partial class RVJet : ModuleCommand
             ? atmosphere.Weather(vessel,out replacesBody) : Vector3.zero;
         // Replacement modes already supply body drag. Keep induced, device
         // and gear drag plus lift and control moments on the modeled wing.
-        if(replacesBody)drag=Mathf.Max(0,drag-.021f);
+        drag-=JetModel.DragCredit(replacesBody,qS,-Vector3.Dot(weatherLoad,v.normalized));
         rb.AddForce(f * thrust + Vector3.Cross(v, r).normalized * lift
             - qS * (v.normalized * drag + r * (.34f * beta)));
         var w = rb.angularVelocity;

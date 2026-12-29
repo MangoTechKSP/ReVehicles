@@ -42,8 +42,9 @@ internal sealed partial class Jet
             Panel(Al,V(s*.5f,.96f,-14.25f),V(s*7.175f,1.78f,-19.45f),
                 V(s*7.175f,1.78f,-20.88f),V(s*.5f,.96f,-19.13f),true);
             var engine=V(5.03f*s,-1.68f,3.24f);
-            Rod(Cowl,engine-V(0,0,1.28f),engine+V(0,0,1.39f),1.074f,16);
-            Rod(Al,engine+V(0,0,1.39f),engine+V(0,0,1.5f),1.022f,16);
+            Grid(Cowl,24,1,(u,v)=>engine+CowlPoint(u*Tau,.952f+v*.18f,-1.36f+v*2.56f,.027f+.09f*v));
+            Grid(Al,24,1,(u,v)=>engine+CowlPoint(u*Tau,1.132f-v*.14f,1.2f+v*.31f,.117f-.062f*v));
+            Grid(Al,24,1,(u,v)=>engine+CowlPoint(u*Tau,.992f-v*.115f,1.51f-v*.021f,.055f*(1-v)));
             Rod(Dark,engine+V(0,0,1.49f),engine+V(0,0,1.51f),.881f,16);
             Rod(Steel,engine-V(0,0,2.4f),engine-V(0,0,1.28f),.525f,12);
             Box(Al,engine+V(0,.827f,-.85f),V(.38f,1.3f,2.8f));

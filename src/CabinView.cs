@@ -11,9 +11,17 @@ internal sealed class CabinView
     string lockName;
     string movementLock;
     bool walking;
+    int lookButton = -1, openedFrame;
+    bool waitForRelease, dragging;
+    Vector2 lookStart;
+    internal int Revision { get; private set; }
+    internal bool CanPoint => Active && !waitForRelease && !dragging && !FlightDriver.Pause &&
+        Application.isFocused && !ReVehiclesBridge.OtherUIBusy;
     const float BarHeight = 32;
     internal bool Active => camera != null;
     internal Camera ViewCamera => camera;
+    readonly NativeCrew visuals=new NativeCrew();
+    internal bool Occupied(int i)=>visuals.Occupied(i);
     internal int Seat { get; private set; } = -1;
     internal Rect ViewRect
     {
@@ -31,9 +39,12 @@ internal sealed class CabinView
         else Show(model, -1);
     }
 
-    internal void Show(Transform model, int seat)
+    internal bool Show(Transform model, int seat, bool fromToolbar = false)
     {
-        if (!model || seat < -1 || seat > 1) return;
+        // The ReCam toolbar calls us while its pointer guard is still held.
+        // Accept that command but never replay the press into the cabin.
+        if (!model || seat < -1 || seat > 1 || !Application.isFocused || FlightDriver.Pause ||
+            ReVehiclesBridge.PositionOpen || (!fromToolbar && ReVehiclesBridge.OtherUIBusy)) return false;
         if (!Active || owner != model)
         {
             Close();
@@ -48,16 +59,20 @@ internal sealed class CabinView
             target = new RenderTexture(1280, 720, 24);
             camera.targetTexture = target;
             lockName = "ReVehicles.View." + camera.GetInstanceID();
-            InputLockManager.SetControlLock(ControlTypes.CAMERACONTROLS, lockName);
+            InputLockManager.SetControlLock(ControlTypes.CAMERACONTROLS | ControlTypes.ACTIONS_ALL, lockName);
         }
+        Revision++;
+        waitForRelease = true;
+        openedFrame = Time.frameCount;
+        CancelLook();
         SetWalking(false);
         Seat = seat;
-        Airframe.SetPilotView(owner, Seat);
         eye = seat < 0 ? new Vector3(0, 1, 13) : new Vector3(seat == 0 ? -.52f : .52f, .79f, 17.52f);
         heading = seat < 0 ? 180 : 0;
         elevation = seat < 0 ? 0 : 9;
         camera.fieldOfView = seat < 0 ? 66 : 72;
         Position();
+        return true;
     }
 
     internal void Close(bool forceRelease = false)
@@ -69,9 +84,15 @@ internal sealed class CabinView
             InputLockManager.RemoveControlLock(lockName);
             lockName = null;
         }
-        if (owner && Seat >= 0) Airframe.SetPilotView(owner, -1);
+        if (owner)
+        {
+            if (Airframe.Find(owner, out var jet)) jet.ConfigureView(false);
+        }
+        CancelLook();
+        if (camera || target) Revision++;
         if (camera) { camera.targetTexture = null; Object.Destroy(camera.gameObject); }
         if (target) { target.Release(); Object.Destroy(target); }
+        if(!ReferenceEquals(owner,null)||!ReferenceEquals(camera,null))visuals.Clear();
         camera = null;
         target = null;
         owner = null;
@@ -82,9 +103,8 @@ internal sealed class CabinView
     {
         float x, z;
         if (!model || !JetModel.PassengerSeat(index, out x, out z)) return false;
-        var part = model.GetComponentInParent<Part>();
-        if (part && index < part.protoModuleCrew.Count) return false;
-        Show(model, -1);
+        if (Occupied(index)) return false;
+        if (!Show(model, -1)) return false;
         Seat = index;
         eye = new Vector3(x, .65f, z + .13f);
         heading = elevation = 0;
@@ -95,9 +115,9 @@ internal sealed class CabinView
     internal void Stand()
     {
         if (!Active || Seat < 0) return;
-        if (Seat < 2) Airframe.SetPilotView(owner, -1);
         eye = new Vector3(0, 1, Seat < 2 ? 16.65f : eye.z);
         Seat = -1;
+        Revision++;
         Position();
     }
 
@@ -116,6 +136,7 @@ internal sealed class CabinView
     {
         if (movementLock == null || walking) return;
         if (!force && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ||
+            Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl) ||
             Input.GetKey(KeyCode.X) || Input.GetKey(KeyCode.Z) ||
             Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.A) ||
             Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.Q) || Input.GetKey(KeyCode.E))) return;
@@ -130,14 +151,54 @@ internal sealed class CabinView
 
     static float Axis(KeyCode plus, KeyCode minus) => (Input.GetKey(plus) ? 1 : 0) - (Input.GetKey(minus) ? 1 : 0);
 
+    void CancelLook()
+    {
+        lookButton = -1;
+        dragging = false;
+    }
+
+    void Look(Vector2 pointer)
+    {
+        if (lookButton >= 0 && !Input.GetMouseButton(lookButton)) CancelLook();
+        if (lookButton < 0)
+        {
+            if (Input.GetMouseButtonDown(2)) lookButton = 2;
+            else if (Input.GetMouseButtonDown(1)) lookButton = 1;
+            lookStart = pointer;
+            return;
+        }
+        if (!dragging && (pointer - lookStart).sqrMagnitude < 16) return;
+        if (!dragging) Revision++; // Invalidate a pending right-click on an instrument.
+        dragging = true;
+        float sensitivity = camera.fieldOfView / 33;
+        heading = Mathf.Repeat(heading + Input.GetAxis("Mouse X") * sensitivity, 360);
+        elevation = Mathf.Clamp(elevation - Input.GetAxis("Mouse Y") * sensitivity, -90, 90);
+    }
+
+    static bool Clear(float x, float y, float z)
+    {
+        // The galley behind the flight deck extends to 16.20 m. The rear
+        // counter projects 0.13 m into the vestibule. Allow camera clearance.
+        if (Mathf.Abs(x) > .30f && ((z > 15.53f && z < 16.28f) || z < -13.49f)) return false;
+        return JetModel.ClearEye(x, y, z);
+    }
+
     internal void InputStep(Transform model, bool allowed, bool keys)
     {
-        if (!allowed) { Close(true); return; }
+        if (!allowed || ReVehiclesBridge.PositionOpen || (lockName != null && (!Active || !owner || !target)))
+        { Close(true); return; }
         ReleaseMovement(false);
         // Backspace triggers stock Abort. IJKL and H/N control spacecraft translation.
         // KEYBOARDINPUT includes CAMERACONTROLS, which this inset itself locks.
-        if(ReVehiclesBridge.OtherUIBusy || RVJet.ActiveAircraft?.GuideCapturesInput==true)return;
-        bool accept = !InputLockManager.IsLocked(ControlTypes.CAMERAMODES) && GUIUtility.keyboardControl == 0;
+        var jet = RVJet.ActiveAircraft;
+        if (ReVehiclesBridge.OtherUIBusy || jet?.GuideCapturesInput == true || FlightDriver.Pause)
+        {
+            CancelLook();
+            if (walking && jet?.GuideCapturesInput == true) SetWalking(false);
+            return;
+        }
+        bool accept = !InputLockManager.IsLocked(ControlTypes.CAMERAMODES) &&
+            !InputLockManager.IsAllLocked(ControlTypes.KEYBOARDINPUT) && GUIUtility.keyboardControl == 0;
         keys &= accept;
         if (keys)
         {
@@ -148,12 +209,12 @@ internal sealed class CabinView
         }
         if (!Active) return;
         bool shift = walking && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
-        if (accept && Input.GetMouseButton(2) && ViewRect.Contains(new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y)))
-        {
-            float sensitivity = camera.fieldOfView / 33;
-            heading += Input.GetAxis("Mouse X") * sensitivity;
-            elevation = Mathf.Clamp(elevation - Input.GetAxis("Mouse Y") * sensitivity, -90, 90);
-        }
+        if (waitForRelease && openedFrame != Time.frameCount && !Input.GetMouseButton(0) &&
+            !Input.GetMouseButton(1) && !Input.GetMouseButton(2)) waitForRelease = false;
+        var pointer = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
+        if (accept && !waitForRelease && ViewRect.Contains(pointer) && jet && !jet.PanelContains(pointer))
+            Look(pointer);
+        else CancelLook();
         if (accept && (walking || keys))
         {
             float dt = Mathf.Min(.05f, Time.unscaledDeltaTime);
@@ -166,11 +227,12 @@ internal sealed class CabinView
             if (delta.sqrMagnitude > 0)
             {
                 Stand();
+                Revision++;
                 delta = Quaternion.Euler(0, heading, 0) * Vector3.ClampMagnitude(delta, 1) * dt * (shift ? 3.1f : 1.45f);
                 // Resolve one axis at a time, sliding along seats without teleporting through them.
-                if (JetModel.ClearEye(eye.x, eye.y + delta.y, eye.z)) eye.y += delta.y;
-                if (JetModel.ClearEye(eye.x + delta.x, eye.y, eye.z)) eye.x += delta.x;
-                if (JetModel.ClearEye(eye.x, eye.y, eye.z + delta.z)) eye.z += delta.z;
+                if (Clear(eye.x, eye.y + delta.y, eye.z)) eye.y += delta.y;
+                if (Clear(eye.x + delta.x, eye.y, eye.z)) eye.x += delta.x;
+                if (Clear(eye.x, eye.y, eye.z + delta.z)) eye.z += delta.z;
             }
         }
         Position();
@@ -182,9 +244,13 @@ internal sealed class CabinView
         camera.transform.localRotation = Quaternion.Euler(elevation, heading, 0);
     }
 
-    internal void Render()
+    internal void Render(Part part)
     {
-        if (Active) camera.Render();
+        if (!Active) return;
+        if (!target || (!target.IsCreated() && !target.Create())) { Close(true); return; }
+        visuals.Prepare(part,owner,camera,Seat);
+        if(Seat>=2&&Occupied(Seat))Stand();
+        visuals.Render(camera);
     }
 
     internal void Draw()
@@ -192,6 +258,9 @@ internal sealed class CabinView
         if (!Active) return;
         Rect rect = ViewRect;
         GUI.DrawTexture(rect, target);
+        var jet = RVJet.ActiveAircraft;
+        bool enabled = GUI.enabled;
+        GUI.enabled = enabled && CanPoint && jet && !jet.GuideCapturesInput && !jet.PanelContains(Event.current.mousePosition);
         GUILayout.BeginArea(new Rect(rect.x, rect.yMax, rect.width, BarHeight), GUI.skin.box);
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("Captain")) Show(owner, 0);
@@ -200,9 +269,11 @@ internal sealed class CabinView
         if (GUILayout.Button(walking ? "Flight controls" : Seat >= 0 ? "Stand & walk" : "Walk")) SetWalking(!walking);
         if (GUILayout.Button("Zoom +")) Zoom(-5);
         if (GUILayout.Button("Zoom -")) Zoom(5);
-        if (rect.width > 990) GUILayout.Label(walking ? "WASD  Q/E height  Shift fast  MMB look" : "Flight controls active  /  MMB look");
+        if (rect.width > 990) GUILayout.Label(walking ? "WASD  Q/E height  Shift fast  RMB / MMB look" :
+            movementLock != null ? "Release movement keys" : "Flight controls active  /  RMB or MMB drag");
         if (GUILayout.Button("Exit view")) Close();
         GUILayout.EndHorizontal();
         GUILayout.EndArea();
+        GUI.enabled = enabled;
     }
 }

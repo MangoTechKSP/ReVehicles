@@ -114,13 +114,49 @@ internal static class JetModel
             * (1 - 0.64f * spoiler) / (1 + 0.75f * excess);
     }
 
+    // DynamicLoad is q * S in kN. Only credit an observed opposing force
+    // within the baseline parasite term. Wind deltas retain their sign.
+    internal const float BodyDrag=.021f;
+    internal static float DragCredit(bool replaced,float load,float opposingKn)
+    {
+        if(!replaced || !(load>1e-5f) || !(opposingKn>0) || float.IsInfinity(opposingKn))return 0;
+        return Math.Min(BodyDrag,opposingKn/load);
+    }
     internal static float Drag(float cl, float flap, float spoiler, float gear, float alpha) =>
-        0.021f + 0.045f * cl * cl + 0.095f * flap * flap + 0.11f * spoiler
+        BodyDrag + 0.045f * cl * cl + 0.095f * flap * flap + 0.11f * spoiler
         + 0.019f * gear + 0.52f * (float)Math.Pow(Math.Sin(alpha), 2);
 
     internal static float Approach(float current, float target, float dt, float seconds)
     {
         float step = dt / seconds;
         return current + Math.Max(-step, Math.Min(step, target - current));
+    }
+}
+
+// Keep explicit seat assignments, even after an EVA or a transfer leaves a
+// hole in the manifest. Place duplicates and legacy indices in unused seats.
+internal sealed class SeatMap<T> where T:class
+{
+    readonly T[] assigned=new T[180];
+    readonly T[] pending=new T[180];
+    internal T this[int i]=>i>=0&&i<assigned.Length?assigned[i]:null;
+    internal void Clear()=>System.Array.Clear(assigned,0,assigned.Length);
+    internal void Assign(System.Collections.Generic.IList<T> crew,System.Func<T,int> seat)
+    {
+        Clear();
+        int n=0;
+        for(int i=0;i<crew.Count&&i<assigned.Length;i++){
+            var p=crew[i];
+            if(p==null)continue;
+            int index=seat(p);
+            if(index>=0&&index<assigned.Length&&assigned[index]==null)assigned[index]=p;
+            else pending[n++]=p;
+        }
+        int j=0;
+        for(int i=0;i<n;i++){
+            while(assigned[j]!=null)j++;
+            assigned[j]=pending[i];
+            pending[i]=null;
+        }
     }
 }

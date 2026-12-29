@@ -36,7 +36,12 @@ public static class ReVehiclesBridge
         try{return f();}
         catch(Exception){return false;}
     }
-    internal static bool OtherUIBusy=>Call(positionOpen)||Call(cameraBusy);
+    internal static bool PositionOpen=>Call(positionOpen);
+    internal static bool OtherUIBusy=>PositionOpen || Call(cameraBusy) ||
+        InputLockManager.GetControlLock("ReCivil.LaunchDesk") != ControlTypes.None ||
+        InputLockManager.GetControlLock("ReCivil.BuildingRange") != ControlTypes.None ||
+        InputLockManager.GetControlLock("ReCivil.PlaceInput") != ControlTypes.None ||
+        InputLockManager.IsAllLocked(ControlTypes.KEYBOARDINPUT);
     internal static bool HasAirports=>airports!=null;
     internal static bool Airports()=>Call(airports);
 }
@@ -56,16 +61,18 @@ public sealed partial class RVJet
         }
     }
     internal bool GuideCapturesInput=>tutorialVisible;
+    internal bool PanelContains(Vector2 p)=>panel&&window.Contains(p);
     internal bool InCabin=>walk.Active;
     internal bool SetCabinView(bool active)
     {
         if(walk.Active==active)return true;
         if(active){
-            if(!model || !vessel || vessel.packed || !Application.isFocused)return false;
+            if(!model || !vessel || vessel.packed || !Application.isFocused ||
+               FlightDriver.Pause || ReVehiclesBridge.PositionOpen)return false;
             CloseTutorial();
             panel=false;
-            walk.Show(model,0);
-        }else walk.Close(true);
+            walk.Show(model,0,true);
+        }else walk.Close();
         return walk.Active==active;
     }
     internal Transform ModelRoot=>model;
@@ -78,6 +85,7 @@ public sealed partial class RVJet
         Vector3 up=vessel.upAxis,north=vessel.north;
         float hdg=Mathf.Repeat(Vector3.SignedAngle(north,Vector3.ProjectOnPlane(model.forward,up),up),360);
         float gs=Vector3.ProjectOnPlane(vessel.srf_velocity,up).magnitude;
+        j.PanelState(gear,flap,spoiler,door,engine,cabinLight,vessel.ActionGroups[KSPActionGroup.Brakes],alert);
         j.DrawInstruments(gs,alt,vs,pitch,bank,hdg,SelectedSpeed,SelectedAltitude,SelectedHeading,AutopilotOn,spool,frequency);
     }
     void OpenAirports()
@@ -86,7 +94,16 @@ public sealed partial class RVJet
         if(ReVehiclesBridge.Airports())panel=false;
         else ScreenMessages.PostScreenMessage("ReCivil airport selector unavailable",3);
     }
-    bool cabinLight=true;
+    [KSPField(isPersistant=true)] public bool cabinLight=true;
+    [KSPField(isPersistant=true)] public bool landingLight,taxiLight,redBeacon,positionLight;
+    [KSPEvent(guiActive=true,guiName="Landing lights")]
+    public void ToggleLandingLight()=>landingLight=!landingLight;
+    [KSPEvent(guiActive=true,guiName="Taxi light")]
+    public void ToggleTaxiLight()=>taxiLight=!taxiLight;
+    [KSPEvent(guiActive=true,guiName="Navigation lights")]
+    public void ToggleNavigation()=>positionLight=!positionLight;
+    [KSPEvent(guiActive=true,guiName="Anti-collision beacon")]
+    public void ToggleBeacon()=>redBeacon=!redBeacon;
     void Act(Jet.Command action,int sign)
     {
         switch(action){
@@ -94,6 +111,12 @@ public sealed partial class RVJet
             case Jet.Command.Altitude:AdjustAltitude(100*sign);break;
             case Jet.Command.Heading:AdjustHeading(5*sign);break;
             case Jet.Command.AP:ToggleAutopilot();break;
+            case Jet.Command.Landing:ToggleLandingLight();break;
+            case Jet.Command.Taxi:ToggleTaxiLight();break;
+            case Jet.Command.Beacon:ToggleBeacon();break;
+            case Jet.Command.Navigation:ToggleNavigation();break;
+            case Jet.Command.Guide:OpenTutorial();break;
+            case Jet.Command.Disconnect:if(AutopilotOn)ToggleAutopilot();break;
             case Jet.Command.Panel:Panel();break;
             case Jet.Command.Gear:Gear();break;
             case Jet.Command.FlapDown:Extend();break;
@@ -112,56 +135,107 @@ public sealed partial class RVJet
                 Tower?.Transmit(vessel.id,frequency,"REQUEST_CLEARANCE");break;
             case Jet.Command.Lights:
                 cabinLight=!cabinLight;
+                if(Airframe.Find(model,out var plane))plane.CabinLighting(cabinLight);
                 foreach(var lamp in model.GetComponentsInChildren<Light>(true))if(lamp.name=="Indirect light")lamp.enabled=cabinLight;
                 break;
         }
     }
+    // The aircraft has broad rigid hull colliders, not a collider per seat or switch.
+    // Limit the local picking ray at the partitions and occupied headrests.
+    float SightLimit(Ray ray)
+    {
+        float distance=2.45f;
+        void Block(Vector3 center, Vector3 size)
+        {
+            if(new Bounds(center,size).IntersectRay(ray,out float d)&&d>0&&d<distance)distance=d;
+        }
+        for(int s=-1;s<=1;s+=2)
+        {
+            Block(new Vector3(.925f*s,.46f,15.91f),new Vector3(1.10f,1.77f,.59f));
+            Block(new Vector3(.925f*s,.46f,-13.85f),new Vector3(1.10f,1.77f,.59f));
+            Block(new Vector3(.956f*s,.44f,14.32f),new Vector3(1.16f,1.76f,.21f));
+            Block(new Vector3(.956f*s,.44f,-12.17f),new Vector3(1.16f,1.76f,.21f));
+            if(ray.origin.z>15.5f)
+            {
+                Block(new Vector3(.52f*s,.33f,17.16f),new Vector3(.49f,.81f,.12f));
+                int pilot=s<0?0:1;
+                if(pilot!=walk.Seat && walk.Occupied(pilot))
+                    Block(new Vector3(.52f*s,.44f,17.43f),new Vector3(.37f,.78f,.33f));
+            }
+        }
+        return distance;
+    }
+
+    int pressedButton=-1, pressedTarget, pressedRevision;
+    Vector2 pressedAt;
     void CockpitGUI()
     {
         SyncToolbar();
-        if(!OwnsActiveCommand()){if(tutorialVisible)CloseTutorial();return;}
+        if(!OwnsActiveCommand()){pressedButton=-1;if(tutorialVisible)CloseTutorial();return;}
         DrawTutorial();
         var e=Event.current;
-        if(!walk.Active||!model||tutorialVisible||ReVehiclesBridge.OtherUIBusy||
-           (panel&&window.Contains(e.mousePosition))||!walk.ViewRect.Contains(e.mousePosition))return;
-        if(e.type!=EventType.Repaint&&e.type!=EventType.MouseDown)return;
+        if(!walk.CanPoint||!model||tutorialVisible||PanelContains(e.mousePosition)||
+           GUIUtility.hotControl!=0||!walk.ViewRect.Contains(e.mousePosition))
+        {pressedButton=-1;return;}
+        if(e.type==EventType.MouseDrag&&(e.mousePosition-pressedAt).sqrMagnitude>=16)pressedButton=-1;
+        if(e.type!=EventType.Repaint && e.type!=EventType.MouseDown && e.type!=EventType.MouseUp)return;
         if(!Airframe.Find(model,out var jet))return;
         Rect rect=walk.ViewRect;
         var p=e.mousePosition;
         Ray world=walk.ViewCamera.ViewportPointToRay(new Vector3((p.x-rect.x)/rect.width,1-(p.y-rect.y)/rect.height,0));
-        var ray=new Ray(model.InverseTransformPoint(world.origin),model.InverseTransformDirection(world.direction));
-        float best=2.45f;
+        var ray=new Ray(model.InverseTransformPoint(world.origin),model.InverseTransformVector(world.direction).normalized);
+        float best=SightLimit(ray);
         bool Hit(Vector3 center,Vector3 size)
         {
             if(!new Bounds(center,size).IntersectRay(ray,out var d)||d>=best||d<0)return false;
             best=d;return true;
         }
         Jet.Command action=Jet.Command.Panel;
-        int seat=-1;
+        int seat=-1,target=-1;
         string label=null;
-        if(ray.origin.z>15.87f)foreach(var sw in jet.switches){
-            if(Hit(sw.center,sw.half*2)){label=sw.name;action=sw.action;}
+        if(ray.origin.z>16.24f)for(int i=0;i<jet.switches.Count;i++){
+            var sw=jet.switches[i];
+            if(Hit(sw.Center,sw.half*2)){label=sw.name;action=sw.action;target=i;}
         }
         for(int k=0;k<4;k++){
             var center=jet.DoorPosition(k);
-            if(Mathf.Abs(ray.origin.z-center.z)<1.64f&&Hit(center,new Vector3(.43f,1.86f,.92f))){
+            float station=k%2==0?15:-13;
+            if(Mathf.Abs(ray.origin.z-station)>.71f||Mathf.Abs(ray.direction.x)<.001f)continue;
+            // A translated door is actionable only through its own aperture.
+            float wall=(Mathf.Sign(center.x)*1.72f-ray.origin.x)/ray.direction.x;
+            var crossing=ray.GetPoint(wall);
+            if(wall<=0||Mathf.Abs(crossing.z-station)>.47f||crossing.y<-.45f||crossing.y>1.41f)continue;
+            if(Hit(center,new Vector3(.43f,1.86f,.92f))){
                 label=open?"Close boarding doors":"Open boarding doors";action=Jet.Command.Door;
+                target=1000+k;
             }
         }
-        if(ray.origin.z<15&&walk.Seat<0){
+        if(ray.origin.z<14.22f&&ray.origin.z>-12.06f&&walk.Seat<0){
             for(int i=2;i<180;i++){
                 if(!JetModel.PassengerSeat(i,out var x,out var z)||Mathf.Abs(z-ray.origin.z)>1.45f)continue;
-                if(!Hit(new Vector3(x,.24f,z-.032f),new Vector3(i<18?.53f:.42f,.82f,.47f)))continue;
-                seat=i;label=i<part.protoModuleCrew.Count?"Occupied":"Sit";
+                bool occupied=walk.Occupied(i);
+                if(!Hit(new Vector3(x,occupied?.37f:.31f,z-.032f),
+                    new Vector3(i<18?.53f:.42f,occupied?.94f:.82f,.47f)))continue;
+                target=2000+i;
+                seat=i;label=walk.Occupied(i)?"Occupied":"Sit";
             }
         }
-        if(label==null)return;
+        if(label==null){pressedButton=-1;return;}
         if(e.type==EventType.Repaint){
             if(seat>=2)label+="  /  "+SeatName(seat);
             else if(action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
                 label+=AutopilotOn?"   L +   R -":"   Engage CMD first";
-            GUI.Box(new Rect(Mathf.Clamp(p.x+15,0,Mathf.Max(0,Screen.width-283)),p.y-33,280,28),label);
+            GUI.Box(new Rect(Mathf.Clamp(p.x+15,0,Mathf.Max(0,Screen.width-283)),Mathf.Max(0,p.y-33),280,28),label);
         }else if(e.button==0||e.button==1){
+            // RMB drag looks around. Only a matching press/release adjusts a dial.
+            if(e.type==EventType.MouseDown){
+                pressedButton=e.button;pressedAt=p;pressedRevision=walk.Revision;pressedTarget=target;
+                e.Use();return;
+            }
+            bool click=pressedButton==e.button&&pressedRevision==walk.Revision&&pressedTarget==target&&
+                (p-pressedAt).sqrMagnitude<16;
+            pressedButton=-1;
+            if(!click)return;
             if(seat>=2){if(e.button==0)walk.Sit(model,seat);}
             else if(e.button==0||action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
                 Act(action,e.button==0?1:-1);

@@ -1,5 +1,15 @@
 # Change log
 
+## 0.0.1-alpha.5 - Flight deck, cabin and atmospheric coupling
+
+- Replace the overhead switch grid with labeled groups and an interactive utility row. Add independent landing, taxi, beacon and navigation lights, moving switches, throttle scales, CDU keys, gear indications and paired yoke disconnect controls.
+- Rebuild the seat shells, table hardware, literature pockets, bin profiles, row numbers, reading and ventilation units and both galleys.
+- Remove handmade crew models. Read native IVA appearances, preserve sparse seat assignments and leave an unavailable appearance empty. Add a TextureReplacer adapter.
+- Reshape both LEAP-1B nacelles around a circular 69-inch fan. Model swept blade edges, a continuous spinner mark, pylon fairings, inlet liners, core plugs and chevron bypass nozzles.
+- Support right-drag view control, defer selector actions until release and improve input ownership across the tutorial, ReCam and the ReCivil selector.
+- Use air-relative limits for guidance while holding horizontal ground speed. Include vertical airflow, takeover protection and additional wind trials.
+- Observe actual ReAtmo replacement status, limit drag credit to measured opposing force and isolate each FAR modifier. Offer local ReAtmo wind only when the FAR wind dispatcher is still at its default.
+
 ## 0.0.1-alpha.4 - Forward nose-gear retraction
 
 - Correct the nose gear direction. Retract forward and up, with two independent fuselage-mounted doors that stay open when the gear is down.

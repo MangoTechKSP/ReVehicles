@@ -3,7 +3,7 @@ using System;
 using UnityEngine;
 #endif
 
-// Surface-relative prototype. All angles are degrees except alpha/beta.
+// Heading and horizontal ground speed targets, air-relative control envelope. All angles are degrees except alpha/beta.
 // Keep the guidance law independent of Unity so the same code can be flown
 // against a deterministic reduced-order plant in the test suite.
 internal sealed class RVGuidance
@@ -12,6 +12,9 @@ internal sealed class RVGuidance
     {
         internal float Height, Clearance, Heading, Speed, Vertical, Pitch, Bank;
         internal float Alpha, Beta, PitchRate, RollRate, YawRate;
+        // Positive along-wind is a tailwind. The horizontal crosswind
+        // changes the norm of the ground velocity even at zero sideslip.
+        internal float AirSpeed, AxialSpeed, AlongWind, CrossWind, UpWind;
         internal float Density, Weight, Flap, Gear, Mach;
         internal bool Ground, Powered, Override, Spoilers;
     }
@@ -27,14 +30,28 @@ internal sealed class RVGuidance
     internal string Status { get; private set; } = "Manual";
     internal Command Output { get; private set; }
     float throttleIntegral, heightIntegral;
-    float floorSpeed, ceilingSpeed;
+    float floorSpeed, ceilingSpeed, safeAxial, requestedSpeed;
+    internal static bool OverrideInput(float pitch, float roll, float yaw, float lever)
+    {
+        float sum = pitch + roll + yaw + lever;
+        return float.IsNaN(sum) || float.IsInfinity(sum) ||
+            Math.Abs(pitch) > .4f || Math.Abs(roll) > .4f || Math.Abs(yaw) > .4f;
+    }
+
+    // The target is a heading, not a ground track. For a coordinated
+    // turn, add the local wind triangle before clamping ground speed.
+    static float GroundSpeed(float horizontalAirSpeed, Sample s)
+    {
+        float along = Math.Max(0, horizontalAirSpeed + s.AlongWind);
+        return (float)Math.Sqrt(along * along + s.CrossWind * s.CrossWind);
+    }
 
     static float Clip(float x, float lo, float hi) => Math.Max(lo, Math.Min(hi, x));
     internal static float Wrap(float angle) => (angle % 360 + 360) % 360;
     internal static float HeadingError(float target, float current) => Wrap(target - current + 180) - 180;
     internal void Alt(float delta) { if (Active && !float.IsNaN(delta) && !float.IsInfinity(delta)) Altitude = Clip(Altitude + delta, 45, 12500); }
     internal void Hdg(float delta) { if (Active && !float.IsNaN(delta) && !float.IsInfinity(delta)) Heading = Wrap(Heading + delta); }
-    internal void Spd(float delta) { if (Active && !float.IsNaN(delta) && !float.IsInfinity(delta)) Speed = Clip(Speed + delta, floorSpeed, ceilingSpeed); }
+    internal void Spd(float delta) { if (Active && !float.IsNaN(delta) && !float.IsInfinity(delta)) Speed = requestedSpeed = Clip(Speed + delta, floorSpeed, ceilingSpeed); }
     internal void Disconnect(string reason)
     {
         Active = false;
@@ -45,22 +62,30 @@ internal sealed class RVGuidance
     {
         // Fail closed on invalid telemetry as well as recognizable hazards.
         float sum = s.Height+s.Clearance+s.Heading+s.Speed+s.Vertical+s.Pitch+s.Bank+
-            s.Alpha+s.Beta+s.PitchRate+s.RollRate+s.YawRate+s.Density+s.Weight+s.Mach+s.Flap+s.Gear;
+            s.Alpha+s.Beta+s.PitchRate+s.RollRate+s.YawRate+s.Density+s.Weight+s.Mach+s.Flap+s.Gear+
+            s.AirSpeed+s.AxialSpeed+s.AlongWind+s.CrossWind+s.UpWind;
         string reason = null;
-        if (float.IsNaN(sum) || float.IsInfinity(sum) || s.Weight <= 0) reason = "Invalid data";
+        if (float.IsNaN(sum) || float.IsInfinity(sum) || s.Weight <= 0 || s.Mach <= 0 || s.Speed < 0) reason = "Invalid data";
         else if (s.Override) reason = "Manual override";
         else if (s.Ground || s.Clearance <= 45) reason = "Ground proximity";
+        else if (Math.Abs(s.Vertical) > 25 || Math.Abs(s.UpWind) > 18) reason = "Vertical rate";
+        else if (s.Vertical < -12 && s.Clearance < 45 - 4 * s.Vertical) reason = "Sink rate";
         else if (!s.Powered || s.Density < .19f) reason = "No thrust";
         else if (s.Spoilers) reason = "Speed brakes";
         else if (s.Alpha >= JetModel.StallAngle(s.Flap) - .015f || s.Alpha < -.18f) reason = "Stall margin";
         else if (Math.Abs(s.Bank) > 45 || Math.Abs(s.Pitch) > 22 || Math.Abs(s.Beta) > .32f) reason = "Attitude";
-        else if (s.Mach >= .86f || s.Speed > 275 || s.Height > 12600) reason = "Upper envelope";
+        else if (s.Mach >= .86f || s.AirSpeed > 275 || s.Height > 12600) reason = "Upper envelope";
         if (reason == null)
         {
-            float stall = (float)Math.Sqrt(s.Weight / (JetModel.DynamicLoad(s.Density, 1) * (1.53f + .94f * s.Flap)));
-            floorSpeed = Math.Max(58, stall * 1.19f);
-            ceilingSpeed = Math.Min(270, s.Mach > .05f ? s.Speed * .83f / s.Mach : 270);
-            if (s.Speed < stall * 1.08f || s.Speed < 53 || floorSpeed > ceilingSpeed) reason = "Low speed";
+            float levelStall = (float)Math.Sqrt(s.Weight / (JetModel.DynamicLoad(s.Density, 1) * (1.53f + .94f * s.Flap)));
+            float loadedStall = levelStall / (float)Math.Sqrt(Math.Cos(s.Bank / Deg));
+            safeAxial = Math.Max(58, loadedStall * 1.19f);
+            floorSpeed = GroundSpeed(safeAxial, s);
+            float maxAir = Math.Min(270, .83f * s.AirSpeed / s.Mach);
+            float verticalAir = s.Vertical - s.UpWind;
+            ceilingSpeed = GroundSpeed((float)Math.Sqrt(Math.Max(0, maxAir * maxAir - verticalAir * verticalAir)), s);
+            if (s.AxialSpeed < Math.Max(53, loadedStall * 1.08f) || floorSpeed >= ceilingSpeed) reason = "Low airspeed";
+            else if (s.AxialSpeed + s.AlongWind < 10) reason = "Headwind limit";
         }
         if (reason == null) return true;
         Disconnect(reason);
@@ -75,7 +100,7 @@ internal sealed class RVGuidance
         Output = initial;
         Altitude = Clip(s.Height, 45, 12500);
         Heading = Wrap(s.Heading);
-        Speed = Clip(s.Speed, floorSpeed, ceilingSpeed);
+        Speed = requestedSpeed = Clip(s.Speed, floorSpeed, ceilingSpeed);
         heightIntegral = throttleIntegral = 0;
         Active = true;
         Status = "ALT / HDG / GS";
@@ -86,34 +111,41 @@ internal sealed class RVGuidance
     internal void Step(Sample s, float dt)
     {
         if (!Active || !Safe(s) || !(dt > 0)) return;
-        dt = Math.Min(dt, .08f);
-        Speed = Clip(Speed, floorSpeed, ceilingSpeed);
-        float v = s.Speed;
+        if (dt > .081f) { Disconnect("Physics timestep"); return; }
+        // A transient gust can temporarily constrain the selected target.
+        // Restore the original selection when the wind envelope recovers.
+        Speed = Clip(requestedSpeed, floorSpeed, ceilingSpeed);
+        float v = s.AirSpeed;
         float qS = JetModel.DynamicLoad(s.Density, v);
-        float bankLimit = Clip((v / floorSpeed - .90f) * 220, 0, 24);
+        float axialLoad = JetModel.DynamicLoad(s.Density, s.AxialSpeed);
+        float bankLimit = Clip((s.AxialSpeed / safeAxial - .90f) * 220, 0, 24);
         float bank = Clip(HeadingError(Heading, s.Heading) * v * .012f, -bankLimit, bankLimit);
         float turn = 9.81f / v * (float)Math.Sin(s.Bank / Deg) * Deg;
         float roll = .055f * (bank - s.Bank) - .14f * s.RollRate;
         float yaw = .057f * (turn - s.YawRate) + .68f * s.Beta;
 
-        float cl = s.Weight / (qS * (float)Math.Cos(s.Bank / Deg));
+        float cl = s.Weight / (axialLoad * (float)Math.Cos(s.Bank / Deg));
         float trim = Clip((cl - .26f - 1.08f * s.Flap) / 5.1f, -.13f, JetModel.StallAngle(s.Flap) - .04f);
         float drag = qS * JetModel.Drag(cl, s.Flap, 0, s.Gear, trim);
         float thrust = 260 * Math.Min(1, s.Density / 1.225f);
         float margin = (thrust * .92f - drag) * v / s.Weight;
-        float speedError = Speed - v;
+        float speedError = Speed - s.Speed;
         float heightError = Altitude - s.Height;
         if (Math.Abs(heightError) < 40) heightIntegral = Clip(heightIntegral + heightError * dt * .0015f, -1.2f, 1.2f);
         else heightIntegral = 0;
-        float climb = Clip(heightError * .08f + heightIntegral, -9, Clip(margin, -3, 9));
-        if (v < floorSpeed) climb = Math.Min(climb, Math.Max(-6, (v - floorSpeed) * .8f));
+        float climb = Clip(heightError * .08f + heightIntegral, -9, Clip(margin + s.UpWind, -3, 9));
+        if (s.AxialSpeed < safeAxial) climb = Math.Min(climb, Math.Max(-6, (s.AxialSpeed - safeAxial) * .8f));
+        // Reduce sink demand before the hard clearance cutout. Restoring
+        // level flight takes precedence over chasing an unreachable target.
+        climb = Math.Max(climb, Clip((65 - s.Clearance) * .075f, -9, 0));
         if (s.Mach > .825f) climb = Math.Max(climb, 0);
-        float path = (climb + .55f * (climb - s.Vertical)) * Deg / v;
+        float airClimb = climb - s.UpWind;
+        float path = (airClimb + .55f * (climb - s.Vertical)) * Deg / v;
         float pitchTarget = Clip(trim * Deg + path, -9, 15);
         float pitch = .95f / .56f * s.Alpha + .091f * (pitchTarget - s.Pitch) - .42f * s.PitchRate;
         if (s.Alpha > JetModel.StallAngle(s.Flap) - .045f) pitch = Math.Min(0, pitch);
 
-        float required = drag + s.Weight * climb / v;
+        float required = drag + s.Weight * airClimb / v;
         float baseLever = ((float)Math.Sqrt(Clip(required / thrust, 0, 1)) - .18f) / .82f;
         float throttle = baseLever + .057f * speedError + throttleIntegral;
         if ((throttle < 1 || speedError < 0) && (throttle > 0 || speedError > 0))
@@ -132,7 +164,6 @@ public sealed partial class RVJet
 {
     readonly RVGuidance director = new RVGuidance();
     readonly FlightCtrlState guided = new FlightCtrlState();
-    float lastGuidanceTick;
     public bool AutopilotOn => director.Active;
     public float SelectedAltitude => director.Altitude;
     public float SelectedHeading => director.Heading;
@@ -142,30 +173,36 @@ public sealed partial class RVJet
     public void AdjustSpeed(float metresPerSecond) => director.Spd(metresPerSecond);
 
     bool GuidanceAvailable() => Application.isFocused && OwnsActiveCommand() &&
-        model && !vessel.packed && part && part.Rigidbody;
+        model && !vessel.packed && part && part.Rigidbody && !atmosphere.Conflict;
 
     RVGuidance.Sample ReadGuidance(FlightCtrlState raw)
     {
         Vector3 up = vessel.upAxis, north = vessel.north, velocity = (Vector3)vessel.srf_velocity - ambientWind;
         Vector3 f = model.forward, r = model.right, u = model.up;
+        Vector3 horizontal = Vector3.ProjectOnPlane(f, up).normalized;
+        float trueSpeed = velocity.magnitude;
         Vector3 omega = part.Rigidbody.angularVelocity * Mathf.Rad2Deg;
         double radius = vessel.mainBody.Radius + vessel.altitude;
         double gravity = vessel.mainBody.gravParameter / (radius * radius);
         return new RVGuidance.Sample {
             Height = (float)vessel.altitude, Clearance = (float)vessel.radarAltitude,
-            Heading = north.sqrMagnitude < 1e-8f ? float.NaN : Vector3.SignedAngle(north, Vector3.ProjectOnPlane(f, up), up),
+            Heading = north.sqrMagnitude < 1e-8f ? float.NaN : Vector3.SignedAngle(north, horizontal, up),
             Speed = (float)vessel.horizontalSrfSpeed, Vertical = (float)vessel.verticalSpeed,
+            AirSpeed = trueSpeed, AxialSpeed = Vector3.Dot(velocity, f),
+            AlongWind = Vector3.Dot(ambientWind, horizontal),
+            CrossWind = Vector3.Dot(ambientWind, Vector3.Cross(up, horizontal)),
+            UpWind = Vector3.Dot(ambientWind, up),
             Pitch = JetModel.PitchDegrees(Vector3.Dot(f, up)),
             Bank = JetModel.BankDegrees(Vector3.Dot(r, up), Vector3.Dot(u, up)),
             Alpha = Mathf.Atan2(-Vector3.Dot(velocity, u), Vector3.Dot(velocity, f)),
             Beta = Mathf.Asin(Mathf.Clamp(Vector3.Dot(velocity, r) / Mathf.Max(.1f, velocity.magnitude), -1, 1)),
             PitchRate = -Vector3.Dot(omega, r), RollRate = -Vector3.Dot(omega, f), YawRate = Vector3.Dot(omega, u),
-            Density = (float)vessel.atmDensity, Mach = (float)vessel.mach,
+            Density = (float)vessel.atmDensity, Mach = vessel.speedOfSound > 0 ? trueSpeed / (float)vessel.speedOfSound : float.NaN,
             Weight = (float)(vessel.GetTotalMass() * gravity),
             Gear = gear, Flap = flap, Spoilers = spoilers || spoiler > .05f,
             Powered = engine && vessel.mainBody.atmosphereContainsOxygen,
             Ground = contact || vessel.LandedOrSplashed || part.GroundContact,
-            Override = Mathf.Abs(raw.pitch) > .4f || Mathf.Abs(raw.roll) > .4f || Mathf.Abs(raw.yaw) > .4f
+            Override = RVGuidance.OverrideInput(raw.pitch, raw.roll, raw.yaw, raw.mainThrottle)
         };
     }
 
@@ -177,7 +214,6 @@ public sealed partial class RVJet
         var raw = vessel.ctrlState;
         director.Engage(ReadGuidance(raw), new RVGuidance.Command {
             Pitch = raw.pitch, Roll = raw.roll, Yaw = raw.yaw, Throttle = raw.mainThrottle });
-        lastGuidanceTick = Time.fixedTime;
     }
 
     FlightCtrlState GuidedControls(FlightCtrlState raw)
@@ -185,13 +221,9 @@ public sealed partial class RVJet
         if (!AutopilotOn) return raw;
         if (!GuidanceAvailable()) { director.Disconnect("Unavailable"); return raw; }
         var s = ReadGuidance(raw);
-        // Pose and physics both read this command. Integrate only once per tick.
-        if (Time.fixedTime != lastGuidanceTick)
-        {
-            lastGuidanceTick = Time.fixedTime;
-            director.Step(s, TimeWarp.fixedDeltaTime);
-        }
-        else director.Safe(s);
+        // RVJet calls this only from OnFixedUpdate. The rendered pose uses
+        // the actual actuator state, so no floating-point tick key is needed.
+        director.Step(s, TimeWarp.fixedDeltaTime);
         if (!AutopilotOn) return raw;
         guided.CopyFrom(raw);
         var c = director.Output;

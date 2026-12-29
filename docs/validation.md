@@ -1,5 +1,32 @@
 # Flight readiness
 
+## 0.0.1-alpha.5 - Cockpit, interior and atmosphere
+
+The cockpit was compared with the [N27509 flight deck](https://www.jetphotos.com/photo/10406254) and [N37513 cockpit overview](https://www.jetphotos.com/photo/9804124). The [MAX training device](https://flightdecksolutions.com/our-fleet/B737MAX) provided additional context for switch groupings. Cabin references include [Alaska first class](https://news.alaskaair.com/images-videos/first-class-cabin-max-2/), [economy seatbacks](https://www.sanspotter.com/alaska-airlines-737-max-9-economy/) and a [737 galley](https://commons.wikimedia.org/wiki/File:UIA_B737_Galley_(1).jpg). The furnishings, 178-seat layout, abbreviated panel and utility row are original approximations. The galley equipment and exact switches vary by operator.
+
+The [LEAP-1B specifications](https://www.safran-group.com/products-services/leap-1b-new-generation-engine-single-aisle-commercial-jets) set the fan diameter at 69 inches. The inlet and spinner were compared with [GE's United powerplant photographs](https://www.ge.com/news/reports/this-idea-is-fly-the-story-of-the-first-passenger-flight-using-only-sustainable-aviation) and an [inlet inspection photograph](https://aviationweek.com/sites/default/files/styles/crop_freeform/public/2023-08/boeing_737_nacelle_sean_broderickawst.jpg?itok=TICl89Fk). The lower nacelle contour, blade sweep and pylon stations are visual estimates. The fan disc and throat remain circular.
+
+Unity 2019.4.18f1c1 rendered 24 studio views on the Microsoft Basic Render Driver. The two modeled nacelles each measured 0.496 m above the static studio ramp, including the latch rail. This is a mesh measurement at neutral gear compression. The two circular fans measure 1.7526 m across. The test checks the crown, lower shoulder, ground clearance, taxi light interlock, gear sweep, wingtip travel and livery changes. The studio uses a sky and ramp reflection cubemap. KSP supplies its own lighting.
+
+| Visible geometry | Meshes | Triangles | Submeshes |
+| --- | ---: | ---: | ---: |
+| Exterior | 87 | 382360 | 261 |
+| Distant shell | 2 | 3132 | 12 |
+| Unoccupied interior and exterior | 109 | 685168 | 411 |
+| Forward flight deck | 106 | 471196 | 364 |
+
+These counts do not measure GPU time. Recheck cabin camera cost and memory after repeated entries with a large crew.
+
+The Unity captures have no crew. The game supplies the character meshes. The runtime path checks for a matching live Kerbal, then uses the native Spawn delegate on a separate appearance record if no live model is bound. It samples enabled mesh and skinned renderers, shared materials and property blocks. The optional [TextureReplacer hook](https://github.com/ducakar/TextureReplacer/blob/v4.5.3/TextureReplacer/Personaliser.cs#L76-L79) applies only to isolated appearances. Validate both pilot seats, EVA gaps, transfers, default and expansion suits, missing assets, a replaced head and suit, portrait registration, unloading and repeated entry with a populated manifest in KSP. No stock INTERNAL is bundled. The view has no live facial animation. No model is synthesized when a source is missing.
+
+The on-screen flight limits now distinguish ground speed from air-relative velocity. The guidance harness exercises 36 reduced-order trials and 18 protection scenarios, including crosswinds, vertical wind and manual takeover. These coordinated-turn tests do not predict wheel contact or certify approach speeds.
+
+The [FAR Maxwell 0.17.0.0 release](https://github.com/KSPModStewards/Ferram-Aerospace-Research/releases/tag/v0.17.0.0_Maxwell) was inspected for modifier use on drag, lift and torque. Its wind sampler uses the rigid body position. Older releases with unguarded force ratios are outside the tested interface target. FAR may attach additional helper modules through its own patches. This aircraft retains its own aerodynamic model and masks the duplicate FAR voxel-body load. FAR editor output omits the custom loads.
+
+ReAtmo 1.5.13 only supplies observed load data when the active craft matches. The adapter now checks how many stations were replaced and subtracts at most the observed opposing body load, capped at the baseline parasite drag. Wind-only deltas never receive this credit. With both plugins installed, the optional local wind path requires the original FAR wind dispatcher, active ReAtmo wind and vessel settings, and no parallel ReAtmo force calculation. It follows ReAtmo's own vessel sampling for the current body and time. This path is off by default. Reflection depends on these versions and fails back to the FAR wind API on a schema mismatch. No shared provider is replaced.
+
+Run the four installation combinations on a KSP test host. Check a parked cold start, a headwind, a strong crosswind, a custom FAR provider returning zero, switching vessels and removing the controller. Verify air-source text, controllability and modifier cleanup. Check entrance from ReCam, exit before opening ReCivil, right-click versus drag, parking interlocks, and cockpit lighting at night. These runtime checks are pending. The assembly inspections, adapter doubles and editor scenes do not substitute for KSP qualification.
+
 ## 0.0.1-alpha.4 - Mechanism review
 
 The forward-and-up nose gear motion and the open-door condition follow the [737 MAX general familiarization material, nose landing gear section](https://fliphtml5.com/cnmzq/cwxd/B737MAX_General_Fam._NT_Mar19/). The actual hinge locations, timing, tire profile and bay depth are estimates. The shell still covers the internal wheel well. Internal clearance and hydraulic linkage travel remain incomplete.

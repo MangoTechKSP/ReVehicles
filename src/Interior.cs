@@ -5,54 +5,13 @@ internal sealed partial class Jet
     // Local Y is up. Station Z increases toward the flight deck.
     void Interior()
     {
-        const int navy = 0x233447, steel = 0x8a969f, trim = 0xcbd3d9;
+        const int steel = 0x8a969f;
         Box(0x343f50, V(0,-.505f,1.55f), V(3.53f,.05f,28.9f));
         Box(0x343f50, V(0,-.505f,-13.56f), V(3.08f,.05f,1.32f));
         Box(0x253043, V(0,-.477f,.8f), V(.56f,.007f,27.6f));
-        // Curved, individually jointed ceiling liners avoid a single long vertex-lit face.
-        for(int b=0;b<19;b++)
-        {
-            float z=15.79f-b*1.56f;
-            Grid(0xe8e9ea,10,2,(u,v)=>V((u-.5f)*1.18f,1.72f-.29f*(u-.5f)*(u-.5f),z-1.552f+1.552f*v));
-        }
+        CabinCrown();
         for (int s=-1;s<=1;s+=2)
         {
-            Box(0x99d4d9,V(.265f*s,-.471f,.8f), V(.012f,.006f,27.6f));
-            Box(0xaddcfb,V(.55f*s,1.629f,1),V(.084f,.023f,29.6f));
-            Box(0x6c88a5,V(.6f*s,1.575f,1),V(.084f,.025f,29.6f),Quaternion.Euler(0,0,-32*s));
-            for (int bay=0;bay<17;bay++)
-            {
-                float z=13.25f-1.56f*bay;
-                float baySpan=bay==16 ? .54f : .775f;
-                if(bay==16)z+=.235f;
-                // Quadratic section around the bucket lip, then a second return
-                // over the passenger service unit to the window light trough.
-                Grid(0xdbe1e6,12,2,(u,v)=>{
-                    float k=1-u;
-                    return V(s*(.585f*k*k+1.34f*k*u+1.439f*u*u),
-                        1.55f*k*k+2.021f*k*u+1.008f*u*u,z+baySpan*(2*v-1));
-                },s<0);
-                for(int t=-1;t<=1;t+=2)
-                    Panel(trim,V(s*.585f,1.55f,z+t*baySpan),V(s*.778f,1.183f,z+t*baySpan),
-                        V(s*1.439f,1.008f,z+t*baySpan),V(s*1.059f,1.407f,z+t*baySpan),true);
-                Box(0x73808c,V(.783f*s,1.18f,z),V(.044f,.059f,.22f),Quaternion.Euler(0,0,40*s));
-                Box(0xecf0f1,V(.766f*s,1.164f,z),V(.035f,.03f,.176f),Quaternion.Euler(0,0,40*s));
-                Box(0xfff4dd,V(1.418f*s,.977f,z),V(.074f,.015f,2*baySpan));
-                Grid(trim,5,2,(u,v)=>V(s*(1.435f+.19f*u),.999f-.149f*u*u,z+baySpan*(2*v-1)),s<0);
-                for (int j=-1;j<=1;j+=2)
-                {
-                    float b=z+j*baySpan*.5f;
-                    Box(trim,V(1.109f*s,1.042f,b),V(.265f,.101f,.395f),Quaternion.Euler(0,0,-9*s));
-                    Box(steel,V(1.109f*s,.993f,b),V(.235f,.022f,.38f));
-                    Box(navy,V(1.109f*s,.995f,b+.247f),V(.18f,.033f,.085f));
-                    Box(0xfff4cd,V(1.109f*s,.975f,b+.247f),V(.098f,.01f,.026f));
-                    for (int i=-1;i<=1;i++)
-                    {
-                        Rod(navy,V(1.066f*s,.986f,b+i*.105f),V(1.066f*s,.972f,b+i*.105f),.027f,8);
-                        Rod(0xfff4cd,V(1.158f*s,.986f,b+i*.105f),V(1.158f*s,.972f,b+i*.105f),.023f,8);
-                    }
-                }
-            }
             Begin("Seating "+s,cabin,Vector3.zero);
             for (int row=0;row<31;row++)
             {
@@ -65,8 +24,7 @@ internal sealed partial class Jet
                 for(int i=0;i<=count;i++)
                 {
                     float x=s*(first+pitch*(i-.5f));
-                    Box(0x677585,V(x,.082f,z-.10f),V(.036f,.24f,.087f));
-                    Box(navy,V(x,.207f,z+.015f),V(premium ? .114f:.045f,.049f,.396f));
+                    Armrest(x,z,premium,i==0,i==count);
                     if(i<count) CabinSeat(x+s*pitch*.5f,z,pitch-(premium ? .12f:.054f),premium);
                 }
             }
@@ -133,6 +91,20 @@ internal sealed partial class Jet
     {
         // Positive equipment depth projects toward the cross aisle.
         Vector3 At(float x,float y,float d)=>V(x,y,front-end*d);
+        // Raised numbered placards use a single-sided face over each
+        // equipment skin. Mirroring both axes keeps the numbers legible aft.
+        void Badge(float x,float y,float d,int number)
+        {
+            Box(White,At(x,y,d),V(.067f,.041f,.005f));
+            string digits=number.ToString("00");
+            string[] marks={"75557","26227","71747","71717","55711","74717","74757","71111","75757","75717"};
+            for(int n=0;n<2;n++)for(int j=0;j<5;j++)for(int i=0;i<3;i++){
+                if(((marks[digits[n]-'0'][j]-'0')&(4>>i))==0)continue;
+                var a=At(x+end*(4*n+i-3)*.0055f,y+(.011f-j*.0055f),d+.0035f);
+                var u=V(end*.00279f,0,0);var v=V(0,.00279f,0);
+                Panel(Dark,a-u+v,a+u+v,a+u-v,a-u-v);
+            }
+        }
         bool aft=end<0;
         float back=front+end*.463f;
         // A clear 760 mm opening forward, closed pressure liner aft.
@@ -160,7 +132,18 @@ internal sealed partial class Jet
                 Box(i==0?Navy:0x3b5269,At(cx,.041f,.056f),V(.288f,.797f,.013f));
                 Box(Dark,At(cx,.366f,.068f),V(.205f,.073f,.019f));
                 Rod(Al,At(cx-.107f,.364f,.087f),At(cx+.107f,.364f,.087f),.012f,8);
-                Box(White,At(cx,.219f,.065f),V(.088f,.043f,.007f));
+                Badge(cx,.219f,.066f,(aft?7:1)+(s>0?3:0)+i+1);
+                // Reinforced corner stiles, recessed paddle and hinge blocks.
+                for(int t=-1;t<=1;t+=2)
+                {
+                    Box(Steel,At(cx+t*.136f,.036f,.066f),V(.009f,.781f,.01f));
+                    Box(Al,At(cx-.132f,.021f+t*.231f,.075f),V(.025f,.092f,.017f));
+                    Box(Steel,At(cx+t*.098f,.365f,.078f),V(.019f,.043f,.02f));
+                }
+                Box(Steel,At(cx+.113f,.081f,.072f),V(.034f,.143f,.02f));
+                Box(Rubber,At(cx+.113f,.081f,.084f),V(.019f,.107f,.008f));
+                Box(Al,At(cx+.114f,.093f,.093f),V(.012f,.074f,.016f));
+                Box(Al,At(cx,-.309f,.069f),V(.268f,.058f,.015f));
                 Box(0xa72824,At(cx+.095f,.479f,.073f),V(.052f,.094f,.018f),Quaternion.Euler(0,0,12));
                 Rod(Al,At(cx+.095f,.49f,.082f),At(cx+.095f,.49f,.094f),.011f,8);
                 for(int t=-1;t<=1;t+=2)
@@ -179,6 +162,9 @@ internal sealed partial class Jet
                 Box(0xe5e9ed,At(cx,1.197f,.004f),V(.361f,.19f,.023f));
                 Box(Dark,At(cx,1.157f,.021f),V(.149f,.053f,.013f));
                 Box(Al,At(cx,1.16f,.032f),V(.116f,.018f,.012f));
+                Badge(cx-.11f,1.25f,.02f,(aft?17:13)+(s>0?2:0)+j);
+                Box(0xa72824,At(cx+.139f,1.249f,.024f),V(.024f,.079f,.016f),Quaternion.Euler(0,0,19));
+                Rod(Steel,At(cx+.133f,1.266f,.032f),At(cx+.133f,1.266f,.04f),.01f,8);
             }
             float oven=.602f*s;
             Box(Dark,At(oven,.828f,-.004f),V(.382f,.441f,.091f));
@@ -187,64 +173,45 @@ internal sealed partial class Jet
             for(int j=-1;j<=1;j++)
                 Box(Steel,At(oven,.759f+j*.046f,.067f),V(.25f,.005f,.005f));
             Rod(Rubber,At(oven-.158f,.925f,.084f),At(oven+.158f,.925f,.084f),.018f,8);
+            // Rack rails behind tinted glass, gasket, cooling grille and timer.
+            for(int t=-1;t<=1;t+=2)
+            {
+                Box(Steel,At(oven+t*.149f,.771f,.064f),V(.012f,.226f,.015f));
+                Box(Rubber,At(oven+t*.148f,.924f,.068f),V(.022f,.045f,.042f));
+            }
+            for(int vent=0;vent<10;vent++)
+                Box(Dark,At(oven+(vent-4.5f)*.026f,.637f,.06f),V(.018f,.009f,.008f));
             Box(0x70eac2,At(oven-.075f,.999f,.044f),V(.096f,.024f,.01f));
+            for(int digit=0;digit<4;digit++)
+                Box(Dark,At(oven-.106f+.02f*digit,.999f,.051f),V(.008f,.012f,.004f));
             for(int j=0;j<3;j++)Rod(Al,At(oven+.021f+j*.048f,.999f,.043f),At(oven+.021f+j*.048f,.999f,.061f),.014f,8);
             float coffee=.997f*s;
             Box(Dark,At(coffee,.835f,-.032f),V(.327f,.402f,.036f));
             Box(Steel,At(coffee,.978f,.009f),V(.331f,.123f,.121f));
             Box(Rubber,At(coffee,.605f,.035f),V(.31f,.054f,.171f));
+            Box(Al,At(coffee,.628f,.069f),V(.307f,.012f,.113f));
+            for(int slit=0;slit<12;slit++)
+                Box(Dark,At(coffee+(slit-5.5f)*.024f,.635f,.069f),V(.01f,.004f,.094f));
+            for(int t=-1;t<=1;t+=2)
+                Box(Steel,At(coffee+t*.157f,.77f,.013f),V(.013f,.314f,.102f));
             for(int j=-1;j<=1;j+=2)
             {
                 float cx=coffee+j*.073f;
                 Rod(Al,At(cx,.641f,.051f),At(cx,.799f,.051f),.061f,16);
                 Rod(Dark,At(cx,.799f,.051f),At(cx,.823f,.051f),.062f,16);
                 Rod(Al,At(cx,.922f,.048f),At(cx,.845f,.048f),.012f,8);
-                Box(Rubber,At(cx,.736f,.122f),V(.022f,.12f,.033f));
-                Box(j>0?0x70eac2:White,At(cx,.982f,.075f),V(.041f,.029f,.015f));
+                // Insulated carafe with a free-standing loop handle, collars
+                // and an angled pouring lip beneath the dispensing valve.
+                Rod(Steel,At(cx,.645f,.051f),At(cx,.665f,.051f),.064f,14);
+                Rod(Rubber,At(cx,.78f,.051f),At(cx,.799f,.051f),.064f,14);
+                Rod(Al,At(cx,.795f,.051f),At(cx,.822f,-.005f),.018f,8);
+                Box(Rubber,At(cx,.738f,.153f),V(.022f,.107f,.019f));
+                for(int t=-1;t<=1;t+=2)
+                    Box(Rubber,At(cx,.738f+t*.049f,.129f),V(.023f,.019f,.057f));
+                Box(Dark,At(cx,.981f,.073f),V(.087f,.067f,.012f));
+                Box(j>0?0x70eac2:White,At(cx,.982f,.081f),V(.041f,.029f,.015f));
             }
         }
-    }
-
-    void CabinSeat(float x,float z,float w,bool premium)
-    {
-        const int frame=0x646f7c, cloth=0x203248;
-        Quaternion lean=Quaternion.Euler(-8,0,0);
-        Box(frame,V(x,-.291f,z-.038f),V(.054f,.37f,.125f));
-        Box(frame,V(x,-.452f,z),V(.069f,.049f,.405f));
-        // Superelliptic upholstery sections. Duplicate equatorial rings
-        // preserve the crown and side bolsters without tessellating flat faces.
-        void Cushion(int c,Vector3 origin,Vector3 half,Quaternion q)
-        {
-            Grid(c,12,6,(u,v)=>{
-                float angle=u*Tau;
-                float cx=Mathf.Cos(angle),cy=Mathf.Sin(angle);
-                float d=2*v-1;
-                float scale=Mathf.Pow(Mathf.Max(0,1-d*d*d*d),.22f);
-                float depth=Mathf.Sign(d)*Mathf.Sqrt(Mathf.Abs(d));
-                float ax=Mathf.Sign(cx)*Mathf.Pow(Mathf.Abs(cx),.35f);
-                float ay=Mathf.Sign(cy)*Mathf.Pow(Mathf.Abs(cy),.35f);
-                return origin+q*V(half.x*ax*scale,half.y*ay*scale,half.z*depth);
-            });
-        }
-        Cushion(cloth,V(x,-.057f,z),V(w*.5f,.23f,.057f),Quaternion.Euler(90,0,0));
-        Cushion(cloth,V(x,.328f,z-.224f),V(w*.5f,.403f,.055f),lean);
-        Cushion(premium?0x735345:0x3b5269,V(x,.599f,z-.206f),V(w*.44f,.115f,.057f),lean);
-        Box(0x3b5269,V(x,.62f,z-.304f),V(w*.68f,.083f,.013f),lean);
-        if(z>16)return;
-        // Tray, rotary catch and literature pocket on the aft face.
-        Box(0x9ba6b0,V(x,.347f,z-.285f),V(w*.89f,.299f,.022f),lean);
-        Box(0xe1e5e6,V(x,.348f,z-.304f),V(w*.83f,.273f,.018f),lean);
-        Box(frame,V(x,.494f,z-.337f),V(.078f,.03f,.022f),lean);
-        Rod(0x9ba6b0,V(x,.494f,z-.341f),V(x,.494f,z-.356f),.012f,6);
-        for(int side=-1;side<=1;side+=2)
-        {
-            float pivot=x+side*w*.396f;
-            Box(frame,V(pivot,.181f,z-.278f),V(.015f,.082f,.026f),lean);
-            Box(0xc8d4da,V(pivot,.215f,z-.293f),V(.036f,.022f,.018f),lean);
-        }
-        Box(0xd8cec2,V(x,.106f,z-.255f),V(.166f,.14f,.019f),lean);
-        Box(0x3b5269,V(x,.129f,z-.281f),V(w*.8f,.014f,.023f),lean);
-        Box(0x172436,V(x,.05f,z-.266f),V(w*.81f,.163f,.029f),lean);
     }
 
 }

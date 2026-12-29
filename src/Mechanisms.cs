@@ -83,6 +83,7 @@ internal sealed partial class Jet
         float r=nose?.343f:.56f;
         var hub=V(p.x,-3.2f+r,p.z);
         if(nose){
+            NoseLamp(g,p);
             for(int side=-1;side<=1;side+=2){
                 for(int k=0;k<3;k++){
                     var from=hub+V(.027f*side,.28f+.124f*k,.007f);
@@ -137,6 +138,7 @@ internal sealed partial class Jet
     }
     internal void Pose(float roll,float pitch,float yaw,float flap,float spoiler,float door,float gear,float spool,JetModel.WingResponse wings,float dt)
     {
+        LightStep(dt);
         if(distant){
             if(lowGear.gameObject.activeSelf!=(gear>.5f))lowGear.gameObject.SetActive(gear>.5f);
             return;
