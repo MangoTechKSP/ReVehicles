@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <Managed Condition="'$(Managed)' == ''">$(MSBuildProjectDirectory)\..\KSP_dlls</Managed>
+    <NuGetAudit>false</NuGetAudit>
+    <Version>0.0.1-alpha.1</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src\**\*.cs"/>
+    <Reference Include="$(Managed)\Assembly-CSharp.dll;$(Managed)\UnityEngine.dll;$(Managed)\UnityEngine.*Module.dll">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  <Target Name="StagePlugin" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="GameData\ReVehicles\Plugins"/>
+  </Target>
+</Project>

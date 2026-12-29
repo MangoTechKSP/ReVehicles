@@ -1,6 +1,8 @@
 /.work/
 /bin/
 /obj/
+/tests/obj/
+/tests/bin/
 **/__pycache__/
 *.user
 *.blend1

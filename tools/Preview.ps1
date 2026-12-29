@@ -1,0 +1,17 @@
+param([string]$Unity='E:\unity\editor\2019.4.18f1\Editor\Unity.exe')
+$ErrorActionPreference='Stop'
+$root=(Resolve-Path "$PSScriptRoot\..").Path
+$studio="$root\.work\Studio"
+New-Item -ItemType Directory -Force "$root\.work","$root\Pics" | Out-Null
+function Invoke-RVStudio([string]$options,[string]$log) {
+    $job=Start-Process -FilePath $Unity -WindowStyle Hidden -ArgumentList "-batchmode -force-d3d11 -quit $options -logFile `"$root\.work\$log.log`"" -PassThru
+    $job.WaitForExit()
+    Select-String -Path "$root\.work\$log.log" -Pattern 'error CS|Exception:|RVTEST|Aborting batchmode|Renderer:' | Select-Object -Last 16 | ForEach-Object {$_.Line}
+    if ($job.ExitCode -ne 0) {throw "Unity exit $($job.ExitCode)"}
+}
+if (!(Test-Path "$studio\Assets")) {Invoke-RVStudio "-createProject `"$studio`"" "unity-init"}
+$folder="$studio\Assets\Editor"
+New-Item -ItemType Directory -Force $folder | Out-Null
+foreach($file in 'Jet','Interior','Shell','Wing','Mechanisms','Occupants') {Copy-Item "$root\src\$file.cs" "$folder\$file.cs" -Force}
+Copy-Item "$root\tools\Studio.cs" "$folder\Studio.cs" -Force
+Invoke-RVStudio "-projectPath `"$studio`" -executeMethod Studio.Run" 'render'

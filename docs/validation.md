@@ -15,3 +15,25 @@ KSP must stay closed on this build host. Only Unity may render previews. Editor 
 ## M1 · Infrastructure
 
 Check the public remote, license bytes, contribution text, roadmap and tagged archives. No aircraft is qualified at this stage. Flight acceptance requires a separately permitted environment running KSP 1.12.5.
+
+
+## M2 - 737 MAX 9 prototype
+
+### Reference basis
+
+- [Boeing airport planning, 737-9 three-view](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/737MAX_RevK.pdf#page=27) and [product specifications](https://www.boeing.com/commercial/737max). Stations and control travel remain engineering approximations.
+- [CFM LEAP data](https://www.cfmaeroengines.com/wp-content/uploads/2017/09/Brochure_LEAPfiches_2017.pdf#page=20) for the 69-inch fan. No certified engine map is implemented.
+- [Alaska Airlines 737-9](https://www.alaskaair.com/en-gb/content/travel-info/our-aircraft/737-9-max) for the 178-seat capacity. Four 2+2 rows and 27 3+3 rows are a layout study. Livery and cabin materials are original.
+
+### Open findings
+
+No KSP process was launched. The runtime model is created in OnStart. PartLoader, initial spawn height, stock command recognition, crew assignment without a stock INTERNAL, controls, physics, resource draw, mesh cleanup after duplication, landing state, camera hotkeys and save/load remain unverified. Ray contacts may not establish stock landed state. Do not use on a production save.
+
+The cockpit displays are static. The aisle view is a separate render target, not a complete stock IVA. The passenger proxy uses manifest count only. Window inserts, gear bays, wheel spin, slats, wing seals, flap tracks, engine effects, acoustic warnings, individual cabin fittings and panel markings need more work. Only the wing has visual bending so far. The body and colliders stay rigid. Flight forces and gear dynamics are estimates and require tuning. The camera adds a second render pass while open. Interior distance culling reduces rendering work but does not unload mesh memory. Performance under in-game lighting, full occupancy, reflections and multiple aircraft has not been measured.
+
+### Local results for alpha.1
+
+- .NET Framework 4.7.2 Release build against the matching KSP references passed with zero warnings and errors. Independent model tests passed door interlocks, 6,941 polar samples, stall, control devices and actuator travel.
+- Unity 2019.4.18f1c1 exited successfully on the Microsoft Basic Render Driver. Six 1440 by 900 editor captures are in Pics. The premium scene uses a synthetic ten-person manifest. Aperture and exposure were revised after the first render.
+- Rest geometry before adding occupants measured 35.880 m across, 12.296 m tall and 42.120 m long. The static inventory contains 66 mesh renderers, 418,200 triangles and 208 material submeshes. These counts are not measured GPU draw calls or frame times.
+- The archive checker requires one PART, one RVJet module, a fresh plugin, unchanged license length and the contribution notice in both documents. It verifies archive CRCs. This does not exercise PartLoader.
