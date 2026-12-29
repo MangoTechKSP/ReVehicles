@@ -1,5 +1,25 @@
 # Flight readiness
 
+## 0.0.15-alpha.1 - Boeing 737-200 Advanced
+
+See the [aircraft notes](737-200.md) and 72 Unity views in [Pics](../Pics). The Unity 2019.4.18f1c1 checks used the Microsoft Basic Render Driver. Counts describe active geometry without passengers. Submesh totals do not measure frame time.
+
+| 737-200 view | Meshes | Triangles | Submeshes |
+| --- | ---: | ---: | ---: |
+| Outside, also restored on exit | 138 | 519,538 | 424 |
+| Distant | 2 | 5,432 | 12 |
+| Inside with exterior | 164 | 1,054,912 | 538 |
+| Forward view | 158 | 668,380 | 506 |
+
+- The initial geometry check caught misplaced reverser side rails and excessive wick overhang. After repositioning, vertex bounds measured 28.350 m across, 11.290 m high and 30.530 m long. Twelve PhysX probes hit twelve neutral contact hulls. Wheelbase was 11.38 m and cowl clearance was 0.545 m.
+- The original flap cutout left overlapping lateral travel envelopes. After widening the fixed bay, 273,246 high-lift vertex samples near the installation cleared the nacelle by at least 281 mm. The four target buckets swept 101 positions each. Minimum clearances were 318 mm above the reference ground, 138 mm below the wing and 41/58 mm between the inner/outer flap and bucket sweeps. These are sampled geometry checks with neutral wing load. They exclude runway roughness, strut compression and structural distortion.
+- The three flap elements reached 38, 44 and 65 degrees. The rig has 24 flap links. The asymmetric test measured 0.607 and 0.473 m of tip rise. Gear checks covered 57 suspension and steering poses plus 81 retraction positions. Four doors passed 404 poses in total.
+- Checked 32 registered controls, twelve paints, 74 tables and 62 shades. Table and shade picks were followed through the normal per-frame animation entry point. An independent review caught an early return of the forward levers. A new test verifies that they stay at idle until spool recovery. Compare [transit](../Pics/737-200-rev-transit.png), [deployment](../Pics/737-200-rev-indication.png) and [recovery](../Pics/737-200-rev-recovery.png).
+- Offline tests covered 2,263 seat labels across fifteen variants, 18 landing drops for the -200, 64 reverse interlock combinations and four rollout timesteps. Across 356 reduced-order guidance trials the worst final altitude, speed and heading errors were 0.901 m, 0.079 m/s and 0.024 degrees. Eighteen envelope faults and the optional link tests also passed.
+- The install ZIP has one GameData folder and one ReVehicles child with 15 parts, one plugin and the original license. Both validators rejected ten malformed archives. The merge test preserves an unrelated stock file.
+
+No KSP process was started. Live main-wheel contact, reverse force and cancellation on a bounce, gear retraction after takeoff, input ownership, save and reload, crew replacements, ReAtmo, FAR, ReCam, ReCivil and frame times require a permitted game test. The gauges, reverse thrust and flight dynamics are approximations.
+
 ## 0.0.14-alpha.2 - 737-600 cabin controls
 
 The 737-600 was missing from the per-frame table and shade update in alpha.1. Direct animation checks missed the omission. The replacement test picks a table and shade, drives 50 frames of 20 ms through Jet.Pose per movement, verifies both endpoints and checks that adjacent controls stay still. Run the test on the short NG and all three Classics. The game-side input path still requires a KSP test.

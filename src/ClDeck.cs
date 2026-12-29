@@ -43,6 +43,7 @@ internal sealed partial class Jet
         Rod(Trim,p+V(0,0,.007f),p+V(0,0,.0035f),r+.0038f,24);
         Rod(Bakelite,p+V(0,0,.0035f),p+V(0,0,.0006f),r+.0024f,28);
         RoundMask(p,r);
+        if(original)OriginalBezel(p,r,adjust);
         if(!adjust)return;
         for(int i=-1;i<=1;i+=2)for(int j=-1;j<=1;j+=2)
             Fastener(p+V(i*r*.91f,j*r*.91f,.0052f),.0028f);
@@ -101,6 +102,10 @@ internal sealed partial class Jet
         for(int j=0;j<4;j++)Legend(JetModel.Positions[2*j+1]+"  /  "+JetModel.Positions[2*j+2],
             V(-.264f,.167f-.012f*j,18.095f),.005f);
         if(ClEis)FourEnginePanel();else ClEnginePanel();
+        ClGearPanel();
+    }
+    void ClGearPanel()
+    {
         for(int i=0;i<2;i++)
             Box(Guard,ClLeadingLamp(i)+V(0,0,.011f),V(.049f,.025f,.021f));
         Box(Slate,V(.192f,.225f,18.13f),V(.098f,.346f,.052f));

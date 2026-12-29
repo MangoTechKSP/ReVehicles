@@ -5,6 +5,7 @@ internal sealed partial class Jet
     // Local Y is up. Station Z increases toward the flight deck.
     void Interior()
     {
+        if(original){OriginalCabin();return;}
         if(er){ErCabin();return;}
         if(clSeries){ClCabin();return;}
         if(six){SixCabin();return;}

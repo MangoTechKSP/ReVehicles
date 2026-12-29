@@ -63,24 +63,25 @@ internal sealed partial class Jet
         }
         if(neo)AirbusScreens(Screen);
         else{
-            if(clSeries)ClScreens(Screen);
+            if(original)OriginalScreens(Screen);
+            else if(clSeries)ClScreens(Screen);
             else if(ng)NGScreens(Screen);
             else for(int j=0;j<4;j++)
                 Screen(V((j<2?-1:1)*(j==0||j==3?.684f:.268f),.205f,18.098f),.376f,.281f,j*320,0,320,240);
-            if(!clSeries)for(int j=-2;j<=2;j++)Screen(Mcp(j*.148f,.494f,17.966f),.08f,.026f,84*(j+2),243,84,30);
-            if(!ng&&!clSeries)Screen(V(0,.322f,18.064f),.088f,.082f,96,72,128,123);
+            if(!vintage)for(int j=-2;j<=2;j++)Screen(Mcp(j*.148f,.494f,17.966f),.08f,.026f,84*(j+2),243,84,30);
+            if(!ng&&!vintage)Screen(V(0,.322f,18.064f),.088f,.082f,96,72,128,123);
             for(int s=-1;s<=1;s+=2)
                 Screen(V(.302f*s,-.04f,17.967f)+Quaternion.Euler(50,0,0)*V(0,.071f,-.043f),.149f,.11f,
                     er?1282:440,er?(s<0?0:80):242,156,78,50);
-            if(!ng&&!clSeries)for(int i=-1;i<=1;i++)
+            if(!ng&&!vintage)for(int i=-1;i<=1;i++)
                 Screen(V(i*.034f,.222f+(i==0?.03f:0),18.066f),.028f,.015f,607,245,60,27);
             for(int s=-1;s<=1;s+=2){
-                if(plainNg||er||clSeries)Screen(V(.09f*s,.135f,17.35f),.115f,.028f,679,s<0?244:282,165,36,90);
+                if(plainNg||er||vintage)Screen(V(.09f*s,.135f,17.35f),.115f,.028f,679,s<0?244:282,165,36,90);
                 else Screen(V(.084f*s,.127f,17.356f),.119f,.032f,679,244,165,36,90);
-                Screen(Mcp((clSeries?.493f:.684f)*s,.466f,17.972f),.042f,.034f,862,244,89,60);
-                Screen(Mcp((clSeries?.547f:.738f)*s,.466f,17.972f),.042f,.034f,962,244,89,60);
+                Screen(Mcp((vintage?.493f:.684f)*s,.466f,17.972f),.042f,.034f,862,244,89,60);
+                Screen(Mcp((vintage?.547f:.738f)*s,.466f,17.972f),.042f,.034f,962,244,89,60);
             }
-            if(!clSeries)for(int i=-2;i<=2;i++)
+            if(!vintage)for(int i=-2;i<=2;i++)
                 Screen(Mcp(i*.148f+.052f,.451f,17.952f),.019f,.0034f,1062,244,35,10);
         }
         var t=new GameObject("Flight displays").transform;t.SetParent(parent,false);
@@ -116,7 +117,7 @@ internal sealed partial class Jet
         bool warningOn=caution=="STALL";
         Fill(607,245,60,27,indicatedGear>=.999f?0x145b31:transit?0x981e16:0x101619);
         if(indicatedGear>.001f)Word(614,253,transit?"TRANS":"DOWN",transit?0xffd29a:Cg,2);
-        Word(plainNg||er||clSeries?707:685,255,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Ca,4);
+        Word(plainNg||er||vintage?707:685,255,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Ca,4);
         Fill(862,244,89,60,cautionOn?0xf8911f:0x553525);
         Fill(962,244,89,60,0x471d1a);
         Word(871,279,"MASTER",cautionOn?Cb:0xd59c70,3);
@@ -125,8 +126,9 @@ internal sealed partial class Jet
         Word(984,253,"WARN",0xc38170,3);
         Fill(1062,244,35,10,ap?Cg:0x343b40);
         float sin=Mathf.Sin(bank*Mathf.Deg2Rad),cos=Mathf.Cos(bank*Mathf.Deg2Rad);
-        if(clSeries){
-            ClDraw(kt,ft,rate,pitch,sin,cos,heading,bug,ap,n1,frequency);
+        if(vintage){
+            if(original)OriginalDraw(kt,ft,rate,pitch,sin,cos,heading,bug,ap,n1,frequency);
+            else ClDraw(kt,ft,rate,pitch,sin,cos,heading,bug,ap,n1,frequency);
             atlas.SetPixels32(ink);atlas.Apply(false,false);
             return;
         }

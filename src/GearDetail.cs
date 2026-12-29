@@ -54,7 +54,7 @@ internal sealed partial class Jet
             last=next;
         }
     }
-    float StayLength=>clSeries?.548f:neo?.88f:.628f;
+    float StayLength=>vintage?.548f:neo?.88f:.628f;
     readonly Transform[,] sideStays=new Transform[2,2];
     void MakeStays(int s,Transform leg)
     {
@@ -83,14 +83,14 @@ internal sealed partial class Jet
         // Express the stationary wing bearing in the rotating leg frame.
         // Compute the knee in the wing plane to avoid an elbow flip near stow.
         var q=first.parent.localRotation;
-        var a=clSeries?ClStayAnchor(sign):V(-sign*.969f,.069f,.029f);
-        var b=q*(neutral[sign+1]+V(0,clSeries?ClStayPin:.989f,0));
+        var a=vintage?ClStayAnchor(sign):V(-sign*.969f,.069f,.029f);
+        var b=q*(neutral[sign+1]+V(0,vintage?ClStayPin:.989f,0));
         var d=b-a;
         float rise=Mathf.Sqrt(Mathf.Max(0,StayLength*StayLength-.25f*d.sqrMagnitude));
         var bend=Vector3.Cross(Vector3.forward,d).normalized*sign;
         // Fold forward in the shallow Classic root. A vertical fold puts
         // the knee through the top skin before the gear is fully home.
-        if(clSeries)bend=bend*.4226183f+Vector3.forward*.9063078f;
+        if(vintage)bend=bend*.4226183f+Vector3.forward*.9063078f;
         if(six){
             // The NG anchor is 29 mm forward of the moving joint. Fold in
             // the plane normal to d so both rigid links keep their length.
@@ -98,7 +98,7 @@ internal sealed partial class Jet
             bend=bend*.4226183f+forward*.9063078f;
         }
         var knee=(a+b)*.5f+bend*rise;
-        var pinAxis=clSeries||six?Vector3.Cross(d,bend).normalized:Vector3.forward;
+        var pinAxis=vintage||six?Vector3.Cross(d,bend).normalized:Vector3.forward;
         var inv=Quaternion.Inverse(q);
         first.localPosition=inv*a;
         first.localRotation=inv*Quaternion.LookRotation(knee-a,Vector3.Cross(knee-a,pinAxis));
@@ -112,7 +112,7 @@ internal sealed partial class Jet
         // gear state. The previous leg ended short of the wing lower surface.
         if(s==0)return;
         Begin("Main trunnion "+s,root,p);
-        if(clSeries){ClMainMount(s,p);return;}
+        if(vintage){ClMainMount(s,p);return;}
         float height=neo?.238f:.367f;
         var anchor=p+V(-s*.969f,.069f,.029f);
         // The inboard side-stay pin is on a fixed rib below the wing.
@@ -168,7 +168,7 @@ internal sealed partial class Jet
         Box(0xcb422b,tag+V(0,.039f,.004f),V(.083f,.021f,.002f));
         for(int k=0;k<4;k++)Box(Marker,tag+V(0,.012f-.012f*k,.004f),V(k==3?.045f:.071f,.004f,.002f));
         if(nose){
-            if(clSeries){ClNoseHead(p,hub);return;}
+            if(vintage){ClNoseHead(p,hub);return;}
             var joint=bottom+V(0,.354f,.122f);
             Rod(StrutPaint,joint-V(.14f,0,0),joint+V(.14f,0,0),.065f,16);
             for(int j=-1;j<=1;j+=2){
@@ -188,7 +188,7 @@ internal sealed partial class Jet
             Rod(StrutPaint,joint,p+V(0,-.11f,.553f),.049f,14);
             Rod(Al,p+V(0,-.11f,.553f),p+V(0,0,.612f),.042f,12);
         }else{
-            if(clSeries){ClMainLeg(s,p,hub);return;}
+            if(vintage){ClMainLeg(s,p,hub);return;}
             Rod(Pin,hub+V(-.134f,.989f,0),hub+V(.134f,.989f,0),.061f,18);
             if(!neo){BoeingStrutDoor(s,p);return;}
             var panel=p+V(s*.238f,-.33f,0);
@@ -205,8 +205,8 @@ internal sealed partial class Jet
             }
         }
     }
-    float TyreRadius(bool nose)=>clSeries?(nose?ClNoseRadius:ClMainRadius):(nose?.343f:.56f);
-    float WheelOffset(bool nose)=>clSeries?(nose?ClNoseOffset:ClMainOffset):neo?(nose?.25f:.465f):(nose?.14f:.225f);
+    float TyreRadius(bool nose)=>vintage?(nose?ClNoseRadius:ClMainRadius):(nose?.343f:.56f);
+    float WheelOffset(bool nose)=>vintage?(nose?ClNoseOffset:ClMainOffset):neo?(nose?.25f:.465f):(nose?.14f:.225f);
     void LowerGear(int s,Vector3 hub,float r)
     {
         bool nose=s==0;
@@ -332,16 +332,16 @@ internal sealed partial class Jet
     {
         bool nose=s==0;
         var c=hub+V(side*WheelOffset(nose),0,0);
-        float width=clSeries?(nose?ClNoseHalfWidth:ClMainHalfWidth):nose?.103f:.188f;
+        float width=vintage?(nose?ClNoseHalfWidth:ClMainHalfWidth):nose?.103f:.188f;
         int n=beadX.Length-1;
         Grid(Rubber,56,n*2,(u,v)=>{
             float a=u*Tau;
             int t=Mathf.RoundToInt(v*n*2)-n,b=Mathf.Abs(t);
             float profile=beadR[b];
-            if(clSeries&&!nose)profile-=.085f*Mathf.Clamp01((.766f-profile)/.215f);
+            if(vintage&&!nose)profile-=.085f*Mathf.Clamp01((.766f-profile)/.215f);
             return c+V(Mathf.Sign(t)*width*beadX[b],r*profile*Mathf.Cos(a),r*profile*Mathf.Sin(a));
         });
-        if(clSeries){ClRim(s,side,c,r,width);return;}
+        if(vintage){ClRim(s,side,c,r,width);return;}
         Vector3 Ax(float h)=>c+V(side*h*width,0,0);
         Rod(Pin,Ax(-.875f),Ax(.69f),r*.571f,44);
         Rod(Hydraulic,Ax(.69f),Ax(.715f),r*.53f,44);

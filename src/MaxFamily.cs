@@ -4,8 +4,8 @@ using UnityEngine;
 internal sealed partial class Jet
 {
     internal readonly bool max8;
-    float AftShift=>six?JetModel.SixTailShift:cl500?JetModel.FiveTailShift:cl400?JetModel.FourTailShift:cl300?JetModel.ClTailShift:seven?JetModel.SevenTailShift:shortBoeing?2.65f:0;
-    float WingShift=>six?JetModel.SixWingShift:cl500?7.87f:cl400?4.69f:cl300?JetModel.ClWingShift:er?JetModel.ErWingShift:seven?JetModel.SevenWingShift:shortBoeing?3.27f:1.73f;
+    float AftShift=>original?JetModel.OriginalTailShift:six?JetModel.SixTailShift:cl500?JetModel.FiveTailShift:cl400?JetModel.FourTailShift:cl300?JetModel.ClTailShift:seven?JetModel.SevenTailShift:shortBoeing?2.65f:0;
+    float WingShift=>original?7.61f:six?JetModel.SixWingShift:cl500?7.87f:cl400?4.69f:cl300?JetModel.ClWingShift:er?JetModel.ErWingShift:seven?JetModel.SevenWingShift:shortBoeing?3.27f:1.73f;
     float MaxMainZ=>JetModel.MainStation(type);
     float MaxNoseZ=>JetModel.NoseStation(type);
     Transform StationGroup(string name,float shift)

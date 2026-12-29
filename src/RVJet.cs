@@ -31,7 +31,29 @@ public sealed partial class RVJet : ModuleCommand
     [KSPField(isPersistant=true,guiName="Cabin brightness",guiUnits="%",guiFormat="F0")]
     [UI_FloatRange(minValue=15f,maxValue=100f,stepIncrement=1f)]
     public float fourCabinLevel=100;
-    bool CabinDimmable=>JetModel.ClEis(aircraft)||aircraft==Airliner.B736;
+    bool CabinDimmable=>JetModel.ClEis(aircraft)||aircraft==Airliner.B736||aircraft==Airliner.B732;
+    JetModel.OriginalReverse reverse;
+    int loadedMains;
+    float runwaySpeed;
+    // Never re-arm reverse on load. Discard reverse RPM before enabling forward thrust.
+    [KSPField(isPersistant=true)] public bool reverseWasActive;
+    [KSPField(guiName="Reversers")] public string reverseStatus="STOWED";
+    bool ReversePermitted=>JetModel.ReverseAllowed(loadedMains,gear>=.999f&&!retract,engine,
+        door==0&&!open,!AutopilotOn&&Application.isFocused&&OwnsActiveCommand()&&!vessel.packed);
+    [KSPEvent(guiActive=false,guiName="Toggle reverse thrust")]
+    public void ToggleReverse()
+    {
+        if(aircraft!=Airliner.B732||!vessel)return;
+        if(!reverse.Toggle(ReversePermitted,runwaySpeed,vessel.ctrlState.mainThrottle))
+            ScreenMessages.PostScreenMessage("Reverse requires both mains loaded, 18 m/s forward, idle throttle, engines on and CMD off.",4);
+        reverseStatus=reverse.Status;
+    }
+    void CancelReverse()
+    {
+        reverse.Cancel();
+        reverseStatus=reverse.Status;
+        loadedMains=0;
+    }
     float fourCompression;
     bool fourLoaded;
     bool EisServiceReady=>JetModel.ClEis(aircraft)&&vessel&&!vessel.packed&&
@@ -161,6 +183,7 @@ public sealed partial class RVJet : ModuleCommand
     }
     void ReleaseCabinControls()
     {
+        CancelReverse();
         SilenceWarnings();
         if(AutopilotOn)director.Disconnect("Control released");
         walk.Close(true);
@@ -199,6 +222,13 @@ public sealed partial class RVJet : ModuleCommand
         if(HighLogic.LoadedSceneIsFlight)GameEvents.onGamePause.Add(SilenceWarnings);
         aircraft=JetModel.Resolve(variant,airbus,max8,acf);
         airbus=JetModel.IsAirbus(aircraft);
+        bool original=aircraft==Airliner.B732;
+        Fields[nameof(reverseStatus)].guiActive=original;
+        Events[nameof(ToggleReverse)].guiActive=original;
+        if(original&&reverseWasActive){
+            spool=Mathf.Min(spool,engine?.18f:0);
+            reverseWasActive=false;
+        }
         bool four=aircraft==Airliner.B734;
         Fields[nameof(skidStatus)].guiActive=four||aircraft==Airliner.B739;
         Fields[nameof(fourCabinLevel)].guiActive=CabinDimmable;
@@ -218,7 +248,7 @@ public sealed partial class RVJet : ModuleCommand
         model = Airframe.Install(part,aircraft);
         if(model&&Airframe.Find(model,out var initial)){
             if(initial.a319||initial.classic)RestoreRadios(initial);
-            if(initial.er||initial.plainNg||initial.clSeries)initial.NGStandbyKHz=ngStandby;
+            if(initial.er||initial.plainNg||initial.vintage)initial.NGStandbyKHz=ngStandby;
             if(initial.cl400){
                 fourCrush=float.IsNaN(fourCrush)?0:Mathf.Clamp01(fourCrush);
                 fourInspection=JetModel.FourInspection(fourInspection,fourCrush,false);
@@ -290,6 +320,7 @@ public sealed partial class RVJet : ModuleCommand
     {
         if(atmosphere.Conflict)GUILayout.Label(airSource);
         GUILayout.Label(alert + "   N1 " + spool.ToString("P0"));
+        if(aircraft==Airliner.B732&&GUILayout.Button("Reverse thrust | "+reverseStatus))ToggleReverse();
         if(aircraft==Airliner.B734&&fourInspection&&GUILayout.Button("Inspect / replace tail skid"))ServiceFourSkid();
         if (GUILayout.Button(engine ? "Engine cutoff" : "Engine start")) Engines();
         GUILayout.BeginHorizontal();
@@ -343,6 +374,7 @@ public sealed partial class RVJet : ModuleCommand
         base.OnUpdate();
         if (!model || !HighLogic.LoadedSceneIsFlight || vessel == null) { ReleaseCabinControls(); return; }
         bool allowed = Application.isFocused && OwnsActiveCommand() && !vessel.packed;
+        if(!allowed)CancelReverse();
         if (!allowed && AutopilotOn) director.Disconnect("Control unavailable");
         walk.InputStep(model, allowed, viewKeys);
         UpdateWarnings(allowed);
@@ -353,6 +385,13 @@ public sealed partial class RVJet : ModuleCommand
         }
         viewWasActive = walk.Active;
         if(Airframe.Find(model,out var airframe)){
+            if(airframe.original){
+                airframe.originalReverseRequested=reverse.Requested;
+                airframe.originalReverseRecovering=reverse.Recovering;
+                airframe.originalReversePower=reverse.Power;
+                airframe.originalReverseExtension=reverse.Extension;
+                airframe.OriginalReversePose(reverse.Extension);
+            }
             if(airframe.cl400)airframe.FourSkidPose(fourCompression);
             if(CabinDimmable)airframe.SetCabinLevel(fourCabinLevel*.01f);
             if(airframe.er)airframe.ErSkidPose(erSkidExtension,erSkidCompression);
@@ -398,13 +437,15 @@ public sealed partial class RVJet : ModuleCommand
         Vector3 v = vessel.srf_velocity;
         Vector3 f = model.forward, r = model.right, u = model.up;
         contact = grounded = false;
+        loadedMains=0;
+        runwaySpeed=float.PositiveInfinity;
         if(Airframe.Find(model,out var rig)){
             rig.ResetContacts(dt);
-            if(rig.plainNg||rig.er||rig.clSeries)rig.leverThrust=c.mainThrottle;
+            if(rig.plainNg||rig.er||rig.vintage)rig.leverThrust=c.mainThrottle;
         }
         if (gear > .99f)
         {
-            float main=JetModel.MainStation(aircraft),offset=airbus?3.795f:JetModel.ClSeries(aircraft)?JetModel.ClHalfTrack:2.86f;
+            float main=JetModel.MainStation(aircraft),offset=airbus?3.795f:JetModel.Vintage(aircraft)?JetModel.ClHalfTrack:2.86f;
             Wheel(rb, v, f, u, 0, JetModel.NoseStation(aircraft), 1f/9, c.yaw);
             Wheel(rb, v, f, u, -offset, main, 4f/9, 0);
             Wheel(rb, v, f, u, offset, main, 4f/9, 0);
@@ -414,7 +455,7 @@ public sealed partial class RVJet : ModuleCommand
         AdvanceEntries(dt);
         gear = JetModel.Approach(gear, retract ? 0 : 1, dt, 8);
         float rho = (float)vessel.atmDensity;
-        if(JetModel.HasSlatsOnly(aircraft)||JetModel.ClSeries(aircraft)||JetModel.PlainNg(aircraft)||aircraft==Airliner.B739)
+        if(JetModel.HasSlatsOnly(aircraft)||JetModel.Vintage(aircraft)||JetModel.PlainNg(aircraft)||aircraft==Airliner.B739)
             equivalentKnots=JetModel.EquivalentKnots((v-ambientWind).magnitude,rho);
         if(JetModel.HasSlatsOnly(aircraft)){
             slatsOnly=JetModel.AcfSlatsOnly(detent,lastLever,slatsOnly,equivalentKnots);
@@ -426,14 +467,19 @@ public sealed partial class RVJet : ModuleCommand
         flap = JetModel.Approach(flap, (airbus?detent*.25f:JetModel.FlapTarget(detent)), dt, 24);
         spoiler = JetModel.Approach(spoiler, spoilers ? 1 : 0, dt, 1.4f);
         if (!vessel.mainBody.atmosphereContainsOxygen || rho < .02f) engine = false;
-        spool = JetModel.Approach(spool, engine ? .18f + .82f * c.mainThrottle : 0, dt, 6);
+        float throttle=c.mainThrottle;
+        if(aircraft==Airliner.B732){
+            throttle=reverse.Step(ReversePermitted,runwaySpeed,throttle,spool,dt);
+            reverseWasActive=reverse.Active;
+        }
+        spool = JetModel.Approach(spool, engine ? .18f + .82f * throttle : 0, dt, 6);
         float thrust = engine ? JetModel.TakeoffThrust(aircraft) * spool * spool * Mathf.Clamp01(rho / 1.225f) : 0;
-        if(rig!=null&&(rig.clSeries||rig.six))rig.clFuelKgPerHour=0;
+        if(rig!=null&&(rig.vintage||rig.six))rig.clFuelKgPerHour=0;
         if (thrust > 0)
         {
-            double demand = thrust * JetModel.FuelKgPerKnSecond * dt / 5;
+            double demand = JetModel.FuelDemand(aircraft,thrust,dt);
             double supplied = part.RequestResource("LiquidFuel", demand);
-            if(rig!=null&&(rig.clSeries||rig.six))rig.clFuelKgPerHour=JetModel.FuelPerEngine(supplied,dt);
+            if(rig!=null&&(rig.vintage||rig.six))rig.clFuelKgPerHour=JetModel.FuelPerEngine(supplied,dt);
             if(JetModel.ClEis(aircraft)){
                 fourFuelUsedKg+=JetModel.FuelUsedPerEngine(supplied);
                 if(rig!=null)rig.fourFuelUsedKg=fourFuelUsedKg;
@@ -441,6 +487,11 @@ public sealed partial class RVJet : ModuleCommand
             if (supplied < demand * .999) engine = false;
             thrust *= (float)(supplied / demand);
             part.AddThermalFlux(JetModel.HeatKw(supplied, dt));
+        }
+        if(aircraft==Airliner.B732){
+            if(!engine)reverse.Cancel();
+            thrust=reverse.Axial(thrust);
+            reverseStatus=reverse.Status;
         }
         // Wheels and door interlocks use planet-relative velocity. Only
         // aerodynamic forces and flow angles are relative to the airmass.
@@ -606,6 +657,10 @@ public sealed partial class RVJet : ModuleCommand
         grounded |= !support || (deck && deck.vessel && deck.vessel.LandedOrSplashed);
         float angle = JetModel.Steering(steering, local.magnitude);
         Vector3 ahead = Vector3.ProjectOnPlane(Quaternion.AngleAxis(angle, hit.normal) * f, hit.normal).normalized;
+        if(aircraft==Airliner.B732&&x!=0){
+            loadedMains|=x<0?1:2;
+            runwaySpeed=Mathf.Min(runwaySpeed,Vector3.Dot(local,ahead));
+        }
         if(Airframe.Find(model,out var rig))
             rig.Contact(x==0?1:x<0?0:2,1.5f-d/scale,angle,Vector3.Dot(local,ahead)/scale);
         Vector3 side = Vector3.Cross(ahead, hit.normal);

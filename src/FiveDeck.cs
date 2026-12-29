@@ -122,7 +122,7 @@ internal sealed partial class Jet
         Rod(Trim,p+V(-.041f,.074f,-.005f),p+V(.041f,.074f,-.005f),.0046f,12);
         Box(Guard,p+V(0,.067f,-.006f),V(.065f,.013f,.008f));
         for(int s=-1;s<=1;s+=2)Fastener(p+V(.029f*s,.067f,-.0105f),.0023f);
-        Legend("737-500",p+V(0,.051f,-.0018f),.0073f,Knob);
+        Legend(original?"737-200":"737-500",p+V(0,.051f,-.0018f),.0073f,Knob);
         string[] items={"CONTROLS","FLAPS","STAB TRIM","SPEED BRAKE","LANDING GEAR","LIGHTS"};
         for(int i=0;i<items.Length;i++){
             float y=.033f-.017f*i;

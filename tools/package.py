@@ -7,6 +7,7 @@ dll=root/'GameData/ReVehicles/Plugins/ReVehicles.dll'
 airbus=cfg.with_name('A320neo.cfg')
 acf=cfg.with_name('A321neo.cfg')
 a319=cfg.with_name('A319-112.cfg')
+original=cfg.with_name('737-200.cfg')
 six=cfg.with_name('737-600.cfg')
 five=cfg.with_name('737-500.cfg')
 four=cfg.with_name('737-400.cfg')
@@ -17,7 +18,7 @@ seven=cfg.with_name('737-700.cfg')
 ng=cfg.with_name('737-800.cfg')
 ceo=cfg.with_name('A320-214.cfg')
 max8=cfg.with_name('737-8.cfg')
-parts=[(cfg,'RV737MAX9',180),(airbus,'RVA320NEO',176),(max8,'RV737MAX8',164),(acf,'RVA321NEO',208),(ng,'RV737800',162),(ceo,'RVA320214',152),(seven,'RV737700',130),(a319,'RVA319112',126),(er,'RV737900ER',206),(classic,'RVA321231',187),(cl300,'RV737300',130),(four,'RV737400',148),(five,'RV737500',110),(six,'RV737600',110)]
+parts=[(cfg,'RV737MAX9',180),(airbus,'RVA320NEO',176),(max8,'RV737MAX8',164),(acf,'RVA321NEO',208),(ng,'RV737800',162),(ceo,'RVA320214',152),(seven,'RV737700',130),(a319,'RVA319112',126),(er,'RV737900ER',206),(classic,'RVA321231',187),(cl300,'RV737300',130),(four,'RV737400',148),(five,'RV737500',110),(six,'RV737600',110),(original,'RV737200',104)]
 expected={part for part,_,_ in parts}
 if set(cfg.parent.rglob('*.cfg'))!=expected:
     raise ValueError("Part catalogue and install manifest differ")
@@ -32,6 +33,7 @@ for part,identifier,capacity in parts:
     assert ('acf = true' in text)==(part==acf)
     assert ('variant = A319' in text)==(part==a319)
     assert ('variant = A321Ceo' in text)==(part==classic)
+    assert ('variant = B732' in text)==(part==original)
     assert ('variant = B736' in text)==(part==six)
     assert ('variant = B735' in text)==(part==five)
     assert ('variant = B734' in text)==(part==four)
@@ -78,11 +80,19 @@ def validate_archive(archive):
             if (base/name).read_bytes()!=source.read_bytes():
                 raise ValueError("Extraction mismatch: "+name)
 
+def write_archive(destination, payload):
+    # Ignore local timestamps, permissions and directory enumeration order.
+    # Repacking the same release files should preserve its public checksum.
+    with zipfile.ZipFile(destination,'w') as archive:
+        for name,source in sorted(payload.items()):
+            info=zipfile.ZipInfo(name, date_time=(1980,1,1,0,0,0))
+            info.create_system=3
+            info.external_attr=0o100644 << 16
+            archive.writestr(info,source.read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
+
 temp=out.with_suffix('.zip.partial')
 try:
-    with zipfile.ZipFile(temp,'w',zipfile.ZIP_DEFLATED) as z:
-        for name,f in files.items():
-            z.write(f,name)
+    write_archive(temp,files)
     validate_archive(temp)
     temp.replace(out)
 finally:

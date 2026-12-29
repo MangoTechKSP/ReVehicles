@@ -139,6 +139,20 @@ public sealed partial class RVJet
         if(acf && guideIndex==4)body.text+=guideChinese
             ? "\n\n第 26 排靠窗位置是折叠乘务员座椅。该排仅提供 B、C、D、E 四个客座。第 3 号门的横向过道可探索，门扇固定。"
             : "\n\nRow 26 has passenger seats B, C, D and E. Foldaway crew seats take the window positions. You can explore the cross aisle at door 3, but these exit panels are fixed.";
+        if(aircraft==Airliner.B732){
+            if(guideIndex==0)body.text=(guideChinese
+                ? "选择 737-200 Advanced，驾驶舱 2 席，头等舱 14 席，经济舱 88 席。两台 JT8D-17 合计起飞推力 142.34 千牛。运营空重 29.620 吨，含后货舱辅助油箱的燃油容量为 18.143 吨。\n\n"
+                : "Select the 737-200 Advanced with two pilots, 14 first-class seats and 88 economy seats. The two JT8D-17 engines provide 142.34 kN combined takeoff thrust. Operating empty mass is 29.620 t. Fuel capacity including the aft auxiliary tank is 18.143 t.\n\n")+body.text;
+            if(guideIndex==3)body.text+=guideChinese
+                ? "\n\n第 1 排只设右侧 D、F 座。第 18 和 19 排左侧为 A、C 座。第 8 和 9 排之间可降低视点走到固定翼上出口。就座后可操作遮光板和前排椅背桌板。部件菜单可调客舱亮度。"
+                : "\n\nRow 1 has seats D and F only. Rows 18 and 19 have A and C on the left. Lower your viewpoint between rows 8 and 9 to reach the fixed overwing exit. Click nearby shades and trays when seated. Set cabin brightness in the part menu.";
+            if(guideIndex==4)body.text+=guideChinese
+                ? "\n\n两侧空速表左下旋钮控制参考游标。左键从 80 节开始，每次调高 5 节，最高 450 节。右键调低，低于 80 节时收起。正驾驶时钟下的 LIGHTS TEST 点亮警告和反推指示灯 3 秒，机构保持原位。CHR 启动、暂停或归零。点电台备用频率左右两侧减、加 25 kHz，按交换键切换工作频率。"
+                : "\n\nLeft-click the knob below either airspeed indicator to show a reference at 80 kt, then raise it in 5 kt steps to 450. Right-click to lower or hide it. LIGHTS TEST below the captain's clock lights warnings and reverser indicators for three seconds without moving the buckets. CHR starts, pauses and resets each timer. Click either side of standby to tune by 25 kHz, then swap to make it active.";
+            if(guideIndex==5)body.text+=guideChinese
+                ? "\n\n本模组的地面反推需要双主轮承载、起落架放下、发动机运行、舱门关闭。断开自动驾驶，收油门至 3% 以下，向前滑跑至少 18 米/秒时点反推手柄或部件菜单 Toggle reverse thrust。等反推斗全开后自动加力。低于 31 米/秒逐渐减力，降至 12 米/秒自动收回。再次点击、加油门或主轮离地也会收回。收回且转速下降后才恢复正推。"
+                : "\n\nFor simulated ground reverse, keep both main wheels loaded, gear down, engines running and doors shut. Disconnect CMD and idle the throttle. Above 18 m/s forward, click the reverse handles or Toggle reverse thrust in the part menu. Power rises after the buckets open, tapers below 31 m/s and cancels at 12 m/s. Click again, advance the throttle or lift a main wheel to cancel. Forward power returns once stowed and spooled down.";
+        }
         if(aircraft==Airliner.B735){
             if(guideIndex==0)body.text=(guideChinese
                 ? "选择 737-500。两台 CFM56-3B1 合计额定起飞推力 164.58 千牛。运营空重 31.311 吨，标准油箱可容纳 16.141 吨燃油。驾驶舱 2 席，头等舱 8 席，经济舱 100 席。\n\n"

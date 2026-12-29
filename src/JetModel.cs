@@ -1,6 +1,6 @@
 using System;
 
-internal enum Airliner { Max9, Max8, A320Neo, A321Acf, B738, A320Ceo, B737, A319, B739, A321Ceo, B733, B734, B735, B736 }
+internal enum Airliner { Max9, Max8, A320Neo, A321Acf, B738, A320Ceo, B737, A319, B739, A321Ceo, B733, B734, B735, B736, B732 }
 
 internal static class JetModel
 {
@@ -15,6 +15,7 @@ internal static class JetModel
             case nameof(Airliner.A321Ceo):return Airliner.A321Ceo;
             case nameof(Airliner.A321Acf):return Airliner.A321Acf;
             case nameof(Airliner.B738):return Airliner.B738;
+            case nameof(Airliner.B732):return Airliner.B732;
             case nameof(Airliner.B736):return Airliner.B736;
             case nameof(Airliner.B735):return Airliner.B735;
             case nameof(Airliner.B734):return Airliner.B734;
@@ -34,7 +35,8 @@ internal static class JetModel
     internal static bool IsNg(Airliner type)=>type==Airliner.B738||PlainNg(type)||type==Airliner.B739;
     internal static bool ClEis(Airliner type)=>type==Airliner.B734||type==Airliner.B735;
     internal static bool ClSeries(Airliner type)=>type==Airliner.B733||ClEis(type);
-    internal static bool ShortBoeing(Airliner type)=>ClSeries(type)||type==Airliner.Max8||type==Airliner.B738||PlainNg(type);
+    internal static bool Vintage(Airliner type)=>ClSeries(type)||type==Airliner.B732;
+    internal static bool ShortBoeing(Airliner type)=>Vintage(type)||type==Airliner.Max8||type==Airliner.B738||PlainNg(type);
     internal static string Title(Airliner type)
     {
         switch(type){
@@ -46,6 +48,7 @@ internal static class JetModel
             case Airliner.A321Ceo:return "A321-231";
             case Airliner.B739:return "737-900ERW";
             case Airliner.B738:return "737-800W";
+            case Airliner.B732:return "737-200 Advanced";
             case Airliner.B736:return "737-600";
             case Airliner.B735:return "737-500";
             case Airliner.B734:return "737-400";
@@ -91,6 +94,11 @@ internal static class JetModel
     internal const float SixMain=5.74f,SixCenter=SixMain+(BoeingNose-SixMain)/9;
     internal const float SixLength=31.24f,SixSpan=SevenSpan,SixClearance=SevenClearance;
     internal const float SixTailShift=12.33f,SixWingShift=7.79f,SixThrust=44000*4.448221615f/1000;
+    // Boeing D6-58325-6 Rev E 2-4 last column and 2-16. FAA E2EA Rev 31
+    // gives 16,000 lbf per JT8D-17, distinct from the -17R.
+    internal const float OriginalMain=5.72f,OriginalNose=17.10f,OriginalCenter=OriginalMain+(OriginalNose-OriginalMain)/9;
+    internal const float OriginalLength=30.53f,OriginalSpan=28.35f,OriginalClearance=.545f,OriginalTailShift=12.58f;
+    internal const float OriginalThrust=32000*4.448221615f/1000;
     // Boeing D6-58325-6 Rev E, 2-7 / 2-12 / 2-17. First weight option,
     // two CFM56-3B1 engines rated at 20,000 lbf each.
     internal const float ClNose=17.05f,ClMain=4.60f,ClHalfTrack=2.615f;
@@ -108,7 +116,7 @@ internal static class JetModel
     // area and the dimensionless coefficients from that model together.
     internal const float ClArea=91.04f,ClCd0=.020f,ClK=.044f,ClGearDrag=.021f;
     internal static float DynamicLoad(float density,float speed,Airliner type)=>
-        .0005f*Math.Max(0,density)*(ClSeries(type)?ClArea:IsNg(type)?NgArea:IsAirbus(type)?NeoArea:Area)*speed*speed;
+        .0005f*Math.Max(0,density)*(Vintage(type)?ClArea:IsNg(type)?NgArea:IsAirbus(type)?NeoArea:Area)*speed*speed;
     // SI surface-relative velocity, metric tonnes, kN and kN m throughout.
     internal static float DynamicLoad(float density, float speed,bool neo=false) =>
         DynamicLoad(density,speed,neo?Airliner.A320Neo:Airliner.Max9);
@@ -139,7 +147,7 @@ internal static class JetModel
         roll*side*(roll*side>0?20:15);
 
     internal static float SpanRatio(Airliner type)=>
-        ClSeries(type)?ClSpan/35.79f:PlainNg(type)?SevenSpan/35.79f:1;
+        type==Airliner.B732?OriginalSpan/35.79f:ClSeries(type)?ClSpan/35.79f:PlainNg(type)?SevenSpan/35.79f:1;
     // First vertical bending mode of each semispan. Units: kN, kN m,
     // metres, seconds. Stiffness, damping and lever arm are estimates.
     internal struct WingResponse
@@ -175,12 +183,13 @@ internal static class JetModel
         share * Math.Max(0, Math.Min(3200, 3532 * compression - 780 * outwardSpeed));
     internal static float NormalForce(float share,float compression,float outwardSpeed,Airliner type)
     {
-        if(ClSeries(type)){
-            // Stroke .165/.235 m corresponds to .530/.460 m ground
-            // clearance at the two nominal weights on the Boeing drawing.
+        if(Vintage(type)){
+            // Both installations lose 70 mm of nacelle clearance from OEW
+            // to MTW: .580 to .510 on the -200 and .530 to .460 on Classics.
+            bool original=type==Airliner.B732;
             bool four=type==Airliner.B734,five=type==Airliner.B735;
-            float light=(five?31.311f:four?33.189f:31.479f)*9.81f;
-            float rate=((five?52.617f:four?63.049f:56.699f)*9.81f-light)/.070f;
+            float light=(original?29.620f:five?31.311f:four?33.189f:31.479f)*9.81f;
+            float rate=((original?58.332f:five?52.617f:four?63.049f:56.699f)*9.81f-light)/.070f;
             float strut=compression<.165f?light*compression/.165f:light+rate*(compression-.165f);
             strut+=Math.Max(0,compression-.235f)*4700;
             return share*Math.Max(0,Math.Min(2450,strut-550*outwardSpeed));
@@ -231,6 +240,57 @@ internal static class JetModel
     // Engineering assumptions for two LEAP-class engines. Only a small part
     // of fuel power reaches the airframe. KSP integrates kW over the step.
     internal const float FuelKgPerKnSecond = .016f;
+    // Approximate JT8D fuel coefficient. Compute demand from unsigned gross
+    // thrust, before redirecting the exhaust or applying the fuel shortage.
+    internal static double FuelDemand(Airliner type,float gross,float dt)=>
+        gross>0&&dt>0?gross*(type==Airliner.B732?.021f:FuelKgPerKnSecond)*dt/5:0;
+    internal static bool ReverseAllowed(int loadedMains,bool gearDown,bool running,bool closed,bool manual)=>
+        loadedMains==3&&gearDown&&running&&closed&&manual;
+
+    // Model assumptions: 1.4 s bucket travel, 42% reverse effectiveness.
+    // Do not carry high reverse RPM into forward thrust after cancellation.
+    internal struct OriginalReverse
+    {
+        internal bool Requested {get;private set;}
+        internal float Extension {get;private set;}
+        internal float Power {get;private set;}
+        internal bool Recovering {get;private set;}
+        internal bool Active=>Requested||Recovering;
+        internal string Status=>Recovering?(Extension>0?"STOWING":"WAIT IDLE"):!Requested?"STOWED":
+            Extension>=1?"REVERSE":Extension>0?"DEPLOYING":"WAIT IDLE";
+        internal void Cancel()
+        {
+            Recovering|=Extension>0;
+            Requested=false;
+            Power=0;
+        }
+        internal bool Toggle(bool permitted,float speed,float throttle)
+        {
+            if(Requested){Cancel();return true;}
+            if(Recovering||!permitted||!(speed>=18&&speed<float.PositiveInfinity&&throttle>=0&&throttle<=.03f))return false;
+            Requested=true;
+            return true;
+        }
+        internal float Step(bool permitted,float speed,float throttle,float spool,float dt)
+        {
+            if(Requested&&(!permitted||!(speed>12&&speed<float.PositiveInfinity&&throttle>=0&&throttle<=.03f)))Cancel();
+            bool deploy=Requested&&(Extension>0||spool<=.30f);
+            Extension=Approach(Extension,deploy?1:0,dt,1.4f);
+            if(Recovering&&Extension==0&&spool<=.20f)Recovering=false;
+            Power=Requested&&Extension>=1?.80f*Math.Min(1,(speed-12)/19):0;
+            return Active?Power:throttle;
+        }
+        internal float Axial(float gross)
+        {
+            if(!(gross>0))return 0;
+            if(!Active)return gross;
+            if(Recovering)return 0;
+            // Before the buckets start to move the engines still make
+            // forward thrust while spooling down. Mask only the intercepted jet.
+            if(Extension<1)return gross*(1-Extension);
+            return -.42f*gross;
+        }
+    }
     // KSP LiquidFuel is 5 kg/unit, split evenly between the paired engines.
     internal static double FuelUsedPerEngine(double units)=>units>0&&!double.IsInfinity(units)?units*2.5:0;
     internal static float FuelPerEngine(double units,float dt)=>dt>0&&units>=0?(float)(FuelUsedPerEngine(units)*3600/dt):-1;
@@ -265,9 +325,9 @@ internal static class JetModel
     internal const float Max9Center=Max9Main+(BoeingNose-Max9Main)/9;
     // Two LEAP-1B27 engines, EASA E.115 p. 7, 12,471 daN each at takeoff.
     internal const float Max8Thrust=249.42f;
-    internal static float Center(Airliner type)=>type==Airliner.B736?SixCenter:type==Airliner.B735?FiveCenter:type==Airliner.B734?FourCenter:type==Airliner.B733?ClCenter:type==Airliner.B739?ErCenter:type==Airliner.A319?A319Center:type==Airliner.B737?SevenCenter:LongBus(type)?AcfCenter:IsAirbus(type)?NeoCenter:ShortBoeing(type)?Max8Center:Max9Center;
-    internal static float NoseStation(Airliner type)=>ClSeries(type)?ClNose:IsAirbus(type)?15.99f:BoeingNose;
-    internal static float MainStation(Airliner type)=>type==Airliner.B736?SixMain:type==Airliner.B735?FiveMain:type==Airliner.B734?FourMain:type==Airliner.B733?ClMain:type==Airliner.B739?ErMain:type==Airliner.A319?A319Main:type==Airliner.B737?SevenMain:LongBus(type)?AcfMain:IsAirbus(type)?3.35f:ShortBoeing(type)?Max8Main:Max9Main;
+    internal static float Center(Airliner type)=>type==Airliner.B732?OriginalCenter:type==Airliner.B736?SixCenter:type==Airliner.B735?FiveCenter:type==Airliner.B734?FourCenter:type==Airliner.B733?ClCenter:type==Airliner.B739?ErCenter:type==Airliner.A319?A319Center:type==Airliner.B737?SevenCenter:LongBus(type)?AcfCenter:IsAirbus(type)?NeoCenter:ShortBoeing(type)?Max8Center:Max9Center;
+    internal static float NoseStation(Airliner type)=>type==Airliner.B732?OriginalNose:ClSeries(type)?ClNose:IsAirbus(type)?15.99f:BoeingNose;
+    internal static float MainStation(Airliner type)=>type==Airliner.B732?OriginalMain:type==Airliner.B736?SixMain:type==Airliner.B735?FiveMain:type==Airliner.B734?FourMain:type==Airliner.B733?ClMain:type==Airliner.B739?ErMain:type==Airliner.A319?A319Main:type==Airliner.B737?SevenMain:LongBus(type)?AcfMain:IsAirbus(type)?3.35f:ShortBoeing(type)?Max8Main:Max9Main;
     internal static float TakeoffThrust(Airliner type)
     {
         switch(type){
@@ -279,6 +339,7 @@ internal static class JetModel
             case Airliner.A321Ceo:return ClassicThrust;
             case Airliner.B739:return ErThrust;
             case Airliner.B738:return NgThrust;
+            case Airliner.B732:return OriginalThrust;
             case Airliner.B736:return SixThrust;
             case Airliner.B735:return FiveThrust;
             case Airliner.B734:return FourThrust;
@@ -298,6 +359,7 @@ internal static class JetModel
             case Airliner.A321Ceo:return ClassicSeats.Capacity;
             case Airliner.B739:return ErSeats.Capacity;
             case Airliner.B738:return NGSeats.Capacity;
+            case Airliner.B732:return OriginalSeats.Capacity;
             case Airliner.B736:return SixSeats.Capacity;
             case Airliner.B735:return FiveSeats.Capacity;
             case Airliner.B734:return FourSeats.Capacity;
@@ -305,7 +367,8 @@ internal static class JetModel
             default:return 180;
         }
     }
-    internal static int PremiumRows(Airliner type)=>type==Airliner.A320Neo||type==Airliner.B739?0:ClSeries(type)||PlainNg(type)||type==Airliner.A319?2:ShortBoeing(type)||type==Airliner.A320Ceo?3:4;
+    internal static int FirstEconomy(Airliner type)=>type==Airliner.B732?OriginalSeats.FirstEconomy:2+4*PremiumRows(type);
+    internal static int PremiumRows(Airliner type)=>type==Airliner.B732?4:type==Airliner.A320Neo||type==Airliner.B739?0:ClSeries(type)||PlainNg(type)||type==Airliner.A319?2:ShortBoeing(type)||type==Airliner.A320Ceo?3:4;
     internal static float Center(bool airbus,bool max8,bool acf=false)=>Center(Resolve(null,airbus,max8,acf));
     internal static float NoseStation(bool airbus)=>NoseStation(airbus?Airliner.A320Neo:Airliner.Max9);
     internal static float MainStation(bool airbus,bool max8,bool acf=false)=>MainStation(Resolve(null,airbus,max8,acf));
@@ -394,6 +457,7 @@ internal static class JetModel
         switch(type){
             case Airliner.B739:return ErSeats.Seat(index,out x,out z);
             case Airliner.B738:return NGSeats.Seat(index,out x,out z);
+            case Airliner.B732:return OriginalSeats.Seat(index,out x,out z);
             case Airliner.B736:return SixSeats.Seat(index,out x,out z);
             case Airliner.B735:return FiveSeats.Seat(index,out x,out z);
             case Airliner.B734:return FourSeats.Seat(index,out x,out z);
@@ -411,6 +475,7 @@ internal static class JetModel
     internal static string SeatLabel(Airliner type,int index)
     {
         if(index<2||index>=Capacity(type))return "";
+        if(type==Airliner.B732)return (1+OriginalSeats.RowOf(index)).ToString()+OriginalSeats.Letter(index);
         if(type==Airliner.B736)return (1+SixSeats.RowOf(index)).ToString()+SixSeats.Letter(index);
         if(type==Airliner.B735)return (1+FiveSeats.RowOf(index)).ToString()+FiveSeats.Letter(index);
         if(type==Airliner.A321Ceo)return (1+ClassicSeats.RowOf(index)).ToString()+ClassicSeats.Letter(index);
@@ -532,7 +597,7 @@ internal static class JetModel
     internal const float BodyDrag=.021f;
     // Approximate changes in barrel friction from pi*D*deltaLength*Cf/S
     // with Cf ~0.003. Use the shorter plain-tip span for induced drag.
-    static float Parasite(Airliner type)=>ClSeries(type)?ClCd0:LongBus(type)?BodyDrag+.0021f:
+    static float Parasite(Airliner type)=>type==Airliner.B732?.0215f:ClSeries(type)?ClCd0:LongBus(type)?BodyDrag+.0021f:
         type==Airliner.A319?BodyDrag-.00113f:type==Airliner.B736?BodyDrag-.00233f:type==Airliner.B737?BodyDrag-.00166f:BodyDrag;
     internal static float DragCredit(bool replaced,float load,float opposingKn,bool acf=false)=>
         DragCredit(replaced,load,opposingKn,acf?Airliner.A321Acf:Airliner.Max9);
@@ -545,10 +610,10 @@ internal static class JetModel
         Drag(cl,flap,spoiler,gear,alpha,acf?Airliner.A321Acf:Airliner.Max9);
     internal static float Drag(float cl,float flap,float spoiler,float gear,float alpha,Airliner type)
     {
-        float spanFactor=PlainNg(type)?35.79f/SevenSpan:1;
-        float induced=ClSeries(type)?ClK:.045f*spanFactor*spanFactor;
+        float spanFactor=type==Airliner.B732?ClSpan/OriginalSpan:PlainNg(type)?35.79f/SevenSpan:1;
+        float induced=(Vintage(type)?ClK:.045f)*spanFactor*spanFactor;
         return Parasite(type) + induced*cl*cl + .095f*flap*flap + .11f*spoiler
-            + (ClSeries(type)?ClGearDrag:.019f)*gear + .52f * (float)Math.Pow(Math.Sin(alpha), 2);
+            + (Vintage(type)?ClGearDrag:.019f)*gear + .52f * (float)Math.Pow(Math.Sin(alpha), 2);
     }
 
     internal static float Approach(float current, float target, float dt, float seconds)

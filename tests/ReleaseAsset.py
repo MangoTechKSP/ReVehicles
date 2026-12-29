@@ -74,7 +74,8 @@ def main():
         asset = None
     else:
         files = [a for a in release["assets"] if a["name"] == name]
-        if len(files) != 1 or release["tag_name"] != tag or files[0]["browser_download_url"] != url:
+        if (len(files) != 1 or len(release["assets"]) != 1 or release["tag_name"] != tag
+                or files[0]["browser_download_url"] != url):
             raise ValueError("Missing or ambiguous release asset")
         asset = files[0]
     remote = download(url)

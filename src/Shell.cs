@@ -49,7 +49,7 @@ internal sealed partial class Jet
             float z=Mathf.Lerp(z0,z1,u);
             // The tail cone wall tapers to the thickness of the APU ring.
             // Keeping the full cabin liner here blocks the exhaust opening.
-            float liner=six||cl400||cl500?Mathf.Lerp(.008f,.055f,Mathf.InverseLerp(-21.06f,-20.61f,z-AftShift)):.055f;
+            float liner=original||six||cl400||cl500?Mathf.Lerp(.008f,.055f,Mathf.InverseLerp(-21.06f,-20.61f,z-AftShift)):.055f;
             return Skin(s,z,Mathf.Lerp(a,b,v),-liner);
         },s<0);
     }
@@ -68,7 +68,7 @@ internal sealed partial class Jet
         // Increase radial sampling at each window without increasing the
         // size of the distant model. A multiple of eight preserves all four
         // corner rays shared with the rectangular skin patch.
-        bool separate=six&&passenger;
+        bool separate=(six||original)&&passenger;
         int segments=insideOnly?48:passenger&&neo?40:24;
         if(passenger){
             Vector3 Surround(float u,float depth){
@@ -113,7 +113,7 @@ internal sealed partial class Jet
     void Shell()
     {
         foreach(int s in new[]{-1,1}){
-            if(clSeries||six)OpenMainBays(s);
+            if(vintage||six)OpenMainBays(s);
             else Band(s,-21.06f+AftShift,WellStart,-Mathf.PI/2,-.47f,Belly);
             Band(s,-21.06f+AftShift,WellStart+.06f,-.47f,-.425f,StripePaint);
             Band(s,-21.06f+AftShift,WellStart+.06f,-.425f,-.25f,SkinPaint);
@@ -121,7 +121,7 @@ internal sealed partial class Jet
             Band(s,19.6f,21.06f,-Mathf.PI/2,-.25f,SkinPaint);
             Band(s,-21.06f+AftShift,17.36f,.85f,Mathf.PI/2,SkinPaint);
             if(er)ErBarrel(s);
-            else if(plainNg||clSeries)SevenBarrel(s);
+            else if(plainNg||vintage)SevenBarrel(s);
             else if(shortBoeing)EightBarrel(s);
             else{
                 float start=-21.06f;
@@ -138,7 +138,7 @@ internal sealed partial class Jet
                 for(int i=0;i<42;i++)Window(s,13.69f-i*.612f,.255f,.135f,.098f);
             }
             Nose(s);
-            if(clSeries||six)ClEyebrows(s);
+            if(vintage||six)ClEyebrows(s);
             Titles(s);
             foreach(float entry in new[]{RearDoor,DoorStation(s<0?0:2)})Jamb(s,entry);
             // The rising tail stripe follows a continuous curve.
@@ -150,9 +150,9 @@ internal sealed partial class Jet
                 },s>0);
             }
         }
-        if(six||cl400||cl500)ClApu();
+        if(original||six||cl400||cl500)ClApu();
         else Rod(Steel,V(0,1.19f,-21.06f+AftShift),V(0,1.19f,-20.99f+AftShift),.14f,32);
-        if(!cl500&&!six)Ball(SkinPaint,V(0,1.938f,-3.8f+AftShift),V(.34f,.15f,.8f));
+        if(!original&&!cl500&&!six)Ball(SkinPaint,V(0,1.938f,-3.8f+AftShift),V(.34f,.15f,.8f));
         Ball(0xee3434,V(0,1.945f,1.8f),V(.08f,.045f,.08f));
         EntryLeaves();
     }

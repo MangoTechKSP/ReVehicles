@@ -40,7 +40,7 @@ internal sealed partial class Jet
             Grid(key,5,1,(u,v)=>{
                 float h=Mathf.Lerp(y,b,u)+(2*v-1)*dx*n;
                 float z=Mathf.Lerp(x,a,u)-(2*v-1)*dy*n+.17f*h;
-                return Skin(s,(six||cl500?11.27f:10.13f)+s*(z-2.15f),.49f+h*.49f,.012f);
+                return Skin(s,(original||six||cl500?11.27f:10.13f)+s*(z-2.15f),.49f+h*.49f,.012f);
             },s<0);
         }
         void Path(float ox,params float[] p){

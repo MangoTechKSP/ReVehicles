@@ -10,6 +10,13 @@ package = runpy.run_path(str(root / "tools" / "package.py"))
 public_verify = runpy.run_path(str(root / "tests" / "ReleaseAsset.py"))["verify"]
 good = {name: path.read_bytes() for name, path in package["files"].items()}
 
+with io.BytesIO() as repacked:
+    package["write_archive"](repacked, dict(reversed(list(package["files"].items()))))
+    if repacked.getvalue() != package["out"].read_bytes():
+        raise AssertionError("Repacking changed the installation ZIP")
+    count = public_verify(root, repacked.getvalue())
+    print("PASS reproducible ZIP and clean/upgrade installs,", count, "files")
+
 
 def check_rejection(mode):
     with io.BytesIO() as archive:

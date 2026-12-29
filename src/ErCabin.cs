@@ -226,13 +226,13 @@ internal sealed partial class Jet
     int latchStart;
     bool traysMoving;
     internal int TrayCount{get;private set;}
-    bool CabinHasTray(int index)=>six?SixSeats.HasTray(index):cl500?FiveSeats.HasTray(index):cl400?FourSeats.HasTray(index):cl300?ClHasTray(index):classic?ClassicSeats.HasTray(index):ErSeats.HasTray(index);
+    bool CabinHasTray(int index)=>original?OriginalSeats.HasTray(index):six?SixSeats.HasTray(index):cl500?FiveSeats.HasTray(index):cl400?FourSeats.HasTray(index):cl300?ClHasTray(index):classic?ClassicSeats.HasTray(index):ErSeats.HasTray(index);
     internal float TrayPosition(int index)=>trayStates!=null&&CabinHasTray(index)?trayStates[index].value:0;
     void BuildErTrays()
     {
-        var node=Begin(six?"737-600 folding tables":clSeries?ClName+" folding tables":classic?"A321 classic folding tables":"737-900ER folding tables",cabin,Vector3.zero);
+        var node=Begin(original?"737-200 folding tables":six?"737-600 folding tables":clSeries?ClName+" folding tables":classic?"A321 classic folding tables":"737-900ER folding tables",cabin,Vector3.zero);
         // Local +Y runs from the hinge to the lip. +Z is the dining face.
-        int tray=six?0x4c4e53:cl500?0xb3b6bb:cl400?0xd4d2c9:cl300?0x534841:0xd9d5c6,print=six?0xe4e2de:cl300?0xdad0bd:0x65717b,red=six?0xf5b843:cl300?0xd89774:0xa93132;
+        int tray=original?0xc7b394:six?0x4c4e53:cl500?0xb3b6bb:cl400?0xd4d2c9:cl300?0x534841:0xd9d5c6,print=original?0x665443:six?0xe4e2de:cl300?0xdad0bd:0x65717b,red=six?0xf5b843:cl300?0xd89774:0xa93132;
         Upholstery(tray,V(0,.135f,0),Quaternion.identity,.371f,.267f,.018f,.023f,0);
         // Single-sided printed safety strip. The buckle, retracting table
         // and upright back symbols stay on the underside when deployed.
@@ -268,10 +268,11 @@ internal sealed partial class Jet
         Upholstery(print,V(0,-.02f,0),Quaternion.identity,.031f,.065f,.011f,.012f,0);
         Box(tray,V(0,-.039f,-.007f),V(.019f,.012f,.006f));
         trayRest=vertices.ToArray();
-        trayStates=new ErTray[six?SixSeats.Capacity:cl500?FiveSeats.Capacity:cl400?FourSeats.Capacity:cl300?SevenSeats.Capacity:classic?ClassicSeats.Capacity:ErSeats.Capacity];
+        trayStates=new ErTray[original?OriginalSeats.Capacity:six?SixSeats.Capacity:cl500?FiveSeats.Capacity:cl400?FourSeats.Capacity:cl300?SevenSeats.Capacity:classic?ClassicSeats.Capacity:ErSeats.Capacity];
         for(int id=2;id<trayStates.Length;id++)if(CabinHasTray(id)){
             float x,z;
-            if(six)SixSeats.Seat(id,out x,out z);
+            if(original)OriginalSeats.Seat(id,out x,out z);
+            else if(six)SixSeats.Seat(id,out x,out z);
             else if(cl500)FiveSeats.Seat(id,out x,out z);
             else if(cl400)FourSeats.Seat(id,out x,out z);
             else if(cl300)SevenSeats.Seat(id,out x,out z);
@@ -304,7 +305,7 @@ internal sealed partial class Jet
         for(int id=2;id<trayStates.Length;id++)if(CabinHasTray(id))PoseErTray(id);
         trayMesh.vertices=tablePoints;
         trayMesh.normals=tableNormals;
-        trayMesh.bounds=(six||cl500)?new Bounds(V(0,.337f,6),V(3.54f,.43f,13.5f)):cl400?new Bounds(V(0,.337f,3.1f),V(3.54f,.43f,19.3f)):cl300?new Bounds(V(0,.337f,4.7f),V(3.54f,.43f,17f)):classic?new Bounds(V(0,.337f,-1),V(3.7f,.43f,28f)):new Bounds(V(0,.337f,1.55f),V(3.54f,.43f,26.8f));
+        trayMesh.bounds=original?new Bounds(V(0,.337f,5),V(3.54f,.43f,12.4f)):(six||cl500)?new Bounds(V(0,.337f,6),V(3.54f,.43f,13.5f)):cl400?new Bounds(V(0,.337f,3.1f),V(3.54f,.43f,19.3f)):cl300?new Bounds(V(0,.337f,4.7f),V(3.54f,.43f,17f)):classic?new Bounds(V(0,.337f,-1),V(3.7f,.43f,28f)):new Bounds(V(0,.337f,1.55f),V(3.54f,.43f,26.8f));
         node.gameObject.AddComponent<MeshFilter>().sharedMesh=trayMesh;
         node.gameObject.AddComponent<MeshRenderer>().sharedMaterials=coats;
     }

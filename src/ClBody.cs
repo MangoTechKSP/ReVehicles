@@ -52,7 +52,7 @@ internal sealed partial class Jet
                 float x=.105f+.801f*u;
                 return Roof(x,Mathf.Lerp(.071f,Top(x),v),rise);
             }
-            if(six||cl400||cl500){
+            if(original||six||cl400||cl500){
                 // Each side of the roof has two openings. Share the curved
                 // rim between the outer skin, the return and the headliner.
                 var lining=V(-s*.016f,-.017f,0);
@@ -113,7 +113,7 @@ internal sealed partial class Jet
     }
 
     static readonly Vector3 ClRudderAxis=V(0,6.56f,-1.415f);
-    float ClConeOffset=>six||cl500?-2.39f:cl400?3.05f:0;
+    float ClConeOffset=>original?-2.64f:six||cl500?-2.39f:cl400?3.05f:0;
     float ClTailOffset=>cl500?-2.39f:cl400?3:0;
     Vector3 ClFin(float h,float t,float face)
     {
@@ -194,7 +194,7 @@ internal sealed partial class Jet
     void ShortBodyHulls()
     {
         void Body(string name,params float[] z)=>
-            ContactHull((six?"NG ":"CL ")+name,z.Length,20,(r,i)=>Skin(1,z[r],Tau*i/20));
+            ContactHull((original?"Original ":six?"NG ":"CL ")+name,z.Length,20,(r,i)=>Skin(1,z[r],Tau*i/20));
         float shift=ClConeOffset;
         Body("cone",-11.12f-shift,-10.65f-shift,-10-shift,-9.28f-shift,-8.35f-shift,-7.09f-shift);
         Body("tail",-7.09f-shift,-6.46f-shift,-5.42f-shift,-4.67f-shift,-3.86f-shift);

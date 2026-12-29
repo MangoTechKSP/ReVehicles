@@ -8,6 +8,7 @@ internal sealed partial class Jet
     internal static readonly float[] ClSpans={1.35f,3.92f,5.6f,7.52f,9.36f,11.12f,12.68f,14.19f};
     internal Vector3 ClFoil(int s,float x,float t,float face)
     {
+        if(original)return OriginalFoil(s,x,t,face);
         float root=Mathf.Min(5.6f,x);
         float lead=10.275f-.718f*root-.508f*(x-root);
         float trail=2.705f-.287f*(x-root);
@@ -40,19 +41,21 @@ internal sealed partial class Jet
         Vector3 last=Vector3.zero;
         Transform parent=root;
         for(int i=0;i<7;i++){
-            float a=ClSpans[i],b=ClSpans[i+1];
-            float Edge(float x)=>Mathf.Lerp(.822f,.701f,Mathf.InverseLerp(3.92f,5.6f,x));
+            var stations=original?OriginalSpans:ClSpans;
+            float a=stations[i],b=stations[i+1];
+            float Edge(float x)=>Mathf.Lerp(original?.868f:.822f,.701f,Mathf.InverseLerp(stations[1],stations[2],x));
             Vector3 Flap(float x,float t,float f)=>ClFoil(s,x,Mathf.Lerp(Edge(x),1,t),f);
             var origin=ClFoil(s,a,.40f,0);
             var spar=Begin("Spar "+s+"."+i,parent,origin,last);
             flex.Add(new Joint(spar,Vector3.forward,s));
             if(i==0)LandingLamp(spar,origin,s);
+            bool fixedBay=original&&i==1;
             bool krueger=i<2;
             foreach(int f in new[]{1,-1}){
                 float start=krueger?0:.069f;
                 Grid(0xc6cfd6,10,23,(u,v)=>{
                     float x=Mathf.Lerp(a,b,u);
-                    return ClFoil(s,x,Mathf.Lerp(start,Edge(x),v*v),f);
+                    return ClFoil(s,x,Mathf.Lerp(start,fixedBay?1:Edge(x),v*v),f);
                 },f*s<0);
                 for(int k=0;k<3;k++){
                     float t=.107f+.207f*k;
@@ -62,22 +65,31 @@ internal sealed partial class Jet
                 if(krueger)Grid(InletMetal,8,12,(u,v)=>ClFoil(s,Mathf.Lerp(a,b,u),.047f*v*v,f)
                     +Vector3.up*(.002f*f),f*s<0);
             }
-            Grid(Steel,12,1,(u,v)=>Flap(Mathf.Lerp(a,b,u),0,2*v-1),s<0);
+            if(!fixedBay)Grid(Steel,12,1,(u,v)=>Flap(Mathf.Lerp(a,b,u),0,2*v-1),s<0);
+            else foreach(float x in new[]{a,b})
+                Grid(Steel,12,1,(u,v)=>Flap(x,u,2*v-1),x==a?s>0:s<0);
             if(cl500&&i==1)FiveGateFairing(Flap);
             if(!krueger)Grid(Steel,6,1,(u,v)=>ClFoil(s,Mathf.Lerp(a,b,u),.069f,2*v-1),s>0);
             ClLeading(s,i,spar,origin,a,b);
-            if(i>0&&i<5){
-                var p=ClFoil(s,a,.522f,1);
+            // The -200 carries its long JT8D under a fixed centre bay.
+            // Leave the full bucket sweep clear between the flap banks.
+            if(fixedBay){
+                OriginalEngine(s,spar,origin);
+                last=origin;parent=spar;
+                continue;
+            }
+            if((original||i>0)&&i<5){
+                var p=ClFoil(s,original&&i==0?2.04f:a,.522f,1);
                 var axis=ClFoil(s,b,.522f,1)-p;
                 spoilers.Add(new Joint(Begin("Lift dump",spar,p,origin),axis,s));
                 foreach(int f in new[]{1,-1})
                     Grid(f>0?0xb1bcc9:Steel,6,5,(u,v)=>{
-                        float x=Mathf.Lerp(a+.022f,b-.022f,u);
+                        float x=Mathf.Lerp(original&&i==0?2.04f:a+.022f,b-.022f,u);
                         return ClFoil(s,x,Mathf.Lerp(.522f,Edge(x)-.009f,v),1)+Vector3.up*(.013f+f*.006f);
                     },s*f<0);
             }
             bool exhaust=cl500&&i==1;
-            float carriageX=i==0?3.52f:exhaust?5.438f:b-.291f;
+            float carriageX=i==0?(original?3.57f:3.52f):exhaust?5.438f:b-.291f;
             Vector3 Pin(float t)=>Flap(carriageX,t,-1)-Vector3.up*.034f;
             void Element(string name,float from,float to,Transform holder,Vector3 pivot,List<Joint> list,bool lateral,
                          out Transform part,out Vector3 pin)
@@ -138,7 +150,7 @@ internal sealed partial class Jet
         }
         Begin("CL tip",parent,last,last);
         Vector3 Cap(float u,float t,float f){
-            float x=14.19f+.25f*u;
+            float x=(original?13.925f:14.19f)+.25f*u;
             var p=ClFoil(s,x,t,0);
             float w=Mathf.Sqrt(Mathf.Max(0,1-u*u));
             p.y+=w*(ClFoil(s,x,t,f).y-p.y);
@@ -244,7 +256,7 @@ internal sealed partial class Jet
         // Two inner Krueger leaves fold under the wing. The outer cuff is
         // divided at flex stations, with three pairs of actuator tracks.
         bool k=i<2;
-        float r=i==1?4.437f:b;
+        float r=i==1?(original?4.096f:4.437f):b;
         float t=k?.021f:.069f;
         var p=ClFoil(s,a,t,k?-1:0);
         var axis=(ClFoil(s,r,t,k?-1:0)-p)*s;
@@ -265,7 +277,7 @@ internal sealed partial class Jet
                 Rod(Steel,pin,Leaf(u,.46f,-1),.017f,10);
                 Rod(Al,pin-axis.normalized*.043f,pin+axis.normalized*.043f,.029f,12);
             }
-            if(i==1){
+            if(i==1&&!original){
                 Begin("Fixed nacelle cuff",spar,origin,origin);
                 foreach(int f in new[]{1,-1})
                     Grid(Al,12,12,(u,v)=>ClFoil(s,Mathf.Lerp(r,b,u),.069f*v*v,f)+Vector3.up*(.004f*f),s*f<0);

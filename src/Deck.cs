@@ -12,7 +12,8 @@ internal sealed partial class Jet
         ClAdiL, ClAdiR, ClHsiL, ClHsiR, ClMapL, ClMapR,
         FourFuel, FourReset, FourN1L, FourN1R,
         FiveMapL, FiveMapR, FiveChartL, FiveChartR, FiveTest,
-        SixMainL, SixMainR, SixLowerL, SixLowerR, SixCardL, SixCardR }
+        SixMainL, SixMainR, SixLowerL, SixLowerR, SixCardL, SixCardR,
+        OriginalReverse, OriginalBugL, OriginalBugR, OriginalTest }
     internal struct Switch
     {
         internal Command action;
@@ -53,7 +54,8 @@ internal sealed partial class Jet
         }
         Box(0x14191d,V(0,.542f,18.225f+McpDepth*.5f),V(1.79f,.024f,.48f-McpDepth));
         // Mode control strip and twin EFIS panels.
-        if(clSeries)ClModePanel();else ModePanel();
+        if(original)OriginalModePanel();
+        else if(clSeries)ClModePanel();else ModePanel();
         float mcp=17.948f+McpDepth;
         var selection=V(.13f,.115f,.055f);
         Hot(Command.Heading,"Selected heading",V(0,.463f,mcp),selection);
@@ -62,14 +64,14 @@ internal sealed partial class Jet
         Hot(Command.AP,"CMD  |  Autopilot",V(.274f,.463f,mcp),V(.092f,.115f,.055f));
         Hot(Command.Disconnect,"CMD disconnect",V(.348f,.441f,17.95f+McpDepth),V(.043f,.047f,.036f));
         Hot(Command.Panel,"Flight deck controls",V(-.296f,.463f,mcp),selection);
-        if(!ng&&!clSeries){
+        if(!ng&&!vintage){
             Hot(Command.RadioDown,"COM 1  -25 kHz",V(-.49f,.475f,17.957f),V(.167f,.1f,.056f));
             Hot(Command.RadioUp,"COM 1  +25 kHz",V(.49f,.475f,17.957f),V(.167f,.1f,.056f));
         }
         for(int s=-1;s<=1;s+=2){
             float x=s*.52f;
             CabinSeat(x,17.4f,.506f,true);
-            if(!clSeries){
+            if(!vintage){
                 Box(Slate,Mcp(.492f*s,.472f,18.013f),V(.208f,.113f,.07f));
                 for(int j=-1;j<=1;j++){
                     Dial(.492f*s+j*.063f,.481f,17.976f+McpDepth,.015f);
@@ -77,8 +79,8 @@ internal sealed partial class Jet
                 }
             }
             for(int j=0;j<2;j++){
-                if(!ng&&!clSeries)MaxDisplay(s*(.268f+.416f*j));
-                var warn=Mcp(s*((clSeries?.493f:.684f)+.054f*j),.466f,18.001f);
+                if(!ng&&!vintage)MaxDisplay(s*(.268f+.416f*j));
+                var warn=Mcp(s*((vintage?.493f:.684f)+.054f*j),.466f,18.001f);
                 Box(Dark,warn,V(.053f,.05f,.033f));
                 Box(j==0?0xb03c18:0x8a1f23,warn-Vector3.forward*.019f,V(.043f,.036f,.014f));
             }
@@ -90,13 +92,14 @@ internal sealed partial class Jet
                 for(int k=0;k<5;k++)Box(Steel,V(x+j*.106f,-.34f+.019f*k,17.982f+.007f*k),V(.131f,.005f,.01f));
             }
         }
-        if(clSeries)ClMainPanel();
+        if(original)OriginalPanel();
+        else if(clSeries)ClMainPanel();
         else if(ng)NGMainPanel();
         else MaxStandbyPanel();
         // Angled control display units flank the thrust pedestal.
         if(ng)NGLowerDisplay();
         else{
-            Box(0x343942,V(0,clSeries?-.222f:-.195f,17.576f),V(.416f,clSeries?.516f:.57f,1.25f));
+            Box(0x343942,V(0,vintage?-.222f:-.195f,17.576f),V(.416f,vintage?.516f:.57f,1.25f));
             Box(Slate,V(0,.061f,17.548f),V(.433f,.105f,.64f));
         }
         for(int s=-1;s<=1;s+=2){
@@ -179,7 +182,7 @@ internal sealed partial class Jet
             Box(Bakelite,hub+V(0,.022f,-.016f),V(.109f,.11f,.066f));
             Box(0x51555c,hub+V(0,.018f,-.053f),V(.08f,.052f,.009f));
             if(er||six)ErChecklist(i,hub);
-            else if(cl500)FiveYokeCard(hub);
+            else if(cl500||original)FiveYokeCard(hub);
             else{
                 Box(0xdee0d9,hub+V(0,.051f,-.061f),V(.097f,.128f,.004f));
                 Box(Guard,hub+V(0,.114f,-.065f),V(.069f,.015f,.007f));
@@ -210,27 +213,35 @@ internal sealed partial class Jet
             Rod(Guard,pivot+V(.088f*s,.156f,0),pivot+V(.094f*s,.156f,0),.012f);
             Legend(s<0?"1":"2",pivot+V(.045f*s,.161f,-.0275f),.014f,Marker);
             Legend("A/T",pivot+V(.045f*s,.145f,-.0265f),.007f,Marker);
-            Rod(Chrome,pivot+V(.013f*s,.197f,.051f),pivot+V(.068f*s,.197f,.051f),.013f);
-            Rod(Dark,pivot+V(.026f*s,.12f,.005f),pivot+V(.026f*s,.194f,.052f),.01f);
+            if(!original){
+                Rod(Chrome,pivot+V(.013f*s,.197f,.051f),pivot+V(.068f*s,.197f,.051f),.013f);
+                Rod(Dark,pivot+V(.026f*s,.12f,.005f),pivot+V(.026f*s,.194f,.052f),.01f);
+            }
         }
+        if(original)OriginalHandle(pivot);
         flapLever=Begin("Flap detent",shell,pivot+V(.117f,0,0));
         Rod(Steel,pivot+V(.117f,0,0),pivot+V(.117f,.126f,0),.011f);
         Box(Knob,pivot+V(.117f,.135f,0),V(.058f,.033f,.049f));
         brakeLever=Begin("Speedbrake",shell,pivot-V(.115f,0,0));
         Rod(Al,pivot-V(.115f,0,0),pivot+V(-.115f,.145f,0),.008f);
         Box(Knob,pivot+V(-.115f,.145f,0),V(.044f,.049f,.028f));
-        var gearAxis=ng||clSeries?NGGearAxis:V(.018f,.154f,18.07f);
-        if(ClEis)gearAxis+=V(0,0,.02f); // Keep the F/O sight line to the lower secondary EIS.
+        var gearAxis=ng||vintage?NGGearAxis:V(.018f,.154f,18.07f);
+        if(ClEis||original)gearAxis+=V(0,0,.02f); // Keep the F/O sight line to the lower engine indications.
         gearLever=Begin("Undercarriage selector",shell,gearAxis);
         Rod(Al,gearAxis,gearAxis-V(0,0,.067f),.009f);
         Rod(Dark,gearAxis+V(-.022f,0,-.067f),gearAxis+V(.022f,0,-.067f),.023f,16);
-        if(ng||clSeries){
+        if(ng||vintage){
             for(int side=-1;side<=1;side+=2)
                 Rod(Chrome,gearAxis+V(.022f*side,0,-.067f),gearAxis+V(.025f*side,0,-.067f),.012f,10);
             Hot(Command.Gear,"Landing gear",gearAxis-V(0,0,.067f),V(.078f,.073f,.064f),gearLever);
         }else Hot(Command.Gear,"Landing gear",V(.017f,.154f,18.02f),V(.075f,.15f,.083f));
-        Hot(Command.Spoilers,"Speedbrake",pivot+V(-.117f,.099f,0),V(.065f,.19f,.27f));
-        Hot(Command.FlapDown,"Extend flaps",pivot+V(.117f,.098f,-.076f),V(.081f,.19f,.15f));
-        Hot(Command.FlapUp,"Retract flaps",pivot+V(.117f,.098f,.076f),V(.081f,.19f,.15f));
+        // The JT8D reverse grips sweep across the forward end of the
+        // adjacent control lanes. Limit those lanes to the actual handles.
+        Hot(Command.Spoilers,"Speedbrake",pivot+V(-.117f,.099f,0),
+            original?V(.056f,.165f,.219f):V(.065f,.19f,.27f));
+        var lane=original?V(.067f,.153f,.104f):V(.081f,.19f,.15f);
+        float height=original?.091f:.098f,reach=original?.053f:.076f;
+        Hot(Command.FlapDown,"Extend flaps",pivot+V(.117f,height,-reach),lane);
+        Hot(Command.FlapUp,"Retract flaps",pivot+V(.117f,height,reach),lane);
     }
 }

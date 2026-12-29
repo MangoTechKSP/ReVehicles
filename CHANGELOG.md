@@ -1,5 +1,14 @@
 # Change log
 
+## 0.0.15-alpha.1 - Boeing 737-200 Advanced
+
+- Add a 30.53 m Original with a 28.35 m wing, swept tail, 12 convex contact proxies, four working entry doors and two JT8D-17s.
+- Animate four target buckets with driven links. Interlock ground reverse with main gear loading, throttle, speed, doors, engines and guidance. Include a cockpit control and a part menu action.
+- Add analog instruments, independent speed reference bugs, a three-second light test and reverse indications. Leave unsupported engine readings blank or dashed.
+- Fit 14 first-class and 88 economy seats, 74 folding tables, 62 shades, seven dimmable cabin lights and 12 paints.
+- Check the rail datum, linkage travel and separation of the flap and bucket sweeps. Verify all 17 install files under GameData/ReVehicles.
+- Make ZIP packaging reproducible for identical input files and require a single uploaded install asset.
+
 ## 0.0.14-alpha.2 - 737-600 cabin controls
 
 - Advance the 737-600 table and shade animations through the normal flight update after a click.

@@ -50,7 +50,6 @@ internal sealed partial class Jet
         float h=.051f*chord*Mathf.Sqrt(t)*(1-t)*2.598f+.003f*t;
         return V(s*x,1.284f+.142f*x+face*h,z-t*chord);
     }
-    static Vector3 SixElevatorPivot(int s,float x)=>SixPlane(s,x,SixPlaneHinge(x),0);
 
     // Close a semicircular control nose without collapsed quads at its axis.
     void SixEndPlate(Vector3 center,int steps,System.Func<float,Vector3> rim,bool reverse)
@@ -107,7 +106,7 @@ internal sealed partial class Jet
             },s>0);
         }
         if(s>0)SixMovingRudder();
-        SixStabilizer(s);
+        SweptStabilizer(s);
     }
     void SixFinMarkings(int s,int steps)
     {
@@ -145,58 +144,65 @@ internal sealed partial class Jet
         foreach(float y in new[]{7.42f,8.14f,8.86f})SixWick(SixRudder(y,1,0),Vector3.back);
     }
 
-    void SixStabilizer(int s)
+    void SweptStabilizer(int s)
     {
-        Begin("NG-600 stabilizer "+s,root,Vector3.zero);
-        const float inner=.912f,outer=6.721f;
+        Begin((original?"Original stabilizer ":"NG-600 stabilizer ")+s,root,Vector3.zero);
+        // Use the same rolled hinge construction on the two short bodies,
+        // with separate chord, dihedral, hinge and tip station definitions.
+        float inner=original?.944f:.912f,outer=original?5.19f:6.721f;
+        float tip=original?5.485f:SixTailTip;
+        float inboard=original?1.036f:SixInboard,outboard=original?5.128f:SixOutboard;
+        float Hinge(float x)=>original?OriginalPlaneHinge(x):SixPlaneHinge(x);
+        Vector3 Plane(int side,float x,float t,float f)=>original?OriginalPlane(side,x,t,f):SixPlane(side,x,t,f);
+        Vector3 Pivot(int side,float x)=>Plane(side,x,Hinge(x),0);
         void Fixed(float l,float r,int n,bool full){
             foreach(int f in new[]{-1,1}){
                 Grid(0xbcc7d1,n,19,(u,v)=>{
                     float x=Mathf.Lerp(l,r,u);
-                    return SixPlane(s,x,(full?1:SixPlaneHinge(x))*v*v,f);
+                    return Plane(s,x,(full?1:Hinge(x))*v*v,f);
                 },s*f<0);
-                Grid(InletMetal,n,7,(u,v)=>SixPlane(s,Mathf.Lerp(l,r,u),.067f*v*v,1.018f*f),s*f<0);
+                Grid(InletMetal,n,7,(u,v)=>Plane(s,Mathf.Lerp(l,r,u),.067f*v*v,1.018f*f),s*f<0);
             }
         }
         Fixed(SixTailRoot,inner,5,true);
         Fixed(inner,outer,26,false);
-        Fixed(outer,SixTailTip,14,true);
-        foreach(float x in new[]{inner,outer,SixTailTip})
-            Grid(Al,18,2,(u,v)=>SixPlane(s,x,Mathf.Lerp(x==SixTailTip?0:SixPlaneHinge(x),1,u),2*v-1),
+        Fixed(outer,tip,14,true);
+        foreach(float x in new[]{inner,outer,tip})
+            Grid(Al,18,2,(u,v)=>Plane(s,x,Mathf.Lerp(x==tip?0:Hinge(x),1,u),2*v-1),
                 x==outer?s>0:s<0);
         // The pivot follows the swept, dihedral rear spar. Leave a circular
         // cove around the leading edge instead of overlapping flat plates.
         Vector3 Cove(float x,float v,float gap){
             float a=(v-.5f)*Mathf.PI;
-            var p=SixElevatorPivot(s,x);
-            float r=SixPlane(s,x,SixPlaneHinge(x),1).y-p.y;
+            var p=Pivot(s,x);
+            float r=Plane(s,x,Hinge(x),1).y-p.y;
             return p+V(0,Mathf.Sin(a),1.095f*Mathf.Cos(a))*(r+gap);
         }
         Grid(Rubber,24,12,(u,v)=>Cove(Mathf.Lerp(inner,outer,u),v,0),s>0);
-        SixWick(SixPlane(s,7.155f,.66f,0),V(s*.040f,.04f,-1));
-        foreach(float x in new[]{1.632f,3.04f,4.655f,6.105f}){
-            var p=SixPlane(s,x,SixPlaneHinge(x),-1);
+        SixWick(Plane(s,tip-.02f,.66f,0),V(s*.040f,.04f,-1));
+        foreach(float x in original?new[]{1.38f,2.49f,3.64f,4.74f}:new[]{1.632f,3.04f,4.655f,6.105f}){
+            var p=Plane(s,x,Hinge(x),-1);
             Ball(Al,p+V(0,.006f,.055f),V(.052f,.041f,.178f),12);
             Rod(Pin,p-V(.058f,0,0),p+V(.058f,0,0),.015f,8);
         }
-        var h=SixElevatorPivot(s,SixInboard);
-        var axis=(SixElevatorPivot(s,SixOutboard)-h)*s;
+        var h=Pivot(s,inboard);
+        var axis=(Pivot(s,outboard)-h)*s;
         elevators.Add(new Joint(Begin("Elevator",root,h),axis,1));
         Vector3 Elevator(float x,float t,float f){
-            var p=SixPlane(s,x,Mathf.Lerp(SixPlaneHinge(x),1,t),f);
+            var p=Plane(s,x,Mathf.Lerp(Hinge(x),1,t),f);
             p.y-=f*.011f*(1-t)*(1-t);
             return p;
         }
-        Grid(Steel,24,12,(u,v)=>Cove(Mathf.Lerp(SixInboard,SixOutboard,u),v,-.011f),s<0);
-        SixEndPlate(h,12,v=>Cove(SixInboard,v,-.011f),s<0);
-        SixEndPlate(SixElevatorPivot(s,SixOutboard),12,v=>Cove(SixOutboard,v,-.011f),s>0);
+        Grid(Steel,24,12,(u,v)=>Cove(Mathf.Lerp(inboard,outboard,u),v,-.011f),s<0);
+        SixEndPlate(h,12,v=>Cove(inboard,v,-.011f),s<0);
+        SixEndPlate(Pivot(s,outboard),12,v=>Cove(outboard,v,-.011f),s>0);
         foreach(int f in new[]{-1,1})
-            Grid(Al,24,9,(u,v)=>Elevator(Mathf.Lerp(SixInboard,SixOutboard,u),v,f),s*f<0);
-        foreach(float x in new[]{SixInboard,SixOutboard})
-            Grid(Steel,9,1,(u,v)=>Elevator(x,u,2*v-1),x==SixInboard?s>0:s<0);
-        Grid(Al,24,1,(u,v)=>Elevator(Mathf.Lerp(SixInboard,SixOutboard,u),1,2*v-1),s>0);
+            Grid(Al,24,9,(u,v)=>Elevator(Mathf.Lerp(inboard,outboard,u),v,f),s*f<0);
+        foreach(float x in new[]{inboard,outboard})
+            Grid(Steel,9,1,(u,v)=>Elevator(x,u,2*v-1),x==inboard?s>0:s<0);
+        Grid(Al,24,1,(u,v)=>Elevator(Mathf.Lerp(inboard,outboard,u),1,2*v-1),s>0);
         // One recessed balance-tab outline and its four hinge barrels.
-        const float tabStart=1.94f,tabEnd=5.52f;
+        float tabStart=original?1.53f:1.94f,tabEnd=original?4.43f:5.52f;
         foreach(int f in new[]{-1,1}){
             Grid(Steel,16,1,(u,v)=>Elevator(Mathf.Lerp(tabStart,tabEnd,u),.694f+.014f*v,f)+V(0,.002f*f,0),s*f<0);
             foreach(float x in new[]{tabStart,tabEnd})
@@ -206,7 +212,7 @@ internal sealed partial class Jet
             float x=Mathf.Lerp(tabStart+.146f,tabEnd-.146f,i/3f);
             Rod(Al,Elevator(x-.058f,.70f,-1),Elevator(x+.058f,.70f,-1),.013f,10);
         }
-        foreach(float x in new[]{5.81f,6.418f})SixWick(Elevator(x,1,0),Vector3.back);
+        foreach(float x in original?new[]{4.41f,4.735f}:new[]{5.81f,6.418f})SixWick(Elevator(x,1,0),Vector3.back);
     }
 
     void SixDistantTail(int s)

@@ -223,7 +223,7 @@ internal static class ModelTests
             Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
             Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
         }
-        Check(total==2161,"all fourteen cabin manifests");
+        Check(total==2263,"all fifteen cabin manifests");
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
         for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
         Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
@@ -245,7 +245,7 @@ internal static class ModelTests
             Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
             Near(sink,0,.001,"737-800W settled sink rate");
         }
-        Console.WriteLine("PASS fourteen typed variants, legacy configuration, 2161 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+        Console.WriteLine("PASS fifteen typed variants, legacy configuration, 2263 seat labels, 737-800W cabin, takeoff thrust and nine drops");
     }
     static void CheckCl500()
     {
@@ -403,6 +403,104 @@ internal static class ModelTests
             Near(wing.left,-.14*28.88/35.79,.001,"737-300 ground droop");
         }
         Console.WriteLine("PASS 737-300: 128 seats, CFM56-3B1 fuel and thrust, Classic drag, 15 drops, four flex time steps");
+    }
+    static void CheckOriginal()
+    {
+        const Airliner type=Airliner.B732;
+        Check(JetModel.Resolve("B732",true,true,true)==type&&JetModel.Vintage(type)&&
+            JetModel.ShortBoeing(type)&&!JetModel.IsNg(type)&&!JetModel.ClSeries(type)&&
+            JetModel.Title(type)=="737-200 Advanced","737-200 Advanced family");
+        Check(JetModel.Capacity(type)==104&&JetModel.FirstEconomy(type)==16,"737-200 cabin split");
+        int seat=2,trays=0;
+        for(int row=1;row<=19;row++){
+            string letters=row==1?"DF":row<=4?"CDAF":row>=18?"CDAEF":"CDBEAF";
+            foreach(char letter in letters){
+                Check(JetModel.SeatLabel(type,seat)==row.ToString()+letter&&
+                    JetModel.Seat(type,seat,out float x,out float z)&&(x<0)==(letter<='C')&&
+                    OriginalSeats.Eye(0,1,z+.13f)&&!OriginalSeats.Eye(x,.65f,z),"737-200 asymmetric cabin");
+                if(OriginalSeats.HasTray(seat))trays++;
+                seat++;
+            }
+        }
+        Check(seat==104&&trays==74,"737-200 seats and trays");
+        foreach(int side in new[]{-1,1}){
+            for(int i=0;i<=136;i++)Check(OriginalSeats.Eye(side*i/100f,.85f,7.44f),"737-200 transverse aisle");
+            Check(OriginalSeats.Eye(side,.85f,-2.21f)&&!OriginalSeats.Eye(side,.85f,OriginalSeats.RearPartition),
+                "737-200 rear vestibule and partition");
+        }
+        Near(JetModel.NoseStation(type)-JetModel.MainStation(type),11.38,.0001,"737-200 wheelbase");
+        Near(JetModel.Center(type),5.72+11.38/9,.0001,"737-200 balance");
+        Near(JetModel.TakeoffThrust(type),142.34309,.001,"two JT8D-17 engines");
+        Near(JetModel.DynamicLoad(1.225f,100,type),557.62,.01,"737-200 reference area");
+        Near(JetModel.SpanRatio(type),28.35/35.79,.0001,"737-200 wing span");
+        Near(JetModel.OriginalTailShift-21.06,-8.48,.0001,"737-200 fuselage tail");
+        foreach(float mass in new[]{29.620f,43.091f,47.763f,48.534f,58.105f,58.332f})
+        foreach(float dt in new[]{.01f,.02f,.04f}){
+            float sink=1.8f,stroke=0;
+            for(int i=0;i<8/dt;i++){
+                float support=stroke<0?0:JetModel.NormalForce(1,stroke,-sink,type);
+                sink+=(9.81f-support/mass)*dt;
+                stroke+=sink*dt;
+                Check(stroke<.45f&&support>=0,"737-200 compression and contact");
+            }
+            Near(JetModel.OriginalClearance+.2f-stroke,.58f-.07f*(mass-29.620f)/(58.332f-29.620f),.001,"737-200 nacelle clearance");
+            Near(sink,0,.001,"737-200 damped touchdown");
+        }
+        for(int mask=0;mask<64;mask++)
+            Check(JetModel.ReverseAllowed(mask&3,(mask&4)>0,(mask&8)>0,(mask&16)>0,(mask&32)>0)==(mask==63),
+                "737-200 gear, both mains, engine, doors and manual mode");
+        foreach(float dt in new[]{.01f,.02f,.04f,.08f}){
+            var rev=new JetModel.OriginalReverse();
+            Check(!rev.Toggle(false,60,0)&&!rev.Toggle(true,60,.04f)&&!rev.Toggle(true,17.9f,0)&&
+                !rev.Toggle(true,float.NaN,0)&&!rev.Toggle(true,-32,0)&&rev.Toggle(true,60,0),"reverse gates");
+            float rpm=.6f,speed=60,fuel=0;
+            for(int i=0;i<10/dt;i++){
+                float demand=rev.Step(true,speed,0,rpm,dt);
+                if(i==0)Check(rev.Extension==0&&rev.Axial(100)==100,"retain forward thrust while waiting for idle");
+                rpm=JetModel.Approach(rpm,.18f+.82f*demand,dt,6);
+                float gross=JetModel.OriginalThrust*rpm*rpm;
+                double units=JetModel.FuelDemand(type,gross,dt);
+                fuel+=(float)units;
+                Check(units>0&&JetModel.HeatKw(units,dt)>0&&JetModel.FuelPerEngine(units,dt)>0,"positive reverse fuel and heat");
+                Near(JetModel.HeatKw(units/2,dt),JetModel.HeatKw(units,dt)/2,.0001,"partial fuel heat");
+                if(rev.Extension<1){
+                    Check(rev.Axial(gross)>=0&&rev.Power==0,"no reverse before full travel");
+                    Near(rev.Axial(gross),gross*(1-rev.Extension),.0001,"partial jet interception");
+                }
+                else Near(rev.Axial(gross),-.42*gross,.0001,"redirected thrust");
+                speed+=rev.Axial(gross)/47.763f*dt;
+            }
+            // A 0.60 starting spool leaves about 1.8 seconds of forward
+            // coast-down before the buckets can move. Compare the signed
+            // ten-second impulse including that residual forward thrust.
+            Near(speed,57.25,.08,"JT8D ten-second rollout speed");
+            Check(rev.Power>.79f&&fuel>0&&rev.Status=="REVERSE","reverse power and consumption");
+            for(int i=0;i<2/dt;i++)speed+=rev.Axial(JetModel.OriginalThrust*rpm*rpm)/47.763f*dt;
+            Check(speed<56,"sustained reverse braking impulse");
+            var bounce=rev;
+            bounce.Step(false,55,0,rpm,dt);
+            Check(!bounce.Requested&&bounce.Axial(100)==0&&bounce.Status=="STOWING","wheel lift removes reverse immediately");
+            var slow=rev;
+            slow.Step(true,20,0,rpm,dt);
+            Check(slow.Power>0&&slow.Power<.4f,"low speed taper");
+            slow.Step(true,12,0,rpm,dt);
+            Check(!slow.Requested&&slow.Axial(100)==0,"auto stow before rest");
+            var manual=rev;
+            Check(manual.Toggle(true,60,0)&&!manual.Requested&&!manual.Toggle(true,60,0),"manual stow lockout");
+            bool waitingForIdle=false;
+            for(int i=0;i<6/dt;i++){
+                float demand=rev.Step(true,50,1,rpm,dt);
+                if(rev.Active)Check(demand==0&&rev.Axial(100)==0,"no forward surge during stow");
+                if(rev.Extension==0&&rpm>.20f&&!waitingForIdle){
+                    Check(rev.Recovering&&!rev.Requested&&demand==0&&rev.Status=="WAIT IDLE","stowed buckets still waiting for spool decay");
+                    waitingForIdle=true;
+                }
+                rpm=JetModel.Approach(rpm,.18f+.82f*demand,dt,6);
+            }
+            Check(waitingForIdle,"reverse recovery phase sampled");
+            Check(!rev.Active&&rev.Extension==0&&rev.Axial(100)==100&&rev.Status=="STOWED","forward thrust restored after spool down");
+        }
+        Console.WriteLine("PASS 737-200 Advanced: 102 seats, 74 trays, 18 drops, JT8D-17, 64 reverse interlocks and four rollout steps");
     }
     static void CheckSix()
     {
@@ -780,6 +878,7 @@ internal static class ModelTests
         CheckNg();
         CheckSeven();
         CheckSix();
+        CheckOriginal();
         CheckCl300();
         CheckCl400();
         CheckCl500();

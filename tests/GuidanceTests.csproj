@@ -11,7 +11,7 @@
     <DefineConstants>$(DefineConstants);RV_GUIDANCE_TESTS</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="GuidanceTests.cs;../src/JetModel.cs;../src/MaxEightSeats.cs;../src/AcfSeats.cs;../src/NGSeats.cs;../src/SevenSeats.cs;../src/CeoSeats.cs;../src/A319Seats.cs;../src/ErSeats.cs;../src/ClassicSeats.cs;../src/FourSeats.cs;../src/FiveSeats.cs;../src/SixSeats.cs;../src/FourStrike.cs;../src/Guidance.cs" />
+    <Compile Include="GuidanceTests.cs;../src/JetModel.cs;../src/MaxEightSeats.cs;../src/AcfSeats.cs;../src/NGSeats.cs;../src/SevenSeats.cs;../src/CeoSeats.cs;../src/A319Seats.cs;../src/ErSeats.cs;../src/ClassicSeats.cs;../src/FourSeats.cs;../src/FiveSeats.cs;../src/SixSeats.cs;../src/OriginalSeats.cs;../src/FourStrike.cs;../src/Guidance.cs" />
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>
