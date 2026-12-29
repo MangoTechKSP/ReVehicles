@@ -91,14 +91,15 @@ internal sealed partial class Jet
     void Shell()
     {
         foreach(int s in new[]{-1,1}){
-            Band(s,-21.06f+AftShift,WellStart,-Mathf.PI/2,-.47f,Belly);
+            if(cl300)ClMainBays(s);
+            else Band(s,-21.06f+AftShift,WellStart,-Mathf.PI/2,-.47f,Belly);
             Band(s,-21.06f+AftShift,WellStart+.06f,-.47f,-.425f,StripePaint);
             Band(s,-21.06f+AftShift,WellStart+.06f,-.425f,-.25f,SkinPaint);
             Chin(s,WellStart+.06f,19.6f);
             Band(s,19.6f,21.06f,-Mathf.PI/2,-.25f,SkinPaint);
             Band(s,-21.06f+AftShift,17.36f,.85f,Mathf.PI/2,SkinPaint);
             if(er)ErBarrel(s);
-            else if(seven)SevenBarrel(s);
+            else if(seven||cl300)SevenBarrel(s);
             else if(shortBoeing)EightBarrel(s);
             else{
                 float start=-21.06f;
@@ -115,6 +116,7 @@ internal sealed partial class Jet
                 for(int i=0;i<42;i++)Window(s,13.69f-i*.612f,.255f,.135f,.098f);
             }
             Nose(s);
+            if(cl300)ClEyebrows(s);
             Titles(s);
             foreach(float entry in new[]{RearDoor,DoorStation(s<0?0:2)})Jamb(s,entry);
             // The rising tail stripe follows a continuous curve.

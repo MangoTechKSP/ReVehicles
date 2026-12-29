@@ -1,5 +1,40 @@
 # Flight readiness
 
+## 0.0.11-alpha.1 - Boeing 737-300
+
+The [Classic reference sheet](737-300.md) identifies the weight option, equipment, approximation choices and sources. The Unity 2019.4.18f1c1 run covered all eleven aircraft. A focused Classic rerun followed a material batching change and close-up camera adjustments. All 62 [737-300 previews](../Pics/737-300-apron.png) use geometry from the project.
+
+### Airframe, engines and high lift
+
+- The measured span, height and overall length were 28.880, 11.110 and 33.400 m. The axle spacing was 12.45 m. The four moving door stations and apertures, 35 cabin window positions on each side and the 12 liveries passed. The 12 rigid hulls passed 12 PhysX rays. Reducing the number of sampling sections on the engine hull kept the convex proxy under the project's 120-vertex limit.
+- Each [fan](../Pics/737-300-fan.png) passed all 38 sector tests and measured 1.524 m across. The lowest cowl detail stood 0.492 m above the reference plane. The minimum sampled pylon clearance to the upper wing skin was 36 mm.
+- Independent review identified an overlap between the inboard leading-edge panels and both engines during deployment. The revised panels taper towards the nacelle. The rolled lip now follows that taper. A 101-position sweep checked 367,640 mesh vertex samples against the elliptical upper housing sections. The minimum estimated clearance was 32.3 mm. This is a local geometric test and does not cover every combination of elastic loads.
+- The inboard [flap](../Pics/737-300-flaps.png) check measured at least 295 mm longitudinal separation from the trunnion envelope over 11,038 vertex samples. The three full-extension angles were 38, 44 and 65 degrees. All 30 [links](../Pics/737-300-tracks.png) moved. The linkage mesh is shared and updated in aircraft coordinates. Review also corrected the port strobe position and duplicate rudder hinges.
+- At 710 kN and a differential moment of -412 kN m in the test fixture, port and starboard spar ends moved 0.617 and 0.483 m. The test model predicted 0.619 and 0.484 m. An initial test omitted the aircraft argument and used the MAX 9 response. The corrected fixture passes the aircraft type just as the flight controller does, and checks against an independent span-scaled target. The loaded shape is illustrative. No measured structural flexibility was available.
+
+### Landing gear and interior
+
+The [nose bay](../Pics/737-300-nose-bay.png) and main gear completed 81 retraction positions. Torque links passed 57 compression and steering poses to 0.1 mm. The separate side-stay test checked both pin locations throughout retraction. Main wheel exposure passed five positions per side from [extended](../Pics/737-300-wells-100.png) through [transit](../Pics/737-300-wells-50.png) to [retracted](../Pics/737-300-wells-0.png). A separate numerical envelope check estimated about 6 mm minimum clearance at the well wall. That margin assumes nominal tyres and estimated pivot geometry.
+
+The [cockpit](../Pics/737-300-deck.png) registered 34 targets. Individual EFIS modes and brightness, the fuel-flow fixture and the missing-data presentation were exercised. A single exterior comparison with and without cabin geometry changed 12 of 324,000 pixels above threshold. The pilot panel uses a simplified avionics model. CDU pages do not provide a complete flight management computer.
+
+The [cabin](../Pics/737-300-cabin.png) has 128 passenger positions, 108 [table mechanisms](../Pics/737-300-table.png) and 68 shades. Seated ray picks and independent motion passed. The four doors passed 404 poses. The first test found that fluorescent lenses did not follow the cabin light control. All three intended light materials now respond. Actual camera behaviour, full manifests and crew replacements require KSP.
+
+### Rendering and verification
+
+| Unity view | Meshes | Triangles | Submeshes |
+| --- | ---: | ---: | ---: |
+| Exterior | 134 | 512,990 | 386 |
+| Forward view | 153 | 634,212 | 455 |
+| Full interior and exterior | 159 | 1,011,888 | 488 |
+| Distant | 2 | 3,768 | 12 |
+
+Sharing the existing paint palette for the track pins removed 30 material groups while retaining the geometry. The linkage update uses one mesh and skips unchanged poses. Counts exclude occupants and do not measure actual runtime frame time or draw calls.
+
+The Release build for .NET Framework 4.7.2 produced no warnings or errors. CPU checks covered 1,799 passenger positions, 15 Classic touchdown cases, four elastic response time steps, 260 reduced-order guidance trials, 18 envelope faults and adapter contracts. Maximum final absolute guidance errors were 0.901 m, 0.079 m/s and 0.024 degrees. The installation ZIP contains 13 files in a single GameData/ReVehicles directory. Extraction into a clean root and a temporary existing GameData tree passed. Both path validators rejected ten faulty packages.
+
+KSP was not started. SPH and flight loading, runway placement, crew and replacement meshes, sound, input, sustained flight, performance and the live mod combinations still need a dedicated test installation. The EFIS, fuel model, terrain contact and aerodynamic response are engineering approximations.
+
 ## 0.0.10-alpha.1 - Airbus A321-231
 
 The [configuration sheet](A321-231.md) identifies the V2533-A5 aircraft, cabin and sources. The 59 new [Unity views](../Pics/A321-231-apron.png) were made with the mod's geometry in the 2019.4.18f1c1 editor. All ten aircraft were included in the editor regression run.

@@ -33,9 +33,10 @@ internal sealed partial class Jet
                         Skin(s,z+.135f,.35f,.02f),Skin(s,z-.135f,.35f,.02f),true);
                 }
                 if(er)foreach(float z in ErWindows())WindowAt(z);
-                else if(shortBoeing)foreach(float z in seven?SevenWindows():MaxEightWindows())WindowAt(z);
+                else if(shortBoeing)foreach(float z in cl300?ClWindows():seven?SevenWindows():MaxEightWindows())WindowAt(z);
                 else for(int i=0;i<42;i++)WindowAt(13.69f-.612f*i);
                 Grid(Glass,6,3,(u,v)=>Skin(s,17.37f+1.96f*u,Mathf.Lerp(.34f+1.04f*u*u,.61f+.96f*u,v),.047f),s>0);
+                if(cl300){ClDistant(s);continue;}
                 Vector3 WingVertex(int sign,float x,float t,int face)=>Foil(sign,x,t,face)+Vector3.forward*WingShift;
                 foreach(int face in new[]{1,-1})
                     Grid(Al,8,6,(u,v)=>WingVertex(s,seven?Mathf.Lerp(1.26f,SevenTipRoot,u):1.26f+15.93f*u,v,face),face*s<0);
@@ -55,18 +56,26 @@ internal sealed partial class Jet
                 Rod(Steel,engine-V(0,0,2.4f),engine-V(0,0,1.28f),.525f,12);
                 Box(Al,engine+V(0,.827f,-.85f),V(.38f,1.3f,2.8f));
             }
+            if(!cl300){
             var a=V(0,1.18f,-11.85f+AftShift);var b=V(0,BoeingFinHeight,-18.58f+AftShift);
             var c=V(0,BoeingFinHeight,-20.53f+AftShift);var d=V(0,1.35f,-20.1f+AftShift);
             Panel(Fin,a,b,c,d,true);
             for(int s=-1;s<=1;s+=2)
                 Panel(StripePaint,Vector3.Lerp(a,d,.22f)+V(s*.03f,0,0),Vector3.Lerp(b,c,.27f)+V(s*.03f,0,0),
                     Vector3.Lerp(b,c,.48f)+V(s*.03f,0,0),Vector3.Lerp(a,d,.36f)+V(s*.03f,0,0),true);
+            }
         }
         lowGear=Begin("Distant gear",lowShell,Vector3.zero);
         foreach(int s in new[]{0,-1,1}){
-            var hub=neo?V(s*3.795f,s==0?-3.457f:-3.24f,s==0?15.99f:NeoMain):V(s*2.86f,s==0?-2.857f:-2.64f,s==0?MaxNoseZ:MaxMainZ);
+            var hub=neo?V(s*3.795f,s==0?-3.457f:-3.24f,s==0?15.99f:NeoMain):V(s*(cl300?ClHalfTrack:2.86f),cl300?-3.2f+TyreRadius(s==0):s==0?-2.857f:-2.64f,s==0?MaxNoseZ:MaxMainZ);
             Rod(Steel,hub,hub+Vector3.up*1.82f,.109f,6);
-            Rod(Rubber,hub-Vector3.right*.34f,hub+Vector3.right*.34f,s==0?.343f:.56f,10);
+            if(cl300){
+                float width=s==0?ClNoseHalfWidth:ClMainHalfWidth;
+                foreach(int side in new[]{-1,1}){
+                    var p=hub+Vector3.right*side*WheelOffset(s==0);
+                    Rod(Rubber,p-Vector3.right*width,p+Vector3.right*width,TyreRadius(s==0),14);
+                }
+            }else Rod(Rubber,hub-Vector3.right*.34f,hub+Vector3.right*.34f,s==0?.343f:.56f,10);
         }
         Flush();
         lowShell.gameObject.layer=lowGear.gameObject.layer=root.gameObject.layer;

@@ -6,6 +6,7 @@ internal sealed partial class Jet
     void Interior()
     {
         if(er){ErCabin();return;}
+        if(cl300){ClCabin();return;}
         if(seven){SevenCabin();return;}
         if(ng){NGCabin();return;}
         if(max8){MaxEightCabin();return;}

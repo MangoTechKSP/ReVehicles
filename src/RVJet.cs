@@ -178,7 +178,7 @@ public sealed partial class RVJet : ModuleCommand
         model = Airframe.Install(part,aircraft);
         if(model&&Airframe.Find(model,out var initial)){
             if(initial.a319||initial.classic)RestoreRadios(initial);
-            if(initial.er||initial.seven)initial.NGStandbyKHz=ngStandby;
+            if(initial.er||initial.seven||initial.cl300)initial.NGStandbyKHz=ngStandby;
             if(initial.er){
                 erSkidExtension=Mathf.Clamp01(erSkidExtension);
                 initial.ErSkidPose(erSkidExtension,0);
@@ -342,11 +342,11 @@ public sealed partial class RVJet : ModuleCommand
         contact = grounded = false;
         if(Airframe.Find(model,out var rig)){
             rig.ResetContacts(dt);
-            if(rig.seven||rig.er)rig.leverThrust=c.mainThrottle;
+            if(rig.seven||rig.er||rig.cl300)rig.leverThrust=c.mainThrottle;
         }
         if (gear > .99f)
         {
-            float main=JetModel.MainStation(aircraft),offset=airbus?3.795f:2.86f;
+            float main=JetModel.MainStation(aircraft),offset=airbus?3.795f:aircraft==Airliner.B733?JetModel.ClHalfTrack:2.86f;
             Wheel(rb, v, f, u, 0, JetModel.NoseStation(aircraft), 1f/9, c.yaw);
             Wheel(rb, v, f, u, -offset, main, 4f/9, 0);
             Wheel(rb, v, f, u, offset, main, 4f/9, 0);
@@ -356,7 +356,7 @@ public sealed partial class RVJet : ModuleCommand
         AdvanceEntries(dt);
         gear = JetModel.Approach(gear, retract ? 0 : 1, dt, 8);
         float rho = (float)vessel.atmDensity;
-        if(JetModel.HasSlatsOnly(aircraft)||aircraft==Airliner.B737||aircraft==Airliner.B739)
+        if(JetModel.HasSlatsOnly(aircraft)||aircraft==Airliner.B733||aircraft==Airliner.B737||aircraft==Airliner.B739)
             equivalentKnots=JetModel.EquivalentKnots((v-ambientWind).magnitude,rho);
         if(JetModel.HasSlatsOnly(aircraft)){
             slatsOnly=JetModel.AcfSlatsOnly(detent,lastLever,slatsOnly,equivalentKnots);
@@ -370,10 +370,12 @@ public sealed partial class RVJet : ModuleCommand
         if (!vessel.mainBody.atmosphereContainsOxygen || rho < .02f) engine = false;
         spool = JetModel.Approach(spool, engine ? .18f + .82f * c.mainThrottle : 0, dt, 6);
         float thrust = engine ? JetModel.TakeoffThrust(aircraft) * spool * spool * Mathf.Clamp01(rho / 1.225f) : 0;
+        if(rig!=null&&rig.cl300)rig.clFuelKgPerHour=0;
         if (thrust > 0)
         {
             double demand = thrust * JetModel.FuelKgPerKnSecond * dt / 5;
             double supplied = part.RequestResource("LiquidFuel", demand);
+            if(rig!=null&&rig.cl300)rig.clFuelKgPerHour=JetModel.FuelPerEngine(supplied,dt);
             if (supplied < demand * .999) engine = false;
             thrust *= (float)(supplied / demand);
             part.AddThermalFlux(JetModel.HeatKw(supplied, dt));
@@ -385,7 +387,7 @@ public sealed partial class RVJet : ModuleCommand
             if(AutopilotOn)director.Disconnect("Aero conflict");
             alert=airSource;
             rb.AddForce(f*thrust);
-            wings.Step(0,0,dt);
+            wings.Step(0,0,dt,aircraft);
             return;
         }
         float speed = v.magnitude;
@@ -416,7 +418,7 @@ public sealed partial class RVJet : ModuleCommand
         float rate = 10 / Mathf.Max(30, speed);
         float effectiveRoll=.8f*surfaceRoll+.2f*(starboard-port)/.49f;
         float rollMoment=JetModel.RollMoment(effectiveRoll,Vector3.Dot(w,f),rate);
-        wings.Step(lift+Vector3.Dot(weatherLoad,u),axialLoad*rollMoment,dt);
+        wings.Step(lift+Vector3.Dot(weatherLoad,u),axialLoad*rollMoment,dt,aircraft);
         rb.AddTorque(axialLoad * (f * rollMoment
             + r * JetModel.PitchMoment(surfacePitch, alpha, Vector3.Dot(w, r), rate)
             + u * JetModel.YawMoment(surfaceYaw, beta, Vector3.Dot(w, u), rate)));

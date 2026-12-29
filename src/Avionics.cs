@@ -63,23 +63,24 @@ internal sealed partial class Jet
         }
         if(neo)AirbusScreens(Screen);
         else{
-            if(ng)NGScreens(Screen);
+            if(cl300)ClScreens(Screen);
+            else if(ng)NGScreens(Screen);
             else for(int j=0;j<4;j++)
                 Screen(V((j<2?-1:1)*(j==0||j==3?.684f:.268f),.205f,18.098f),.376f,.281f,j*320,0,320,240);
-            for(int j=-2;j<=2;j++)Screen(Mcp(j*.148f,.494f,17.966f),.08f,.026f,84*(j+2),243,84,30);
-            if(!ng)Screen(V(0,.322f,18.064f),.088f,.082f,96,72,128,123);
+            if(!cl300)for(int j=-2;j<=2;j++)Screen(Mcp(j*.148f,.494f,17.966f),.08f,.026f,84*(j+2),243,84,30);
+            if(!ng&&!cl300)Screen(V(0,.322f,18.064f),.088f,.082f,96,72,128,123);
             for(int s=-1;s<=1;s+=2)
                 Screen(V(.302f*s,-.04f,17.967f)+Quaternion.Euler(50,0,0)*V(0,.071f,-.043f),.149f,.11f,
                     er?1282:440,er?(s<0?0:80):242,156,78,50);
-            if(!ng)for(int i=-1;i<=1;i++)
+            if(!ng&&!cl300)for(int i=-1;i<=1;i++)
                 Screen(V(i*.034f,.222f+(i==0?.03f:0),18.066f),.028f,.015f,607,245,60,27);
             for(int s=-1;s<=1;s+=2){
-                if(seven||er)Screen(V(.09f*s,.135f,17.35f),.115f,.028f,679,s<0?244:282,165,36,90);
+                if(seven||er||cl300)Screen(V(.09f*s,.135f,17.35f),.115f,.028f,679,s<0?244:282,165,36,90);
                 else Screen(V(.084f*s,.127f,17.356f),.119f,.032f,679,244,165,36,90);
-                Screen(Mcp(.684f*s,.466f,17.972f),.042f,.034f,862,244,89,60);
-                Screen(Mcp(.738f*s,.466f,17.972f),.042f,.034f,962,244,89,60);
+                Screen(Mcp((cl300?.493f:.684f)*s,.466f,17.972f),.042f,.034f,862,244,89,60);
+                Screen(Mcp((cl300?.547f:.738f)*s,.466f,17.972f),.042f,.034f,962,244,89,60);
             }
-            for(int i=-2;i<=2;i++)
+            if(!cl300)for(int i=-2;i<=2;i++)
                 Screen(Mcp(i*.148f+.052f,.451f,17.952f),.019f,.0034f,1062,244,35,10);
         }
         var t=new GameObject("Flight displays").transform;t.SetParent(parent,false);
@@ -102,7 +103,7 @@ internal sealed partial class Jet
         int kt=Mathf.RoundToInt(speed*1.943844f),ft=Mathf.RoundToInt(alt*3.28084f),rate=Mathf.RoundToInt(vs*196.85f);
         int bug=Mathf.RoundToInt(selectedHeading)%360;
         string hdg=Mathf.RoundToInt(heading).ToString("000");
-        int digits=seven||twinRmp?Ca:Cw;
+        int digits=seven||cl300||twinRmp?Ca:Cw;
         Word(12,249,hdg,digits,3);Word(96,249,Mathf.RoundToInt(selectedSpeed*1.943844f).ToString("000"),digits,3);
         Word(181,249,bug.ToString("000"),digits,3);Word(260,249,Mathf.RoundToInt(selectedAlt*3.28084f).ToString("00000"),digits,3);
         Word(345,249,ap?"CMD":"OFF",ap?Cg:Ca,3);
@@ -114,7 +115,7 @@ internal sealed partial class Jet
         bool warningOn=caution=="STALL";
         Fill(607,245,60,27,indicatedGear>=.999f?0x145b31:transit?0x981e16:0x101619);
         if(indicatedGear>.001f)Word(614,253,transit?"TRANS":"DOWN",transit?0xffd29a:Cg,2);
-        Word(seven||er?707:685,255,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Ca,4);
+        Word(seven||er||cl300?707:685,255,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Ca,4);
         Fill(862,244,89,60,cautionOn?0xf8911f:0x553525);
         Fill(962,244,89,60,0x471d1a);
         Word(871,279,"MASTER",cautionOn?Cb:0xd59c70,3);
@@ -123,6 +124,11 @@ internal sealed partial class Jet
         Word(984,253,"WARN",0xc38170,3);
         Fill(1062,244,35,10,ap?Cg:0x343b40);
         float sin=Mathf.Sin(bank*Mathf.Deg2Rad),cos=Mathf.Cos(bank*Mathf.Deg2Rad);
+        if(cl300){
+            ClDraw(kt,ft,rate,pitch,sin,cos,heading,bug,ap,n1,frequency);
+            atlas.SetPixels32(ink);atlas.Apply(false,false);
+            return;
+        }
         for(int x=0;x<=(ng?0:960);x+=960){
             Word(x+15,218,"GS "+kt,Cw,2);Word(x+111,218,ap?"CMD    HDG    ALT":"FLT DIR   MANUAL",Cg,2);
             for(int y=-65;y<=65;y++)for(int i=-73;i<=73;i++){

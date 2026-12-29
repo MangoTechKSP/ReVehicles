@@ -4,10 +4,10 @@ using UnityEngine;
 internal sealed partial class Jet
 {
     internal readonly bool max8;
-    float AftShift=>seven?JetModel.SevenTailShift:shortBoeing?2.65f:0;
-    float WingShift=>er?JetModel.ErWingShift:seven?JetModel.SevenWingShift:shortBoeing?3.27f:1.73f;
+    float AftShift=>cl300?JetModel.ClTailShift:seven?JetModel.SevenTailShift:shortBoeing?2.65f:0;
+    float WingShift=>cl300?JetModel.ClWingShift:er?JetModel.ErWingShift:seven?JetModel.SevenWingShift:shortBoeing?3.27f:1.73f;
     float MaxMainZ=>JetModel.MainStation(type);
-    const float MaxNoseZ=JetModel.BoeingNose;
+    float MaxNoseZ=>JetModel.NoseStation(type);
     Transform StationGroup(string name,float shift)
     {
         if(shift==0)return root;

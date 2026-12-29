@@ -1,5 +1,14 @@
 # Change log
 
+## 0.0.11-alpha.1 - Boeing 737-300
+
+- Add the 737-300 with a 28.88 m wing, short tail cone, swept stabilizer and CFM56-3B1 engines. Each circular fan has 38 blades with part-span shrouds inside a flattened cowl.
+- Add folding leading-edge panels, triple-slotted trailing flaps, 30 animated links and a shorter-wing bending profile.
+- Model open main wheel wells, folding braces and the Classic tyre sizes. The outer main wheels stay exposed after retraction.
+- Add a dual EFIS flight deck with round engine gauges, independent display brightness and compass modes, and measured fuel-flow input.
+- Add 128 passenger seats, 108 folding tables, 68 working shades and two service areas. Keep native crew rendering conditional on a real model being available.
+- Package all eleven aircraft under GameData/ReVehicles. See the [test record](docs/validation.md) for outstanding in-game checks.
+
 ## 0.0.10-alpha.1 - Airbus A321-231
 
 - Add an A321-200 with IAE V2533-A5 engines, triangular wingtip fences, the original exit arrangement and a 25-degree full flap setting.

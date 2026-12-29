@@ -29,7 +29,7 @@ Each row is one aircraft. The order prioritizes the first pair, then common deri
 | 8 | P1 | [A319-112](A319-112.md) | 24-42 | CFM56-5B6, 124 seats, dual radios and integral stairs. [Engineering preview](validation.md#008-alpha1---airbus-a319-112) |
 | 9 | P1 | [737-900ERW](737-900ER.md) | 25-46 | 204 seats, mid exits, CFM56-7B27 and two-position skid. [Engineering preview](validation.md#009-alpha1---boeing-737-900er) |
 | 10 | P1 | [A321-231](A321-231.md) | 30-52 | 185 seats, V2533-A5, wingtip fences and four door positions per side. [Engineering preview](validation.md#0010-alpha1---airbus-a321-231) |
-| 11 | P1 | 737-300 | 45-70 | Classic instruments and CFM56-3 accessory fairings |
+| 11 | P1 | [737-300](737-300.md) | 45-70 | Classic EFIS, CFM56-3B1, open main wells and triple slots. [Engineering preview](validation.md#0011-alpha1---boeing-737-300) |
 | 12 | P1 | 737-400 | 25-45 | Classic stretch, exits and tail protection |
 | 13 | P1 | 737-500 | 22-38 | Classic short body and gear loading |
 | 14 | P1 | 737-600 | 20-38 | Short NG baseline and wing loading |

@@ -18,7 +18,9 @@ internal static class Airframe
         foreach(var c in stockColliders)c.enabled=false;
         foreach(var t in jet.root.GetComponentsInChildren<Transform>())t.gameObject.layer=part.gameObject.layer;
         bool airbus=JetModel.IsAirbus(type),acf=type==Airliner.A321Acf;
-        if(type==Airliner.B739){
+        if(jet.cl300){
+            jet.ClHulls();
+        }else if(type==Airliner.B739){
             jet.ErHulls();
         }else if(type==Airliner.A321Ceo){
             jet.ClassicHulls();
@@ -61,7 +63,7 @@ internal static class Airframe
             placement.SetParent(jet.root,false);
             placement.gameObject.layer=jet.root.gameObject.layer;
             foreach(int side in new[]{-1,0,1})
-                Hull(placement,new Vector3((airbus?3.795f:2.86f)*side,airbus?-3.75f:-3.15f,
+                Hull(placement,new Vector3((airbus?3.795f:jet.cl300?JetModel.ClHalfTrack:2.86f)*side,airbus?-3.75f:-3.15f,
                     side==0?JetModel.NoseStation(type):JetModel.MainStation(type)),new Vector3(.17f,.1f,.18f));
         }
         jet.ShowCabin(false);
@@ -87,10 +89,10 @@ internal static class Airframe
         Jet j;
         if(!root||!live.TryGetValue(root,out j))return;
         var cam=FlightCamera.fetch?FlightCamera.fetch.mainCamera:Camera.main;
-        Vector3 midpoint=j.a319?root.TransformPoint(0,0,21.06f-JetModel.A319Length*.5f):j.seven?root.TransformPoint(0,0,JetModel.SevenTailShift*.5f):j.longBus?root.TransformPoint(0,0,-1.195f):j.shortBoeing?root.TransformPoint(0,0,1.325f):root.position;
+        Vector3 midpoint=j.cl300?root.TransformPoint(0,0,21.06f-JetModel.ClLength*.5f):j.a319?root.TransformPoint(0,0,21.06f-JetModel.A319Length*.5f):j.seven?root.TransformPoint(0,0,JetModel.SevenTailShift*.5f):j.longBus?root.TransformPoint(0,0,-1.195f):j.shortBoeing?root.TransformPoint(0,0,1.325f):root.position;
         float range=cam?Vector3.Distance(cam.transform.position,midpoint):float.PositiveInfinity;
         float height=cam?(cam.orthographic?cam.orthographicSize:range*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f)):0;
-        float halfExtent=j.er?JetModel.ErLength*.5f:j.a319?JetModel.A319Span*.5f:j.seven?JetModel.SevenSpan*.5f:j.longBus?22.255f:j.shortBoeing?19.735f:21.06f;
+        float halfExtent=j.cl300?JetModel.ClLength*.5f:j.er?JetModel.ErLength*.5f:j.a319?JetModel.A319Span*.5f:j.seven?JetModel.SevenSpan*.5f:j.longBus?22.255f:j.shortBoeing?19.735f:21.06f;
         float pixels=cam&&height>.001f?halfExtent*cam.pixelHeight/height:float.PositiveInfinity;
         j.Range(pixels,exploring);
         bool visible=exploring||range<25;

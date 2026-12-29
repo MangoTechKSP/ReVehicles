@@ -10,7 +10,7 @@ internal sealed partial class Jet
         // Match the deck edge to the pressure barrel at both vestibules.
         // The common flight-deck floor starts at 15.87 m and spans 2.55 m.
         const float join=15.87f;
-        float end=er?ErSeats.RearGalley-.515f:seven?SevenSeats.RearGalley-.515f:-12.035f;
+        float end=er?ErSeats.RearGalley-.515f:(seven||cl300)?SevenSeats.RearGalley-.515f:-12.035f;
         Box(carpet,V(0,-.505f,(join+end)/2),V(2.55f,.05f,join-end));
         for(int s=-1;s<=1;s+=2){
             Grid(carpet,1,48,(u,v)=>{
@@ -21,7 +21,7 @@ internal sealed partial class Jet
                 return V(s*Mathf.Lerp(1.275f,rim.x*Mathf.Sqrt(1-h*h),u),-.48f,z);
             },s>0);
         }
-        float rear=er?-13.43f:seven?SevenSeats.RunnerEnd:-10.47f;
+        float rear=er?-13.43f:(seven||cl300)?SevenSeats.RunnerEnd:-10.47f;
         Box(runner,V(0,-.477f,(15.27f+rear)*.5f),V(.56f,.007f,15.27f-rear));
     }
 
@@ -84,7 +84,7 @@ internal sealed partial class Jet
     void EightPartitions(float divider=EightDivider)
     {
         const float bulk=MaxEightSeats.FrontBulkhead;
-        int curtain=seven?0x314843:ng?0x345267:0x643943,band=seven?0x658177:ng?0x446d81:0x772e42;
+        int curtain=cl300?0x263856:seven?0x314843:ng?0x345267:0x643943,band=cl300?0x955d57:seven?0x658177:ng?0x446d81:0x772e42;
         Box(0xe5e3dd,V(0,1.563f,bulk),V(1.27f,.322f,.045f));
         Legend("FLIGHT DECK",V(0,1.52f,bulk-.024f),.045f,Dark);
         for(int s=-1;s<=1;s+=2){
@@ -92,8 +92,8 @@ internal sealed partial class Jet
             Box(0xe5e3dd,V(.907f*s,.213f,bulk),V(1.054f,1.386f,.045f));
             Box(0xe5e3dd,V(.684f*s,1.154f,bulk),V(.608f,.496f,.045f));
             Box(Steel,V(.391f*s,.46f,bulk),V(.022f,1.88f,.052f));
-            Box(curtain,V(.904f*s,.436f,bulk-.025f),V(.89f,.052f,.008f));
-            if(s==1){
+            if(!cl300)Box(curtain,V(.904f*s,.436f,bulk-.025f),V(.89f,.052f,.008f));
+            if(s==1&&!cl300){
                 Box(Dark,V(.539f,.691f,bulk-.035f),V(.104f,.181f,.026f));
                 for(int k=0;k<12;k++)
                     Box(k==11?Annun:Steel,V(.514f+(k%3)*.025f,.74f-(k/3)*.031f,bulk-.05f),V(.019f,.021f,.009f));
@@ -121,7 +121,7 @@ internal sealed partial class Jet
             Grid(curtain,24,16,Pleat);
             Grid(curtain,24,16,Pleat,true);
             Box(0xb98d71,V(.578f*s,.522f,divider),V(.092f,.063f,.031f));
-            foreach(float z in seven?new[]{SevenSeats.Exit}:new[]{MaxEightSeats.ForwardExit,MaxEightSeats.AftExit}){
+            foreach(float z in (seven||cl300)?new[]{SevenSeats.Exit}:new[]{MaxEightSeats.ForwardExit,MaxEightSeats.AftExit}){
                 var p=Skin(s,z,.436f,-.074f);
                 var q=Quaternion.Euler(0,0,s*25);
                 Box(0xebe0cc,p,V(.026f,.094f,.23f),q);

@@ -50,7 +50,7 @@ internal sealed partial class Jet
         Box(Steel,V(x,.046f,z-.125f),V(.035f,.267f,.088f),Quaternion.Euler(-10,0,0));
         Box(Dark,V(x,.175f,z+.011f),V(w,.043f,.398f));
         // A rolled leading edge and a narrow exposed carrier rail.
-        Grid(seven?0x455951:ng?0x586775:max8?(premium?0x643943:0x4e4952):0x3b5269,6,1,(u,v)=>V(x+(v-.5f)*w,.194f+.025f*Mathf.Sin(u*Mathf.PI),
+        Grid(cl300?0x594f4b:seven?0x455951:ng?0x586775:max8?(premium?0x643943:0x4e4952):0x3b5269,6,1,(u,v)=>V(x+(v-.5f)*w,.194f+.025f*Mathf.Sin(u*Mathf.PI),
             z+.012f+.201f*Mathf.Cos(u*Mathf.PI)),true);
         Box(Al,V(x,.156f,z+.022f),V(w*.83f,.012f,.312f));
         if(aisle)
@@ -87,8 +87,9 @@ internal sealed partial class Jet
         Vector3 P(float u,float y,float d)=>origin+lean*V(u,y-.328f,-d);
         Box(Steel,V(x,-.291f,z-.038f),V(.054f,.37f,.125f),Quaternion.Euler(-12,0,0));
         Box(Steel,V(x,-.452f,z),V(.069f,.049f,.405f));
-        bool erPassenger=(er||this.classic&&!premium)&&z<16;
-        if(erPassenger)ErLeather(x,z,w);
+        bool customPadding=(cl300||er||this.classic&&!premium)&&z<16;
+        if(cl300&&z<16)ClSeat(x,z,w,premium);
+        else if(customPadding)ErLeather(x,z,w);
         else{
             Upholstery(cloth,V(x,-.057f,z),Quaternion.Euler(-90,0,0),w,.46f,.102f,.065f,.006f);
             Upholstery(cloth,origin,lean,w,.81f,.101f,.086f,.016f,.066f);
@@ -118,7 +119,7 @@ internal sealed partial class Jet
                 Box(0x293848,buckle+V(.007f,.004f,.006f),V(.017f,.002f,.024f),angle);
             }
             // Seatback stitch channels and shaped lateral padding.
-            if(erPassenger)continue;
+            if(customPadding)continue;
             Grid(bolster,5,6,(u,v)=>{
                 float taper=1-.24f*v;
                 return P(s*w*(.286f+.194f*u)*taper,.061f+.452f*v,
@@ -126,7 +127,7 @@ internal sealed partial class Jet
             },s<0);
             Grid(classic?0x95abba:eight?0xb98d71:0x617487,1,6,(u,v)=>P(s*w*(.285f+.007f*u)*(1-.24f*v),.061f+.452f*v,-.061f),s<0);
         }
-        if(erPassenger)return;
+        if(customPadding)return;
         // Sewn cover draped over the crown and onto the front of the pad.
         if(neo||premium||classic){
             Vector3 Cloth(float u,float v){

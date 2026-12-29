@@ -73,7 +73,7 @@ internal sealed partial class Jet
             Rod(Trim,V(.43f*s,1.179f,17.538f),V(.405f*s,1.213f,17.538f),.009f);
             Rod(Trim,V(.43f*s,1.179f,17.825f),V(.405f*s,1.213f,17.825f),.009f);
         }
-        if(ng)NGOverhead();
+        if(ng||cl300)NGOverhead();
         else{
             string[,] names={
                 {"FLT CONTROL","NAV TRANSFER","FUEL PUMPS","CROSSFEED","FUEL"},
