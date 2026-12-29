@@ -2,42 +2,46 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
-    // Airbus A318 AC, July 2026. The fin, rounded leading edges and hinge
-    // stations are taken from the two views in 2-2-0. Positions are already
-    // in the aircraft frame. Do not apply the A319 barrel shift again.
-    const float A318Top=8.99f,A318Foot=2.11f,A318RudderLow=2.174f,A318RudderHigh=8.306f;
+    // Both short variants share the same tailplane stations relative to
+    // the APU. On the neo the standard fin has a much shorter fixed cap,
+    // its own hinge end and a different trailing-edge taper.
+    const float A318Foot=2.11f,A318RudderLow=2.174f;
+    float TailShift19=>a319n?JetModel.A319Cut-JetModel.A318Cut:0;
+    float A318Top=>a319n?8.20f:8.99f;
+    float A318RudderHigh=>a319n?7.965f:8.306f;
+    string ShortTailName=>a319n?"A319neo ":"A318 ";
     const float A318Tip=6.225f,A318PlaneRoot=.564f,A318ElevatorRoot=1.167f;
-    static Vector3 A318Pin(float y)=>V(0,y,-6.206f-.452f*(y-A318RudderLow));
-    static readonly Vector3 A318RudderAxis=A318Pin(A318RudderHigh)-A318Pin(A318RudderLow);
-    static float A318Radius(float y)=>Mathf.Lerp(.122f,.042f,Mathf.InverseLerp(A318Foot,A318Top,y));
-    static float A318Back(float y)=>-9.901f+.2616f*(A318Top-y);
-    static float A318Lead(float y)
+    Vector3 A318Pin(float y)=>V(0,y,TailShift19-6.206f-.452f*(y-A318RudderLow));
+    Vector3 A318RudderAxis=>A318Pin(A318RudderHigh)-A318Pin(A318RudderLow);
+    float A318Radius(float y)=>Mathf.Lerp(.122f,.042f,Mathf.InverseLerp(A318Foot,A318Top,y));
+    float A318Back(float y)=>TailShift19-9.901f+(a319n?.295f:.2616f)*(A318Top-y);
+    float A318Lead(float y)
     {
         float root=1-Mathf.InverseLerp(A318Foot,3.427f,y);
-        float cap=1-Mathf.Sqrt(1-Mathf.InverseLerp(8.688f,A318Top,y));
-        return -3.457f-.892f*(y-3.427f)+.791f*root*root*root*root-.383f*cap*cap;
+        float cap=1-Mathf.Sqrt(1-Mathf.InverseLerp(A318Top-.302f,A318Top,y));
+        return TailShift19-3.457f-.892f*(y-3.427f)+.791f*root*root*root*root-.383f*cap*cap;
     }
-    static Vector3 A318Blade(float y,float t,float f)
+    Vector3 A318Blade(float y,float t,float f)
     {
         float r=Mathf.Lerp(.315f,.064f,Mathf.InverseLerp(A318Foot,A318Top,y));
         float x=r*Mathf.Sqrt(t)*(1-t)*2.598f+(A318Radius(y)+.012f)*t*t;
         return V(f*x,y,Mathf.Lerp(A318Lead(y),A318Pin(y).z,t));
     }
-    static Vector3 A318Tab(float y,float t,float f,float gap=0)
+    Vector3 A318Tab(float y,float t,float f,float gap=0)
     {
         float x=Mathf.Lerp(A318Radius(y)+gap,.0035f,t)*(1+.16f*t);
         return V(f*x,y,Mathf.Lerp(A318Pin(y).z,A318Back(y),t));
     }
-    static float A318PlaneLead(float x)
+    float A318PlaneLead(float x)
     {
         float f=1-Mathf.InverseLerp(1.316f,1.836f,x);
         float q=Mathf.InverseLerp(5.874f,A318Tip,x),r=1-Mathf.Sqrt(1-q);
-        return -5.487f-.648f*(x-1.836f)+.339f*f*f-.403f*(.5f*q*q+.5f*r*r);
+        return TailShift19-5.487f-.648f*(x-1.836f)+.339f*f*f-.403f*(.5f*q*q+.5f*r*r);
     }
-    static float A318PlaneBack(float x)=>-9.54f+.222f*(A318Tip-x);
-    static float A318HingeZ(float x)=>-7.364f-.3497f*(x-A318ElevatorRoot);
-    static Vector3 A318ElevatorPin(int s,float x)=>V(s*x,1.003f+.112f*x,A318HingeZ(x));
-    static Vector3 A318Plane(int s,float x,float z,float f)
+    float A318PlaneBack(float x)=>TailShift19-9.54f+.222f*(A318Tip-x);
+    float A318HingeZ(float x)=>TailShift19-7.364f-.3497f*(x-A318ElevatorRoot);
+    Vector3 A318ElevatorPin(int s,float x)=>V(s*x,1.003f+.112f*x,A318HingeZ(x));
+    Vector3 A318Plane(int s,float x,float z,float f)
     {
         float lead=A318PlaneLead(x),chord=lead-A318PlaneBack(x);
         float t=Mathf.Clamp01((lead-z)/chord);
@@ -47,18 +51,18 @@ internal sealed partial class Jet
 
     void A318Tail(int s)
     {
-        Begin("A318 fin "+s,root,Vector3.zero);
+        Begin(ShortTailName+"fin "+s,root,Vector3.zero);
         void Run(float y0,float y1,int n){
             Grid(Fin,24,n,(u,v)=>A318Blade(Mathf.Lerp(y0,y1,v),u*u,s),s<0);
             Grid(InletMetal,4,n,(u,v)=>A318Blade(Mathf.Lerp(y0,y1,v),.009f*u*u,s*1.017f),s<0);
         }
         Run(A318Foot,3.427f,13);
-        Run(3.427f,8.688f,24);
-        Run(8.688f,A318Top,12);
+        Run(3.427f,A318Top-.302f,24);
+        Run(A318Top-.302f,A318Top,12);
         A318Flash(s,38);
         // The extension above the rudder is fixed. A straight hinge ends
         // below the cap, leaving room for the swept rudder to rise in yaw.
-        const float crown=8.373f;
+        float crown=A318RudderHigh+.067f;
         void After(float bottom,float top){
             Grid(Fin,8,6,(u,v)=>A318Tab(Mathf.Lerp(bottom,top,v),u,s,.012f),s<0);
             if(s<0)return;
@@ -103,7 +107,7 @@ internal sealed partial class Jet
         // Keep both livery bands on the fixed skin and outside the cove.
         for(int j=0;j<2;j++)
             Grid(j==0?StripePaint:White,steps>15?6:2,steps,(u,v)=>{
-                float y=2.68f+5.77f*v;
+                float y=2.68f+(A318Top-3.22f)*v;
                 float t=.178f+.483f*v-.114f*(1-v)*(1-v)+
                     (j==0?.173f*u:.204f+.055f*u);
                 return A318Blade(y,t,s)+V((steps>15?.0045f:.021f)*s,0,0);
@@ -117,8 +121,8 @@ internal sealed partial class Jet
             return A318Pin(y)+V(Mathf.Sin(a),0,1.098f*Mathf.Cos(a))*(A318Radius(y)+gap);
         }
         Grid(Rubber,16,18,(u,v)=>Nose(u,v,.012f),true);
-        A318Wick(A318Tab(8.883f,1,0),Vector3.back);
-        rudder=Begin("A318 rudder",root,A318Pin(A318RudderLow));
+        A318Wick(A318Tab(A318Top-.107f,1,0),Vector3.back);
+        rudder=Begin(ShortTailName+"rudder",root,A318Pin(A318RudderLow));
         Grid(Steel,16,18,(u,v)=>Nose(u,v,0));
         foreach(int s in new[]{-1,1})
             Grid(Fin,11,22,(u,v)=>A318Tab(Mathf.Lerp(A318RudderLow,A318RudderHigh,v),u,s),s<0);
@@ -129,12 +133,12 @@ internal sealed partial class Jet
         }
         Grid(Fin,1,18,(u,v)=>A318Tab(Mathf.Lerp(A318RudderLow,A318RudderHigh,v),1,2*u-1),true);
         for(int i=0;i<7;i++){
-            float y=Mathf.Lerp(2.406f,8.038f,i/6f);
+            float y=Mathf.Lerp(2.406f,A318RudderHigh-.268f,i/6f);
             var p=A318Pin(y);var axis=A318RudderAxis.normalized;
             Rod(Steel,p-axis*.046f,p+axis*.046f,A318Radius(y)+.006f,18);
             Rod(Al,p-axis*.016f,p+axis*.016f,A318Radius(y)+.008f,18);
         }
-        foreach(float y in new[]{6.36f,7.234f,8.056f})A318Wick(A318Tab(y,1,0),Vector3.back);
+        foreach(float y in new[]{6.36f,7.234f,A318RudderHigh-.25f})A318Wick(A318Tab(y,1,0),Vector3.back);
     }
     void A318Close(Vector3 p,System.Func<float,Vector3> rim,bool reverse)
     {
@@ -158,7 +162,7 @@ internal sealed partial class Jet
 
     void A318Horizontal(int s)
     {
-        Begin("A318 stabilizer "+s,root,Vector3.zero);
+        Begin(ShortTailName+"stabilizer "+s,root,Vector3.zero);
         const float rootEnd=1.058f;
         Vector3 Fixed(float x,float t,float f)=>A318Plane(s,x,Mathf.Lerp(A318PlaneLead(x),A318HingeZ(x),t),f);
         void Span(float a,float b,int n){
@@ -198,7 +202,7 @@ internal sealed partial class Jet
         const float movingTip=A318Tip-.015f;
         var h=A318ElevatorPin(s,A318ElevatorRoot);
         var axis=(A318ElevatorPin(s,movingTip)-h)*s;
-        elevators.Add(new Joint(Begin("A318 elevator",root,h),axis,1));
+        elevators.Add(new Joint(Begin(ShortTailName+"elevator",root,h),axis,1));
         Vector3 Elevator(float u,float t,float face){
             float x=Mathf.Lerp(A318ElevatorRoot-.133f*t,movingTip-.012f*t,u);
             var p=A318Plane(s,x,Mathf.Lerp(A318HingeZ(x),A318PlaneBack(x),t),face);
@@ -225,33 +229,33 @@ internal sealed partial class Jet
     {
         Grid(InletMetal,48,3,(u,v)=>{
             float r=.12f+.059f*v;
-            return V(r*Mathf.Cos(Tau*u),1.06f-.016f*v+r*Mathf.Sin(Tau*u),-10.39f+.125f*v);
+            return V(r*Mathf.Cos(Tau*u),1.06f-.016f*v+r*Mathf.Sin(Tau*u),TailShift19-10.39f+.125f*v);
         });
         foreach(int s in new[]{-1,1}){
             for(int i=0;i<6;i++){
-                float z=-9.61f+.052f*i;
+                float z=TailShift19-9.61f+.052f*i;
                 Grid(Guard,4,1,(u,v)=>NeoSkin(s,z+.024f*v,.165f+.27f*u,.019f),s<0);
                 Grid(Steel,4,1,(u,v)=>NeoSkin(s,z+.022f+.013f*v,.165f+.27f*u,.024f-.01f*v),s<0);
             }
-            Ball(Al,V(s*.024f,1.207f,-10.24f),V(.045f,.042f,.124f));
-            Ball(A318NavWhite,V(s*.024f,1.219f,-10.345f),V(.023f,.024f,.038f));
+            Ball(Al,V(s*.024f,1.207f,TailShift19-10.24f),V(.045f,.042f,.124f));
+            Ball(A318NavWhite,V(s*.024f,1.219f,TailShift19-10.345f),V(.023f,.024f,.038f));
         }
-        Ball(Al,V(0,.874f,-10.217f),V(.063f,.053f,.143f));
-        Ball(A318FlashWhite,V(0,.858f,-10.342f),V(.048f,.032f,.043f));
+        Ball(Al,V(0,.874f,TailShift19-10.217f),V(.063f,.053f,.143f));
+        Ball(A318FlashWhite,V(0,.858f,TailShift19-10.342f),V(.048f,.032f,.043f));
     }
     void A318LogoLamp(int s)
     {
         Vector3 Lens(float u,float r,float lift){
             float x=3.03f+s*.085f*r*Mathf.Cos(Tau*u);
-            return A318Plane(s,x,-7.094f+.118f*r*Mathf.Sin(Tau*u),1)+V(0,lift,0);
+            return A318Plane(s,x,TailShift19-7.094f+.118f*r*Mathf.Sin(Tau*u),1)+V(0,lift,0);
         }
         Grid(Steel,28,1,(u,v)=>Lens(u,.78f+.22f*v,.012f-.008f*v));
         Grid(A318LogoWhite,28,3,(u,v)=>Lens(u,.78f*v,.018f-.006f*v*v));
-        var lamp=new GameObject("A318 logo beam "+s).AddComponent<Light>();
+        var lamp=new GameObject(ShortTailName+"logo beam "+s).AddComponent<Light>();
         lamp.transform.SetParent(current,false);
         var p=Lens(0,0,.041f);
         lamp.transform.localPosition=p;
-        lamp.transform.localRotation=Quaternion.LookRotation(V(0,5.68f,-6.35f)-p);
+        lamp.transform.localRotation=Quaternion.LookRotation(V(0,5.68f,TailShift19-6.35f)-p);
         lamp.type=LightType.Spot;lamp.range=9;lamp.spotAngle=56;lamp.intensity=2.8f;
         lamp.color=new Color(1,.94f,.84f);lamp.renderMode=LightRenderMode.ForceVertex;
         lamp.shadows=LightShadows.None;lamp.enabled=false;
@@ -274,8 +278,8 @@ internal sealed partial class Jet
     void A318FarTail(int s)
     {
         if(s>0){
-            Ball(A318NavWhite,V(0,1.219f,-10.321f),V(.059f,.044f,.06f),8);
-            Ball(A318FlashWhite,V(0,.858f,-10.316f),V(.06f,.044f,.067f),8);
+            Ball(A318NavWhite,V(0,1.219f,TailShift19-10.321f),V(.059f,.044f,.06f),8);
+            Ball(A318FlashWhite,V(0,.858f,TailShift19-10.316f),V(.06f,.044f,.067f),8);
             Grid(Fin,8,1,(u,v)=>A318Blade(A318Top,u*u,2*v-1),true);
             Grid(Fin,3,1,(u,v)=>A318Tab(A318Top,u,2*v-1,.012f),true);
         }
@@ -301,7 +305,7 @@ internal sealed partial class Jet
                 float x=widths[r],t=.5f-.5f*Mathf.Cos(Tau*i/12);
                 return A318Plane(s,x,Mathf.Lerp(A318PlaneLead(x),A318PlaneBack(x),t),i<6?1:-1);
             });
-        float[] heights={A318Foot,2.50f,3.427f,5.1f,7.3f,8.306f,8.688f,8.91f,A318Top};
+        float[] heights={A318Foot,2.50f,3.427f,5.1f,7.3f,A318Top-.684f,A318Top-.302f,A318Top-.08f,A318Top};
         ContactHull("Fin hull",heights.Length,10,(r,i)=>{
             float y=heights[r];int j=i<5?i:9-i;
             return j==4?A318Tab(y,1,i<5?1:-1):

@@ -131,7 +131,7 @@ internal sealed partial class Jet
         // The inner kick panel follows the 16-degree taper of the map rack.
         var wall=Quaternion.Euler(0,-16*s,0);
         var q=Quaternion.Euler(0,74*s,0);
-        var origin=V(.966f*s,.12f,17.941f)+wall*V(-.0955f*s,.046f,0);
+        var origin=BusReturn(s)+wall*V(-.0955f*s,.046f,0);
         Vector3 Face(float x,float y,float d)=>origin+q*V(x,y,-d);
         Box(BusBlue,Face(0,0,.002f),V(.264f,.253f,.007f),q);
         var centre=Face(0,-.014f,.006f);
@@ -361,10 +361,10 @@ internal sealed partial class Jet
         var stick=V(.932f*s,.19f,17.617f);
         for(int i=-1;i<=1;i+=2)for(int k=-1;k<=1;k+=2)
             Fastener(stick+V(i*.084f,0,k*.1f),.0043f,90);
-        if(ceo)CeoChartClip(s);else BusTabletCradle(s);
+        if(enhancedDeck)CeoChartClip(s);else BusTabletCradle(s);
         // Recessed outboard return: map light, dimmer and chart clip.
         var wall=Quaternion.Euler(0,-16*s,0);
-        Vector3 Wp(float x,float y,float d)=>V(.966f*s,.12f,17.941f)+wall*V(x,y,-.1885f-d);
+        Vector3 Wp(float x,float y,float d)=>BusReturn(s)+wall*V(x,y,-.1885f-d);
         Box(BusTrim,Wp(0,.139f,.003f),V(.161f,.18f,.01f),wall);
         Box(BusFrame,Wp(0,.139f,.01f),V(.147f,.163f,.007f),wall);
         Legend("MAP LT",Wp(0,.194f,.015f),.009f,Letter,0,-16*s);

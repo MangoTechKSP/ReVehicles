@@ -1,5 +1,26 @@
 # Flight readiness
 
+## 0.0.17-alpha.1 - Airbus A319-151N
+
+See the [aircraft notes](A319neo.md) and 82 [Unity views](../Pics). These counts come from Unity 2019.4.18f1c1 on the Microsoft Basic Render Driver, without passengers. They describe geometry and draw groups. In-game frame time and memory consumption have not been measured.
+
+| A319neo view | Meshes | Triangles | Submeshes |
+| --- | ---: | ---: | ---: |
+| Outside | 113 | 513,172 | 372 |
+| Distant | 2 | 5,794 | 15 |
+| Interior with exterior | 146 | 944,764 | 506 |
+| Forward view | 140 | 645,806 | 472 |
+
+- Vertex bounds measured 33.843 m long, 35.800 m across and 12.000 m high. Both [LEAP nacelles](../Pics/A319neo-cowl.png) cleared the static ground by 510 mm. The two 18-blade fans measured 1.9812 m across. Their tips cleared the faceted liner by 7.0 mm. Sampling the centreline separately from the pylon put the exhaust plug at model z 6.31 m. The original lip rendered black because short derivative cross products could normalize to zero. Normalizing both tangents first fixed the highlight. All 18,758 sampled outer and lip normals passed the unit length check.
+- The first two-section sharklet proxy reached above the curved shoulder. Each [sharklet](../Pics/A319neo-sharklet.png) now has four sections with probes normal to the corresponding skin. The 21 convex hulls passed 21 ray tests covering the nose, barrel, keel, nacelles, wings, tips, fin and stabilizers. The 11,016 flap vertex samples left at least 136.7 mm longitudinal clearance to the gear mount.
+- Both A319s reached 40 degrees at FULL and retained 1 and 1+F. Measured spar rises under asymmetric load were 1.150 m and 0.948 m. The main door sweep sampled both sides at 322 positions. Minimum clearance from sampled door vertices to the wheel envelopes was 109 mm. Wheel vertices cleared the roof and webs by 25 mm and 106 mm when stowed. These tests exclude brake lines, every auxiliary fitting and deformed contact hulls. Also checked 81 gear poses, 57 suspension and steering poses, 404 entry door poses and two logo lights.
+- Verified all 156 seat positions, 138 table targets, 58 moving shades and four clear exit windows. Walk checks covered 3,547 eye positions. Table and shade tests exercised separate left and right controls through normal animation. Seat pitch is a reconstruction of the published layout. The tests do not model knee clearance for real people.
+- Both pilots have a [PFD/ND transfer button](../Pics/A319neo-captain-xfr.png). Moving the speaker and map lamp supports outboard by 57 mm cleared the original obstruction. The independent bench checked 12 routing combinations and the transfer stops. The Unity rig registered 49 controls and exercised dual-radio save and restore. The trim wheel can hide two duplicate right-side audio buttons from the captain. The captain's own set remains accessible. Both engines use one spool signal and split the measured fuel flow. Three backup source selectors are cosmetic.
+- Offline checks covered 2,526 passenger labels, 21 A319neo landing drops, 412 reduced-order guidance cases across 17 aircraft and 18 envelope faults. At 75.5 t, the simulated climb from 2,200 m toward 2,500 m gained 304.4–305.4 m after 60 seconds with 20 m/s initial crosswinds from either side and four timesteps. The worst final errors across all guidance trials were 0.901 m in altitude, 0.079 m/s in speed and 0.024 degrees in heading.
+- The install ZIP contains just GameData/ReVehicles with 17 configurations, one plugin and the unchanged license. Clean extraction and a simulated upgrade both passed. The two validators rejected ten malformed archives, including nested GameData paths.
+
+No local KSP launch. Live part loading, crew replacements, save round trips, steering on terrain and optional integrations still require an in-game test. ReAtmo and FAR checks used offline providers. They do not establish flight performance with installed mods.
+
 ## 0.0.16-alpha.1 - Airbus A318-112
 
 The [aircraft notes](A318-112.md) identify the sources, geometry assumptions and hand-flown approach procedure. The 79 [Unity views](../Pics) were rendered with Unity 2019.4.18f1c1 on the Microsoft Basic Render Driver. Active mesh counts exclude passengers and do not predict frame time.

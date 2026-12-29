@@ -106,17 +106,20 @@ internal sealed partial class Jet
             if(ceo)LowCeo(s);
             else{
                 Panel(Tip,Wing(16.29f,0,0),V(s*17.9f,2.87f,-1.742f+NeoWing),V(s*17.9f,2.87f,-2.39f+NeoWing),Wing(16.29f,1,0),true);
+                if(a319n)Neo19LowEngine(s);
+                else{
                 var engine=V(5.75f*s,-2,8.20f+NeoWing);
                 Rod(Cowl,engine-V(0,0,1.78f),engine+V(0,0,1.38f),1.298f,20);
                 Rod(Al,engine+V(0,0,1.38f),engine+V(0,0,1.72f),1.242f,20);
                 Rod(Dark,engine+V(0,0,1.72f),engine+V(0,0,1.735f),1.025f,20);
                 Rod(Steel,engine-V(0,0,3.24f),engine-V(0,0,1.78f),.552f,12);
                 Box(Al,engine+V(0,.94f,-1.23f),V(.39f,1.44f,3.14f));
+                }
             }
-            if(a318){A318FarTail(s);continue;}
+            if(a318||a319n){A318FarTail(s);continue;}
             Panel(Al,V(s*.38f,.886f,-10.353f+NeoAft),V(s*6.225f,1.527f,-14.01f+NeoAft),
                 V(s*6.225f,1.527f,-15.799f+NeoAft),V(s*.38f,.886f,-14.652f+NeoAft),true);
         }
-        if(!a318)Panel(Fin,V(0,1.566f,-7.69f+NeoAft),V(0,a319?7.931f:8.076f,-13.457f+NeoAft),V(0,a319?7.931f:8.076f,-16.139f+NeoAft),V(0,1.566f,-16.31f+NeoAft),true);
+        if(!a318&&!a319n)Panel(Fin,V(0,1.566f,-7.69f+NeoAft),V(0,a319?7.931f:8.076f,-13.457f+NeoAft),V(0,a319?7.931f:8.076f,-16.139f+NeoAft),V(0,1.566f,-16.31f+NeoAft),true);
     }
 }

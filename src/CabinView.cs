@@ -181,6 +181,7 @@ internal sealed class CabinView
 
     bool Clear(float x, float y, float z)
     {
+        if(aircraft==Airliner.A319Neo)return Neo19Seats.Eye(x,y,z);
         if(aircraft==Airliner.A318)return A318Seats.Eye(x,y,z);
         if(aircraft==Airliner.A319)return A319Seats.Eye(x,y,z);
         if(aircraft==Airliner.B739)return ErSeats.Eye(x,y,z);

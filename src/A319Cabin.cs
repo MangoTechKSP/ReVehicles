@@ -121,7 +121,7 @@ internal sealed partial class Jet
                 if(Mathf.Abs(z-ErSeats.ForwardExit)<.01f||Mathf.Abs(z-ErSeats.AftExit)<.01f||
                    Mathf.Abs(z-ErSeats.MidExit)<.01f||z<ErSeats.RearLav+.14f||
                    z>(s<0?ErSeats.FrontLav-.14f:ErSeats.FrontGalley-.63f))continue;
-            }else if(Mathf.Abs(z-(a318?A318Seats.Exit:A319Seats.Exit))<.01f)continue;
+            }else if(Mathf.Abs(z-(a318?A318Seats.Exit:A319Seats.Exit))<.01f||a319n&&Mathf.Abs(z-Neo19Seats.ForwardExit)<.01f)continue;
             locations.Add(new CabinShade{side=s,z=z});
         }
         shades=locations.ToArray();
@@ -140,9 +140,9 @@ internal sealed partial class Jet
             Strip(fabric,start+ShadeStride-4);
             ShapeShade(i);
         }
-        var holder=new GameObject(a318?"A318 sliding shades":original?"737-200 sliding shades":six?"737-600 sliding shades":clSeries?ClName+" sliding shades":classic?"A321 classic sliding shades":er?"737-900ER sliding shades":"A319 sliding shades").transform;
+        var holder=new GameObject(a319n?"A319neo sliding shades":a318?"A318 sliding shades":original?"737-200 sliding shades":six?"737-600 sliding shades":clSeries?ClName+" sliding shades":classic?"A321 classic sliding shades":er?"737-900ER sliding shades":"A319 sliding shades").transform;
         holder.SetParent(cabin,false);
-        shadeMesh=new Mesh{name=a318?"A318 window shades":original?"737-200 window shades":six?"737-600 window shades":clSeries?ClName+" window shades":classic?"A321 classic window shades":er?"737-900ER window shades":"A319 window shades"};
+        shadeMesh=new Mesh{name=a319n?"A319neo window shades":a318?"A318 window shades":original?"737-200 window shades":six?"737-600 window shades":clSeries?ClName+" window shades":classic?"A321 classic window shades":er?"737-900ER window shades":"A319 window shades"};
         shadeMesh.MarkDynamic();
         shadeMesh.vertices=shadePoints;
         shadeMesh.subMeshCount=2;

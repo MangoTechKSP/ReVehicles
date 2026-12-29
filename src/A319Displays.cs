@@ -69,6 +69,10 @@ internal sealed partial class Jet
             for(int j=0;j<2;j++)
                 screen(AcpTx(s,j)+V(0,.0071f,.0046f),.012f,.0025f,4+20*j,307,12,4,90);
         }
+        if(a319n){
+            screen(Neo19Isis,.068f,.07f,320,160,80,80,0);
+            return;
+        }
         if(a318){
             A318Screens(screen);
             return;
@@ -99,7 +103,8 @@ internal sealed partial class Jet
             Word(804,199,"WX NO DATA",Ca,2);
             Word(811,183,"TILT "+(wxTilt>0?"+":"")+wxTilt,Cc,2);
         }
-        if(a318)A318Standby(feet,heading,pitch,sin,cos);
+        if(a319n)Neo19Readouts(feet,heading,pitch,sin,cos);
+        else if(a318)A318Standby(feet,heading,pitch,sin,cos);
         else if(classic)ClassicStandby(feet,pitch,sin,cos);
         else A319StandbyReadouts(feet,heading,pitch,sin,cos);
         // Keep ACP, RMP, lamp strips and standby instruments independent.

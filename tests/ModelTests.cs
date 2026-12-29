@@ -223,7 +223,7 @@ internal static class ModelTests
             Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
             Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
         }
-        Check(total==2370,"all sixteen cabin manifests");
+        Check(total==2526,"all seventeen cabin manifests");
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
         for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
         Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
@@ -245,7 +245,7 @@ internal static class ModelTests
             Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
             Near(sink,0,.001,"737-800W settled sink rate");
         }
-        Console.WriteLine("PASS sixteen typed variants, legacy configuration, 2370 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+        Console.WriteLine("PASS seventeen typed variants, legacy configuration, 2526 seat labels, 737-800W cabin, takeoff thrust and nine drops");
     }
     static void CheckCl500()
     {
@@ -883,6 +883,75 @@ internal static class ModelTests
         }
         Console.WriteLine("PASS A318-112: 107 seats, 87 trays, 27 drops, CFM56-5B9/P, 27/40 FULL, steep approach and go-around");
     }
+    static void CheckNeo19()
+    {
+        const Airliner type=Airliner.A319Neo;
+        Check(JetModel.IsShortBus(type)&&JetModel.IsAirbus(type)&&!JetModel.IsCeo(type)&&
+            JetModel.HasSlatsOnly(type)&&!JetModel.CanSelectStairs(type,0,0)&&
+            JetModel.Title(type)=="A319-151N"&&JetModel.Capacity(type)==158&&
+            JetModel.PremiumRows(type)==0&&JetModel.FirstEconomy(type)==2,"A319neo family");
+        Near(JetModel.NoseStation(type)-JetModel.MainStation(type),11.04,.0001,"A319neo wheelbase");
+        Near(JetModel.Center(type),6.176667,.0001,"A319neo reference centre");
+        Near(JetModel.TakeoffThrust(type),213.6,.001,"two LEAP-1A24 engines");
+        Near(JetModel.DynamicLoad(1.225f,100,type),750.925,.01,"A319neo wing area");
+        Near(JetModel.SpanRatio(type)*35.79,35.80,.001,"A319neo sharklet span");
+        Check(JetModel.Drag(.85f,0,0,0,.09f,type)<JetModel.Drag(.85f,0,0,0,.09f,Airliner.A319),
+            "A319neo induced drag with longer span");
+        foreach(var family in new[]{Airliner.A319,type}){
+            Near(JetModel.HighLift(family,1,0),1,.0001,"A319 FULL 27/40");
+            Near(JetModel.HighLift(family,.75f,0),.25*22/27+.75*20/40,.0001,"A319 CONF 3");
+            Near(JetModel.HighLift(family,.25f,0)-JetModel.HighLift(family,.25f,1),.75*10/40,.0001,
+                "A319 CONF 1+F to CONF 1");
+        }
+        Check(!JetModel.AcfSlatsOnly(1,1,false,209)&&JetModel.AcfSlatsOnly(1,1,false,210),"A319neo automatic retraction");
+        int trays=0;
+        for(int i=2;i<158;i++){
+            int row=(i-2)/6;
+            Check(JetModel.Seat(type,i,out float x,out float z)&&Neo19Seats.RowOf(i)==row&&
+                JetModel.SeatLabel(type,i)==(row+1).ToString()+"CDBEAF"[(i-2)%6],"A319neo economy seat");
+            Check(Neo19Seats.Eye(0,1,z+.13f)&&!Neo19Seats.Eye(x,.65f,z),"A319neo aisle bounds");
+            Check(Neo19Seats.HasTray(i)==(row!=8&&row!=9&&row!=25),"A319neo exit row and last row tables");
+            if(Neo19Seats.HasTray(i))trays++;
+        }
+        Check(trays==138,"A319neo tables");
+        for(int row=1;row<26;row++)Near(Neo19Seats.Row(row-1)-Neo19Seats.Row(row),
+            row<=3?.762:row==9?.85:row==10?.82:.7112,.00001,"A319neo pitch");
+        foreach(float z in new[]{16.02f,8.23f,7.38f,-4.75f})foreach(float side in new[]{-1f,1f})
+            Check(Neo19Seats.Eye(1.35f*side,.8f,z)&&!Neo19Seats.Eye(1.47f*side,.8f,z),"A319neo door and hatch paths");
+        // WV055, including the lighter maintenance reference (not the OEW).
+        foreach(float mass in new[]{40f,41.625f,60.2609f,60.3f,63.9f,75.5f,75.9f})
+        foreach(float dt in new[]{.01f,.02f,.04f}){
+            float sink=1.8f,stroke=0;
+            for(int i=0;i<8/dt;i++){
+                float support=stroke<0?0:JetModel.NormalForce(1,stroke,-sink,type);
+                sink+=(9.81f-support/mass)*dt;
+                stroke+=sink*dt;
+                Check(stroke<.45f&&support>=0,"A319neo gear stroke and support");
+            }
+            Near(JetModel.Neo19Clearance+.2f-stroke,.56-.095*(mass-40)/35.9,.001,"A319neo nacelle clearance");
+            Near(sink,0,.001,"A319neo damping");
+        }
+        // Solve normal force balance at 6 degrees, then check available
+        // along-path force at reference density, no wind, both engines.
+        const float rho=1.12f,speed=120;
+        float load=JetModel.DynamicLoad(rho,speed,type),thrust=JetModel.TakeoffThrust(type)*rho/1.225f;
+        double gamma=Math.PI/30,prior=double.PositiveInfinity;
+        foreach(float mass in new[]{60.2609f,75.5f}){
+            float lo=0,hi=JetModel.StallAngle(0);
+            for(int step=0;step<24;step++){
+                float alpha=(lo+hi)*.5f;
+                double lift=load*Math.Pow(Math.Cos(alpha),2)*JetModel.Lift(alpha,0,0);
+                if(lift+thrust*Math.Sin(alpha)<mass*9.81*Math.Cos(gamma))lo=alpha;
+                else hi=alpha;
+            }
+            float cl=JetModel.Lift(hi,0,0);
+            Near(load*Math.Pow(Math.Cos(hi),2)*cl+thrust*Math.Sin(hi),mass*9.81*Math.Cos(gamma),.001,"A319neo climb balance");
+            double reserve=thrust*Math.Cos(hi)-load*JetModel.Drag(cl,0,0,0,hi,type)-mass*9.81*Math.Sin(gamma);
+            Check(reserve>0&&reserve<prior&&hi<JetModel.StallAngle(0),"A319neo climb reserve decreases with mass");
+            prior=reserve;
+        }
+        Console.WriteLine("PASS A319-151N: 156 seats, 138 trays, 21 drops, 27/40 FULL, LEAP-1A24, 6 deg MTOW reserve {0:F1} kN",prior);
+    }
     static void CheckA319()
     {
         const Airliner type=Airliner.A319;
@@ -973,6 +1042,7 @@ internal static class ModelTests
         CheckCl500();
         CheckCeo();
         CheckA319();
+        CheckNeo19();
         CheckA318();
         CheckClassic();
         CheckEr();

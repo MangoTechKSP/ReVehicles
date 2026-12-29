@@ -101,7 +101,7 @@ internal sealed partial class Jet
     float cabinLevel=1;
     internal void SetCabinLevel(float ratio)
     {
-        if(!(a318||original||six||cl400||cl500)||float.IsNaN(ratio))return;
+        if(!(a319n||a318||original||six||cl400||cl500)||float.IsNaN(ratio))return;
         float value=Mathf.Clamp(ratio,.15f,1);
         if(Mathf.Abs(value-cabinLevel)<.0001f)return;
         cabinLevel=value;
@@ -116,12 +116,12 @@ internal sealed partial class Jet
     internal void CabinLighting(bool on)
     {
         lastLight=lampsOn=on;
-        if((a318||original||six||cl400||cl500)&&cabin){
+        if((a319n||a318||original||six||cl400||cl500)&&cabin){
             foreach(var lamp in cabin.GetComponentsInChildren<Light>(true)){
                 if(lamp.name!="Indirect light")continue;
                 lamp.enabled=on;
                 lamp.intensity=1.34f*cabinLevel;
-                lamp.color=a318?new Color(.978f,.968f,1):original?new Color(1,.905f,.742f):six?new Color(.925f,.957f,1):cl500?new Color(.94f,.954f,1):new Color(1,.91f,.795f);
+                lamp.color=a319n?new Color(.817f,.923f,1):a318?new Color(.978f,.968f,1):original?new Color(1,.905f,.742f):six?new Color(.925f,.957f,1):cl500?new Color(.94f,.954f,1):new Color(1,.91f,.795f);
             }
         }
         foreach(int id in new[]{max8||original?EightCove:Cove,max8||original?EightEdge:CoveEdge,max8||seven||vintage?EightLens:Diffuser,Reading,CrownWhite}){

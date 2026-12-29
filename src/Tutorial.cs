@@ -122,6 +122,17 @@ public sealed partial class RVJet
                 ? "选装陡峭进近由玩家手飞，最大参考下滑角 5.5°，不会自动捕获下滑道或拉平。发动机运行，空中高于 30 米，先收减速板，在顶板或部件菜单开启 STEEP APPR。断开自动驾驶，放下起落架和 FULL 襟翼，等效空速不超过 177 节时选减速板 FULL，在最后进近前确认 ACTIVE。参考速度比常规进近增加 8 节。\n\n只有 3、4 号扰流板对称升至 30°。画面在约 117 和 90 英尺提示 STANDBY，85 英尺收至 8°，63 英尺提示 FLARE。收油门手动拉平，两侧主轮接地后自动展开地面扰流板。复飞时加大油门并确认收回减速板。读档后需重新预选。"
                 : "Fly manually. The optional steep approach aids slopes up to 5.5° without tracking a glide path or flaring automatically. Above 30 m with engines running and speed brakes stowed, select STEEP APPR overhead or in the part menu. Disconnect AP, lower gear and select FULL flaps. At or below 177 kt EAS set speed brakes FULL and confirm ACTIVE before final. Add 8 kt to the usual reference speed.\n\nPanels 3 and 4 extend to 30°. Visual STANDBY cues appear at 117 and 90 ft. At 85 ft the panels retract to 8°. FLARE appears at 63 ft. Idle and flare manually. Both mains loaded at idle deploy ground spoilers. For a go-around, advance thrust and confirm speed brakes retracted. Re-arm after reloading.";
         }
+        if(aircraft==Airliner.A319Neo){
+            if(guideIndex==0)body.text=guideChinese
+                ? "在飞机库搜索 A319neo，单独放置 A319-151N，指派飞行员并在部件菜单打开 Flight deck。驾驶舱 2 席，经济舱 26 排共 156 席。两台 LEAP-1A24 合计额定起飞推力 213.6 千牛。参考运营空重 41.625 吨，满油另加 18.636 吨。WV055 参考最大起飞重量为 75.5 吨，最大着陆重量为 63.9 吨。"
+                : "Search the SPH for A319neo. Place the A319-151N alone, assign a pilot and open Flight deck from the part menu. It seats two pilots and 156 economy passengers in 26 rows. The LEAP-1A24 pair is rated at 213.6 kN. Reference operating empty mass is 41.625 t with 18.636 t of fuel when full. WV055 reference limits are 75.5 t at takeoff and 63.9 t at landing.";
+            if(guideIndex==1)body.text+=guideChinese
+                ? "\n\n两侧外部的 PFD/ND XFR 按钮各自交换本侧的飞行和导航画面。ECAM/ND XFR 旋钮选 CAPT 或 F/O，把系统页转至对应的导航屏，选 NORM 恢复。"
+                : "\n\nUse the outboard PFD/ND XFR button on either side to swap that pilot's flight and navigation displays. Turn ECAM/ND XFR to CAPT or F/O to route the system page to that pilot's navigation display. NORM restores the usual layout.";
+            if(guideIndex==4)body.text+=guideChinese
+                ? "\n\n沿第 10 排前后两条横向通道可到达固定翼上出口。点击遮光板和椅背桌板操作。第 9、10、26 排的椅背没有桌板。部件菜单可调客舱亮度。"
+                : "\n\nCross ahead of or behind row 10 to reach the fixed overwing exits. Click a window shade or seatback table to move it. Seatbacks in rows 9, 10 and 26 have no tables. Adjust cabin brightness from the part menu.";
+        }
         if(JetModel.IsShortBus(aircraft)||classic){
             if(aircraft==Airliner.A319&&guideIndex==0)body.text=guideChinese
                 ? "在飞机库搜索 A319-112，单独放置飞机并指派飞行员。通过右键菜单打开 Flight deck。CFM56-5B6 双发，参考运营空重 39.725 吨，标准油箱可装约 19.004 吨燃油。驾驶舱 2 席，前两排 8 席，经济舱 116 席。第 22 排只有右侧 22E 和 22F。"
@@ -133,14 +144,17 @@ public sealed partial class RVJet
                 ? "\n\n左键点击客舱窗帘开关遮光板。1L 登机梯默认启用。完全关闭 1L 后，可在右键菜单或 Flight deck 切换 1L stairs。开门时先开门再展梯，关闭时先收梯再关门，全程约 12 秒。飞机移动时会加速收回。登机梯只供观看，不提供碰撞支撑。"
                 : "\n\nClick a cabin window to move its shade. The 1L stairs are selected by default. With 1L fully shut, change 1L stairs from the part menu or Flight deck. The door opens before the stairs deploy and closes after they retract. Allow 12 seconds each way. Unsafe motion triggers fast retraction. These stairs have no walkable surface.";
         }
-        if(JetModel.IsCeo(aircraft)){
+        if(JetModel.IsCeo(aircraft)||aircraft==Airliner.A319Neo){
             if(aircraft==Airliner.A320Ceo&&guideIndex==0)body.text=guideChinese
                 ? "在飞机库搜索 A320-214，单独放置带翼尖围板的 CFM56-5B4 机型，指派有控制权限的飞行员。通过右键菜单打开 Flight deck。驾驶舱 2 席，前 3 排 12 个客座，后 23 排 138 个客座。参考运营空重为 41.244 吨，标准油箱可装约 19.004 吨燃油。"
                 : "Search the SPH for A320-214 with wingtip fences and CFM56-5B4 engines. Place it alone, assign a pilot and select Flight deck from the part menu. There are two pilot seats, 12 passenger seats in three forward rows and 138 in the next 23 rows. Reference operating empty mass is 41.244 t with room for 19.004 t of fuel.";
             if(guideIndex==1)body.text+=guideChinese
                 ? "\n\n用中央面板上的 ENG、DOOR、WHEEL、F/CTL 和 STS 切换系统显示页。点击 CHRONO 操作计时器。左右驾驶位的桌板可分别收放。"
                 : "\n\nUse ENG, DOOR, WHEEL, F/CTL and STS on the centre panel to select a system page. Click CHRONO to operate the timer. Each pilot has a separate retractable table.";
-            if(!classic&&aircraft!=Airliner.A318&&guideIndex==2)body.text+=guideChinese
+            if((aircraft==Airliner.A319||aircraft==Airliner.A319Neo)&&guideIndex==2)body.text+=guideChinese
+                ? "\n\n地面低速选择 1 时，1+F 放出 18° 缝翼和 10° 襟翼。加速至约 210 节等效空速时襟翼自动收回，缝翼保持伸出。FULL 时缝翼 27°，襟翼 40°。"
+                : "\n\nAt low taxi speed, selecting 1 gives 1+F with 18° slats and 10° flaps. Near 210 kt equivalent airspeed the flaps retract automatically while the slats remain out. FULL gives 27° slats and 40° flaps.";
+            if(aircraft==Airliner.A320Ceo&&guideIndex==2)body.text+=guideChinese
                 ? "\n\n低速选择 1 时，1+F 放出 18° 缝翼和 10° 襟翼。加速至约 210 节等效空速后，襟翼自动收回，缝翼保持伸出。FULL 时缝翼 27°，襟翼 35°。"
                 : "\n\nAt low speed, selecting 1 gives 1+F with 18° slats and 10° flaps. At about 210 kt equivalent airspeed, flaps retract automatically while the slats remain out. FULL gives 27° slats and 35° flaps.";
         }

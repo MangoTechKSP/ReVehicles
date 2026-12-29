@@ -2,7 +2,7 @@
 
 **[Download an install ZIP from Releases](https://github.com/MangoTechKSP/ReVehicles/releases)**. Choose the attached `ReVehicles-*.zip`. Extract it beside `KSP_x64.exe` to merge `GameData`. If you are already in `GameData`, copy only the `ReVehicles` folder. GitHub's automatic source archives do not contain the built plugin.
 
-Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W, Airbus A320-214, Boeing 737-700, Airbus A319-112, Boeing 737-900ERW, Airbus A321-231, Boeing 737-300, Boeing 737-400, Boeing 737-500, Boeing 737-600, Boeing 737-200 Advanced and Airbus A318-112.
+Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W, Airbus A320-214, Boeing 737-700, Airbus A319-112, Boeing 737-900ERW, Airbus A321-231, Boeing 737-300, Boeing 737-400, Boeing 737-500, Boeing 737-600, Boeing 737-200 Advanced, Airbus A318-112 and Airbus A319neo (A319-151N).
 
 **Engineering preview.** No in-game qualification yet. Do not rely on these builds for a career save. See [flight readiness](docs/validation.md) and the [fleet plan](docs/fleet.md).
 
@@ -11,6 +11,14 @@ Each aircraft has one PART and one controller derived from ModuleCommand. Its ri
 ## Warning sounds
 
 The part menu has a persistent **Aural warnings** switch. A stall or unsafe landing-gear indication plays a synthesized cue on the active aircraft. Boeing variants use a shaker-like rattle and a gear horn. Airbus variants use a pulsed warning and a chime. The sounds follow ship volume and are quieter outside. They are approximations without spoken callouts. Visual annunciations remain available with sound off.
+
+## Airbus A319-151N engineering preview
+
+![Airbus A319neo in Unity](Pics/A319neo-apron.png)
+
+[Sharklet](Pics/A319neo-sharklet.png) | [LEAP-1A24](Pics/A319neo-engine.png) | [Fan](Pics/A319neo-fan.png) | [Gear](Pics/A319neo-gear-50.png) | [Flight deck](Pics/A319neo-deck.png) | [Instruments](Pics/A319neo-normal.png) | [ECAM transfer](Pics/A319neo-ecam-left.png) | [Cabin](Pics/A319neo-cabin.png) | [Double exit](Pics/A319neo-exits.png) | [Paints](Pics/A319neo-liveries.png)
+
+Choose the A319neo for a 26-row, 156-seat layout with four overwing exits. Try the PFD/ND XFR button alongside either pilot's screens, then turn the ECAM/ND selector on the pedestal. The two PFD switches work independently. Centre the ECAM selector to restore the lower display. See the [aircraft notes](docs/A319neo.md) and [test record](docs/validation.md).
 
 ## Airbus A318-112 engineering preview
 

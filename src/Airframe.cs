@@ -93,10 +93,10 @@ internal static class Airframe
         Jet j;
         if(!root||!live.TryGetValue(root,out j))return;
         var cam=FlightCamera.fetch?FlightCamera.fetch.mainCamera:Camera.main;
-        Vector3 midpoint=j.original?root.TransformPoint(0,0,21.06f-JetModel.OriginalLength*.5f):j.six?root.TransformPoint(0,0,21.06f-JetModel.SixLength*.5f):j.clSeries?root.TransformPoint(0,0,21.06f-(j.cl500?JetModel.FiveLength:j.cl400?JetModel.FourLength:JetModel.ClLength)*.5f):j.a318?root.TransformPoint(0,0,21.06f-JetModel.A318Length*.5f):j.a319?root.TransformPoint(0,0,21.06f-JetModel.A319Length*.5f):j.seven?root.TransformPoint(0,0,JetModel.SevenTailShift*.5f):j.longBus?root.TransformPoint(0,0,-1.195f):j.shortBoeing?root.TransformPoint(0,0,1.325f):root.position;
+        Vector3 midpoint=j.original?root.TransformPoint(0,0,21.06f-JetModel.OriginalLength*.5f):j.six?root.TransformPoint(0,0,21.06f-JetModel.SixLength*.5f):j.clSeries?root.TransformPoint(0,0,21.06f-(j.cl500?JetModel.FiveLength:j.cl400?JetModel.FourLength:JetModel.ClLength)*.5f):j.a318?root.TransformPoint(0,0,21.06f-JetModel.A318Length*.5f):(j.a319||j.a319n)?root.TransformPoint(0,0,21.06f-JetModel.A319Length*.5f):j.seven?root.TransformPoint(0,0,JetModel.SevenTailShift*.5f):j.longBus?root.TransformPoint(0,0,-1.195f):j.shortBoeing?root.TransformPoint(0,0,1.325f):root.position;
         float range=cam?Vector3.Distance(cam.transform.position,midpoint):float.PositiveInfinity;
         float height=cam?(cam.orthographic?cam.orthographicSize:range*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f)):0;
-        float halfExtent=j.original?JetModel.OriginalLength*.5f:j.clSeries?(j.cl500?JetModel.FiveLength:j.cl400?JetModel.FourLength:JetModel.ClLength)*.5f:j.er?JetModel.ErLength*.5f:j.shortBus?JetModel.A319Span*.5f:j.plainNg?JetModel.SevenSpan*.5f:j.longBus?22.255f:j.shortBoeing?19.735f:21.06f;
+        float halfExtent=j.original?JetModel.OriginalLength*.5f:j.clSeries?(j.cl500?JetModel.FiveLength:j.cl400?JetModel.FourLength:JetModel.ClLength)*.5f:j.er?JetModel.ErLength*.5f:j.a319n?JetModel.Neo19Span*.5f:j.shortBus?JetModel.A319Span*.5f:j.plainNg?JetModel.SevenSpan*.5f:j.longBus?22.255f:j.shortBoeing?19.735f:21.06f;
         float pixels=cam&&height>.001f?halfExtent*cam.pixelHeight/height:float.PositiveInfinity;
         j.Range(pixels,exploring);
         bool visible=exploring||range<25;

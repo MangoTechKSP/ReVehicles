@@ -91,14 +91,14 @@ internal sealed partial class Jet
         // Fold forward in the shallow Classic root. A vertical fold puts
         // the knee through the top skin before the gear is fully home.
         if(vintage)bend=bend*.4226183f+Vector3.forward*.9063078f;
-        if(six||a318){
+        if(six||keelDoors){
             // The wing anchor is 29 mm forward of the moving joint. Fold in
             // the plane normal to d so both rigid links keep their length.
             var forward=Vector3.ProjectOnPlane(Vector3.forward,d).normalized;
-            bend=a318?bend*.70710678f+forward*.70710678f:bend*.4226183f+forward*.9063078f;
+            bend=keelDoors?bend*.70710678f+forward*.70710678f:bend*.4226183f+forward*.9063078f;
         }
         var knee=(a+b)*.5f+bend*rise;
-        var pinAxis=vintage||six||a318?Vector3.Cross(d,bend).normalized:Vector3.forward;
+        var pinAxis=vintage||six||keelDoors?Vector3.Cross(d,bend).normalized:Vector3.forward;
         var inv=Quaternion.Inverse(q);
         first.localPosition=inv*a;
         first.localRotation=inv*Quaternion.LookRotation(knee-a,Vector3.Cross(knee-a,pinAxis));
@@ -191,7 +191,7 @@ internal sealed partial class Jet
             if(vintage){ClMainLeg(s,p,hub);return;}
             Rod(Pin,hub+V(-.134f,.989f,0),hub+V(.134f,.989f,0),.061f,18);
             if(!neo){BoeingStrutDoor(s,p);return;}
-            if(a318){A318LegDoor(s,p);return;}
+            if(keelDoors){A318LegDoor(s,p);return;}
             var panel=p+V(s*.238f,-.33f,0);
             Box(0xbac6d0,panel,V(.041f,.816f,.657f),Quaternion.Euler(0,0,s*6));
             var angle=Quaternion.Euler(0,0,s*6);

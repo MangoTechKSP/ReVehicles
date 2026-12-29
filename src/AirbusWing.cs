@@ -45,7 +45,7 @@ internal sealed partial class Jet
             // The moving slat caps the cutout. Back the slot with a curved, dark nose.
             foreach(int f in new[]{1,-1})
             {
-                if(a318&&i==0&&f<0){
+                if(keelDoors&&i==0&&f<0){
                     // Split the lower wing skin at the wheel bay. Hold the
                     // cut at fixed fuselage stations across the swept chord.
                     float Limit(float x,int sign){
@@ -103,7 +103,7 @@ internal sealed partial class Jet
             }
             // Inspection covers and fuel panel seams below the wing. Lay
             // the outlines on the changing aerofoil instead of flat decals.
-            if(i<6&&!(a318&&i==0)){
+            if(i<6&&!(keelDoors&&i==0)){
                 Grid(0x909da9,6,1,(u,v)=>P(Mathf.Lerp(a,b,u),.559f+.0026f*v,-1)-Vector3.up*.004f,s>0);
                 for(int panel=0;panel<3;panel++){
                     float mid=Mathf.Lerp(a,b,(panel+.5f)/3);
@@ -232,7 +232,8 @@ internal sealed partial class Jet
                 Ball(White,q,V(.114f,.118f,.47f),18);
             }
             if(i==1){
-                if(classic)IaeEngine(s,spar,origin);
+                if(a319n)Neo19Engine(s,spar,origin);
+                else if(classic)IaeEngine(s,spar,origin);
                 else if(ceo)CeoEngine(s,spar,origin);
                 else NeoLeap(s,spar,origin);
             }
@@ -278,7 +279,7 @@ internal sealed partial class Jet
         // Cosine spacing resolves both the nose radius and the aft break.
         float T(float u)=>.5f-.5f*Mathf.Cos(u*Mathf.PI);
         Grid(SkinPaint,42,6,(u,v)=>Fair(T(u),.25f*v),s>0);
-        if(a318){
+        if(keelDoors){
             foreach(int sign in new[]{-1,1}){
                 Grid(Belly,32,17,(u,v)=>{
                     float h=.25f+.75f*v;
@@ -457,29 +458,50 @@ internal sealed partial class Jet
         },true);
     }
 
+    internal static Vector3 SharkletPoint(int s,float u,float t,float f)
+    {
+        float r=1-u;
+        float x=17.90f-1.61f*Mathf.Pow(r,2.45f);
+        float rise=2.87f-NeoFoil(s,16.29f,0,0).y-.106f*1.61f;
+        float dx=3.9445f*Mathf.Pow(r,1.45f), dy=.106f*dx+1.85f*rise*Mathf.Pow(u,.85f);
+        Vector3 n=V(-s*dy,dx,0).normalized;
+        var start=NeoFoil(s,16.29f,t,0);
+        float width=NeoFoil(s,16.29f,t,1).y-start.y;
+        float y=Mathf.Lerp(start.y,NeoFoil(s,16.29f,0,0).y,u*u)+.106f*(x-16.29f)+rise*Mathf.Pow(u,1.85f);
+        float z=Mathf.Lerp(start.z,-1.89f-.50f*t,.54f*u+.46f*u*u);
+        float edge=Mathf.Clamp01((17.90f-x)/.051f);
+        return V(s*x,y,z)+n*(width*f*(1-.72f*u)*edge);
+    }
     void NeoSharklet(int s)
     {
         // The main-plane section rolls through a compound radius to a nearly
         // vertical tip. Thickness is measured normal to the local span tangent.
-        Vector3 Surface(float u,float t,float f)
-        {
-            float r=1-u;
-            float x=17.90f-1.61f*Mathf.Pow(r,2.45f);
-            float rise=2.87f-NeoFoil(s,16.29f,0,0).y-.106f*1.61f;
-            float dx=3.9445f*Mathf.Pow(r,1.45f), dy=.106f*dx+1.85f*rise*Mathf.Pow(u,.85f);
-            Vector3 n=V(-s*dy,dx,0).normalized;
-            var start=NeoFoil(s,16.29f,t,0);
-            float width=NeoFoil(s,16.29f,t,1).y-start.y;
-            float y=Mathf.Lerp(start.y,NeoFoil(s,16.29f,0,0).y,u*u)+.106f*(x-16.29f)+rise*Mathf.Pow(u,1.85f);
-            float z=Mathf.Lerp(start.z,-1.89f-.50f*t,.54f*u+.46f*u*u);
-            float edge=Mathf.Clamp01((17.90f-x)/.051f);
-            return V(s*x,y,z)+n*(width*f*(1-.72f*u)*edge);
-        }
+        Vector3 Surface(float u,float t,float f)=>SharkletPoint(s,u,t,f);
         foreach(int f in new[]{1,-1})
         {
             Grid(Tip,30,18,(u,v)=>Surface(u,v*v,f),s*f<0);
             Grid(StripePaint,4,18,(u,v)=>Surface(.54f+.096f*u+.19f*v,v,f*1.041f),s*f<0);
             Grid(InletMetal,26,3,(u,v)=>Surface(u,.034f*v*v,f*1.063f),s*f<0);
+        }
+        if(a319n){
+            // Two recessed strobes and the lamp access cover on the
+            // outboard shoulder. The lights flex with the last spar.
+            var housing=Surface(.109f,.117f,1);
+            Ball(Guard,housing,V(.125f,.06f,.111f),16);
+            for(int j=-1;j<=1;j+=2){
+                var lens=housing+V(.078f*s,.024f,.042f*j);
+                Ball(Al,lens,V(.044f,.038f,.039f),14);
+                Ball(WingStrobe,lens+V(.023f*s,.018f,.007f),V(.033f,.029f,.03f),14);
+            }
+            foreach(int f in new[]{-1,1}){
+                foreach(float u in new[]{.24f,.814f})
+                    Grid(0x697886,2,12,(v,t)=>Surface(u+.0027f*v,t,f*1.034f),s*f<0);
+                for(int j=0;j<12;j++){
+                    float v=.107f+.068f*j;
+                    var p=Surface(.247f,v,f*1.02f);
+                    Rod(Steel,p,p+V(-s*f*.003f,f*.004f,0),.004f,6);
+                }
+            }
         }
         var lamp=Surface(.047f,.023f,0);
         Ball(Guard,lamp,V(.135f,.052f,.094f));

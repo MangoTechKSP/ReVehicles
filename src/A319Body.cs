@@ -34,13 +34,26 @@ internal sealed partial class Jet
         }
         Band(s,cursor,front,.088f,.422f,SkinPaint);
         float hatch=a318?A318Seats.Exit:A319Seats.Exit;
-        RoundedSeam(s,hatch,.221f,.317f,.252f,.079f,Steel);
-        RoundedSeam(s,hatch,.221f,.298f,.241f,.074f,0x8998a1);
-        var q=Quaternion.Euler(0,0,s*25);
-        var p=Skin(s,hatch,.425f,.016f);
-        Box(Al,p,V(.014f,.088f,.208f),q);
-        Box(Guard,p+q*V(s*.009f,0,0),V(.006f,.056f,.166f),q);
-        Rod(Steel,p+q*V(.014f*s,0,-.06f),p+q*V(.014f*s,0,.06f),.01f,10);
+        void Escape(float hatchZ){
+            RoundedSeam(s,hatchZ,.221f,.317f,.252f,.079f,Steel);
+            RoundedSeam(s,hatchZ,.221f,.298f,.241f,.074f,0x8998a1);
+            var q=Quaternion.Euler(0,0,s*25);
+            var p=Skin(s,hatchZ,.425f,.016f);
+            Box(Al,p,V(.014f,.088f,.208f),q);
+            Box(Guard,p+q*V(s*.009f,0,0),V(.006f,.056f,.166f),q);
+            Rod(Steel,p+q*V(.014f*s,0,-.06f),p+q*V(.014f*s,0,.06f),.01f,10);
+            if(!a319n)return;
+            for(int j=-1;j<=1;j+=2){
+                var stop=Skin(s,hatchZ+j*.253f,.389f,.023f);
+                Rod(Pin,stop,stop+V(s*.006f,0,0),.009f,10);
+                for(int k=0;k<8;k++){
+                    var rivet=Skin(s,hatchZ+j*.305f,.126f+.043f*k,.016f);
+                    Rod(Al,rivet,rivet+V(s*.004f,0,0),.005f,7);
+                }
+            }
+        }
+        Escape(hatch);
+        if(a319n)Escape(Neo19Seats.ForwardExit);
         if(s>0){
             if(a318){A318Cargo();return;}
             // Forward and aft compartment doors from the A319 AC sheets.
@@ -71,6 +84,24 @@ internal sealed partial class Jet
     {
         if(contactMeshes.Count!=0)return;
         for(int s=-1;s<=1;s+=2){
+            if(a319n){
+                ContactHull("Wing hull "+s,NeoStations.Length,12,(r,i)=>{
+                    float t=.5f-.5f*Mathf.Cos(Tau*i/12);
+                    return NeoFoil(s,NeoStations[r],t,i<6?1:-1)+Vector3.forward*NeoWing;
+                });
+                // Separate convex sections avoid a phantom triangular face
+                // between the near-vertical blade and the outer wing.
+                for(int section=0;section<4;section++){
+                    int k=section;
+                    ContactHull("Sharklet hull "+s+"."+k,5,8,(r,i)=>{
+                        float u=Mathf.Lerp(k*.25f,k==3?.995f:(k+1)*.25f,r*.25f);
+                        float t=i<4?.025f+.311f*i:.025f+.311f*(7-i);
+                        return SharkletPoint(s,u,t,i<4?1:-1)+V((i<4?-1:1)*s*.01f,0,NeoWing);
+                    });
+                }
+                Neo19CowlHull(s);
+                continue;
+            }
             ContactHull("Wing hull "+s,NeoStations.Length+1,12,(r,i)=>{
                 float t=.5f-.5f*Mathf.Cos(Tau*i/12);
                 int side=i<6?1:-1;
@@ -98,7 +129,7 @@ internal sealed partial class Jet
                 return V(s*(r==0?.38f:6.225f),y,NeoAft+(r==0?(front?-10.353f:-14.652f):(front?-14.01f:-15.799f)));
             });
         }
-        if(a318){A318TailHulls();return;}
+        if(a318||a319n){A318TailHulls();return;}
         ContactHull("Fin hull",2,4,(r,i)=>{
             bool front=i==0||i==3;
             return V((i<2?-1:1)*(r==0?.23f:.046f),r==0?1.566f:classic?8.076f:7.931f,

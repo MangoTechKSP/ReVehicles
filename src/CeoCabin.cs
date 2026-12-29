@@ -178,9 +178,9 @@ internal sealed partial class Jet
         Box(0xb39768,V(s*.652f,.56f,z),V(.113f,.067f,.032f));
     }
 
-    void CeoJumpseat(float x,float z)
+    void CeoJumpseat(float x,float z,bool forward=false)
     {
-        Vector3 P(float dx,float y,float d)=>V(x+dx,y,z-d);
+        Vector3 P(float dx,float y,float d)=>V(x+dx,y,z+(forward?d:-d));
         Box(Steel,P(0,.221f,.019f),V(.439f,1.345f,.041f));
         Upholstery(Navy,P(0,.46f,.074f),Quaternion.identity,.415f,.667f,.077f,.036f,0);
         Upholstery(0x424e62,P(0,.861f,.068f),Quaternion.identity,.357f,.128f,.075f,.029f,0);

@@ -37,7 +37,7 @@ internal static class GuidanceTests
     }
     static float maxHeight, maxSpeed, maxHeading, maxRate, maxBank;
     static void Flight(float dt, float v, float density, float mass, int direction,
-        float north = 0, float east = 0, float up = 0, bool variableStep = false, Airliner type=Airliner.Max9)
+        float north = 0, float east = 0, float up = 0, bool variableStep = false, Airliner type=Airliner.Max9, float climbMetres=0)
     {
         var s = Steady(v, density, mass,type);
         float horizontalAir = v;
@@ -47,13 +47,17 @@ internal static class GuidanceTests
         var cmd = new RVGuidance.Command { Throttle = .45f, Pitch = s.Alpha * .95f / .56f };
         ap.Engage(s, cmd);
         Require(ap.Active && ap.Speed == s.Speed && ap.Altitude == 2200 && ap.Heading == 355, "capture");
-        ap.Alt(direction * 100);
+        ap.Alt(climbMetres>0?climbMetres:direction*100);
         ap.Hdg(direction * 30);
         ap.Spd(direction * 5);
         float spool = .18f + .82f * cmd.Throttle;
         float surfacePitch=cmd.Pitch,surfaceRoll=0;
         float lastPitch = cmd.Pitch, lastRoll = 0, lastLever = cmd.Throttle;
-        float elapsed = 0;
+        float elapsed=0,peakClimb=0,heightAt60=0;
+        if(climbMetres>0){
+            Require(Math.Abs(s.AlongWind)<.01f&&Math.Abs(s.CrossWind-direction*20)<.01f,"initial wind normal to heading");
+            Require(Math.Abs(ap.Altitude-2200-climbMetres)<.01f,"full climb target accepted");
+        }
         for (int i=0; elapsed < 145; i++,elapsed+=dt)
         {
             if(variableStep) dt = i%3 == 0 ? .08f : i%3 == 1 ? .01f : .02f;
@@ -83,7 +87,7 @@ internal static class GuidanceTests
             float rollScale=JetModel.SpanRatio(s.Type);
             s.RollRate -= dt*Deg*axial*JetModel.RollMoment(mix,-s.RollRate/Deg,rate)/(mass*14*rollScale*rollScale);
             // Scale the reference longitudinal inertia by length squared.
-            float scale=s.Type==Airliner.A318?JetModel.A318Length/42.12f:s.Type==Airliner.B732?JetModel.OriginalLength/42.12f:s.Type==Airliner.B736?JetModel.SixLength/42.12f:s.Type==Airliner.B735?JetModel.FiveLength/42.12f:s.Type==Airliner.B734?JetModel.FourLength/42.12f:s.Type==Airliner.B733?JetModel.ClLength/42.12f:s.Type==Airliner.B739?JetModel.ErLength/42.12f:s.Type==Airliner.A319?JetModel.A319Length/42.12f:JetModel.LongBus(s.Type)?44.51f/42.12f:s.Type==Airliner.B737?JetModel.SevenLength/42.12f:1;
+            float scale=s.Type==Airliner.A319Neo?JetModel.A319Length/42.12f:s.Type==Airliner.A318?JetModel.A318Length/42.12f:s.Type==Airliner.B732?JetModel.OriginalLength/42.12f:s.Type==Airliner.B736?JetModel.SixLength/42.12f:s.Type==Airliner.B735?JetModel.FiveLength/42.12f:s.Type==Airliner.B734?JetModel.FourLength/42.12f:s.Type==Airliner.B733?JetModel.ClLength/42.12f:s.Type==Airliner.B739?JetModel.ErLength/42.12f:s.Type==Airliner.A319?JetModel.A319Length/42.12f:JetModel.LongBus(s.Type)?44.51f/42.12f:s.Type==Airliner.B737?JetModel.SevenLength/42.12f:1;
             float pitchInertia=mass*80*(scale*scale);
             s.PitchRate -= dt*Deg*axial*JetModel.PitchMoment(surfacePitch,s.Alpha,-s.PitchRate/Deg,rate)/pitchInertia;
             s.Bank += s.RollRate*dt;
@@ -93,10 +97,20 @@ internal static class GuidanceTests
             horizontalAir += dt*(thrust*(float)Math.Cos(s.Pitch/Deg)-drag*(float)Math.Cos(path)-verticalLift*(float)Math.Sin(path))/mass;
             s.Vertical += dt*((thrust*(float)Math.Sin(s.Pitch/Deg)+verticalLift*(float)Math.Cos(path)-drag*(float)Math.Sin(path))/mass-9.81f);
             s.Height += s.Vertical*dt;
+            if(climbMetres>0){
+                peakClimb=Math.Max(peakClimb,s.Vertical);
+                if(elapsed<60)heightAt60=s.Height;
+                Require(s.Alpha<JetModel.StallAngle(0)&&s.AxialSpeed>90,"clean climb margin");
+            }
             s.Clearance = s.Height-300;
             Wind(ref s,horizontalAir,north,east,up);
             maxRate = Math.Max(maxRate,Math.Abs(s.Vertical));
             maxBank = Math.Max(maxBank,Math.Abs(s.Bank));
+        }
+        if(climbMetres>0){
+            Require(peakClimb>5&&heightAt60>2200+.80f*climbMetres,"positive climb and progress through 60 s");
+            Console.WriteLine("A319neo MTOW crosswind={0} m/s, dt={1:F2}, gain at 60 s={2:F1} m, peak climb={3:F2} m/s",
+                20*direction,dt,heightAt60-2200,peakClimb);
         }
         maxHeight = Math.Max(maxHeight,Math.Abs(ap.Altitude-s.Height));
         maxSpeed = Math.Max(maxSpeed,Math.Abs(ap.Speed-s.Speed));
@@ -227,6 +241,14 @@ internal static class GuidanceTests
             Flight(tick,115,1.12f,57.822065f,turn,type:Airliner.A318);
             Flight(tick,143,.94f,68,turn,-9,18,1.4f,type:Airliner.A318);
             Flight(tick,186,.54f,49,turn,12,-24,-2,true,type:Airliner.A318);
+            Flight(tick,115,1.12f,60.2609f,turn,type:Airliner.A319Neo);
+            Flight(tick,144,.94f,75.5f,turn,-9,18,1.4f,type:Airliner.A319Neo);
+            Flight(tick,187,.54f,50,turn,12,-24,-2,true,type:Airliner.A319Neo);
+            // Start with a pure 20 m/s crosswind to either side. The controller
+            // holds heading and groundspeed, not ground track.
+            float lateralWind=20*turn;
+            Flight(tick,143,.96f,75.5f,turn,-lateralWind*(float)Math.Sin(355/Deg),
+                lateralWind*(float)Math.Cos(355/Deg),0,false,Airliner.A319Neo,300);
             Flight(tick,115,1.12f,58.729065f,turn,type:Airliner.A319);
             Flight(tick,144,.94f,75.5f,turn,-9,18,1.4f,type:Airliner.A319);
             Flight(tick,187,.54f,50,turn,12,-24,-2,true,type:Airliner.A319);
@@ -250,7 +272,7 @@ internal static class GuidanceTests
             Flight(tick,187,.54f,50,turn,12,-24,-2,true,type:Airliner.B737);
         }
         Console.WriteLine("Worst absolute final error ALT {0:F3} m GS {1:F3} m/s HDG {2:F3} deg. Peak VS {3:F3} m/s bank {4:F3} deg",maxHeight,maxSpeed,maxHeading,maxRate,maxBank);
-        Console.WriteLine("PASS 36 MAX 9, 16 MAX 8, 16 A320neo, 24 A321neo, 24 737-800W, 24 A320-214, 24 737-700, 24 A319-112, 24 737-900ERW, 24 A321-231, 24 737-300, 24 737-400, 24 737-500, 24 737-600, 24 737-200 Advanced and 24 A318-112 reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
+        Console.WriteLine("PASS 36 MAX 9, 16 MAX 8, 16 A320neo, 24 A321neo, 24 737-800W, 24 A320-214, 24 737-700, 24 A319-112, 24 737-900ERW, 24 A321-231, 24 737-300, 24 737-400, 24 737-500, 24 737-600, 24 737-200 Advanced, 24 A318-112 and 32 A319neo reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
     }
 }
 #endif

@@ -63,12 +63,12 @@ internal sealed partial class Jet
         blink=Mathf.Repeat(blink+dt,1.22f);
         bool flash=beaconOn&&blink<.127f;
         if(flash!=beaconFlash){beaconFlash=flash;Luminous(BeaconLens,flash,2.2f);}
-        if(ceo||plainNg||vintage){
+        if(ceo||a319n||plainNg||vintage){
             // Paired white flashes on the wingtip, independent of landing lamps.
             bool pulse=navigationOn&&(blink<.059f||(blink>.152f&&blink<.211f));
             if(wingFlash!=pulse){wingFlash=pulse;Luminous(WingStrobe,pulse,3.1f);}
         }
-        if(a318)A318TailLights();
+        if(a318||a319n)A318TailLights();
         if(!cabin||!cabin.gameObject.activeInHierarchy)return;
         Indicate(0,landingOn);Indicate(1,lampsOn);Indicate(2,taxiOn);
         Indicate(3,indicatedDoor>.001f);Indicate(4,beaconOn);

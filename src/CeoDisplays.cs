@@ -9,7 +9,7 @@ internal sealed partial class Jet
 
     internal void SelectCeoPage(Command command)
     {
-        if(!ceo)return;
+        if(!enhancedDeck)return;
         switch(command){
             case Command.EcamEng:case Command.EcamDoor:case Command.EcamWheel:
             case Command.EcamFlight:case Command.EcamStatus:
@@ -40,7 +40,7 @@ internal sealed partial class Jet
     void CeoScreenLayout(System.Action<Vector3,float,float,int,int,int,int,float> screen)
     {
         screen(V(0,CeoUpper,CeoDisplayZ),.16f,.132f,320,0,160,160,0);
-        screen(V(0,CeoLower,CeoDisplayZ),.16f,.132f,480,0,160,160,0);
+        if(!a319n)screen(V(0,CeoLower,CeoDisplayZ),.16f,.132f,480,0,160,160,0);
         if(twinRmp)A319Screens(screen);
         else screen(V(-.162f,.207f,18.073f),.068f,.07f,96,72,128,123,0);
         for(int j=-1;j<=1;j++)screen(CeoLamp(j),.021f,.015f,607,245,60,27,0);
@@ -83,7 +83,8 @@ internal sealed partial class Jet
     void CeoReadouts(float n1,bool ap,string flap)
     {
         Fill(320,0,320,160,Cb);
-        if(classic)ClassicWarningDisplay(n1,ap,flap);
+        if(a319n)Neo19Warning(n1,ap,flap);
+        else if(classic)ClassicWarningDisplay(n1,ap,flap);
         else if(a318)A318EngineWarning(n1,ap,flap);
         else CfmWarningDisplay(n1,ap,flap);
         // The ECAM control panel's five live lenses share the common atlas.
@@ -97,8 +98,8 @@ internal sealed partial class Jet
         if(classic&&ceoPage==Command.EcamDoor)ClassicDoors();
         else if(classic&&ceoPage==Command.EcamWheel)ClassicWheels(gear);
         else if(classic&&ceoPage==Command.EcamEng)ClassicEngine(n1);
-        else if(a318&&ceoPage==Command.EcamEng)A318EnginePage(n1);
-        else if(a318&&ceoPage==Command.EcamFlight)A318FlightPage(flap);
+        else if((a318||a319n)&&ceoPage==Command.EcamEng)A318EnginePage(n1);
+        else if((a318||a319n)&&ceoPage==Command.EcamFlight)A318FlightPage(flap);
         else if(ceoPage==Command.EcamDoor){
             Trace(544,23,544,108,Cw);Trace(576,23,576,108,Cw);
             Arc(560,108,16,0,Mathf.PI,Cw);
@@ -112,12 +113,15 @@ internal sealed partial class Jet
                 Word(i<2?506:593,y+2,JetModel.EntryNames(type)[i],color,2);
             }
             Trace(544,74,516,57,Cw);Trace(576,74,604,57,Cw);
-            // The short-body installations have one fixed overwing hatch per side.
+            // The 156-seat layout has a second exit on each wing.
             // Outline it, without claiming the presence of a door sensor.
             if(shortBus)for(int s=-1;s<=1;s+=2){
                 int p=560+16*s;
-                Fill(p-4,61,9,11,Cw);
-                Fill(p-2,63,5,7,Cb);
+                for(int k=0;k<(a319n?2:1);k++){
+                    int y=a319n?55+13*k:61;
+                    Fill(p-4,y,9,11,Cw);
+                    Fill(p-2,y+2,5,7,Cb);
+                }
             }
         }else if(ceoPage==Command.EcamWheel){
             bool transit=gear=="TRANS";
@@ -144,13 +148,14 @@ internal sealed partial class Jet
         }else if(ceoPage==Command.EcamStatus){
             Word(492,110,CeoType,Cw,2);
             if(a318)Word(569,110,"107 PAX",Cc,2);
+            if(a319n)Word(569,110,"156 PAX",Cc,2);
             if(a319)Word(569,110,"124 PAX",Cc,2);
             if(classic)Word(569,110,"185 PAX",Cc,2);
             Word(492,89,CeoEngineType,Cc,2);
             if(a318&&steepSelected)
                 Word(492,66,steepActive?"ACTIVE VREF +8 KT":"STEEP SELECTED",steepActive?Cg:Cc,2);
             else Word(492,66,lampsOn?"CABIN LIGHTS ON":"CABIN LIGHTS OFF",Cg,2);
-            bool open=classic||a318?ClassicOpen:indicatedDoor>.01f;
+            bool open=classic||a318||a319n?ClassicOpen:indicatedDoor>.01f;
             Word(492,43,open?"DOOR OPEN":"DOORS CLOSED",open?Ca:Cg,2);
             Word(492,20,parked?"PARK BRK":"BRK RELEASED",parked?Ca:Cw,2);
         }else{

@@ -13,7 +13,8 @@ internal sealed partial class Jet
         FourFuel, FourReset, FourN1L, FourN1R,
         FiveMapL, FiveMapR, FiveChartL, FiveChartR, FiveTest,
         SixMainL, SixMainR, SixLowerL, SixLowerR, SixCardL, SixCardR,
-        OriginalReverse, OriginalBugL, OriginalBugR, OriginalTest, SteepApproach }
+        OriginalReverse, OriginalBugL, OriginalBugR, OriginalTest, SteepApproach,
+        Neo19TransferL, Neo19TransferR, Neo19EcamTransfer }
     internal struct Switch
     {
         internal Command action;

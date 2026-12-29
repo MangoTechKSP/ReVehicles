@@ -6,6 +6,7 @@ internal sealed partial class Jet
     // following seats aft. The same coordinates drive the camera and manifest.
     void AirbusCabin()
     {
+        if(a319n){Neo19Cabin();return;}
         if(a318){A318Cabin();return;}
         if(a319){A319Cabin();return;}
         if(ceo){CeoCabin();return;}
@@ -69,19 +70,19 @@ internal sealed partial class Jet
         AirbusDeck();
         cabin=saved;
     }
-    void AirbusBin(int side,float z)
+    void AirbusBin(int side,float z,float length=1.486f)
     {
         Vector3 Point(float u,float v){
             float f=u*Mathf.PI*.5f;
-            return V(side*(.603f+.908f*(1-Mathf.Cos(f))),1.641f-.605f*Mathf.Sin(f),z+(v-.5f)*1.486f);
+            return V(side*(.603f+.908f*(1-Mathf.Cos(f))),1.641f-.605f*Mathf.Sin(f),z+(v-.5f)*length);
         }
         Grid(0xdce1e4,22,3,Point,side<0);
         for(int j=0;j<2;j++){
             Grid(0x949ea8,18,1,(u,v)=>Point(u,j)+V(0,.02f*v,0),side*(j==0?-1:1)<0);
-            Panel(Tray,Point(0,j),Point(.45f,j),Point(1,j),V(side*1.19f,1.526f,z+(j-.5f)*1.485f),true);
+            Panel(Tray,Point(0,j),Point(.45f,j),Point(1,j),V(side*1.19f,1.526f,z+(j-.5f)*(length-.001f)),true);
         }
-        Box(0xa4b4be,V(1.516f*side,1.039f,z),V(.22f,.036f,1.486f));
-        Box(Diffuser,V(1.571f*side,1.016f,z),V(.031f,.01f,1.443f));
+        Box(0xa4b4be,V(1.516f*side,1.039f,z),V(.22f,.036f,length));
+        Box(Diffuser,V(1.571f*side,1.016f,z),V(.031f,.01f,length-.043f));
         var handle=Point(.56f,.5f);
         var q=Quaternion.Euler(0,0,-side*29);
         Box(0x454e5c,handle,V(.084f,.038f,.262f),q);

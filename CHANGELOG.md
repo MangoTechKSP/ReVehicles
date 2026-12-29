@@ -1,5 +1,13 @@
 # Change log
 
+## 0.0.17-alpha.1 - Airbus A319-151N
+
+- Add a 35.80 m sharklet wing and two LEAP-1A24 engines with raked lips, 18 fan blades per engine, distinct core and bypass flow paths and a separate distant model.
+- Fit 156 passenger seats, 138 folding tables, 58 shades, two galleys, two lavatories and five attendant positions. Keep all four overwing exit windows clear.
+- Add independent PFD/ND transfer buttons, a three-position ECAM selector, integrated standby display, two radios and engine readouts.
+- Give both A319 variants a 40 degree FULL flap setting. Account for their different spans in induced drag estimates. Retain the A319-112 airstair and the A318-only steep approach system.
+- Verify the single GameData install layout with seventeen configurations, the plugin and the original license.
+
 ## 0.0.16-alpha.1 - Airbus A318-112
 
 - Add the short A318 passenger body, tall fin, swept stabilizers, working logo lights, CFM56-5B9/P engines and shaped main strut covers.

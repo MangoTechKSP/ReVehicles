@@ -127,7 +127,7 @@ internal sealed partial class Jet
     void A318MainLeaf(int s)
     {
         var pivot=BaySkin(s,0,0);
-        mainLeaves[s<0?0:1]=Begin("A318 main door "+s,root,pivot);
+        mainLeaves[s<0?0:1]=Begin((a319n?"A319neo main door ":"A318 main door ")+s,root,pivot);
         Vector3 P(float u,float v,float thickness=0)=>
             BaySkin(s,u,(2*v-1)*(BayHalf-.010f))+Vector3.up*thickness;
         Grid(Belly,32,2,(u,v)=>P(u,v),s<0);

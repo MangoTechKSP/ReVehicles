@@ -3,8 +3,8 @@ using UnityEngine;
 // The CEO installations share a centre stack and ECAM control panel.
 internal sealed partial class Jet
 {
-    string CeoType=>classic?"A321-231":a318?"A318-112":a319?"A319-112":"A320-214";
-    string CeoEngineType=>classic?"V2533-A5":a318?"CFM56-5B9/P":a319?"CFM56-5B6":"CFM56-5B4";
+    string CeoType=>a319n?"A319-151N":classic?"A321-231":a318?"A318-112":a319?"A319-112":"A320-214";
+    string CeoEngineType=>a319n?"LEAP-1A24":classic?"V2533-A5":a318?"CFM56-5B9/P":a319?"CFM56-5B6":"CFM56-5B4";
     const float CeoUpper=.221f,CeoLower=.053f,CeoDisplayZ=18.058f;
     static Vector3 CeoClock=>V(.167f,.178f,18.082f);
     static Vector3 CeoGear=>V(.144f,.083f,18.093f);
@@ -32,7 +32,8 @@ internal sealed partial class Jet
             Box(BusFrame,V(.162f*s,.135f,18.126f),V(.102f,.346f,.037f));
             for(int j=-1;j<=1;j+=2)Fastener(V(.204f*s,.132f+.162f*j,18.106f),.003f);
         }
-        if(classic)ClassicCentre();
+        if(a319n)Neo19Centre();
+        else if(classic)ClassicCentre();
         else if(a318)A318Centre();
         else if(a319)A319Standby();
         else{
@@ -89,7 +90,8 @@ internal sealed partial class Jet
         Box(Plate,At(0,.086f,.033f),V(.178f,.002f,.003f),q);
         Box(Plate,At(0,-.094f,.033f),V(.179f,.002f,.003f),q);
         string[] lights={"FLOOD","PED","INTEG","FLOOR"};
-        for(int j=0;j<4;j++){
+        if(a319n)Neo19Switching();
+        else for(int j=0;j<4;j++){
             float x=(j-1.5f)*.041f;
             Rod(Plate,At(x,.113f,.032f),At(x,.113f,.036f),.014f,12);
             Rod(Knob,At(x,.113f,.036f),At(x,.113f,.055f),.011f,10);
@@ -144,6 +146,7 @@ internal sealed partial class Jet
             Box(Trim,p+V(.213f*i,0,.038f),V(.012f,.035f,.009f));
         }
         // Two dual-concentric brightness controls at the outer return.
+        if(a319n){Neo19TransferPanel(s);return;}
         var knobs=V(.838f*s,.225f,18.114f);
         Box(BusFrame,knobs,V(.061f,.126f,.041f));
         for(int i=-1;i<=1;i+=2){

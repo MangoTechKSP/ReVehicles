@@ -31,7 +31,7 @@ public sealed partial class RVJet : ModuleCommand
     [KSPField(isPersistant=true,guiName="Cabin brightness",guiUnits="%",guiFormat="F0")]
     [UI_FloatRange(minValue=15f,maxValue=100f,stepIncrement=1f)]
     public float fourCabinLevel=100;
-    bool CabinDimmable=>aircraft==Airliner.A318||JetModel.ClEis(aircraft)||aircraft==Airliner.B736||aircraft==Airliner.B732;
+    bool CabinDimmable=>aircraft==Airliner.A319Neo||aircraft==Airliner.A318||JetModel.ClEis(aircraft)||aircraft==Airliner.B736||aircraft==Airliner.B732;
     JetModel.OriginalReverse reverse;
     int loadedMains;
     float runwaySpeed;
@@ -434,7 +434,8 @@ public sealed partial class RVJet : ModuleCommand
             airframe.acfCleanOne=cleanOne;
             if(airbus){
                 airframe.AirbusPilotSide=walk.Seat==1?1:0;
-                airframe.leverThrust=vessel.ctrlState.mainThrottle;
+                if(aircraft==Airliner.A319Neo)airframe.equivalentKnots=equivalentKnots;
+                else airframe.leverThrust=vessel.ctrlState.mainThrottle;
             }
             airframe.AirstairsSelected=UseAirstairs;
             airframe.SetEntries(doorL1,doorL2,doorR1,doorR2,entryMask);
@@ -476,7 +477,7 @@ public sealed partial class RVJet : ModuleCommand
         runwaySpeed=float.PositiveInfinity;
         if(Airframe.Find(model,out var rig)){
             rig.ResetContacts(dt);
-            if(rig.plainNg||rig.er||rig.vintage)rig.leverThrust=c.mainThrottle;
+            if(rig.plainNg||rig.er||rig.vintage||aircraft==Airliner.A319Neo)rig.leverThrust=c.mainThrottle;
         }
         if (gear > .99f)
         {
@@ -508,12 +509,12 @@ public sealed partial class RVJet : ModuleCommand
         }
         spool = JetModel.Approach(spool, engine ? .18f + .82f * throttle : 0, dt, 6);
         float thrust = engine ? JetModel.TakeoffThrust(aircraft) * spool * spool * Mathf.Clamp01(rho / 1.225f) : 0;
-        if(rig!=null&&(rig.vintage||rig.six||rig.a318))rig.clFuelKgPerHour=0;
+        if(rig!=null&&(rig.vintage||rig.six||rig.a318||aircraft==Airliner.A319Neo))rig.clFuelKgPerHour=0;
         if (thrust > 0)
         {
             double demand = JetModel.FuelDemand(aircraft,thrust,dt);
             double supplied = part.RequestResource("LiquidFuel", demand);
-            if(rig!=null&&(rig.vintage||rig.six||rig.a318))rig.clFuelKgPerHour=JetModel.FuelPerEngine(supplied,dt);
+            if(rig!=null&&(rig.vintage||rig.six||rig.a318||aircraft==Airliner.A319Neo))rig.clFuelKgPerHour=JetModel.FuelPerEngine(supplied,dt);
             if(JetModel.ClEis(aircraft)){
                 fourFuelUsedKg+=JetModel.FuelUsedPerEngine(supplied);
                 if(rig!=null)rig.fourFuelUsedKg=fourFuelUsedKg;
