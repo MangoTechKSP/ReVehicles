@@ -180,7 +180,27 @@ public static class Studio
         jet.Pose(0,0,0,0,0,0,1,0,new JetModel.WingResponse(),0);
         var wings=new JetModel.WingResponse();
         jet.Pose(0,0,0,0,0,1,1,0,wings,0);
+        var neutralDoors=new Vector3[4];
+        jet.SetEntries(0,0,0,0);
+        jet.Pose(0,0,0,0,0,0,1,0,wings,0);
+        for(int k=0;k<4;k++)neutralDoors[k]=jet.DoorPosition(k);
+        for(int k=0;k<4;k++)for(int t=0;t<=100;t++){
+            float f=1-Mathf.Abs(t-50)/50f;
+            jet.SetEntries(k==0?f:0,k==1?f:0,k==2?f:0,k==3?f:0);
+            jet.Pose(0,0,0,0,0,f,1,0,wings,0);
+            for(int j=0;j<4;j++){
+                float moved=(jet.DoorPosition(j)-neutralDoors[j]).magnitude;
+                if((k!=j||f==0)&&moved>.0001f)throw new System.Exception("Unexpected leaf motion");
+                if(k==j&&f==1&&moved<1)throw new System.Exception("Door obstructs opening");
+            }
+        }
+        Debug.Log("RVTEST four independent doors at 404 poses");
+        jet.SetEntries(1,0,0,0);
+        jet.Pose(0,0,0,0,0,1,1,0,wings,0);
         Shot("entry",new Vector3(-5,1.35f,13.6f),new Vector3(-1.3f,.4f,15.18f),48);
+        jet.SetEntries(0,0,0,0);
+        jet.Pose(0,0,0,0,0,0,1,0,wings,0);
+        Shot("vestibule",new Vector3(.14f,.58f,14.81f),new Vector3(-1.59f,.46f,15),69);
         var tips=jet.root.GetComponentsInChildren<Transform>().Where(t=>t.name=="Advanced technology tip").OrderBy(t=>t.position.x).ToArray();
         if(tips.Length!=2)throw new System.Exception("Wingtip count");
         Vector3 Tip(int index){

@@ -1,5 +1,11 @@
 # Flight readiness
 
+## 0.0.1-alpha.6 - Doors and high lift
+
+The [737 MAX familiarization material](https://fliphtml5.com/cnmzq/cwxd/B737MAX_General_Fam._NT_Mar19/) and [Boeing airport planning drawings](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/737MAX_RevK.pdf#page=46) informed the flap schedule and door layout. The detents are labels. Actuator speed, linkage curves, blade angles and opening clearances are estimates. The leading-edge devices use intermediate slat travel through position 25 and full travel at 30 and 40. Automatic load relief, hydraulic failures, automatic slat extension and pressure sensing remain unmodeled.
+
+CPU tests exercise the 16 door masks, individual commands, service interlocks, legacy saves and all nine flap positions. Unity 2019.4.18f1c1 rendered 25 views. The exterior measured 388496 triangles, the empty interior and exterior 691304, the forward cockpit view 477332 and the distant shell 3132. The editor sweep samples the four leaves at 404 poses and checks that uncommanded leaves stay still. This does not validate every hinge clearance. Repeat in KSP with a moving aircraft, interrupted travel and a saved open door.
+
 ## 0.0.1-alpha.5 - Cockpit, interior and atmosphere
 
 The cockpit was compared with the [N27509 flight deck](https://www.jetphotos.com/photo/10406254) and [N37513 cockpit overview](https://www.jetphotos.com/photo/9804124). The [MAX training device](https://flightdecksolutions.com/our-fleet/B737MAX) provided additional context for switch groupings. Cabin references include [Alaska first class](https://news.alaskaair.com/images-videos/first-class-cabin-max-2/), [economy seatbacks](https://www.sanspotter.com/alaska-airlines-737-max-9-economy/) and a [737 galley](https://commons.wikimedia.org/wiki/File:UIA_B737_Galley_(1).jpg). The furnishings, 178-seat layout, abbreviated panel and utility row are original approximations. The galley equipment and exact switches vary by operator.

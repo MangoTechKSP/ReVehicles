@@ -24,6 +24,12 @@ The walkthrough uses KSP IVA meshes and materials at runtime. No character asset
 
 Only the nearest 12 visible crew within 8 m are considered. One appearance can be sampled per frame. These are seated snapshots, without facial animation. The optional TextureReplacer 4.5.3 integration and the seating pose still require in-game review. Mods depending on stock portrait or IVA startup events may not apply to the separate camera.
 
+### Doors and flaps
+
+At the stand, bring the aircraft to a full stop on its wheels, shut down the engines and allow N1 to decay. The flight panel selects L1, L2, R1 and R2 separately. Inside, click the door or the exposed red jamb control. The overhead switch and part menu issue a group command. Loss of the parking conditions closes the doors. Engine start remains inhibited until every door is shut.
+
+The 737 flap selector has UP, 1, 2, 5, 10, 15, 25, 30 and 40 positions. The lever follows the command while the flight display follows surface travel. The outboard slats have separate intermediate and full extension stages. The [vestibule](Pics/737-9-vestibule.png) and [open entrance](Pics/737-9-entry.png) show L1.
+
 ### Paint and wing response
 
 Use **Previous livery** or **Next livery** in the SPH part menu. The flight panel has the same controls. The selected scheme is saved with the part. The [paint chart](Pics/737-9-liveries.png) shows pairs from left to right, starting with Pacific and Citrus, then Meridian and Northern Lights, Ember and Bluebird, Jade and Mulberry, Silver Arrow and Dune, Nightfall and Polar White.

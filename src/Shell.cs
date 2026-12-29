@@ -1,7 +1,7 @@
 using UnityEngine;
 internal sealed partial class Jet
 {
-    readonly Transform[] doors=new Transform[4];
+    readonly Transform[] doors=new Transform[4],doorHandles=new Transform[4];
     internal Vector3 DoorPosition(int i)=>doors[i].localPosition;
     // Longitudinal stations, half breadth, half height and centreline rise.
     static readonly float[,] loft={
@@ -140,12 +140,49 @@ internal sealed partial class Jet
                 Rod(Steel,Skin(s,z-.33f,.3f+edge*.538f,.016f),Skin(s,z+.33f,.3f+edge*.538f,.016f),.009f,6);
                 Grid(Al,18,1,(u,v)=>Skin(s,z+edge*.47f,-.25f+u*1.1f,-.12f*v),s*edge>0);
             }
-            Box(0xced4dc,Skin(s,z,.16f,-.102f),V(.083f,.139f,.326f));
-            Box(0x992216,Skin(s,z,.16f,-.149f),V(.038f,.051f,.192f));
             Band(s,z-.45f,z+.45f,-.24f,.838f,SkinPaint,.009f);
             Window(s,z,.29f,.115f,.068f);
             Rod(Al,Skin(s,z-.23f,.11f,.03f),Skin(s,z+.05f,.11f,.03f),.022f);
-            Rod(0xd74833,Skin(s,z-.18f,.12f,-.1f),Skin(s,z+.14f,.12f,-.1f),.031f);
+            // Inner moulding, handle escutcheon, operating arc and a rotating
+            // grip. The jamb placard stays inside when the plug swings clear.
+            var hinge=Skin(s,z-.158f,.135f,-.149f);
+            Box(0xb6bec6,hinge+V(s*.042f,0,.128f),V(.048f,.182f,.432f));
+            Box(0x525f69,hinge+V(s*.01f,0,.129f),V(.023f,.077f,.316f));
+            Rod(Al,hinge,hinge-V(s*.041f,0,0),.054f,20);
+            for(int n=0;n<15;n++){
+                float a=n*.105f;
+                Vector3 Mark(float theta)=>hinge+V(-s*.034f,.281f*Mathf.Sin(theta),.281f*Mathf.Cos(theta));
+                Rod(0xc6382d,Mark(a),Mark(a+.105f),.006f,6);
+            }
+            var decal=Skin(s,z-.264f,.329f,-.149f);
+            Box(White,decal,V(.034f,.072f,.154f));
+            Legend("OPEN",decal-V(s*.02f,0,0),.033f,0xb62f22,0,s*90);
+            var id=Skin(s,z-.304f,.402f,-.129f);
+            Box(0x263446,id,V(.026f,.081f,.103f));
+            Legend((s<0?"L":"R")+(z>0?"1":"2"),id-V(s*.014f,0,0),.041f,Letter,0,s*90);
+            for(int n=0;n<2;n++){
+                float a=.017f+n*.026f;
+                var t=Skin(s,z,a,-.091f);
+                Box(0x596470,t,V(.029f,.018f,.434f));
+                for(int i=0;i<13;i++)
+                    Box(0xbfc8ce,t+V(-s*.017f,0,(i-6)*.032f),V(.006f,.021f,.009f));
+            }
+            var grab=Skin(s,z+.337f,.317f,-.133f);
+            Rod(0xebedef,grab+V(0,-.137f,0),grab+V(-s*.088f,.137f,0),.018f);
+            foreach(int n in new[]{-1,1}){
+                var p=grab+V(-s*(n+1)*.044f,n*.137f,0);
+                Rod(Al,p,p+V(s*.064f,0,0),.019f);
+            }
+            doorHandles[d-1]=Begin("Door latch",doors[d-1],hinge,Skin(s,z,.24f));
+            Rod(0xc43829,hinge-V(s*.051f,0,0),hinge+V(-s*.051f,0,.247f),.021f);
+            Rod(0xe7e8e9,hinge+V(-s*.052f,0,.091f),hinge+V(-s*.052f,0,.247f),.025f);
+            Begin("Door frame",root,Vector3.zero);
+            var jamb=Skin(s,z+.435f,.204f,-.146f);
+            Box(0x56616b,jamb,V(.061f,.494f,.054f),Quaternion.Euler(0,0,s*11.5f));
+            Box(0xc93629,jamb-V(s*.04f,0,0),V(.024f,.133f,.043f));
+            var exit=Skin(s,z,.866f,-.156f);
+            Box(0xf1f1ed,exit,V(.071f,.104f,.329f));
+            Legend("EXIT",exit-V(s*.039f,0,0),.062f,0xc83128,0,s*90);
         }
     }
 }

@@ -174,7 +174,7 @@ internal sealed partial class Jet
             Word(x-13,103,Mathf.RoundToInt(n1*100).ToString("00"),Cg,2);
         }
         Word(499,86,enginesOn?"ENG RUN":"FUEL CUTOFF",enginesOn?Cg:Ca,2);
-        Word(499,65,"FLAPS "+Mathf.RoundToInt(indicatedFlaps*40),Cw,2);
+        Word(499,65,"FLAPS "+Mathf.RoundToInt(JetModel.FlapPosition(indicatedFlaps,true)),Cw,2);
         Word(499,46,indicatedSpoilers>.03f?"SPD BRK EXT":"SPD BRK DN",indicatedSpoilers>.03f?Ca:Cg,2);
         Word(499,28,parked?"PARK BRAKE":lampsOn?"CABIN ON":"CABIN OFF",parked?Ca:Cc,2);
         if(warningOn||cautionOn)Word(499,8,warningOn?"STALL":caution=="GEAR"?"GEAR":transit?"TRANSIT":"DOOR",warningOn?0xff3923:Ca,2);

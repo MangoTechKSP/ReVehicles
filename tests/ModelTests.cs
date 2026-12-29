@@ -134,8 +134,30 @@ internal static class ModelTests
         Check(map[7]==null&&map[0]==null&&map[179]=="179"&&map[-1]==null&&map[180]==null,"transfer clears old seats");
         map.Clear();
         Check(map[179]==null,"no stale seats");
+        int[] oldSlots={0,3,5,7,8};
+        for(int k=0;k<oldSlots.Length;k++)Check(JetModel.RestoreFlaps(k,false)==oldSlots[k],"legacy flap migration");
+        float[] labels={0,1,2,5,10,15,25,30,40};
+        for(int k=0;k<9;k++){
+            float t=JetModel.FlapTarget(k);
+            Near(JetModel.FlapPosition(t,false),k/8f,1e-6,"lever position");
+            Near(JetModel.FlapPosition(t,true),labels[k],1e-5,"flap indication");
+            Near(JetModel.Leading(t,true),k==0?0:1,1e-6,"inboard leading edge");
+            Near(JetModel.Leading(t,false),k==0?0:k<7?.62:1,1e-5,"slat schedule");
+        }
         CheckFlex();
         CheckGear();
+        Check(JetModel.EntryMask(-1,true)==15&&JetModel.EntryMask(-1,false)==0,"migrate door commands");
+        Check(JetModel.EntryMask(42,false)==10,"ignore high bits");
+        for(int mask=0;mask<16;mask++)for(int i=0;i<4;i++){
+            int bit=1<<i;
+            Check(JetModel.SelectEntry(mask,i,true)==(mask^bit),"one door per command");
+            Check(JetModel.SelectEntry(mask,i,false)==(mask&~bit),"must permit closing");
+            float t=0;
+            for(int tick=0;tick<251;tick++)t=JetModel.LeafStep(t,mask,i,.02f);
+            Near(t,(mask&bit)==0?0:1,1e-5,"leaf travel");
+            for(int tick=0;tick<251;tick++)t=JetModel.LeafStep(t,0,i,.02f);
+            Near(t,0,1e-5,"automatic closure");
+        }
         Check(JetModel.SafeDoor(true, 0, 0, 0), "parked");
         Check(!JetModel.SafeDoor(false, 0, 0, 0), "airborne");
         Check(!JetModel.SafeDoor(true, .5, 0, 0), "taxi");

@@ -125,9 +125,9 @@ public sealed partial class RVJet
         },
         {
             "滑行与起飞",
-            "先退出 Walk 模式，再用 KSP 的飞行按键。松开刹车，轻推油门，用偏航控制前轮方向。速度越高，前轮允许的转角越小。\n\n对正跑道，确认 Gear 为 100%、Speed brakes 为 0%。用 Flaps 行的 + 逐档放襟翼。每档 25%，每档运动约 6 秒，百分比表示行程。\n\n平稳加油，保持直线。加速后轻柔抬头，确认正爬升再点 Gear 收轮，等待约 8 秒。逐档收襟翼，监控速度和升降率。当前模型没有经验证的抬轮速度。若出现 STALL，减小迎角并恢复速度。",
+            "先退出 Walk 模式，再用 KSP 的飞行按键。松开刹车，轻推油门，用偏航控制前轮方向。速度越高，前轮允许的转角越小。\n\n对正跑道，确认 Gear 为 100%、Speed brakes 为 0%。用 Flaps 行的 + 逐档放襟翼。挡位为 UP、1、2、5、10、15、25、30、40。MOVING 表示翼面仍在运动。\n\n平稳加油，保持直线。加速后轻柔抬头，确认正爬升再点 Gear 收轮，等待约 8 秒。逐档收襟翼，监控速度和升降率。当前模型没有经验证的抬轮速度。若出现 STALL，减小迎角并恢复速度。",
             "Taxi and take off",
-            "Leave Walk mode before using KSP flight keys. Release brakes, add a little throttle and steer with yaw. Nosewheel authority decreases with speed.\n\nLine up with Gear at 100% and Speed brakes at 0%. Use + in the Flaps row. Each step commands 25% of travel and takes about six seconds. The readout represents travel, not degrees.\n\nAdvance throttle smoothly. Keep straight and raise the nose gently after accelerating. Confirm a climb before selecting Gear up. Allow eight seconds. Retract flaps in steps while watching speed and vertical speed. No rotation speed has been validated. If STALL appears, reduce angle of attack and regain speed."
+            "Leave Walk mode before using KSP flight keys. Release brakes, add a little throttle and steer with yaw. Nosewheel authority decreases with speed.\n\nLine up with Gear at 100% and Speed brakes at 0%. Use + in the Flaps row. Select UP, 1, 2, 5, 10, 15, 25, 30 or 40. MOVING indicates that the surfaces have not reached the selected position.\n\nAdvance throttle smoothly. Keep straight and raise the nose gently after accelerating. Confirm a climb before selecting Gear up. Allow eight seconds. Retract flaps in steps while watching speed and vertical speed. No rotation speed has been validated. If STALL appears, reduce angle of attack and regain speed."
         },
         {
             "自动驾驶",
@@ -155,9 +155,9 @@ public sealed partial class RVJet
         },
         {
             "停机与开门",
-            "停在平地，保持刹车，收回减速板和襟翼。油门归零，点 Engine cutoff。观察 N1 下降，确认发动机已关。\n\n只有检测到有效轮地接触、地表速度低于 0.5 m/s、N1 低于 2%、油门低于 1% 时才可开门。点 Open door，等待约 5 秒。若条件失效，舱门会重新关闭。\n\n无法开门时，先检查飞机是否仍在滑动、轮子是否承重，再核对油门和 N1。再次启动前先点 Close door，等门完全关闭。拖动教程标题栏可移动窗口。本教程不会暂停游戏。",
+            "停在平地，保持刹车，收回减速板和襟翼。油门归零，点 Engine cutoff。观察 N1 下降，确认发动机已关。\n\n只有检测到有效轮地接触、地表速度低于 0.5 m/s、N1 低于 2%、油门低于 1% 时才可开门。点 L1、L2、R1、R2 单独开门，或点 Open all，等待约 5 秒。若条件失效，舱门会重新关闭。\n\n无法开门时，先检查飞机是否仍在滑动、轮子是否承重，再核对油门和 N1。再次启动前先点 Close all，等门完全关闭。拖动教程标题栏可移动窗口。本教程不会暂停游戏。",
             "Park and open doors",
-            "Stop on level ground, set brakes and retract speed brakes and flaps. Cut throttle, select Engine cutoff and watch N1 fall. Confirm the engines are off.\n\nOpening requires loaded wheel contact, surface speed below 0.5 m/s, N1 below 2% and throttle below 1%. Select Open door and allow about five seconds. If conditions are lost the doors close again.\n\nIf the doors stay shut, check for creeping movement and wheel loading, then verify throttle and N1. Before restarting, select Close door and wait until fully closed. Drag this guide by its title bar to move it. Reading does not pause the game."
+            "Stop on level ground, set brakes and retract speed brakes and flaps. Cut throttle, select Engine cutoff and watch N1 fall. Confirm the engines are off.\n\nOpening requires loaded wheel contact, surface speed below 0.5 m/s, N1 below 2% and throttle below 1%. Select L1, L2, R1, R2 or Open all. Allow five seconds. Use the door handle or the exposed jamb to close that door. If conditions are lost the doors close again.\n\nIf the doors stay shut, check for creeping movement and wheel loading, then verify throttle and N1. Before restarting, select Close all and wait until fully closed. Drag this guide by its title bar to move it. Reading does not pause the game."
         },
         {
             "顶板和外部灯光",

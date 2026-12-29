@@ -13,6 +13,28 @@ public sealed partial class RVJet : ModuleCommand
     [KSPField(isPersistant = true)] public int frequency = 118000;
     [KSPField(isPersistant = true)] public bool engine, open, spoilers, retract;
     [KSPField(isPersistant = true)] public int detent;
+    [KSPField(isPersistant=true)] public bool namedFlaps;
+    [KSPField(isPersistant=true)] public int entryMask=-1;
+    [KSPField(isPersistant=true)] public float doorL1,doorL2,doorR1,doorR2;
+    static readonly string[] entryNames={"L1","L2","R1","R2"};
+    bool Requested(int index)=>(entryMask&(1<<index))!=0;
+    void ToggleEntry(int index)
+    {
+        int before=entryMask;
+        entryMask=JetModel.SelectEntry(entryMask,index,!engine&&CanOpen());
+        open=entryMask!=0;
+        if(before==entryMask)ScreenMessages.PostScreenMessage("Park on wheels, stop engines, throttle and N1 at zero.",3);
+    }
+    void AdvanceEntries(float dt)
+    {
+        if(!CanOpen()||engine)entryMask=0;
+        open=entryMask!=0;
+        doorL1=JetModel.LeafStep(doorL1,entryMask,0,dt);
+        doorL2=JetModel.LeafStep(doorL2,entryMask,1,dt);
+        doorR1=JetModel.LeafStep(doorR1,entryMask,2,dt);
+        doorR2=JetModel.LeafStep(doorR2,entryMask,3,dt);
+        door=Mathf.Max(Mathf.Max(doorL1,doorL2),Mathf.Max(doorR1,doorR2));
+    }
     [KSPField(isPersistant = true)] public float door, gear = 1, spool, flap, spoiler;
     [KSPField(guiActive = true, guiName = "Annunciator")] public string alert = "Standby";
     [KSPField(guiActive = true, guiName = "COM 1")] public string reply = "No clearance";
@@ -83,7 +105,13 @@ public sealed partial class RVJet : ModuleCommand
     public override void OnStart(StartState state)
     {
         base.OnStart(state);
+        detent=JetModel.RestoreFlaps(detent,namedFlaps);
+        namedFlaps=true;
+        if(entryMask<0)doorL1=doorL2=doorR1=doorR2=door;
+        entryMask=JetModel.EntryMask(entryMask,open);
+        open=entryMask!=0;
         model = Airframe.Install(part);
+        if(model&&Airframe.Find(model,out var initial))initial.SetEntries(doorL1,doorL2,doorR1,doorR2);
         SelectPaint(livery);
         if (!model) alert = "Airframe unavailable";
         else Airframe.Pose(model, 0, 0, 0, flap, spoiler, door, gear, spool, wings, 0);
@@ -102,10 +130,12 @@ public sealed partial class RVJet : ModuleCommand
     public void Panel() => panel = !panel;
     [KSPEvent(guiActive = true, guiName = "Start / shut down engines")]
     public void Engines() { if ((engine||!atmosphere.Conflict) && !open && door == 0) engine = !engine; }
-    [KSPEvent(guiActive = true, guiName = "Open / close boarding door")]
+    [KSPEvent(guiActive = true, guiName = "Open / close all doors")]
     public void Boarding()
     {
-        if (open || (!engine && CanOpen())) open = !open;
+        if(open)entryMask=0;
+        else if(!engine&&CanOpen())entryMask=15;
+        open=entryMask!=0;
     }
     bool CanOpen() => JetModel.SafeDoor(contact, vessel.srfSpeed, spool, vessel.ctrlState.mainThrottle);
     [KSPEvent(guiActive = true, guiName = "Toggle landing gear")]
@@ -113,7 +143,7 @@ public sealed partial class RVJet : ModuleCommand
     [KSPEvent(guiActive = true, guiName = "Toggle speed brakes")]
     public void SpeedBrakes() => spoilers = !spoilers;
     [KSPEvent(guiActive = true, guiName = "Extend flaps")]
-    public void Extend() => detent = Math.Min(4, detent + 1);
+    public void Extend() => detent = Math.Min(8, detent + 1);
     [KSPEvent(guiActive = true, guiName = "Retract flaps")]
     public void RetractFlaps() => detent = Math.Max(0, detent - 1);
     [KSPAction("Toggle landing gear", KSPActionGroup.Gear)]
@@ -131,12 +161,17 @@ public sealed partial class RVJet : ModuleCommand
         if(atmosphere.Conflict)GUILayout.Label(airSource);
         GUILayout.Label(alert + "   N1 " + spool.ToString("P0"));
         if (GUILayout.Button(engine ? "Engine cutoff" : "Engine start")) Engines();
-        if (GUILayout.Button(open ? "Close door" : "Open door (parked, engines off)")) Boarding();
+        GUILayout.BeginHorizontal();
+        if(GUILayout.Button(open?"Close all":"Open all"))Boarding();
+        for(int k=0;k<4;k++)
+            if(GUILayout.Button(entryNames[k]+(Requested(k)?" -":" +")))ToggleEntry(k);
+        GUILayout.EndHorizontal();
         if (GUILayout.Button("Gear " + gear.ToString("P0"))) Gear();
         if (GUILayout.Button("Speed brakes " + spoiler.ToString("P0"))) SpeedBrakes();
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("-")) RetractFlaps();
-        GUILayout.Label("Flaps " + flap.ToString("P0"));
+        GUILayout.Label("Flaps "+JetModel.Positions[detent]+
+            (Mathf.Abs(flap-JetModel.FlapTarget(detent))>.001f?"  MOVING":""));
         if (GUILayout.Button("+")) Extend();
         GUILayout.EndHorizontal();
         GUILayout.BeginHorizontal();
@@ -178,6 +213,8 @@ public sealed partial class RVJet : ModuleCommand
         }
         viewWasActive = walk.Active;
         if(Airframe.Find(model,out var airframe)){
+            airframe.FlapSelector=detent;
+            airframe.SetEntries(doorL1,doorL2,doorR1,doorR2);
             airframe.SetLights(landingLight,taxiLight,redBeacon,positionLight,gear);
             airframe.SyncCabinLight(cabinLight);
         }
@@ -220,10 +257,9 @@ public sealed partial class RVJet : ModuleCommand
             Wheel(rb, v, f, u, 2.86f, -1.9f, 4f/9, 0);
         }
         ReportGroundContact();
-        if (!CanOpen() || engine) open = false;
-        door = JetModel.Approach(door, open ? 1 : 0, dt, 5);
+        AdvanceEntries(dt);
         gear = JetModel.Approach(gear, retract ? 0 : 1, dt, 8);
-        flap = JetModel.Approach(flap, detent * .25f, dt, 24);
+        flap = JetModel.Approach(flap, JetModel.FlapTarget(detent), dt, 24);
         spoiler = JetModel.Approach(spoiler, spoilers ? 1 : 0, dt, 1.4f);
         float rho = (float)vessel.atmDensity;
         if (!vessel.mainBody.atmosphereContainsOxygen || rho < .02f) engine = false;

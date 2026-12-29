@@ -136,6 +136,14 @@ internal sealed partial class Jet
         for(int i=0;i<7;i++)weights[i]*=Mathf.Rad2Deg/integral;
         return weights;
     }
+    internal int FlapSelector=-1;
+    readonly float[] entryTravel=new float[4];
+    bool individualEntries;
+    internal void SetEntries(float l1,float l2,float r1,float r2)
+    {
+        individualEntries=true;
+        entryTravel[0]=l1;entryTravel[1]=l2;entryTravel[2]=r1;entryTravel[3]=r2;
+    }
     internal void Pose(float roll,float pitch,float yaw,float flap,float spoiler,float door,float gear,float spool,JetModel.WingResponse wings,float dt)
     {
         LightStep(dt);
@@ -146,21 +154,26 @@ internal sealed partial class Jet
         if(yokes[0]&&yokes[0].gameObject.activeInHierarchy){
         foreach(var yoke in yokes)yoke.localRotation=Quaternion.Euler(pitch*10,0,-roll*76);
         gearLever.localRotation=Quaternion.Euler(Mathf.Lerp(42,-42,gear),0,0);
-        flapLever.localRotation=Quaternion.Euler(32-68*flap,0,0);
+        flapLever.localRotation=Quaternion.Euler(32-68*(FlapSelector<0?JetModel.FlapPosition(flap,false):FlapSelector/8f),0,0);
         brakeLever.localRotation=Quaternion.Euler(29-68*spoiler,0,0);
         quadrant.localRotation=Quaternion.Euler(-31+63*spool,0,0);
         }
         for(int i=0;i<flex.Count;i++)
             flex[i].Turn((flex[i].sign<0?wings.left:wings.right)*BendProfile.slope[i%7]);
-        float lead=Mathf.SmoothStep(0,.72f,Mathf.Clamp01(flap*4))+.28f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.5f,1,flap));
         for(int i=0;i<slats.Count;i++){
             var a=slats[i];
+            float lead=JetModel.Leading(flap,i%7<2);
             float extension=i%7<2?.078f:.155f;
             a.Turn((i%7<2?32:21)*lead);
             a.pivot.localPosition=a.origin+V(0,-.085f,extension)*lead;
         }
         foreach(var a in ailerons)a.Turn(a.sign*JetModel.Aileron(roll,a.sign));
-        foreach(var a in flaps){a.Turn(-flap*35);a.pivot.localPosition=a.origin+V(0,-.12f,-.56f)*flap;}
+        float fowler=1-(1-flap)*(1-flap);
+        float deflection=JetModel.FlapPosition(flap,true);
+        foreach(var a in flaps){
+            a.Turn(-deflection);
+            a.pivot.localPosition=a.origin+V(0,-.126f*flap,-.56f*fowler);
+        }
         foreach(var a in elevators)a.Turn(pitch*23);
         foreach(var a in spoilers)a.Turn(48*JetModel.Spoiler(spoiler,roll,a.sign));
         foreach(var a in fans)a.pivot.Rotate(Vector3.forward,spool*dt*1630);
@@ -177,8 +190,15 @@ internal sealed partial class Jet
         for(int i=0;i<4;i++){
             int s=i<2?-1:1;
             float z=i%2==0?15:-13;
-            float travel=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.28f,1,door));
-            doors[i].localPosition=Skin(s,z,.24f)+V(s*.54f*Mathf.SmoothStep(0,1,door*2.4f),0,travel*1.07f);
+            float fraction=individualEntries?entryTravel[i]:door;
+            float unlock=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.14f,fraction));
+            if(doorHandles[i])doorHandles[i].localRotation=Quaternion.Euler(-90*unlock,0,0);
+            float travel=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.32f,1,fraction));
+            float reach=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.12f,.45f,fraction));
+            float arc=Mathf.Sin(travel*Mathf.PI);
+            float outward=-.026f*unlock+.367f*reach+.324f*arc;
+            doors[i].localPosition=Skin(s,z,.24f)+V(s*outward,.026f*unlock,travel*1.08f);
+            doors[i].localRotation=Quaternion.Euler(0,s*(7*arc-2*(unlock-reach)),0);
         }
     }
 }

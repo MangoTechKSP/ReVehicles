@@ -98,7 +98,7 @@ internal sealed partial class Jet
             for(int k=0;k<9;k++){
                 float z=17.757f-.03f*k;
                 Box(Letter,V(.102f*s,.131f,z),V(.012f,.002f,.002f));
-                if(s>0)Legend(new[]{"UP","1","2","5","10","15","25","30","40"}[k],V(.082f*s,.131f,z),.011f,Letter,90);
+                if(s>0)Legend(JetModel.Positions[k],V(.082f*s,.131f,z),.011f,Letter,90);
             }
             var fuel=V(.043f*s,.13f,17.475f);
             Rod(Chrome,fuel,fuel+V(0,.01f,0),.022f,16);

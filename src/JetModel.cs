@@ -102,6 +102,43 @@ internal static class JetModel
         if (z >= 14.49f || z < -12.32f) return x < 1.34f && (x < .58f || y < 1.05f);
         return x <= .195f;
     }
+    // The detent label, physical flap travel and high-lift force fraction
+    // are separate. Travel times and deflections remain engineering estimates.
+    internal static readonly string[] Positions={"UP","1","2","5","10","15","25","30","40"};
+    static readonly float[] travel={0,.105f,.164f,.25f,.367f,.5f,.645f,.75f,1};
+    static readonly float[] trailing={0,1,2,5,10,15,25,30,40};
+    internal static int RestoreFlaps(int saved,bool modern)
+    {
+        if(modern)return Math.Max(0,Math.Min(8,saved));
+        return saved<=0?0:saved==1?3:saved==2?5:saved==3?7:8;
+    }
+    internal static float FlapTarget(int slot)=>travel[Math.Max(0,Math.Min(8,slot))];
+    internal static float FlapPosition(float v,bool degrees)
+    {
+        v=Math.Max(0,Math.Min(1,v));
+        int i=1;
+        while(i<8&&v>travel[i])i++;
+        float t=(v-travel[i-1])/(travel[i]-travel[i-1]);
+        return degrees?trailing[i-1]+t*(trailing[i]-trailing[i-1]):(i-1+t)/8;
+    }
+    internal static float Leading(float v,bool inboard)
+    {
+        float smooth(float t){t=Math.Max(0,Math.Min(1,t));return t*t*(3-2*t);}
+        float outboard=smooth(v/travel[1]);
+        return inboard?outboard:.62f*outboard+.38f*smooth((v-travel[6])/(travel[7]-travel[6]));
+    }
+    // Bits 0..3 map to L1, L2, R1 and R2. A negative mask is a linked-door save.
+    internal static int EntryMask(int stored,bool legacyOpen) =>
+        stored<0 ? (legacyOpen?15:0) : stored&15;
+    internal static int SelectEntry(int mask,int index,bool permitOpen)
+    {
+        if(index<0||index>3)return mask;
+        int bit=1<<index;
+        if((mask&bit)!=0)return mask&~bit;
+        return permitOpen?mask|bit:mask;
+    }
+    internal static float LeafStep(float value,int mask,int index,float dt) =>
+        Approach(value,(mask&(1<<index))==0?0:1,dt,5);
     internal static bool SafeDoor(bool landed, double speed, float spool, float throttle) =>
         landed && speed < 0.5 && spool < 0.02f && throttle < 0.01f;
 

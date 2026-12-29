@@ -205,8 +205,10 @@ public sealed partial class RVJet
             float wall=(Mathf.Sign(center.x)*1.72f-ray.origin.x)/ray.direction.x;
             var crossing=ray.GetPoint(wall);
             if(wall<=0||Mathf.Abs(crossing.z-station)>.47f||crossing.y<-.45f||crossing.y>1.41f)continue;
-            if(Hit(center,new Vector3(.43f,1.86f,.92f))){
-                label=open?"Close boarding doors":"Open boarding doors";action=Jet.Command.Door;
+            // The jamb remains reachable while the leaf is outboard.
+            bool jamb=Requested(k) && Hit(new Vector3(Mathf.Sign(center.x)*1.72f,.41f,station+.378f),new Vector3(.15f,.51f,.174f));
+            if(jamb||Hit(center,new Vector3(.43f,1.86f,.92f))){
+                label=(Requested(k)?"Close ":"Open ")+entryNames[k];action=Jet.Command.Door;
                 target=1000+k;
             }
         }
@@ -236,7 +238,8 @@ public sealed partial class RVJet
                 (p-pressedAt).sqrMagnitude<16;
             pressedButton=-1;
             if(!click)return;
-            if(seat>=2){if(e.button==0)walk.Sit(model,seat);}
+            if(target>=1000&&target<1004){if(e.button==0)ToggleEntry(target-1000);}
+            else if(seat>=2){if(e.button==0)walk.Sit(model,seat);}
             else if(e.button==0||action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
                 Act(action,e.button==0?1:-1);
             e.Use();

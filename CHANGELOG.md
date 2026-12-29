@@ -1,5 +1,12 @@
 # Change log
 
+## 0.0.1-alpha.6 - Independent doors and high-lift controls
+
+- Expand the fleet plan to 54 passenger aircraft with freight, special-service and private aviation branches.
+- Operate each of the four entry doors from the cabin and flight panel. Retain group commands, engine interlocks and migration from linked-door saves.
+- Add rotating latches, hold-open controls, door identifiers, grab rails, vents and exit signs.
+- Match the 737 selector to its nine labeled positions. Separate commanded and actual indications, Fowler travel and the two stages of outboard slat extension.
+
 ## 0.0.1-alpha.5 - Flight deck, cabin and atmospheric coupling
 
 - Replace the overhead switch grid with labeled groups and an interactive utility row. Add independent landing, taxi, beacon and navigation lights, moving switches, throttle scales, CDU keys, gear indications and paired yoke disconnect controls.

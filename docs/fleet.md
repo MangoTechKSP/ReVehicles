@@ -1,30 +1,92 @@
-# Airliner production plan
+# Fleet goals and production order
 
-Estimates are engineering person-days per type, including original geometry, cabin and flight deck, rigging, propulsion, materials, simulation tuning, independent review and regression flights. Ranges are planning assumptions. Re-estimate after M3. They assume shared automation and access to an authorized flight-test machine.
+Build a fleet of single-part aircraft for KSP 1.12.5. Start with passenger aircraft. Each aircraft has one controller, a usable cockpit, a navigable interior and a separate acceptance record. A family designation never counts as a delivered variant. Each named variant needs geometry, mass, propulsion and cabin checks of its own.
 
-| Order | Priority | Aircraft | Days | Main validation task |
-|---:|---|---|---:|---|
-|1|P0|Boeing 737 MAX 9|90–150|First airframe, LEAP-1B installation and common tooling|
-|2|P0|Airbus A320neo|65–110|Fly-by-wire laws, sidesticks and ECAM|
-|3|P1|Boeing 737 MAX 8|22–38|Shorter stations and rotation clearance|
-|4|P1|Airbus A321neo|30–48|Stretched cabin, exits and high-lift system|
-|5|P1|Boeing 737-800|38–58|CFM56 nacelles, NG deck and tips|
-|6|P1|Airbus A319neo|24–40|Reduced span loading and cabin layout|
-|7|P1|Airbus A320-214|30–50|Classic propulsion and wingtip fences|
-|8|P1|Boeing 737-700|24–42|NG short body and trim envelope|
-|9|P2|Airbus A220-300|55–90|Geared fans and five-abreast cabin|
-|10|P2|Embraer E195-E2|55–90|High aspect ratio wing and deck|
-|11|P2|COMAC C919|65–105|Local avionics and LEAP-1C integration|
-|12|P2|Embraer E175|45–75|First-generation wing and flight deck|
-|13|P2|ATR 72-600|65–105|Propeller governing and high wing|
-|14|P2|De Havilland Dash 8-400|55–95|Long gear and six-blade propellers|
-|15|P3|Boeing 787-9|85–135|Flexible composite wing and twin aisles|
-|16|P3|Airbus A350-900|85–135|Wing twist, cockpit and Trent XWB|
-|17|P3|Boeing 777-300ER|80–130|Main bogie steering and GE90|
-|18|P3|Airbus A330-300|70–115|Widebody hydraulics and wing fences|
-|19|P3|Boeing 767-300ER|65–100|Two-three-two seating and analog controls|
-|20|P3|Airbus A340-600|65–115|Four engines and center gear|
-|21|P4|Boeing 747-8 Intercontinental|110–175|Upper deck and body gear|
-|22|P4|Airbus A380-800|130–210|Two full decks, ground handling and memory|
+## How we decide when a model is ready
 
-M2 requires successful loading, control, taxi, takeoff, approach, landing and reload on 1.12.5. M3 adds reference overlays, animation sweeps, cockpit interaction, performance captures and independent review. M4 repeats both gates on the A320neo. M5 admits each remaining aircraft individually in order. Publish a tagged change log with checks and open defects at every gate.
+1. Pin down a real variant, engine option, cabin configuration and reference date. Collect manufacturer station drawings and photographs from the front, side, rear, deck, vestibules, cabin and wheel wells. Record estimated dimensions.
+2. Check length, span, height, landing footprint, ground clearances, door stations and eye points. Inspect the silhouette and details such as intake shape, blade clearance, nacelle termination, exit spacing and the number of wheels. Compare moving and resting states.
+3. Inspect pilot sightlines, legible displays, clickable controls, independent doors, seats, service units, galleys and walk paths. Use only native IVA appearances. Preserve a reserved seat when a mesh is unavailable. Verify the tutorial, toolbar, alternate navigation and input release.
+4. Sweep every actuator, including high lift, gear, doors and asymmetric elastic wing loads. Test command authority, fuel use, warnings, control recovery and guidance. Check stock, FAR, ReAtmo and the combined installation for duplicated forces. Exercise ReCam and ReCity or ReCivil adapters where available.
+5. Compare close, distant, interior and full-manifest performance. Track triangles, material groups, draw cost, memory and frame time separately. Record an independent review. Keep original renders in Pics and label the build used.
+6. Tag an engineering preview with its checks, known defects and installation archive. A qualified aircraft needs KSP 1.12.5 loading, taxi, takeoff, manual and automatic flight, approach, landing, reload and teardown on a permitted test machine. Local Unity renders and CPU tests cannot substitute for that evidence.
+
+Use 0.0.1 for the first qualified aircraft and increment the patch for each additional aircraft. Use a minor version for a major capability change. Engineering previews carry an alpha suffix. Keep earlier aircraft in the regression suite as the common systems evolve.
+
+## Passenger queue
+
+Each row is one aircraft. The order prioritizes the first pair, then common derivatives, then additional families. Estimates are planning ranges in engineering person-days for one variant, including research, modeling, tests and review. They assume shared tooling and flight-test access. They are not release dates.
+
+| Order | Priority | Aircraft | Days | Distinguishing work |
+| ---: | --- | --- | ---: | --- |
+| 1 | P0 | 737 MAX 9 | 90-150 | LEAP-1B lower nacelle, long body, deck and base systems |
+| 2 | P0 | A320neo (A320-251N) | 65-110 | LEAP-1A, sidesticks, FCU, six display units and door stations |
+| 3 | P1 | 737 MAX 8 | 22-38 | Shorter barrel, exits, rotation and tail clearance |
+| 4 | P1 | A321neo | 30-48 | Long fuselage, exit layout, wing and high lift |
+| 5 | P1 | 737-800 | 38-58 | CFM56-7B intake, NG deck, wingtip options |
+| 6 | P1 | A320-214 | 30-50 | CFM56-5B nacelle, older deck and wingtip fences |
+| 7 | P1 | 737-700 | 24-42 | NG short body, balance and overwing exit |
+| 8 | P1 | A319-100 | 24-42 | Short cabin, door pitch, fuel and approach trim |
+| 9 | P1 | 737-900ER | 25-46 | Exit pair and tail skid |
+| 10 | P1 | A321-200 | 30-52 | Original exit layout, powerplant and high lift |
+| 11 | P1 | 737-300 | 45-70 | Classic instruments and CFM56-3 accessory fairings |
+| 12 | P1 | 737-400 | 25-45 | Classic stretch, exits and tail protection |
+| 13 | P1 | 737-500 | 22-38 | Classic short body and gear loading |
+| 14 | P1 | 737-600 | 20-38 | Short NG baseline and wing loading |
+| 15 | P1 | 737-200 Advanced | 50-84 | JT8D installation, reversers and analog deck |
+| 16 | P1 | A318-100 | 28-46 | Short body, larger fin and low-speed handling |
+| 17 | P1 | A319neo | 24-40 | Engine clearance, cabin and climb performance |
+| 18 | P1 | A321XLR | 35-60 | Rear center tank, mass distribution and high lift |
+| 19 | P2 | 747-400 | 110-175 | Upper deck, body gear steering and four engines |
+| 20 | P2 | 747-8 Intercontinental | 85-145 | Longer upper deck, GEnx nacelles and raked tips |
+| 21 | P2 | 757-200 | 70-110 | Tall gear, narrow body, long-range twin cockpit |
+| 22 | P2 | 757-300 | 28-48 | Stretched cabin, tail clearance and rotation |
+| 23 | P2 | 767-300ER | 65-100 | Two-three-two seating and twin-aisle wing |
+| 24 | P2 | 767-200ER | 26-46 | Shorter barrel, exits and balance |
+| 25 | P2 | 777-300ER | 80-130 | GE90 scale, six-wheel trucks and main gear steering |
+| 26 | P2 | 777-200ER | 46-78 | Early wing and powerplant, shorter cabin |
+| 27 | P2 | 787-9 | 85-135 | Composite wing response, variable tint and twin aisles |
+| 28 | P2 | 787-8 | 35-58 | Short fuselage, cabin modules and rotation |
+| 29 | P2 | 787-10 | 35-60 | Stretch and semi-levered main gear |
+| 30 | P2 | A330-300 | 70-115 | Widebody control surfaces, gear and cabin |
+| 31 | P2 | A330-200 | 32-55 | Shorter aft barrel and vertical stabilizer |
+| 32 | P2 | A330-900 | 45-80 | Trent 7000, wingtip and Airspace cabin |
+| 33 | P2 | A340-300 | 75-120 | Four engines and center gear |
+| 34 | P2 | A340-600 | 75-125 | Stretched fuselage, larger wing and four-wheel center bogie |
+| 35 | P2 | A380-800 | 130-210 | Two complete decks, stairs, body gear and cabin culling |
+| 36 | P2 | A350-900 | 85-135 | Wing twist, deck and Trent XWB |
+| 37 | P3 | 707-320B | 80-130 | Early jet wing, vents, JT3D and flight engineer station |
+| 38 | P3 | 727-200 Advanced | 85-140 | S-duct, T-tail, aft stairs and triple-slotted flaps |
+| 39 | P3 | A300-600R | 75-120 | Early Airbus widebody, center panel and cargo floor |
+| 40 | P3 | A310-300 | 60-100 | Revised wing, tip fences, short cabin and trim tank |
+| 41 | P3 | COMAC C919 | 65-105 | LEAP-1C installation, windows and avionics |
+| 42 | P3 | COMAC C909 (ARJ21-700) | 60-100 | Rear-mounted CF34s and five-abreast seating |
+| 43 | P4 | Embraer ERJ 145 | 55-90 | Rear turbofans, narrow aisle and T-tail |
+| 44 | P4 | Embraer ERJ 135 | 24-40 | Short barrel and proportion changes |
+| 45 | P4 | Embraer ERJ 140 | 22-38 | Intermediate barrel and cabin |
+| 46 | P4 | Embraer E170 | 50-85 | Underwing engines and four-abreast cabin |
+| 47 | P4 | Embraer E175 | 38-65 | Longer cabin and wingtip configuration |
+| 48 | P4 | Embraer E190 | 48-78 | Larger wing, CF34-10 and landing gear |
+| 49 | P4 | Embraer E195 | 28-48 | Fuselage stretch, balance and exits |
+| 50 | P4 | Embraer E190-E2 | 55-90 | Geared fans, new controls and wing |
+| 51 | P4 | Embraer E195-E2 | 35-58 | Higher aspect ratio and extended cabin |
+| 52 | P4 | Airbus A220-300 | 55-90 | Geared turbofans and five-abreast cabin |
+| 53 | P4 | ATR 72-600 | 65-105 | Propeller governing, high wing and rear boarding |
+| 54 | P4 | De Havilland Canada Dash 8-400 | 55-95 | Tall landing gear and six-blade propellers |
+
+## Later branches
+
+| Priority | Branch | Candidate variants | Engineering target | Days per type |
+| --- | --- | --- | --- | ---: |
+| P5 | Narrowbody freight | 737-800BCF, 737-400SF, A320P2F, A321P2F | Main-deck cargo doors, reinforced floors, barriers, rollers, containers and moving load distribution | 35-70 |
+| P5 | Large freighters | 747-400F, 747-8F, 767-300F, 777F, A330-200F | Nose or side loading as applicable, kneeling or level floors, cargo crew deck and ground support | 55-110 |
+| P5 | Special-service derivatives | C-40A, P-8A, E-7A, A319CJ transport, A320-family government transport | Variant-specific exterior fairings, antennas, cabins, crew stations and flight behavior | 45-95 |
+| P6 | Trainers and touring aircraft | Cessna 152, 172S, 182T, Piper PA-28, Cirrus SR22 | Piston engine, mixture, propeller, fixed gear, small cockpit and direct controls | 30-65 |
+| P6 | Business and private aircraft | Beechcraft King Air C90, 350, 360, Pilatus PC-12, Citation CJ3+, Gulfstream G650ER, Falcon 7X, BBJ and ACJ | Pressurized cabins, turboprops, business jets, stairs, furnishings and baggage bays | 45-105 |
+| P7 | Historic heavy transport | Antonov An-225 Mriya | Six engines, twin fins, nose loading, kneeling gear and an accessible cargo hold | 150-240 |
+
+The requested name "CA62" remains an open identification item. The Diamond DA62 is a possible candidate. Confirm the designation before choosing dimensions or starting its model. The King Air family is listed separately.
+
+## Release record
+
+For every aircraft, report the selected source configuration, measurements, reference links, controls, defects, test environment and screenshots in the versioned validation record. Keep projected variants out of the part catalog until their own implementation exists.
