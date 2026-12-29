@@ -90,9 +90,20 @@ public sealed partial class RVJet
         var pages=airbus?AirbusPages:GuidePages;
         int count = pages.GetLength(0);
         GUI.Label(new Rect(14, 25, w-112, 30), (guideIndex+1) + " / " + count + "   " +
-            (acf&&guideIndex==0&&guideChinese?"A321neo 入门":pages[guideIndex,col]), guideTitle);
+            (airbus&&guideIndex==0&&guideChinese?JetModel.Title(aircraft)+" 入门":pages[guideIndex,col]), guideTitle);
         float innerWidth = Mathf.Max(1, w-52);
         var body = new GUIContent(pages[guideIndex,col+1]);
+        if(aircraft==Airliner.A320Ceo){
+            if(guideIndex==0)body.text=guideChinese
+                ? "在飞机库搜索 A320-214，单独放置带翼尖围板的 CFM56-5B4 机型，指派有控制权限的飞行员。通过右键菜单打开 Flight deck。驾驶舱 2 席，前 3 排 12 个客座，后 23 排 138 个客座。参考运营空重为 41.244 吨，标准油箱可装约 19.004 吨燃油。"
+                : "Search the SPH for A320-214 with wingtip fences and CFM56-5B4 engines. Place it alone, assign a pilot and select Flight deck from the part menu. There are two pilot seats, 12 passenger seats in three forward rows and 138 in the next 23 rows. Reference operating empty mass is 41.244 t with room for 19.004 t of fuel.";
+            if(guideIndex==1)body.text+=guideChinese
+                ? "\n\n用中央面板上的 ENG、DOOR、WHEEL、F/CTL 和 STS 切换系统显示页。点击 CHRONO 操作计时器。左右驾驶位的桌板可分别收放。"
+                : "\n\nUse ENG, DOOR, WHEEL, F/CTL and STS on the centre panel to select a system page. Click CHRONO to operate the timer. Each pilot has a separate retractable table.";
+            if(guideIndex==2)body.text+=guideChinese
+                ? "\n\n低速选择 1 时，1+F 放出 18° 缝翼和 10° 襟翼。加速至约 210 节等效空速后，襟翼自动收回，缝翼保持伸出。FULL 时缝翼 27°，襟翼 35°。"
+                : "\n\nAt low speed, selecting 1 gives 1+F with 18° slats and 10° flaps. At about 210 kt equivalent airspeed, flaps retract automatically while the slats remain out. FULL gives 27° slats and 35° flaps.";
+        }
         if(acf && guideIndex==0)body.text=guideChinese
             ? "在飞机库搜索 A321neo，单独放置 A321-251NX ACF，指派有控制权限的飞行员，再通过右键菜单打开 Flight deck。驾驶舱 2 席，商务舱 16 席，经济舱 190 席。即使没有显示乘员模型，已分配的座位仍由该乘员占用。模组空重 52 吨，标准油箱满载燃油约 18.51 吨。"
             : "Search the SPH for A321neo. Place the A321-251NX ACF alone, assign a pilot and open Flight deck from the part menu. Two pilot seats, 16 business seats and 190 economy seats are available. Assigned seats stay occupied even if the crew model is missing. This model weighs 52 t empty and carries 18.51 t of fuel without additional centre tanks.";

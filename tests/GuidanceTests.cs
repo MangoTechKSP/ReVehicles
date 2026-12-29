@@ -213,9 +213,12 @@ internal static class GuidanceTests
             Flight(tick,117,1.12f,62.309f,turn,type:Airliner.B738);
             Flight(tick,145,.93f,79.015f,turn,-9,17,1.6f,type:Airliner.B738);
             Flight(tick,190,.54f,54,turn,12,-23,-2,true,type:Airliner.B738);
+            Flight(tick,116,1.13f,60.248065f,turn,type:Airliner.A320Ceo);
+            Flight(tick,146,.92f,78,turn,-9,18,1.4f,type:Airliner.A320Ceo);
+            Flight(tick,191,.54f,53,turn,12,-24,-2,true,type:Airliner.A320Ceo);
         }
         Console.WriteLine("Worst absolute final error ALT {0:F3} m GS {1:F3} m/s HDG {2:F3} deg. Peak VS {3:F3} m/s bank {4:F3} deg",maxHeight,maxSpeed,maxHeading,maxRate,maxBank);
-        Console.WriteLine("PASS 36 MAX 9, 16 MAX 8, 16 A320neo, 24 A321neo and 24 737-800W reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
+        Console.WriteLine("PASS 36 MAX 9, 16 MAX 8, 16 A320neo, 24 A321neo, 24 737-800W and 24 A320-214 reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
     }
 }
 #endif

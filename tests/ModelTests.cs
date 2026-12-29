@@ -223,7 +223,7 @@ internal static class ModelTests
             Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
             Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
         }
-        Check(total==880,"all five cabin manifests");
+        Check(total==1030,"all six cabin manifests");
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
         for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
         Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
@@ -245,11 +245,88 @@ internal static class ModelTests
             Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
             Near(sink,0,.001,"737-800W settled sink rate");
         }
-        Console.WriteLine("PASS five typed variants, legacy configuration, 880 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+        Console.WriteLine("PASS six typed variants, legacy configuration, 1030 seat labels, 737-800W cabin, takeoff thrust and nine drops");
     }
+    static void CheckCeo()
+    {
+        const Airliner type=Airliner.A320Ceo;
+        Check(!JetModel.CeoEye(-.6f,.5f,17.38f)&&JetModel.CeoEye(-.6f,.5f,17.46f),"A320-214 lavatory stop");
+        for(int k=17350;k<=17460;k++)Check(JetModel.CeoEye(0,.52f,k*.001f),"A320-214 cockpit entry path");
+        Check(string.Join(",",JetModel.EntryNames(type))=="1L,4L,1R,4R","ECAM door identifiers");
+        Check(JetModel.Resolve("A320Ceo",false,false,false)==type&&JetModel.IsAirbus(type)&&
+              JetModel.Title(type)=="A320-214"&&JetModel.HasSlatsOnly(type),"A320-214 configuration");
+        Check(JetModel.Capacity(type)==152&&JetModel.PremiumRows(type)==3,"A320-214 cabin classes");
+        Check(JetModel.SeatLabel(type,2)=="1C"&&JetModel.SeatLabel(type,13)=="3F"&&
+              JetModel.SeatLabel(type,14)=="4C"&&JetModel.SeatLabel(type,151)=="26F","A320-214 seat labels");
+        for(int i=2;i<152;i++){
+            int row=CeoSeats.RowOf(i);
+            Check(row>=0&&row<26&&i>=CeoSeats.First(row)&&i<CeoSeats.First(row)+2*CeoSeats.Columns(row),"A320-214 seat order");
+            Check(JetModel.Seat(type,i,out float x,out float z),"A320-214 seat available");
+            Check(z<CeoSeats.FrontPartition&&z>CeoSeats.RearLav&&Math.Abs(x)<1.6f&&Math.Abs(x)>.53f,"A320-214 seating envelope");
+            Check(JetModel.NeoEye(0,1,z+.13f)&&!JetModel.NeoEye(x,.65f,z),"A320-214 standing and seat barriers");
+        }
+        for(int row=1;row<CeoSeats.Rows;row++)
+            Check(CeoSeats.Row(row-1)-CeoSeats.Row(row)>.812f,"A320-214 row pitch");
+        Near(JetModel.NoseStation(type)-JetModel.MainStation(type),12.64,.001,"A320-214 gear wheelbase");
+        Near(JetModel.Center(type),JetModel.NeoCenter,.0001,"A320-214 support centre");
+        Near(JetModel.TakeoffThrust(type),240.20,.001,"CFM56-5B4 takeoff rating");
+        Near(JetModel.DynamicLoad(1.225f,100,type),750.925,.01,"A320-214 wing area");
+        float[] slats={0,18,22,22,27},flaps={0,10,15,20,35};
+        for(int i=0;i<5;i++){
+            Near(JetModel.NeoSlat(i*.25f)*27,slats[i],.0001,"A320-214 slats");
+            Near(JetModel.CeoTrailing(i*.25f),flaps[i],.0001,"A320-214 trailing edge");
+            Near(JetModel.CeoTrailing(i*.25f,1),i==1?0:flaps[i],.0001,"A320-214 CONF 1");
+        }
+        Check(JetModel.HighLift(type,.25f,1)<JetModel.HighLift(type,.25f,0),"A320-214 slats-only lift");
+        Near(JetModel.HighLift(type,1,0),1,.0001,"A320-214 full lift fraction");
+        for(int i=0;i<=250;i++)foreach(float clean in new[]{0,.5f,1}){
+            float f=JetModel.HighLift(type,i/250f,clean);
+            Check(f>=0&&f<=1,"A320-214 intermediate high lift");
+        }
+        foreach(float mass in new[]{41.244f,60.248065f,78.4f})foreach(float dt in new[]{.01f,.02f,.04f}){
+            float sink=1.8f,compression=0;
+            for(int i=0;i<8/dt;i++){
+                float support=compression<0?0:JetModel.NormalForce(1,compression,-sink,type);
+                sink+=(9.81f-support/mass)*dt;
+                compression+=sink*dt;
+                Check(compression<.45f&&support>=0,"A320-214 compression and contact");
+            }
+            float clearance=.620f+.2f-compression;
+            Near(clearance,.672f-(.672f-.5725f)*(mass-41.244f)/(78.4f-41.244f),.001,"A320-214 engine clearance");
+            Near(sink,0,.001,"A320-214 damped touchdown");
+        }
+        Console.WriteLine("PASS A320-214: 150 cabin seats, CFM56-5B4, five detents, slats-only lift, 9 touchdown drops and WV015 ground clearance");
+    }
+    static void CheckAudio()
+    {
+        foreach(bool bus in new[]{false,true}){
+            foreach(string alert in new[]{"GEAR","STALL"}){
+                var cue=WarningSignal.Select(alert,bus,true,false,false);
+                var pcm=WarningSignal.Samples(cue);
+                Check(pcm.Length>=WarningSignal.Rate/2,"short warning loop");
+                Check(cue==(bus?(alert=="GEAR"?WarningSignal.Cue.Chime:WarningSignal.Cue.Cricket):
+                                (alert=="GEAR"?WarningSignal.Cue.Horn:WarningSignal.Cue.Shaker)),"warning routing");
+                double energy=0,dc=0;
+                foreach(var v in pcm){
+                    Check(Math.Abs(v)<.9,"invalid audio peak");
+                    energy+=v*v;dc+=v;
+                }
+                Check(energy/pcm.Length>.005&&Math.Abs(dc/pcm.Length)<.005,"silent or offset warning");
+                Check(Math.Abs(pcm[0]-pcm[pcm.Length-1])<.15,"warning boundary");
+                for(int mask=1;mask<8;mask++)
+                    Check(WarningSignal.Select(alert,bus,(mask&1)==0,(mask&2)!=0,(mask&4)!=0)==WarningSignal.Cue.Silence,"mute/ownership/pause");
+            }
+            foreach(string label in new[]{"CUTOFF","RUN","DOOR","Standby",null})
+                Check(WarningSignal.Select(label,bus,true,false,false)==WarningSignal.Cue.Silence,"unintended alert");
+        }
+        Console.WriteLine("PASS 4 warning waveforms, loop endpoints, gain, 28 inhibition cases and normal annunciations");
+    }
+
     static void Main()
     {
+        CheckAudio();
         CheckNg();
+        CheckCeo();
         CheckAcf();
         var places=new System.Collections.Generic.HashSet<Tuple<float,float>>();
         int economy=0;

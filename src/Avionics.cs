@@ -101,7 +101,7 @@ internal sealed partial class Jet
         Word(345,249,ap?"CMD":"OFF",ap?Cg:Ca,3);
         Word(444,306,"REVEHICLES     COM 1",Cw,2);
         Word(445,288,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Cc,2);
-        Word(445,271,ng?"737-800    CFM56-7B":acf?"A321 NEO     LEAP 1A":neo?"A320 NEO     LEAP 1A":max8?"737-8        LEAP 1B":"737-9        LEAP 1B",Cg,2);Word(445,251,"ATC          REQUEST",Cw,2);
+        Word(445,271,ceo?"A320-214 CFM56-5B4":ng?"737-800    CFM56-7B":acf?"A321 NEO     LEAP 1A":neo?"A320 NEO     LEAP 1A":max8?"737-8        LEAP 1B":"737-9        LEAP 1B",Cg,2);Word(445,251,"ATC          REQUEST",Cw,2);
         bool transit=indicatedGear>.001f && indicatedGear<.999f;
         bool cautionOn=caution=="GEAR" || indicatedDoor>.01f || transit;
         bool warningOn=caution=="STALL";

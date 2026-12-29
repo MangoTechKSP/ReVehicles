@@ -84,7 +84,7 @@ public sealed partial class RVJet
         if(camera.localPosition.z<13)return;
         Vector3 up=vessel.upAxis,north=vessel.north;
         float hdg=Mathf.Repeat(Vector3.SignedAngle(north,Vector3.ProjectOnPlane(model.forward,up),up),360);
-        if(acf)j.equivalentKnots=equivalentKnots;
+        if(JetModel.HasSlatsOnly(aircraft))j.equivalentKnots=equivalentKnots;
         if(airbus)j.AirbusPilotSide=walk.Seat==1?1:0;
         j.PanelState(gear,flap,spoiler,door,engine,cabinLight,vessel.ActionGroups[KSPActionGroup.Brakes],alert);
         j.DrawInstruments(speed,alt,vs,pitch,bank,hdg,SelectedSpeed,SelectedAltitude,SelectedHeading,AutopilotOn,spool,frequency);
@@ -108,6 +108,16 @@ public sealed partial class RVJet
     void Act(Jet.Command action,int sign)
     {
         switch(action){
+            case Jet.Command.EcamEng:
+            case Jet.Command.EcamDoor:
+            case Jet.Command.EcamWheel:
+            case Jet.Command.EcamFlight:
+            case Jet.Command.EcamStatus:
+            case Jet.Command.Chrono:
+            case Jet.Command.TableLeft:
+            case Jet.Command.TableRight:
+                if(aircraft==Airliner.A320Ceo&&Airframe.Find(model,out var deck))deck.SelectCeoPage(action);
+                break;
             case Jet.Command.Speed:AdjustSpeed(5*sign);break;
             case Jet.Command.Altitude:AdjustAltitude(100*sign);break;
             case Jet.Command.Heading:AdjustHeading(5*sign);break;
@@ -167,6 +177,13 @@ public sealed partial class RVJet
                 // Tied-back class divider and the opaque outboard screen.
                 Block(new Vector3(.507f*s,.685f,11.42f),new Vector3(.21f,1.333f,.044f));
                 Block(new Vector3(1.261f*s,.717f,11.42f),new Vector3(1.014f,.57f,.033f));
+            }else if(aircraft==Airliner.A320Ceo){
+                Block(new Vector3(.99f*s,.46f,s<0?17.0885f:CeoSeats.FrontGalley+.157f),new Vector3(1.24f,1.77f,s<0?.603f:.638f));
+                Block(new Vector3(.925f*s,.46f,CeoSeats.RearGalley-.15f),new Vector3(1.10f,1.77f,.65f));
+                Block(new Vector3(1.019f*s,.44f,CeoSeats.FrontPartition),new Vector3(1.271f,1.76f,.062f));
+                Block(new Vector3(.99f*s,.44f,CeoSeats.RearPartition+.165f),new Vector3(1.24f,1.76f,.75f));
+                Block(new Vector3(.5495f*s,.6955f,CeoSeats.Divider),new Vector3(.301f,1.341f,.048f));
+                Block(new Vector3(1.196f*s,.727f,CeoSeats.Divider),new Vector3(.887f,.634f,.035f));
             }else if(acf){
                 // Port lavatories and starboard catering units have different depths.
                 Block(new Vector3(.99f*s,.46f,s<0?16.924f:AcfSeats.FrontGalley+.157f),new Vector3(1.24f,1.77f,.638f));
@@ -241,7 +258,7 @@ public sealed partial class RVJet
             }
         }
         float forward=jet.ng?NGSeats.FrontLav:airbus?15.22f:max8?14.73f:14.22f;
-        float rear=jet.ng?NGSeats.RearLav:acf?-14.65f:airbus?-7.60f:max8?-9.89f:-12.06f;
+        float rear=jet.ng?NGSeats.RearLav:jet.ceo?CeoSeats.RearLav:acf?-14.65f:airbus?-7.60f:max8?-9.89f:-12.06f;
         if(ray.origin.z<forward&&ray.origin.z>rear&&walk.Seat<0){
             int capacity=JetModel.Capacity(aircraft),firstEconomy=2+4*JetModel.PremiumRows(aircraft);
             for(int i=2;i<capacity;i++){

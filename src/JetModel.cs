@@ -1,6 +1,6 @@
 using System;
 
-internal enum Airliner { Max9, Max8, A320Neo, A321Acf, B738 }
+internal enum Airliner { Max9, Max8, A320Neo, A321Acf, B738, A320Ceo }
 
 internal static class JetModel
 {
@@ -14,16 +14,19 @@ internal static class JetModel
             case nameof(Airliner.A320Neo):return Airliner.A320Neo;
             case nameof(Airliner.A321Acf):return Airliner.A321Acf;
             case nameof(Airliner.B738):return Airliner.B738;
+            case nameof(Airliner.A320Ceo):return Airliner.A320Ceo;
             default:return acf?Airliner.A321Acf:airbus?Airliner.A320Neo:max8?Airliner.Max8:Airliner.Max9;
         }
     }
-    internal static bool IsAirbus(Airliner type)=>type==Airliner.A320Neo||type==Airliner.A321Acf;
+    internal static bool IsAirbus(Airliner type)=>type==Airliner.A320Neo||type==Airliner.A321Acf||type==Airliner.A320Ceo;
+    internal static bool HasSlatsOnly(Airliner type)=>type==Airliner.A321Acf||type==Airliner.A320Ceo;
     internal static bool ShortBoeing(Airliner type)=>type==Airliner.Max8||type==Airliner.B738;
     internal static string Title(Airliner type)
     {
         switch(type){
             case Airliner.Max8:return "737 MAX 8";
             case Airliner.A320Neo:return "A320neo";
+            case Airliner.A320Ceo:return "A320-214";
             case Airliner.A321Acf:return "A321neo";
             case Airliner.B738:return "737-800W";
             default:return "737 MAX 9";
@@ -97,6 +100,15 @@ internal static class JetModel
         share * Math.Max(0, Math.Min(3200, 3532 * compression - 780 * outwardSpeed));
     internal static float NormalForce(float share,float compression,float outwardSpeed,Airliner type)
     {
+        if(type==Airliner.A320Ceo){
+            // Airbus AC A320 2-3-0 fig 004, fence and CFM56-5B. The rigid
+            // model has .620 m nacelle clearance at .200 m compression.
+            // Average the forward/aft CG measurements at the WV015 ramp mass.
+            const float light=41.244f*9.81f,rate=(78.4f-41.244f)*9.81f/(.672f-.5725f);
+            float strut=compression<.148f?light*compression/.148f:light+rate*(compression-.148f);
+            strut+=Math.Max(0,compression-.2475f)*4300;
+            return share*Math.Max(0,Math.Min(3200,strut-760*outwardSpeed));
+        }
         if(type!=Airliner.B738)return NormalForce(share,compression,outwardSpeed);
         // Boeing D6-58325-7 rev C 2.3.3: 0.64 m engine clearance at OEW,
         // 0.48 m at max taxi mass. Interpolate, then stiffen near bottom-out.
@@ -119,6 +131,8 @@ internal static class JetModel
     // tooling datum. The part root is moved to the supported mass centre.
     internal const float NeoCenter=3.35f+12.64f/9;
     internal const float NeoArea=122.6f,NeoThrust=241.28f;
+    // EASA E.003, section 6.1, two CFM56-5B4 at 12,010 daN each.
+    internal const float CeoThrust=240.20f;
     // A321-251NX. EASA E.110, section 6, LEAP-1A32 takeoff 14305 daN per engine.
     internal const float AcfMain=-.91f,AcfCenter=AcfMain+16.90f/9,AcfThrust=286.10f;
     internal const float AcfStretch=6.94f,AcfWingShift=-4.26f;
@@ -129,14 +143,15 @@ internal static class JetModel
     internal const float Max9Center=Max9Main+(BoeingNose-Max9Main)/9;
     // Two LEAP-1B27 engines, EASA E.115 p. 7, 12,471 daN each at takeoff.
     internal const float Max8Thrust=249.42f;
-    internal static float Center(Airliner type)=>type==Airliner.A321Acf?AcfCenter:type==Airliner.A320Neo?NeoCenter:ShortBoeing(type)?Max8Center:Max9Center;
+    internal static float Center(Airliner type)=>type==Airliner.A321Acf?AcfCenter:IsAirbus(type)?NeoCenter:ShortBoeing(type)?Max8Center:Max9Center;
     internal static float NoseStation(Airliner type)=>IsAirbus(type)?15.99f:BoeingNose;
-    internal static float MainStation(Airliner type)=>type==Airliner.A321Acf?AcfMain:type==Airliner.A320Neo?3.35f:ShortBoeing(type)?Max8Main:Max9Main;
+    internal static float MainStation(Airliner type)=>type==Airliner.A321Acf?AcfMain:IsAirbus(type)?3.35f:ShortBoeing(type)?Max8Main:Max9Main;
     internal static float TakeoffThrust(Airliner type)
     {
         switch(type){
             case Airliner.Max8:return Max8Thrust;
             case Airliner.A320Neo:return NeoThrust;
+            case Airliner.A320Ceo:return CeoThrust;
             case Airliner.A321Acf:return AcfThrust;
             case Airliner.B738:return NgThrust;
             default:return 260;
@@ -147,12 +162,13 @@ internal static class JetModel
         switch(type){
             case Airliner.Max8:return MaxEightSeats.Capacity;
             case Airliner.A320Neo:return 176;
+            case Airliner.A320Ceo:return CeoSeats.Capacity;
             case Airliner.A321Acf:return AcfSeats.Capacity;
             case Airliner.B738:return NGSeats.Capacity;
             default:return 180;
         }
     }
-    internal static int PremiumRows(Airliner type)=>type==Airliner.A320Neo?0:ShortBoeing(type)?3:4;
+    internal static int PremiumRows(Airliner type)=>type==Airliner.A320Neo?0:ShortBoeing(type)||type==Airliner.A320Ceo?3:4;
     internal static float Center(bool airbus,bool max8,bool acf=false)=>Center(Resolve(null,airbus,max8,acf));
     internal static float NoseStation(bool airbus)=>NoseStation(airbus?Airliner.A320Neo:Airliner.Max9);
     internal static float MainStation(bool airbus,bool max8,bool acf=false)=>MainStation(Resolve(null,airbus,max8,acf));
@@ -179,10 +195,14 @@ internal static class JetModel
     static readonly float[] acfFlap={0,10,14,21,34};
     internal static float AcfSlat(float travel)=>Stage(neoSlat,travel);
     internal static float AcfTrailing(float travel)=>Stage(acfFlap,travel);
-    internal static float AcfTrailing(float travel,float cleanOne)
+    internal static float AcfTrailing(float travel,float cleanOne)=>Trailing(acfFlap,travel,cleanOne);
+    // UK.TC.A.00010 section 2, CFM56-powered A320. FULL is 27/35.
+    static readonly float[] ceoFlap={0,10,15,20,35};
+    internal static float CeoTrailing(float travel,float cleanOne=0)=>Trailing(ceoFlap,travel,cleanOne);
+    static float Trailing(float[] schedule,float travel,float cleanOne)
     {
         float weight=Math.Max(0,1-Math.Abs(4*travel-1));
-        return AcfTrailing(travel)-10*weight*Math.Max(0,Math.Min(1,cleanOne));
+        return Math.Max(0,Stage(schedule,travel)-10*weight*Math.Max(0,Math.Min(1,cleanOne)));
     }
     // Display and selector use the same air-relative speed, including wind.
     internal static float EquivalentKnots(float airspeed,float density)=>
@@ -199,6 +219,9 @@ internal static class JetModel
     // fraction to lift, drag, the stall warning and the autopilot.
     internal static float AcfHighLift(float travel,float cleanOne)=>
         .25f*AcfSlat(travel)+.75f*AcfTrailing(travel,cleanOne)/34;
+    internal static float HighLift(Airliner type,float travel,float cleanOne)=>
+        type==Airliner.A320Ceo?.25f*NeoSlat(travel)+.75f*CeoTrailing(travel,cleanOne)/35:
+        type==Airliner.A321Acf?AcfHighLift(travel,cleanOne):travel;
 
     // Follow the forward vestibule floor while preserving manual eye height.
     internal static float WalkHeight(float y,float from,float to)
@@ -207,6 +230,12 @@ internal static class JetModel
         return Math.Max(.27f,Math.Min(1.45f,y+Drop(from)-Drop(to)));
     }
 
+    internal static bool CeoEye(float x,float y,float z)
+    {
+        // Forward port lavatory ends at 17.39 m. Allow 5 cm for the near plane.
+        if(z>=17.363f&&z<17.44f&&Math.Abs(x)>=.29f)return false;
+        return NeoEye(x,y,z);
+    }
     internal static bool NeoEye(float x,float y,float z)
     {
         x=Math.Abs(x);
@@ -223,6 +252,7 @@ internal static class JetModel
     {
         switch(type){
             case Airliner.B738:return NGSeats.Seat(index,out x,out z);
+            case Airliner.A320Ceo:return CeoSeats.Seat(index,out x,out z);
             case Airliner.A321Acf:return AcfSeats.Seat(index,out x,out z);
             case Airliner.Max8:return MaxEightSeats.Seat(index,out x,out z);
             default:return Seat(type==Airliner.A320Neo,index,out x,out z);
@@ -315,6 +345,8 @@ internal static class JetModel
         float outboard=smooth(v/travel[1]);
         return inboard?outboard:.62f*outboard+.38f*smooth((v-travel[6])/(travel[7]-travel[6]));
     }
+    static readonly string[] boeingExits={"L1","L2","R1","R2"},airbusExits={"1L","4L","1R","4R"};
+    internal static string[] EntryNames(Airliner type)=>IsAirbus(type)?airbusExits:boeingExits;
     // Bits 0..3 map to L1, L2, R1 and R2. A negative mask is a linked-door save.
     internal static int EntryMask(int stored,bool legacyOpen) =>
         stored<0 ? (legacyOpen?15:0) : stored&15;

@@ -18,7 +18,7 @@ public sealed partial class RVJet : ModuleCommand
     [KSPField(isPersistant=true)] public float cleanOne;
     int lastLever;
     float equivalentKnots;
-    float EffectiveFlap=>acf?JetModel.AcfHighLift(flap,cleanOne):flap;
+    float EffectiveFlap=>JetModel.HighLift(aircraft,flap,cleanOne);
     public static IRVTower Tower { get; set; }
     [KSPField(isPersistant = true)] public int frequency = 118000;
     [KSPField(isPersistant = true)] public bool engine, open, spoilers, retract;
@@ -26,8 +26,7 @@ public sealed partial class RVJet : ModuleCommand
     [KSPField(isPersistant=true)] public bool namedFlaps;
     [KSPField(isPersistant=true)] public int entryMask=-1;
     [KSPField(isPersistant=true)] public float doorL1,doorL2,doorR1,doorR2;
-    static readonly string[] maxDoorNames={"L1","L2","R1","R2"},busDoorNames={"1L","4L","1R","4R"};
-    string[] entryNames=>airbus?busDoorNames:maxDoorNames;
+    string[] entryNames=>JetModel.EntryNames(aircraft);
     bool Requested(int index)=>(entryMask&(1<<index))!=0;
     void ToggleEntry(int index)
     {
@@ -68,6 +67,8 @@ public sealed partial class RVJet : ModuleCommand
     protected override void OnDestroy()
     {
         if (AutopilotOn)director.Disconnect("Unload");
+        DisposeWarnings();
+        GameEvents.onGamePause.Remove(SilenceWarnings);
         atmosphere.Detach();
         CleanupUI();
         GameEvents.onVesselChange.Remove(ReleaseCabinOnVesselChange);
@@ -82,6 +83,7 @@ public sealed partial class RVJet : ModuleCommand
     }
     void ReleaseCabinControls()
     {
+        SilenceWarnings();
         if(AutopilotOn)director.Disconnect("Control released");
         walk.Close(true);
         CloseTutorial();
@@ -116,13 +118,14 @@ public sealed partial class RVJet : ModuleCommand
     public override void OnStart(StartState state)
     {
         base.OnStart(state);
+        if(HighLogic.LoadedSceneIsFlight)GameEvents.onGamePause.Add(SilenceWarnings);
         aircraft=JetModel.Resolve(variant,airbus,max8,acf);
         airbus=JetModel.IsAirbus(aircraft);
         acf=aircraft==Airliner.A321Acf;
         max8=aircraft==Airliner.Max8;
         detent=airbus?Mathf.Clamp(detent,0,4):JetModel.RestoreFlaps(detent,namedFlaps);
         lastLever=detent;
-        cleanOne=acf?Mathf.Clamp01(cleanOne):0;
+        cleanOne=JetModel.HasSlatsOnly(aircraft)?Mathf.Clamp01(cleanOne):0;
         namedFlaps=true;
         if(entryMask<0)doorL1=doorL2=doorR1=doorR2=door;
         entryMask=JetModel.EntryMask(entryMask,open);
@@ -190,9 +193,9 @@ public sealed partial class RVJet : ModuleCommand
         if (GUILayout.Button("Speed brakes " + spoiler.ToString("P0"))) SpeedBrakes();
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("-")) RetractFlaps();
-        string setting=acf&&detent==1&&!slatsOnly?"1+F":(airbus?JetModel.AirbusPositions:JetModel.Positions)[detent];
+        string setting=JetModel.HasSlatsOnly(aircraft)&&detent==1&&!slatsOnly?"1+F":(airbus?JetModel.AirbusPositions:JetModel.Positions)[detent];
         bool moving=Mathf.Abs(flap-(airbus?detent*.25f:JetModel.FlapTarget(detent)))>.001f||
-            acf&&detent==1&&Mathf.Abs(cleanOne-(slatsOnly?1:0))>.001f;
+            JetModel.HasSlatsOnly(aircraft)&&detent==1&&Mathf.Abs(cleanOne-(slatsOnly?1:0))>.001f;
         GUILayout.Label("Flaps "+setting+(moving?"  MOVING":""));
         if (GUILayout.Button("+")) Extend();
         GUILayout.EndHorizontal();
@@ -228,6 +231,7 @@ public sealed partial class RVJet : ModuleCommand
         bool allowed = Application.isFocused && OwnsActiveCommand() && !vessel.packed;
         if (!allowed && AutopilotOn) director.Disconnect("Control unavailable");
         walk.InputStep(model, allowed, viewKeys);
+        UpdateWarnings(allowed);
         if (Time.unscaledTime >= nextRefresh || (walk.Active && !viewWasActive))
         {
             nextRefresh = Time.unscaledTime + .4f;
@@ -288,7 +292,7 @@ public sealed partial class RVJet : ModuleCommand
         AdvanceEntries(dt);
         gear = JetModel.Approach(gear, retract ? 0 : 1, dt, 8);
         float rho = (float)vessel.atmDensity;
-        if(acf){
+        if(JetModel.HasSlatsOnly(aircraft)){
             equivalentKnots=JetModel.EquivalentKnots((v-ambientWind).magnitude,rho);
             slatsOnly=JetModel.AcfSlatsOnly(detent,lastLever,slatsOnly,equivalentKnots);
             // During retraction from slats only keep the trailing edge at zero.

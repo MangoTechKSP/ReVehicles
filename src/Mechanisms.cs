@@ -188,7 +188,7 @@ internal sealed partial class Jet
             if(lowGear.gameObject.activeSelf!=(gear>.5f))lowGear.gameObject.SetActive(gear>.5f);
             return;
         }
-        if(neo&&cabin&&cabin.gameObject.activeInHierarchy)AirbusMotion(roll,pitch,leverThrust,spoiler,FlapSelector<0?flap:FlapSelector/4f,gear);
+        if(neo&&cabin&&cabin.gameObject.activeInHierarchy)AirbusMotion(roll,pitch,leverThrust,spoiler,FlapSelector<0?flap:FlapSelector/4f,gear,dt);
         else if(yokes[0]&&yokes[0].gameObject.activeInHierarchy){
         foreach(var yoke in yokes)yoke.localRotation=Quaternion.Euler(pitch*10,0,-roll*76);
         gearLever.localRotation=Quaternion.Euler(Mathf.Lerp(42,-42,gear),0,0);
@@ -207,9 +207,9 @@ internal sealed partial class Jet
         }
         foreach(var a in ailerons)a.Turn(a.sign*JetModel.Aileron(roll,a.sign));
         float fowler=1-(1-flap)*(1-flap);
-        float deflection=acf?JetModel.AcfTrailing(flap,acfCleanOne):neo?JetModel.NeoTrailing(flap):JetModel.FlapPosition(flap,true);
+        float deflection=ceo?JetModel.CeoTrailing(flap,acfCleanOne):acf?JetModel.AcfTrailing(flap,acfCleanOne):neo?JetModel.NeoTrailing(flap):JetModel.FlapPosition(flap,true);
         float flapTravel=flap;
-        if(acf){
+        if(acf||ceo){
             // Configuration 1 can be slats only. Extension and the aft slot
             // must disappear along with main flap deflection in this state.
             flapTravel*=1-Mathf.Clamp01(acfCleanOne)*Mathf.Clamp01(2-4*flap);

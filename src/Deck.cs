@@ -3,14 +3,15 @@ using System.Collections.Generic;
 
 internal sealed partial class Jet
 {
-    internal enum Command { Gear, FlapDown, FlapUp, Spoilers, Engine, Door, RadioDown, RadioUp, Send, Panel, Lights, Brake, AP, Speed, Altitude, Heading, Guide, Disconnect, Landing, Taxi, Beacon, Navigation }
+    internal enum Command { Gear, FlapDown, FlapUp, Spoilers, Engine, Door, RadioDown, RadioUp, Send, Panel, Lights, Brake, AP, Speed, Altitude, Heading, Guide, Disconnect, Landing, Taxi, Beacon, Navigation,
+        EcamEng, EcamDoor, EcamWheel, EcamFlight, EcamStatus, Chrono, TableLeft, TableRight }
     internal struct Switch
     {
         internal Command action;
         internal string name;
-        internal Vector3 center, half, shift;
+        internal Vector3 center, half, shift, pivot;
         internal Transform moving;
-        internal Vector3 Center=>shift+(moving ? moving.localPosition+moving.localRotation*(center-moving.localPosition) : center);
+        internal Vector3 Center=>shift+(moving ? moving.localPosition+moving.localRotation*(center-pivot) : center);
     }
     internal readonly List<Switch> switches=new List<Switch>();
     readonly Transform[] yokes=new Transform[2];
@@ -18,7 +19,7 @@ internal sealed partial class Jet
     const int Slate=0x4e5966, Trim=0x7c858c, Bakelite=0x191d23, Knob=0xd6d3bd, Annun=0x70eac2;
     void Hot(Command action,string name,Vector3 p,Vector3 size,Transform moving=null)
     {
-        switches.Add(new Switch{action=action,name=name,center=p,half=size*.5f,moving=moving,shift=DeckOffset});
+        switches.Add(new Switch{action=action,name=name,center=p,half=size*.5f,moving=moving,shift=DeckOffset,pivot=moving?moving.localPosition:Vector3.zero});
     }
     void Dial(float x,float y,float z,float r,int col=Knob)
     {

@@ -8,7 +8,7 @@ internal sealed partial class Jet
     static readonly float[] NeoStations = { 1.935f, 4.31f, 6.07f, 8.56f, 10.44f, 12.83f, 14.61f, 16.29f };
     internal const float NeoFanRadius = 78f * .0254f * .5f;
 
-    static Vector3 NeoFoil(int s, float x, float t, float face)
+    internal static Vector3 NeoFoil(int s, float x, float t, float face)
     {
         float k = Mathf.Clamp01((x - 6.07f) / 10.22f);
         float lead = 6.06f - .512f * (x - 6.07f);
@@ -203,8 +203,16 @@ internal sealed partial class Jet
                 Rod(Al,q+V(.062f,0,.23f),p+V(.062f,.033f,-.24f),.024f);
                 Ball(White,q,V(.114f,.118f,.47f),18);
             }
-            if(i==1)NeoLeap(s,spar,origin);
+            if(i==1){
+                if(ceo)CeoEngine(s,spar,origin);
+                else NeoLeap(s,spar,origin);
+            }
             parent=spar;last=origin;
+        }
+        if(ceo){
+            Begin("A320 wingtip fence",parent,last,last);
+            CeoFence(s);
+            return;
         }
         Begin("Neo blended sharklet",parent,last,last);
         NeoSharklet(s);

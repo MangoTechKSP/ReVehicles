@@ -1,10 +1,26 @@
 # ReVehicles
 
-Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF) and Boeing 737-800W.
+Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W and Airbus A320-214.
 
 **Engineering preview.** No in-game qualification yet. Do not rely on these builds for a career save. See [flight readiness](docs/validation.md) and the [fleet plan](docs/fleet.md).
 
 Each aircraft has one PART and one controller derived from ModuleCommand. Its rigid body carries the loads. Separate visual transforms animate the doors, controls and elastic response. The project does not distribute KSP or Unity assemblies.
+
+## Warning sounds
+
+The part menu has a persistent **Aural warnings** switch. A stall or unsafe landing-gear indication plays a synthesized cue on the active aircraft. Boeing variants use a shaker-like rattle and a gear horn. Airbus variants use a pulsed warning and a chime. The sounds follow ship volume and are quieter outside. They are approximations without spoken callouts. Visual annunciations remain available with sound off.
+
+## A320-214 engineering preview
+
+![A320-214 in Unity](Pics/A320-214-apron.png)
+
+[Wingtip fence](Pics/A320-214-fence.png) | [CFM56-5B4](Pics/A320-214-engine.png) | [Fan](Pics/A320-214-fan.png) | [Flight deck](Pics/A320-214-deck.png) | [ECAM](Pics/A320-214-ecamflight.png) | [Tables](Pics/A320-214-tables.png) | [First class](Pics/A320-214-business.png) | [Economy](Pics/A320-214-cabin.png) | [Exits](Pics/A320-214-exits.png) | [Paints](Pics/A320-214-liveries.png)
+
+The A320-214 has the original 34.10 m wing with fences, CFM56-5B4 engines and a representative late-production cockpit. Its two-class cabin has 12 first-class and 138 economy seats, four attendant stations and three closed lavatories. Only the four main entries open. The overwing exits and stowed ceiling monitors are fixed.
+
+From the centre pedestal, select **ENG**, **DOOR**, **WHEEL**, **F/CTL** or **STS** to change the lower display. The clock cycles through start, stop and reset. Each pilot has a sliding table. These controls complement the shared guidance and radio controls. The display logic models selected functions and both engines use a common spool signal. The brake display shows the command.
+
+The flap lever supports 1 and 1+F. With slats only, the trailing flaps stay in their retracted position. FULL commands 27 degrees of slat and 35 degrees of trailing flap. See [the validation record](docs/validation.md) for test conditions and limitations.
 
 ## Boeing 737-800W engineering preview
 
@@ -89,7 +105,7 @@ The two wings bend independently under lift and roll moment. The engine, flaps, 
 
 1. Supply local KSP 1.12.5 managed references. Build with `dotnet build ReVehicles.csproj -c Release -p:Managed="PATH_TO_KSP_x64_Data/Managed"` using the .NET Framework 4.7.2 targeting pack. Only the plugin is staged.
 2. Run `dotnet run --project tests/ModelTests.csproj -c Release`. Run `dotnet run --project tests/GuidanceTests.csproj -c Release` for the reduced-order autopilot trials. Run `dotnet run --project tests/LinkTests.csproj -c Release` for adapter contract checks. For screenshots run `tools/Preview.ps1 -Unity "PATH_TO_Unity.exe"` with Unity 2019.4.18f1. The editor uses the same geometry sources as the DLL.
-3. Run `python tools/package.py`. The install ZIP has one top-level directory, `GameData`. Its only child is `ReVehicles`, containing the plugin, five part configurations and the unmodified license. Packaging checks the archive and extracts it into a temporary KSP root. Run `python tests/PackageTests.py` to exercise invalid install layouts. Source, notes and validation records are available from the matching tag.
+3. Run `python tools/package.py`. The install ZIP has one top-level directory, `GameData`. Its only child is `ReVehicles`, containing the plugin, six part configurations and the unmodified license. Packaging checks the archive and extracts it into a temporary KSP root. Run `python tests/PackageTests.py` to exercise invalid install layouts. Source, notes and validation records are available from the matching tag. After publication, run `python tests/ReleaseAsset.py` on the publishing host with the original staged ZIP. It downloads the public asset without credentials, compares its bytes and extracts it into an empty directory.
 
 ### Intended sandbox test procedure
 

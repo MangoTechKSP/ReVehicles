@@ -183,6 +183,7 @@ internal sealed class CabinView
     {
         if(aircraft==Airliner.B738)return NGSeats.Eye(x,y,z);
         if(aircraft==Airliner.A321Acf)return AcfSeats.Eye(x,y,z);
+        if(aircraft==Airliner.A320Ceo)return JetModel.CeoEye(x,y,z);
         if(airbus)return JetModel.NeoEye(x,y,z);
         if(aircraft==Airliner.Max8)return JetModel.Max8Eye(x,y,z);
         // The galley behind the flight deck extends to 16.20 m. The rear

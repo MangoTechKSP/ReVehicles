@@ -72,6 +72,11 @@ internal sealed partial class Jet
         int cloth=classic?(premium?0x20384c:0x31566d):eight?(premium?0x502638:0x35323c):0x203248;
         int shell=classic?0xcac9c1:eight?0xbdbbb7:0xc8d4da;
         int bolster=classic?(premium?0x345267:0x29485d):eight?(premium?0x643943:0x4e4952):0x324761;
+        if(ceo&&z<16){
+            cloth=premium?0x393945:0x324a67;
+            shell=0xc9c7bf;
+            bolster=premium?0x595461:0x283d56;
+        }
         var lean=Quaternion.Euler(-8,0,0);
         Vector3 origin=V(x,.328f,z-.224f);
         Vector3 P(float u,float y,float d)=>origin+lean*V(u,y-.328f,-d);
@@ -120,8 +125,9 @@ internal sealed partial class Jet
                 return P(u*w*.322f,h,d);
             }
             int cover=classic?(premium?0xe5e0ce:0x446d81):eight?0xebe0cc:neo?0x447690:0x946c51;
+            if(ceo)cover=premium?0xe7d9b7:0xe4e4dd;
             Grid(cover,classic?5:8,classic?5:8,(u,v)=>Cloth(2*u-1,v));
-            Grid(classic?0xbfa077:eight?0x772e42:neo?0x7ac4d9:0xd5b78c,8,1,(u,v)=>Cloth(2*u-1,.033f+.042f*v)+V(0,0,.001f));
+            Grid(ceo?0xa48957:classic?0xbfa077:eight?0x772e42:neo?0x7ac4d9:0xd5b78c,8,1,(u,v)=>Cloth(2*u-1,.033f+.042f*v)+V(0,0,.001f));
         }
 
         // Outer shell, headrest, pouch and tray all share the recline pivot.

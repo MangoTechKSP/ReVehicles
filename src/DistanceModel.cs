@@ -89,13 +89,16 @@ internal sealed partial class Jet
             Vector3 Wing(float x,float t,float face)=>NeoFoil(s,x,t,face)+Vector3.forward*NeoWing;
             foreach(int face in new[]{-1,1})
                 Grid(Al,9,7,(u,v)=>Wing(1.935f+14.355f*u,v,face),s*face<0);
-            Panel(Tip,Wing(16.29f,0,0),V(s*17.9f,2.87f,-1.742f+NeoWing),V(s*17.9f,2.87f,-2.39f+NeoWing),Wing(16.29f,1,0),true);
-            var engine=V(5.75f*s,-2,8.20f+NeoWing);
-            Rod(Cowl,engine-V(0,0,1.78f),engine+V(0,0,1.38f),1.298f,20);
-            Rod(Al,engine+V(0,0,1.38f),engine+V(0,0,1.72f),1.242f,20);
-            Rod(Dark,engine+V(0,0,1.72f),engine+V(0,0,1.735f),1.025f,20);
-            Rod(Steel,engine-V(0,0,3.24f),engine-V(0,0,1.78f),.552f,12);
-            Box(Al,engine+V(0,.94f,-1.23f),V(.39f,1.44f,3.14f));
+            if(ceo)LowCeo(s);
+            else{
+                Panel(Tip,Wing(16.29f,0,0),V(s*17.9f,2.87f,-1.742f+NeoWing),V(s*17.9f,2.87f,-2.39f+NeoWing),Wing(16.29f,1,0),true);
+                var engine=V(5.75f*s,-2,8.20f+NeoWing);
+                Rod(Cowl,engine-V(0,0,1.78f),engine+V(0,0,1.38f),1.298f,20);
+                Rod(Al,engine+V(0,0,1.38f),engine+V(0,0,1.72f),1.242f,20);
+                Rod(Dark,engine+V(0,0,1.72f),engine+V(0,0,1.735f),1.025f,20);
+                Rod(Steel,engine-V(0,0,3.24f),engine-V(0,0,1.78f),.552f,12);
+                Box(Al,engine+V(0,.94f,-1.23f),V(.39f,1.44f,3.14f));
+            }
             Panel(Al,V(s*.38f,.886f,-10.353f+NeoAft),V(s*6.225f,1.527f,-14.01f+NeoAft),
                 V(s*6.225f,1.527f,-15.799f+NeoAft),V(s*.38f,.886f,-14.652f+NeoAft),true);
         }

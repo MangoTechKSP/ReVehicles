@@ -6,6 +6,7 @@ internal sealed partial class Jet
     // following seats aft. The same coordinates drive the camera and manifest.
     void AirbusCabin()
     {
+        if(ceo){CeoCabin();return;}
         Box(0x373849,V(0,-.505f,3.495f),V(3.66f,.05f,26.09f));
         Box(0x232937,V(0,-.477f,3.87f),V(.574f,.006f,25.29f));
         Box(0x4b5062,V(0,-.59f,16.782f),V(.784f,.061f,.641f),Quaternion.Euler(25,0,0));
@@ -55,6 +56,10 @@ internal sealed partial class Jet
         CrewStation(-1,-7.62f);
         Galley(1,16.773f);
         Galley(-1,-9.144f);
+        A320FlightDeck();
+    }
+    void A320FlightDeck()
+    {
         var saved=cabin;
         var deck=Begin("A320 cockpit",saved,DeckOffset);
         cabin=deck;

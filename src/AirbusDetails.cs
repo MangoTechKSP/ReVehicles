@@ -360,6 +360,23 @@ internal sealed partial class Jet
         var stick=V(.932f*s,.19f,17.617f);
         for(int i=-1;i<=1;i+=2)for(int k=-1;k<=1;k+=2)
             Fastener(stick+V(i*.084f,0,k*.1f),.0043f,90);
+        if(ceo)CeoChartClip(s);else BusTabletCradle(s);
+        // Recessed outboard return: map light, dimmer and chart clip.
+        var wall=Quaternion.Euler(0,-16*s,0);
+        Vector3 Wp(float x,float y,float d)=>V(.966f*s,.12f,17.941f)+wall*V(x,y,-.1885f-d);
+        Box(BusTrim,Wp(0,.139f,.003f),V(.161f,.18f,.01f),wall);
+        Box(BusFrame,Wp(0,.139f,.01f),V(.147f,.163f,.007f),wall);
+        Legend("MAP LT",Wp(0,.194f,.015f),.009f,Letter,0,-16*s);
+        Rod(Guard,Wp(0,.137f,.013f),Wp(0,.137f,.027f),.038f,20);
+        Rod(Knob,Wp(0,.137f,.026f),Wp(0,.137f,.049f),.023f,16);
+        Box(Plate,Wp(0,.149f,.05f),V(.003f,.019f,.002f),wall);
+        Legend("OFF    BRT",Wp(0,.082f,.015f),.008f,Letter,0,-16*s);
+        for(int j=-1;j<=1;j+=2)
+            Rod(Chrome,Wp(j*.063f,.208f,.013f),Wp(j*.063f,.208f,.016f),.004f,8);
+    }
+
+    void BusTabletCradle(int s)
+    {
         // Bracket on the side-light rail. The cradle is deliberately open
         // so its rails, clips, and the view through the window remain visible.
         var anchor=V(s*1.156f,.185f,17.456f);
@@ -386,18 +403,6 @@ internal sealed partial class Jet
         }
         Rod(Trim,P(-.014f,0,.043f),P(-.014f,0,.05f),.006f,8);
         Rod(Trim,P(.014f,0,.043f),P(.014f,0,.05f),.006f,8);
-        // Recessed outboard return: map light, dimmer and chart clip.
-        var wall=Quaternion.Euler(0,-16*s,0);
-        Vector3 Wp(float x,float y,float d)=>V(.966f*s,.12f,17.941f)+wall*V(x,y,-.1885f-d);
-        Box(BusTrim,Wp(0,.139f,.003f),V(.161f,.18f,.01f),wall);
-        Box(BusFrame,Wp(0,.139f,.01f),V(.147f,.163f,.007f),wall);
-        Legend("MAP LT",Wp(0,.194f,.015f),.009f,Letter,0,-16*s);
-        Rod(Guard,Wp(0,.137f,.013f),Wp(0,.137f,.027f),.038f,20);
-        Rod(Knob,Wp(0,.137f,.026f),Wp(0,.137f,.049f),.023f,16);
-        Box(Plate,Wp(0,.149f,.05f),V(.003f,.019f,.002f),wall);
-        Legend("OFF    BRT",Wp(0,.082f,.015f),.008f,Letter,0,-16*s);
-        for(int j=-1;j<=1;j+=2)
-            Rod(Chrome,Wp(j*.063f,.208f,.013f),Wp(j*.063f,.208f,.016f),.004f,8);
     }
 
     void BusFootwell(int side)

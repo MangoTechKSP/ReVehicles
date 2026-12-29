@@ -1,5 +1,52 @@
 # Flight readiness
 
+## 0.0.6-alpha.1 - Airbus A320-214
+
+### Reference configuration
+
+This is an A320-214 with CFM56-5B4 engines, original wingtip fences and a late-production LCD cockpit with integrated standby instruments. No particular operator or registration is reproduced. The [Airbus airport planning manual](https://www.airbus.com/sites/default/files/2023-05/Airbus-techdata-AC-A320_0523.pdf) is the May 2023 edition. Page numbers below refer to PDF pages.
+
+| Parameter | Model input | Source |
+| --- | --- | --- |
+| Length, span, main track, wheelbase | 37.57, 34.10, 7.59 and 12.64 m | [Airbus pp. 41–42](https://www.airbus.com/sites/default/files/2023-05/Airbus-techdata-AC-A320_0523.pdf#page=41) |
+| Inlet aft of nose and off centreline | 11.19 and 5.75 m | Airbus p. 42 |
+| Engine nacelle | 6-degree rake, 2.3 m nominal depth, 4 flush reverser doors | [Airbus p. 128](https://www.airbus.com/sites/default/files/2023-05/Airbus-techdata-AC-A320_0523.pdf#page=128) |
+| Empty reference mass, ramp and takeoff limits | 41.244, 78.400 and 78.000 t | Airbus WV015 pp. 35, 49 |
+| Standard fuel | 24,209 litres at 0.785 kg/litre, 19.004 t | Airbus p. 38 |
+| Low-point clearance | 0.672 m at empty mass, 0.5725 m at maximum ramp mass | [Airbus p. 49](https://www.airbus.com/sites/default/files/2023-05/Airbus-techdata-AC-A320_0523.pdf#page=49), mean of two ramp CGs |
+| Takeoff thrust | 2 x 120.10 kN | [EASA E.003 p. 12](https://www.easa.europa.eu/sites/default/files/dfu/TCDS%20EASA%20E.003%20issue%2006.pdf#page=12) |
+| Full slats and flaps | 27 and 35 degrees | [UK.TC.A.00010 p. 45](https://www.caa.co.uk/Documents/Download/3934/ca692457-336e-4190-840e-cd26cf498935/4023#page=45) |
+| Passenger cabin | 12 first-class and 138 economy, four attendant stations and three closed lavatories | [Airbus p. 65, Fig. 009](https://www.airbus.com/sites/default/files/2023-05/Airbus-techdata-AC-A320_0523.pdf#page=65) |
+
+The two-piece spinner, fastener rows and midspan snubbers follow [CFM56-5B4 maintenance photos](https://achtungskyhawk.com/2021/04/04/photo-file-you-spin-me-right-round-a-peek-at-the-cfm56/). The tip has a swept upper edge, a nearly vertical lower trailing edge and four static wicks. Compare the [British Airways fence](https://commons.wikimedia.org/wiki/File:Wingtip_Fence_Airbus_A320.JPG) and [Air Berlin underside](https://commons.wikimedia.org/wiki/File:A320WingtipFenceAB.png). Profiles between measured stations, surface finishes, panel lines and fixtures are original fits. The reverser panels are fixed.
+
+The centre display stack, ECAM selector and pilot tables were checked against [D-AIUH](https://www.jetphotos.com/photo/8988406), [F-HZFM](https://www.jetphotos.com/photo/11391384), [LZ-FBD](https://www.jetphotos.com/photo/7196276) and [an A320 family pedestal](https://www.jetphotos.com/photo/7890856). See also the [two-class operator layout](https://www.uzairways.com/en/our-fleet) and [cabin photographs](https://liveandletsfly.com/united-airlines-a320-economy-class-review/). Nominal seat pitch is 36 inches forward and 32 inches in economy. Exit rows use 850 mm. The nearest modeled aft seat has about 33 mm to the lavatory using a 360 mm aft seatback envelope.
+
+### Validation and limitations
+
+Unity 2019.4 measured 37.573 x 34.099 x 11.905 m with deployed gear. Both inlets are at the 11.19 m nose station. Nominal ground clearance is 0.619 m. Each 1.73482 m fan has 36 independently sampled blade roots and about 10.24 mm of radial clearance to the polygonal liner. The pylon roof remains at least 28 mm below the upper wing skin. Fence tips are 4.755 and 3.755 m above the modeled ground. These measurements are geometric checks on the model.
+
+The four entries passed 404 sampled positions. Suspension and steering passed 57 poses, with 81 samples of gear and high-lift travel. Inboard flap checks covered 11,016 vertices with at least 136 mm of longitudinal separation to the mount envelope. In the asymmetric test the two end spars rose 1.150 and 0.947 m, with the outboard caps rising 1.236 and 1.018 m. These deflections are engineering estimates. The flap test measured both positions of lever 1 and full travel. This is not a complete swept-solid collision analysis.
+
+| View | Mesh renderers | Triangles | Submeshes |
+| --- | ---: | ---: | ---: |
+| Distant | 2 | 4,044 | 12 |
+| Exterior | 111 | 459,852 | 343 |
+| Forward | 136 | 595,370 | 441 |
+| Full | 139 | 840,750 | 461 |
+
+All 12 liveries held the mesh count constant. The fixed nose comparison found zero pixels above the change threshold out of 324,000. The cockpit registers 35 interaction regions. Unity measured 327 mm of travel on each sliding table. The test opens the left table, opens both, retracts the left and then retracts the right. Each stop is checked to 0.1 mm. The lower ECAM has five selectable views and the chronometer has three states. A separate review identified four issues. We unified the door labels between the display and menu, added equivalent speed to the navigation display, prevented the camera entering the forward lavatory and gave the white wingtip strobes their own material and paired flashes on the navigation circuit.
+
+The CPU tests cover six aircraft, 1,030 passenger positions, nine A320-214 landing drops, 140 reduced-order guidance trials and 18 fault cases. The worst absolute final errors were 0.901 m altitude, 0.079 m/s ground speed and 0.024 degrees heading. Add-on checks use provider doubles. Packaging checks eight files in GameData/ReVehicles and compares a clean extraction to the build. The wheel contact model, common engine spool, table motion, wing stiffness and mass distribution need flight validation. There are no live KSP, GPU timing, crew appearance or live integration results.
+
+### Aural warnings across the fleet
+
+All aircraft now have a persistent **Aural warnings** switch. A stall takes precedence over a gear warning. Boeing aircraft use a mechanical rattle and a steady gear horn. Airbus aircraft use a pulsed stall cue and a repetitive chime. This is an original, procedural approximation of warning categories, with no manufacturer audio, recorded callouts, GPWS voice or certified warning envelope. See the [737 landing gear description](https://skybrary.aero/sites/default/files/bookshelf/1762.pdf#page=15) and [Airbus stall alert discussion](https://d10x.airbus.com/wp-content/uploads/2026/02/A320-family_Digest-of-available-enhancements_V12.pdf#page=46).
+
+The cues follow the existing STALL and GEAR annunciators. The gear criterion is a descent exceeding 2 m/s with radar height under 150 m, no wheel contact and gear extension below 99 percent. The stall check uses modeled angle of attack and a forward speed over 25 m/s. Cues are inhibited without active command, during pause, on focus loss, with a packed vessel or when muted. The source uses the ship audio setting, with reduced external gain. At most two 24 kHz mono clips are created on demand per controller. Clips and the source are released on teardown.
+
+The PCM checks cover four generated waveforms, loop endpoints, peak, mean, energy, warning selection and inhibition. Actual KSP mixer volume, game pause events, playback and user comfort still require in-game checks.
+
 ## 0.0.5-alpha.1 - 737-800W
 
 ### Variant and photo references

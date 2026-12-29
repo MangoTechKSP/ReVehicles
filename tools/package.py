@@ -7,8 +7,9 @@ dll=root/'GameData/ReVehicles/Plugins/ReVehicles.dll'
 airbus=cfg.with_name('A320neo.cfg')
 acf=cfg.with_name('A321neo.cfg')
 ng=cfg.with_name('737-800.cfg')
+ceo=cfg.with_name('A320-214.cfg')
 max8=cfg.with_name('737-8.cfg')
-parts=[(cfg,'RV737MAX9',180),(airbus,'RVA320NEO',176),(max8,'RV737MAX8',164),(acf,'RVA321NEO',208),(ng,'RV737800',162)]
+parts=[(cfg,'RV737MAX9',180),(airbus,'RVA320NEO',176),(max8,'RV737MAX8',164),(acf,'RVA321NEO',208),(ng,'RV737800',162),(ceo,'RVA320214',152)]
 expected={part for part,_,_ in parts}
 if set(cfg.parent.rglob('*.cfg'))!=expected:
     raise ValueError("Part catalogue and install manifest differ")
@@ -19,6 +20,7 @@ for part,identifier,capacity in parts:
     assert 'name = RVJet' in text and text.count('{')==text.count('}')
     assert 'name = '+identifier in text and 'CrewCapacity = '+str(capacity) in text
     assert ('airbus = true' in text)==(part in (airbus,acf))
+    assert ('variant = A320Ceo' in text)==(part==ceo)
     assert ('acf = true' in text)==(part==acf)
     assert ('variant = B738' in text)==(part==ng)
     assert ('max8 = true' in text)==(part==max8)

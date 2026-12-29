@@ -24,7 +24,12 @@ internal static class Airframe
             Hull(jet.root,new Vector3(0,-.34f,18.684f),new Vector3(2.34f,2.46f,3.95f));
             Hull(jet.root,new Vector3(0,.74f,-11.89f-stretch),new Vector3(1.983f,1.91f,5.91f));
             for(int s=-1;s<=1;s+=2){
-                Hull(jet.root,new Vector3(s*5.75f,-2,8.20f+shift),new Vector3(2.12f,2.52f,3.28f));
+                if(type==Airliner.A320Ceo){
+                    // Main fan housing and smaller aft core. Preserve the
+                    // 0.620 m clearance at nominal strut compression.
+                    Hull(jet.root,new Vector3(s*5.75f,Jet.CeoAxis-.06f,8.15f),new Vector3(2.06f,2.24f,3.44f));
+                    Hull(jet.root,new Vector3(s*5.75f,Jet.CeoAxis,5.71f),new Vector3(.90f,.90f,1.54f));
+                }else Hull(jet.root,new Vector3(s*5.75f,-2,8.20f+shift),new Vector3(2.12f,2.52f,3.28f));
                 Hull(jet.root,new Vector3(s*9,-.58f,2.442f+shift),new Vector3(14,.29f,2.54f),Quaternion.Euler(0,s*22,s*5));
             }
         }else{

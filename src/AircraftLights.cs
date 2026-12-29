@@ -3,10 +3,11 @@ using UnityEngine;
 internal sealed partial class Jet
 {
     const int TaxiLens=0xc0c7cd,LandingLens=0xbec7cc,BeaconLens=0xee3434,
-        RedLens=0xe63535,GreenLens=0x2feb94;
+        RedLens=0xe63535,GreenLens=0x2feb94,WingStrobe=0xd6dde5;
     readonly Light[] approach=new Light[3];
     bool landingOn,taxiOn,beaconOn,navigationOn,beaconFlash,litGear;
     float blink;
+    bool wingFlash;
     void Beam(int index,Transform parent,Vector3 p,float down,float yaw,float range,float angle)
     {
         var light=new GameObject(index==2?"Taxi beam":"Landing beam").AddComponent<Light>();
@@ -62,6 +63,11 @@ internal sealed partial class Jet
         blink=Mathf.Repeat(blink+dt,1.22f);
         bool flash=beaconOn&&blink<.127f;
         if(flash!=beaconFlash){beaconFlash=flash;Luminous(BeaconLens,flash,2.2f);}
+        if(ceo){
+            // Paired white flashes on the wingtip, independent of landing lamps.
+            bool pulse=navigationOn&&(blink<.059f||(blink>.152f&&blink<.211f));
+            if(wingFlash!=pulse){wingFlash=pulse;Luminous(WingStrobe,pulse,3.1f);}
+        }
         if(!cabin||!cabin.gameObject.activeInHierarchy)return;
         Indicate(0,landingOn);Indicate(1,lampsOn);Indicate(2,taxiOn);
         Indicate(3,indicatedDoor>.001f);Indicate(4,beaconOn);

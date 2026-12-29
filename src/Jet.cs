@@ -19,6 +19,7 @@ internal sealed partial class Jet
     Transform current;
     Vector3 offset;
     internal readonly Airliner type;
+    internal bool ceo=>type==Airliner.A320Ceo;
     internal bool ng=>type==Airliner.B738;
     internal bool shortBoeing=>JetModel.ShortBoeing(type);
 
@@ -29,7 +30,7 @@ internal sealed partial class Jet
         neo=JetModel.IsAirbus(type);
         max8=type==Airliner.Max8;
         loft=MaxSections(shortBoeing);
-        root=new GameObject(acf?"A321neo":neo?"A320neo":ng?"737-800":max8?"737-8":"737-9").transform;
+        root=new GameObject(ceo?"A320-214":acf?"A321neo":neo?"A320neo":ng?"737-800":max8?"737-8":"737-9").transform;
         root.SetParent(parent,false);
         Begin("Pressure vessel",root,Vector3.zero);
         if(neo)AirbusBody();else Shell();
@@ -97,7 +98,7 @@ internal sealed partial class Jet
     bool CanBatch(int key,Material material)
     {
         return key<=0xffffff&&key!=Al&&key!=Steel&&key!=Glass&&key!=InletMetal&&key!=White&&key!=Navy&&
-            key!=LandingLens&&key!=TaxiLens&&key!=BeaconLens&&key!=RedLens&&key!=GreenLens&&
+            key!=WingStrobe&&key!=LandingLens&&key!=TaxiLens&&key!=BeaconLens&&key!=RedLens&&key!=GreenLens&&
             key!=Cove&&key!=CoveEdge&&key!=Diffuser&&key!=Reading&&key!=CrownWhite&&
             key!=EightLens&&key!=EightEdge&&key!=EightCove&&
             !material.IsKeywordEnabled("_EMISSION")&&!material.mainTexture&&material.HasProperty("_MainTex")&&

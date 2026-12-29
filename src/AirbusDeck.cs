@@ -12,7 +12,7 @@ internal sealed partial class Jet
 
     void AirbusDeck()
     {
-        Begin(acf?"A321 instrument panel":"A320 instrument panel",cabin,Vector3.zero);
+        Begin(ceo?"A320-214 flight deck":acf?"A321 instrument panel":"A320 instrument panel",cabin,Vector3.zero);
         Box(0x34424d,V(0,-.51f,17.33f),V(1.974f,.06f,2.258f));
         Box(BusFrame,V(0,.036f,18.196f),V(1.846f,.751f,.075f));
         Box(BusBlue,V(0,.113f,18.161f),V(1.91f,.556f,.051f));
@@ -36,6 +36,7 @@ internal sealed partial class Jet
             {
                 float sx=(j==0?.662f:.363f)*s;
                 BusDisplay(sx,.161f,.279f,.24f);
+                if(ceo)continue;
                 Box(BusFrame,V(sx,-.005f,18.118f),V(.257f,.066f,.031f));
                 for(int k=-1;k<=1;k++)
                 {
@@ -44,15 +45,30 @@ internal sealed partial class Jet
                     Legend(k<0?"PFD":k==0?"ND":"BRT",V(knob,.017f,18.099f),.0063f);
                 }
             }
-            // Recessed retractable work table below the instrument display.
-            Box(Guard,V(x,-.07f,18.12f),V(.515f,.043f,.057f));
-            Box(BusTrim,V(x,-.067f,18.073f),V(.486f,.023f,.102f));
-            Box(BusFrame,V(x,-.069f,18.018f),V(.48f,.029f,.015f));
-            Box(Bakelite,V(x,-.068f,18.009f),V(.134f,.016f,.007f));
-            Legend("PULL",V(x,-.068f,18.004f),.008f);
+            if(ceo)CeoTableSlot(s);
+            else{
+                // Recessed retractable work table below the instrument display.
+                Box(Guard,V(x,-.07f,18.12f),V(.515f,.043f,.057f));
+                Box(BusTrim,V(x,-.067f,18.073f),V(.486f,.023f,.102f));
+                Box(BusFrame,V(x,-.069f,18.018f),V(.48f,.029f,.015f));
+                Box(Bakelite,V(x,-.068f,18.009f),V(.134f,.016f,.007f));
+                Legend("PULL",V(x,-.068f,18.004f),.008f);
+            }
             BusSeat(s);
             BusMCDU(s);
         }
+        if(ceo)CeoCentrePanel();else NeoCentrePanel();
+        BusFCU();
+        BusPedestal();
+        BusCanopy();
+        BusDetailPass();
+        AddScreens(cabin);
+        BusMovingParts();
+        Flush();
+    }
+
+    void NeoCentrePanel()
+    {
         BusDisplay(0,.162f,.249f,.24f);
         // The lower ECAM sits on the inclined centre console between the
         // MCDUs. Its bezel, buttons and display share the same transform.
@@ -85,13 +101,6 @@ internal sealed partial class Jet
             Box(Guard,at,V(.022f,.032f,.032f));
             Legend(i<0?"LO":i==0?"MED":"MAX",at+V(0,0,-.017f),.005f);
         }
-        BusFCU();
-        BusPedestal();
-        BusCanopy();
-        BusDetailPass();
-        AddScreens(cabin);
-        BusMovingParts();
-        Flush();
     }
 
     void BusDisplay(float x,float y,float w,float h)
@@ -184,11 +193,11 @@ internal sealed partial class Jet
             Hot(Command.Guide,"Aircraft tutorial",menu,V(.106f,.076f,.062f));
         }
         Legend("LOC     APPR",BusFCUPoint(0,.424f,17.96f),.007f);
-        Legend(acf?"A321NEO":"A320NEO",BusFCUPoint(0,.51f,17.96f),.009f);
+        Legend(ceo?"A320-214":acf?"A321NEO":"A320NEO",BusFCUPoint(0,.51f,17.96f),.009f);
     }
 
-    static Vector3 BusFms(int s,float x,float y,float d)=>
-        V(.204f*s,BusMcdY,BusMcdZ)+Quaternion.Euler(BusTilt,0,0)*V(x,y,-d);
+    Vector3 BusFms(int s,float x,float y,float d)=>
+        V(.204f*s,ceo?-.122f:BusMcdY,BusMcdZ)+Quaternion.Euler(BusTilt,0,0)*V(x,y,-d);
     void BusMCDU(int s)
     {
         var tilt=Quaternion.Euler(BusTilt,0,0);
@@ -334,6 +343,7 @@ internal sealed partial class Jet
         OverheadMotion(cabin);
         for(int s=-1;s<=1;s+=2)
         {
+            if(ceo)CeoSideMechanisms(s);
             var axis=V(.932f*s,.189f,17.617f);
             Begin("Sidestick surround",cabin,Vector3.zero);
             Box(BusFrame,axis-V(0,.012f,0),V(.195f,.026f,.23f));
@@ -407,11 +417,13 @@ internal sealed partial class Jet
         Rod(Chrome,brake,brake+V(0,.11f,0),.009f);
         Rod(Bakelite,brake+V(-.031f,.113f,0),brake+V(.031f,.113f,0),.021f,14);
         Hot(Command.Spoilers,"Speed brake",brake+V(0,.108f,0),V(.079f,.076f,.075f),busSpeedBrake);
-        var gear=V(.17f,.135f,18.093f);
+        var gear=ceo?CeoGear:V(.17f,.135f,18.093f);
         busGear=Begin("Airbus landing gear",cabin,gear);
-        Rod(Al,gear,gear-V(0,0,.076f),.009f);
-        Rod(Rubber,gear+V(-.018f,0,-.074f),gear+V(.018f,0,-.074f),.02f,18);
-        Hot(Command.Gear,"Landing gear",gear-V(0,0,.07f),V(.071f,.071f,.065f),busGear);
+        var hub=gear-V(0,0,ceo?.05f:.074f);
+        var halfWidth=V(ceo?.014f:.018f,0,0);
+        Rod(Al,gear,hub-V(0,0,.002f),.009f);
+        Rod(Rubber,hub-halfWidth,hub+halfWidth,ceo?.016f:.02f,18);
+        Hot(Command.Gear,"Landing gear",ceo?hub:gear-V(0,0,.07f),V(.071f,.071f,.065f),busGear);
         var parking=V(0,.056f,17.249f);
         busParking=Begin("Airbus parking brake",cabin,parking);
         Rod(Chrome,parking,parking+V(0,.042f,0),.012f);
@@ -422,9 +434,10 @@ internal sealed partial class Jet
     // One pilot input stream is available. Display it at the captain's
     // independent stick, leaving the other spring-centred until selected.
     internal int AirbusPilotSide=0;
-    void AirbusMotion(float roll,float pitch,float throttle,float brake,float flaps,float gear)
+    void AirbusMotion(float roll,float pitch,float throttle,float brake,float flaps,float gear,float dt)
     {
         if(!busThrust||!busThrust.gameObject.activeInHierarchy)return;
+        if(ceo){ceoRoll=roll;ceoPitch=pitch;CeoSideMotion(dt);}
         for(int i=0;i<2;i++)
             sideControllers[i].localRotation=i==AirbusPilotSide?
                 Quaternion.Euler(-16*Mathf.Clamp(pitch,-1,1),0,-20*Mathf.Clamp(roll,-1,1)):Quaternion.identity;
@@ -449,10 +462,13 @@ internal sealed partial class Jet
             screen(BusFCUPoint(.63f*s,.465f,17.966f),.047f,.036f,862,244,89,60,0);
             screen(BusFCUPoint(.684f*s,.465f,17.966f),.047f,.036f,962,244,89,60,0);
         }
-        screen(V(0,.162f,18.085f),.219f,.211f,320,0,160,160,0);
-        screen(BusFms(0,0,.065f,.036f),.158f,.158f,480,0,160,160,BusTilt);
-        screen(V(-.173f,.23f,18.085f),.071f,.078f,96,72,128,123,0);
-        for(int j=-1;j<=1;j++)screen(V(.17f+.023f*j,j==0?.272f:.245f,18.104f),.02f,.014f,607,245,60,27,0);
+        if(ceo)CeoScreenLayout(screen);
+        else{
+            screen(V(0,.162f,18.085f),.219f,.211f,320,0,160,160,0);
+            screen(BusFms(0,0,.065f,.036f),.158f,.158f,480,0,160,160,BusTilt);
+            screen(V(-.173f,.23f,18.085f),.071f,.078f,96,72,128,123,0);
+            for(int j=-1;j<=1;j++)screen(V(.17f+.023f*j,j==0?.272f:.245f,18.104f),.02f,.014f,607,245,60,27,0);
+        }
         float[] fcux={-.251f,-.13f,.13f,.254f};
         for(int j=0;j<4;j++)
             screen(BusFCUPoint(fcux[j],.493f,17.952f),.094f,.026f,84*(j+1),243,84,30,0);
@@ -464,7 +480,7 @@ internal sealed partial class Jet
     {
         Fill(320,0,320,240,Cb);
         Fill(440,242,156,78,Cb);
-        Word(447,305,acf?"A321NEO    ATC":"A320NEO    ATC",Cw,2);
+        Word(447,305,ceo?"A320-214   ATC":acf?"A321NEO    ATC":"A320NEO    ATC",Cw,2);
         // Preserve the actual tuned frequency in the radio region and copy
         // its numeric field to the MCDUs in the shared raster.
         Word(447,283,"VHF 1",Cc,2);
@@ -475,47 +491,52 @@ internal sealed partial class Jet
         Fill(336,243,84,30,Cb);
         int v=Mathf.Clamp(Mathf.RoundToInt(vs*196.85f),-9999,9999);
         Word(340,250,v.ToString("0000"),Ca,3);
-        for(int s=0;s<2;s++){
-            int x=360+80*s;
-            Word(x-9,143,"N1",Cw,2);
-            Arc(x,100,30,-.55f,Mathf.PI+.55f,Cw);
-            float a=Mathf.Lerp(Mathf.PI+.54f,-.54f,n1);
-            Trace(x,100,x+29*Mathf.Cos(a),100+29*Mathf.Sin(a),Cg);
-            Word(x-12,74,Mathf.RoundToInt(n1*100).ToString("00"),Cg,2);
-            Fill(s*960+107,216,213,24,Cb);
-            Word(s*960+112,218,ap?"HDG  ALT  AP1":"MANUAL",Cg,2);
-        }
-        if(acf){
-            // Both NDs read x=640..959. The F/CTL monitor uses x=480..639.
-            string eas=Mathf.RoundToInt(equivalentKnots).ToString("000");
-            Word(649,199,"EAS "+eas+" KT",Cc,2);
-            Word(488,5,"EAS KT",Cw,2);
-            Word(555,5,eas,Cg,2);
-        }
-        Word(330,50,enginesOn?"ENG RUN":"ENG OFF",enginesOn?Cg:Ca,2);
-        Word(330,32,indicatedSpoilers>.03f?"SPEED BRK":"SPLR STOW",indicatedSpoilers>.03f?Ca:Cg,2);
-        Word(330,13,parked?"PARK BRK":ap?"AP 1":"MANUAL",parked?Ca:Cw,2);
-        Word(514,141,"F/CTL",Cw,2);
-        Trace(496,132,623,132,Cc);
-        // Gear, flaps, speed brakes and door state come from the same
-        // controller telemetry as the moving geometry.
-        bool travel=indicatedGear>.001f&&indicatedGear<.999f;
-        Word(488,113,"GEAR",Cw,2);
-        Word(555,113,travel?"TRANS":indicatedGear>.5f?"DOWN":"UP",travel?Ca:Cg,2);
-        Word(488,91,"FLAPS",Cw,2);
-        // A321 detent 1 can keep the slats out with the trailing edge clean.
+        // Detent 1 can keep the slats out with the trailing edge clean.
         // Read physical travel so an auto-retraction never shows a false stop.
         int slot=FlapSelector<0?Mathf.Clamp(Mathf.RoundToInt(indicatedFlaps*4),0,4):FlapSelector;
-        bool one=acf&&slot==1;
+        bool one=(acf||ceo)&&slot==1;
         bool transit=Mathf.Abs(indicatedFlaps-.25f*slot)>.001f||
             one&&acfCleanOne>.001f&&acfCleanOne<.999f;
         string setting=transit?"TRANS":one&&acfCleanOne<=.001f?"1+F":JetModel.AirbusPositions[slot];
-        Word(555,91,setting,transit?Cc:Cg,2);
-        Word(488,69,"SPLR",Cw,2);
-        Word(555,69,Mathf.RoundToInt(100*indicatedSpoilers)+" PCT",Cg,2);
-        Word(488,47,"DOOR",Cw,2);
-        Word(555,47,indicatedDoor>.01f?"OPEN":"CLOSED",indicatedDoor>.01f?Ca:Cg,2);
-        Word(488,23,lampsOn?"CABIN LIGHTS ON":"CABIN LIGHTS OFF",Cc,2);
+        for(int s=0;s<2;s++){
+            Fill(s*960+107,216,213,24,Cb);
+            Word(s*960+112,218,ap?"HDG  ALT  AP1":"MANUAL",Cg,2);
+        }
+        // Share the same air-relative measurement as the slat-only logic.
+        string eas=JetModel.HasSlatsOnly(type)?Mathf.RoundToInt(equivalentKnots).ToString("000"):null;
+        if(eas!=null)Word(649,199,"EAS "+eas+" KT",Cc,2);
+        if(ceo)CeoReadouts(n1,ap,setting);
+        else{
+            for(int s=0;s<2;s++){
+                int x=360+80*s;
+                Word(x-9,143,"N1",Cw,2);
+                Arc(x,100,30,-.55f,Mathf.PI+.55f,Cw);
+                float a=Mathf.Lerp(Mathf.PI+.54f,-.54f,n1);
+                Trace(x,100,x+29*Mathf.Cos(a),100+29*Mathf.Sin(a),Cg);
+                Word(x-12,74,Mathf.RoundToInt(n1*100).ToString("00"),Cg,2);
+            }
+            if(acf){
+                Word(488,5,"EAS KT",Cw,2);
+                Word(555,5,eas,Cg,2);
+            }
+            Word(330,50,enginesOn?"ENG RUN":"ENG OFF",enginesOn?Cg:Ca,2);
+            Word(330,32,indicatedSpoilers>.03f?"SPEED BRK":"SPLR STOW",indicatedSpoilers>.03f?Ca:Cg,2);
+            Word(330,13,parked?"PARK BRK":ap?"AP 1":"MANUAL",parked?Ca:Cw,2);
+            Word(514,141,"F/CTL",Cw,2);
+            Trace(496,132,623,132,Cc);
+            // Gear, flaps, speed brakes and door state come from the same
+            // controller telemetry as the moving geometry.
+            bool travel=indicatedGear>.001f&&indicatedGear<.999f;
+            Word(488,113,"GEAR",Cw,2);
+            Word(555,113,travel?"TRANS":indicatedGear>.5f?"DOWN":"UP",travel?Ca:Cg,2);
+            Word(488,91,"FLAPS",Cw,2);
+            Word(555,91,setting,transit?Cc:Cg,2);
+            Word(488,69,"SPLR",Cw,2);
+            Word(555,69,Mathf.RoundToInt(100*indicatedSpoilers)+" PCT",Cg,2);
+            Word(488,47,"DOOR",Cw,2);
+            Word(555,47,indicatedDoor>.01f?"OPEN":"CLOSED",indicatedDoor>.01f?Ca:Cg,2);
+            Word(488,23,lampsOn?"CABIN LIGHTS ON":"CABIN LIGHTS OFF",Cc,2);
+        }
         Fill(962,244,89,60,caution=="STALL"?0xc52a22:0x471d1a);
         Word(971,279,"MASTER",Cw,3);
         Word(982,253,"WARN",Cw,3);

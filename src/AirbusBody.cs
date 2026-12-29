@@ -61,7 +61,7 @@ internal sealed partial class Jet
                 },s<0);
             }
             var badge=Skin(s,-7.28f+NeoAft,.534f,.027f);
-            Legend(acf?"A321 NEO":"A320 NEO",badge,.088f,Title,0,-s*90);
+            Legend(ceo?"A320-214":acf?"A321 NEO":"A320 NEO",badge,.088f,Title,0,-s*90);
         }
         Rod(Steel,V(0,1.06f,-16.51f+NeoAft),V(0,1.06f,-16.42f+NeoAft),.117f,32);
         Rod(Dark,V(0,1.06f,-16.513f+NeoAft),V(0,1.06f,-16.51f+NeoAft),.09f,32);

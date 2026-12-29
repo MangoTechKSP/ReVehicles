@@ -1,5 +1,15 @@
 # Change log
 
+## 0.0.6-alpha.1 - Airbus A320-214
+
+- Add the 34.10 m wing with fences, CFM56-5B4 engines, six-degree inlet rake and matching distant geometry.
+- Fit a two-class cabin with 150 passenger positions, an earlier overhead design, galleys and four crew stations.
+- Add a stacked ECAM pair, five selectable pages, a chronometer and two sliding pilot tables.
+- Model the 1 and 1+F configurations and 35-degree full trailing flap. Use a 240.20 kN combined rated thrust and a mass-dependent suspension fit.
+- Add switchable synthesized stall and gear alerts on the active aircraft. Audio follows ship volume and is inhibited on pause, loss of control or focus change.
+- Correct door identifiers, exit clearance, equivalent airspeed display and wingtip lighting after independent review.
+- Extend the package checks to six aircraft inside GameData/ReVehicles.
+
 ## 0.0.5-alpha.1 - Boeing 737-800W
 
 - Add a separate 737-800W with a 35.79 m span, blended winglets, revised vertical fin and CFM56-7B26 nacelles with 24-blade fans and continuous exhaust lips.
