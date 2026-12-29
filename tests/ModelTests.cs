@@ -223,7 +223,7 @@ internal static class ModelTests
             Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
             Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
         }
-        Check(total==1799,"all eleven cabin manifests");
+        Check(total==1945,"all twelve cabin manifests");
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
         for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
         Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
@@ -245,7 +245,68 @@ internal static class ModelTests
             Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
             Near(sink,0,.001,"737-800W settled sink rate");
         }
-        Console.WriteLine("PASS eleven typed variants, legacy configuration, 1799 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+        Console.WriteLine("PASS twelve typed variants, legacy configuration, 1945 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+    }
+    static void CheckCl400()
+    {
+        const Airliner type=Airliner.B734;
+        Check(JetModel.Resolve("B734",false,false,false)==type&&JetModel.ClSeries(type)&&
+            JetModel.ShortBoeing(type)&&!JetModel.IsNg(type)&&!JetModel.IsAirbus(type)&&
+            JetModel.Title(type)=="737-400","737-400 family");
+        Check(JetModel.PremiumRows(type)==2&&JetModel.Capacity(type)==148&&
+            JetModel.SeatLabel(type,2)=="1C"&&JetModel.SeatLabel(type,9)=="2F"&&
+            JetModel.SeatLabel(type,10)=="3C"&&JetModel.SeatLabel(type,147)=="25F","737-400 mixed layout");
+        int trays=0;
+        for(int i=2;i<148;i++){
+            Check(JetModel.Seat(type,i,out float x,out float z)&&FourSeats.Eye(0,1,z+.13f)&&
+                !FourSeats.Eye(x,.65f,z),"737-400 seat and aisle");
+            if(FourSeats.HasTray(i))trays++;
+        }
+        Check(trays==120,"737-400 tray count");
+        foreach(float z in new[]{FourSeats.ForwardExit,FourSeats.AftExit})
+        foreach(float x in new[]{-1f,1f})
+            Check(FourSeats.Eye(x,.85f,z)&&!FourSeats.Eye(x,1,z),"737-400 exit and overhead limit");
+        Near(JetModel.NoseStation(type)-JetModel.MainStation(type),14.27,.0001,"737-400 wheelbase");
+        Near(JetModel.Center(type),2.78+14.27/9,.0001,"737-400 nose share");
+        Near(JetModel.TakeoffThrust(type),195.72175,.001,"pair of CFM56-3B2");
+        Near(JetModel.FuelUsedPerEngine(.01),.025,.000001,"used fuel per engine");
+        Near(JetModel.FuelUsedPerEngine(3228.2),8070.5,.001,"737-400 fuel capacity per side");
+        Near(JetModel.DynamicLoad(1.225f,100,type),557.62,.01,"737-400 wing area");
+        Near(JetModel.Drag(.6f,0,0,0,0,type),.020+.044*.36,.00001,"737-400 Classic clean polar");
+        foreach(float mass in new[]{33.189f,49.330f,54.885f,62.823f,63.049f})
+        foreach(float dt in new[]{.01f,.02f,.04f}){
+            float sink=1.8f,stroke=0;
+            for(int i=0;i<8/dt;i++){
+                float support=stroke<0?0:JetModel.NormalForce(1,stroke,-sink,type);
+                sink+=(9.81f-support/mass)*dt;
+                stroke+=sink*dt;
+                Check(stroke<.45f&&support>=0,"737-400 strut travel and load");
+            }
+            Near(JetModel.ClClearance+.2f-stroke,.53f-.07f*(mass-33.189f)/(63.049f-33.189f),.001,"737-400 cowl clearance");
+            Near(sink,0,.001,"737-400 settled touchdown");
+        }
+        Near(Math.Atan2(FourStrike.Y+3.40,JetModel.FourMain-FourStrike.Z)*180/Math.PI,11.4,.01,"737-400 extended gear contact angle");
+        float crush=0;
+        Check(FourStrike.Force(.01f,-1,ref crush,out float compression)>0&&crush==0&&compression>0,"elastic skid strike");
+        bool inspect=JetModel.FourInspection(false,crush,true);
+        Check(FourStrike.Force(0,0,ref crush,out compression)==0&&compression==0&&
+            JetModel.FourInspection(inspect,crush,false),"light contact leaves inspection latch set");
+        for(int i=0;i<100;i++)
+            Check(FourStrike.Force(.072f,0,ref crush,out compression)>0,"sustained skid load");
+        Near(crush,.50,.000001,"no repeated crushing at rest");
+        var invariant=System.Globalization.CultureInfo.InvariantCulture;
+        float saved=float.Parse(crush.ToString("R",invariant),invariant);
+        Check(JetModel.FourInspection(false,saved,false)&&
+            FourStrike.Force(FourStrike.Offset(saved),-1,ref saved,out compression)==0,"restored shoe clears surface");
+        Near(compression,.053/.125,.000001,"permanent deformation after unload");
+        Check(FourStrike.Force(.25f,-10,ref saved,out compression)==360&&saved==1&&compression==1,"bounded skid hard stop");
+        Check(FourStrike.Force(.11f,10,ref saved,out compression)==0&&saved==1,"unloading never pulls aircraft downward");
+        Check(JetModel.FourService(true,0,0,0,false,true,false)&&
+            !JetModel.FourService(false,0,0,0,false,true,false)&&!JetModel.FourService(true,.2,0,0,false,true,false)&&
+            !JetModel.FourService(true,0,1,0,false,true,false)&&!JetModel.FourService(true,0,0,1,false,true,false)&&
+            !JetModel.FourService(true,0,0,0,true,true,false)&&!JetModel.FourService(true,0,0,0,false,false,false)&&
+            !JetModel.FourService(true,0,0,0,false,true,true),"737-400 servicing interlocks");
+        Console.WriteLine("PASS 737-400: 146 seats, 120 trays, 15 drops, CFM56-3B2, skid contact, crush, inspection and service");
     }
     static void CheckCl300()
     {
@@ -612,6 +673,7 @@ internal static class ModelTests
         CheckNg();
         CheckSeven();
         CheckCl300();
+        CheckCl400();
         CheckCeo();
         CheckA319();
         CheckClassic();

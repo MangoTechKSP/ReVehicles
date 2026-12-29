@@ -10,7 +10,7 @@ internal sealed partial class Jet
     bool clRoseLeft,clRoseRight;
     internal void ClAction(Command action,int sign)
     {
-        if(!cl300)return;
+        if(!clSeries)return;
         int step=sign<0?-1:1;
         switch(action){
             case Command.ClAdiL:clAdiLeft=Mathf.Clamp(clAdiLeft+step,0,4);break;
@@ -19,6 +19,10 @@ internal sealed partial class Jet
             case Command.ClHsiR:clHsiRight=Mathf.Clamp(clHsiRight+step,0,4);break;
             case Command.ClMapL:clRoseLeft=!clRoseLeft;break;
             case Command.ClMapR:clRoseRight=!clRoseRight;break;
+            case Command.FourFuel:case Command.FourN1L:case Command.FourN1R:
+                if(!cl400)return;
+                FourAction(action,step);
+                break;
             default:return;
         }
         nextInstrument=0;
@@ -42,7 +46,8 @@ internal sealed partial class Jet
         screen(ClFlapFace,.062f,.062f,1209,257,62,62,0);
         for(int i=0;i<2;i++)screen(ClLeadingLamp(i),.045f,.021f,1092+i*62,4,58,29,0);
         for(int i=-1;i<=1;i++)screen(NGGearLight(i),.024f,.014f,607,245,60,27,0);
-        for(int c=0;c<4;c++)for(int r=0;r<4;r++){
+        if(cl400)FourScreens(screen);
+        else for(int c=0;c<4;c++)for(int r=0;r<4;r++){
             // With a single set of engine signals the two needles coincide.
             // Share the secondary tiles, for which no live inputs exist.
             var p=ClEngineFace(c,r);
@@ -74,7 +79,7 @@ internal sealed partial class Jet
             Word(x+(i==0?2:17),7,i==0?"TRANSIT":"EXT",on?Cb:0x5f6565,2);
         }
         Fill(440,242,156,78,Cb);
-        Word(445,305,"737-300   CFM56-3B1",Cg,2);
+        Word(445,305,cl400?"737-400   CFM56-3B2":"737-300   CFM56-3B1",Cg,2);
         Word(446,287,"VHF 1",Cg,2);
         Word(508,287,(frequency/1000f).ToString("F3",CultureInfo.InvariantCulture),Cg,2);
         Word(446,268,"ATC REQUEST",Cg,2);
@@ -82,7 +87,8 @@ internal sealed partial class Jet
         int eas=Mathf.Clamp(Mathf.RoundToInt(equivalentKnots),0,999);
         for(int i=0;i<2;i++){
             int left=i*256;
-            ClHorizon(left+64,64,pitch,sin,cos,false);
+            ClHorizon(left+(cl400?71:64),64,pitch,sin,cos,false);
+            if(cl400)FourSpeedTape(left,equivalentKnots);
             Word(left+24,115,ap?"CMD  HDG  ALT":"MANUAL",Cg);
             Word(left+7,7,"EAS "+eas,Cw);
             Word(left+89,7,"FT",Cc);
@@ -97,7 +103,8 @@ internal sealed partial class Jet
         }
         ClHorizon(432,176,pitch,sin,cos,true);
         ClAnalogue(eas,ft,rate,heading);
-        for(int i=0;i<4;i++){
+        if(cl400)FourEis(n1);
+        else for(int i=0;i<4;i++){
             for(int j=0;j<2;j++)ClPowerGauge(552+i*80,40+j*80,i,n1);
             ClSystemGauge(864+64*i,i);
         }

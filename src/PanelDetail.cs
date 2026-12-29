@@ -8,11 +8,11 @@ internal sealed partial class Jet
     internal void PanelState(float gear,float flap,float spoiler,float door,bool engine,bool cabinOn,bool parking,string warning,bool skid=false)
     {
         indicatedGear=gear;indicatedFlaps=flap;indicatedSpoilers=spoiler;indicatedDoor=door;
-        enginesOn=engine;lampsOn=cabinOn;parked=parking;caution=warning;skidLamp=er&&(skid||warning=="TAIL SKID");
+        enginesOn=engine;lampsOn=cabinOn;parked=parking;caution=warning;skidLamp=(er||cl400)&&(skid||warning=="TAIL SKID");
     }
     const int Plate=0x363e49,Guard=0x12171c,Chrome=0xabb6c1;
     // A shallow glareshield leaves the P2 MFD keys visible from both seats.
-    float McpDepth=>seven||er||cl300?.104f:0;
+    float McpDepth=>seven||er||clSeries?.104f:0;
     Vector3 Mcp(float x,float y,float z)=>V(x,y,z+McpDepth);
     void ModePanel()
     {
@@ -70,7 +70,7 @@ internal sealed partial class Jet
         for(int s=-1;s<=1;s+=2){
             var plate=V(.679f*s,-.044f,18.133f);
             Box(Plate,plate,V(.523f,.129f,.032f));
-            if(cl300)ClEfisControls(s);
+            if(clSeries)ClEfisControls(s);
             else for(int j=0;j<6;j++){
                 float x=(.46f+.086f*j)*s;
                 Dial(x,-.041f,18.11f,.015f,j<3?Knob:Trim);
@@ -118,7 +118,7 @@ internal sealed partial class Jet
         Legend("IDLE",V(0,.13f,17.49f),.009f,Letter,90);
         Legend("CUTOFF",V(0,.129f,17.438f),.008f,Letter,90);
         Hot(Command.Engine,"Engine fuel levers",V(0,.157f,17.467f),V(.135f,.085f,.066f));
-        if(!ng&&!cl300){
+        if(!ng&&!clSeries){
             Box(Plate,V(0,.002f,17.979f),V(.357f,.076f,.224f),Quaternion.Euler(-14,0,0));
             for(int i=-2;i<=2;i++){
                 Vector3 p=V(i*.063f,.055f,17.99f);
@@ -126,7 +126,7 @@ internal sealed partial class Jet
                 Rod(i%2==0?Knob:Trim,p+V(0,.02f,0),p+V(0,.036f,0),.014f);
             }
         }
-        if(seven||er||cl300){SevenRadio();return;}
+        if(seven||er||clSeries){SevenRadio();return;}
         for(int s=-1;s<=1;s+=2){
             var tray=V(.084f*s,.097f,17.309f);
             if(ng)Hot(s<0?Command.RadioDown:Command.RadioUp,s<0?"COM 1  -25 kHz":"COM 1  +25 kHz",

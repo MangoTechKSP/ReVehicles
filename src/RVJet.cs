@@ -25,6 +25,40 @@ public sealed partial class RVJet : ModuleCommand
     [KSPField(isPersistant=true)] public float erSkidExtension;
     [KSPField(guiName="Tail skid")] public string skidStatus="RETRACTED";
     float erSkidCompression,erSkidAlert;
+    [KSPField(isPersistant=true)] public float fourCrush;
+    [KSPField(isPersistant=true)] public bool fourInspection;
+    [KSPField(isPersistant=true)] public double fourFuelUsedKg;
+    [KSPField(isPersistant=true,guiName="Cabin brightness",guiUnits="%",guiFormat="F0")]
+    [UI_FloatRange(minValue=15f,maxValue=100f,stepIncrement=1f)]
+    public float fourCabinLevel=100;
+    float fourCompression;
+    bool fourLoaded;
+    bool FourReady=>aircraft==Airliner.B734&&vessel&&!vessel.packed&&
+        JetModel.FourService(contact,vessel.srfSpeed,spool,vessel.ctrlState.mainThrottle,
+            engine,vessel.ActionGroups[KSPActionGroup.Brakes],fourLoaded);
+    bool FourMaintenanceAllowed()
+    {
+        if(FourReady)return true;
+        ScreenMessages.PostScreenMessage("Stop on wheels, set brakes, shut down and unload the tail skid.",3);
+        return false;
+    }
+    [KSPEvent(guiActive=false,guiName="Inspect / replace tail skid")]
+    public void ServiceFourSkid()
+    {
+        if(aircraft!=Airliner.B734||!FourMaintenanceAllowed())return;
+        bool replaced=fourCrush>0;
+        fourCrush=fourCompression=erSkidAlert=0;
+        fourInspection=false;
+        skidStatus="FIXED";
+        if(model&&Airframe.Find(model,out var jet))jet.FourSkidPose(0);
+        ScreenMessages.PostScreenMessage(replaced?"Tail skid cartridge replaced.":"Tail skid inspected.",3);
+    }
+    void ResetFourFuel()
+    {
+        if(aircraft!=Airliner.B734||!FourMaintenanceAllowed())return;
+        fourFuelUsedKg=0;
+        if(model&&Airframe.Find(model,out var jet))jet.fourFuelUsedKg=0;
+    }
     [KSPField(isPersistant=true)] public bool a319Tx2;
     [KSPField(isPersistant=true)] public int a319OtherVhf;
     [KSPField(isPersistant=true)] public int a319Standby1=118500,a319Standby2=124000;
@@ -162,7 +196,10 @@ public sealed partial class RVJet : ModuleCommand
         if(HighLogic.LoadedSceneIsFlight)GameEvents.onGamePause.Add(SilenceWarnings);
         aircraft=JetModel.Resolve(variant,airbus,max8,acf);
         airbus=JetModel.IsAirbus(aircraft);
-        Fields[nameof(skidStatus)].guiActive=aircraft==Airliner.B739;
+        bool four=aircraft==Airliner.B734;
+        Fields[nameof(skidStatus)].guiActive=four||aircraft==Airliner.B739;
+        Fields[nameof(fourCabinLevel)].guiActive=four;
+        Events[nameof(ServiceFourSkid)].guiActive=four;
         var stairEvent=Events[nameof(ToggleAirstairs)];
         stairEvent.guiActive=aircraft==Airliner.A319;
         stairEvent.guiName=StairsLabel;
@@ -178,7 +215,18 @@ public sealed partial class RVJet : ModuleCommand
         model = Airframe.Install(part,aircraft);
         if(model&&Airframe.Find(model,out var initial)){
             if(initial.a319||initial.classic)RestoreRadios(initial);
-            if(initial.er||initial.seven||initial.cl300)initial.NGStandbyKHz=ngStandby;
+            if(initial.er||initial.seven||initial.clSeries)initial.NGStandbyKHz=ngStandby;
+            if(initial.cl400){
+                fourCrush=float.IsNaN(fourCrush)?0:Mathf.Clamp01(fourCrush);
+                fourInspection=JetModel.FourInspection(fourInspection,fourCrush,false);
+                fourCompression=FourStrike.Rest(fourCrush);
+                initial.FourSkidPose(fourCompression);
+                skidStatus=fourInspection?"CHECK SKID":"FIXED";
+                if(!(fourFuelUsedKg>=0)||double.IsInfinity(fourFuelUsedKg))fourFuelUsedKg=0;
+                initial.fourFuelUsedKg=fourFuelUsedKg;
+                fourCabinLevel=float.IsNaN(fourCabinLevel)?100:Mathf.Clamp(fourCabinLevel,15,100);
+                initial.SetCabinLevel(fourCabinLevel*.01f);
+            }
             if(initial.er){
                 erSkidExtension=Mathf.Clamp01(erSkidExtension);
                 initial.ErSkidPose(erSkidExtension,0);
@@ -235,6 +283,7 @@ public sealed partial class RVJet : ModuleCommand
     {
         if(atmosphere.Conflict)GUILayout.Label(airSource);
         GUILayout.Label(alert + "   N1 " + spool.ToString("P0"));
+        if(aircraft==Airliner.B734&&fourInspection&&GUILayout.Button("Inspect / replace tail skid"))ServiceFourSkid();
         if (GUILayout.Button(engine ? "Engine cutoff" : "Engine start")) Engines();
         GUILayout.BeginHorizontal();
         if(GUILayout.Button(open?"Close all":"Open all"))Boarding();
@@ -297,6 +346,10 @@ public sealed partial class RVJet : ModuleCommand
         }
         viewWasActive = walk.Active;
         if(Airframe.Find(model,out var airframe)){
+            if(airframe.cl400){
+                airframe.FourSkidPose(fourCompression);
+                airframe.SetCabinLevel(fourCabinLevel*.01f);
+            }
             if(airframe.er)airframe.ErSkidPose(erSkidExtension,erSkidCompression);
             airframe.FlapSelector=detent;
             airframe.acfCleanOne=cleanOne;
@@ -342,21 +395,21 @@ public sealed partial class RVJet : ModuleCommand
         contact = grounded = false;
         if(Airframe.Find(model,out var rig)){
             rig.ResetContacts(dt);
-            if(rig.seven||rig.er||rig.cl300)rig.leverThrust=c.mainThrottle;
+            if(rig.seven||rig.er||rig.clSeries)rig.leverThrust=c.mainThrottle;
         }
         if (gear > .99f)
         {
-            float main=JetModel.MainStation(aircraft),offset=airbus?3.795f:aircraft==Airliner.B733?JetModel.ClHalfTrack:2.86f;
+            float main=JetModel.MainStation(aircraft),offset=airbus?3.795f:JetModel.ClSeries(aircraft)?JetModel.ClHalfTrack:2.86f;
             Wheel(rb, v, f, u, 0, JetModel.NoseStation(aircraft), 1f/9, c.yaw);
             Wheel(rb, v, f, u, -offset, main, 4f/9, 0);
             Wheel(rb, v, f, u, offset, main, 4f/9, 0);
         }
-        if(aircraft==Airliner.B739)TailSkid(rb,v,u,dt);
+        if(aircraft==Airliner.B739||aircraft==Airliner.B734)TailSkid(rb,v,u,dt);
         ReportGroundContact();
         AdvanceEntries(dt);
         gear = JetModel.Approach(gear, retract ? 0 : 1, dt, 8);
         float rho = (float)vessel.atmDensity;
-        if(JetModel.HasSlatsOnly(aircraft)||aircraft==Airliner.B733||aircraft==Airliner.B737||aircraft==Airliner.B739)
+        if(JetModel.HasSlatsOnly(aircraft)||JetModel.ClSeries(aircraft)||aircraft==Airliner.B737||aircraft==Airliner.B739)
             equivalentKnots=JetModel.EquivalentKnots((v-ambientWind).magnitude,rho);
         if(JetModel.HasSlatsOnly(aircraft)){
             slatsOnly=JetModel.AcfSlatsOnly(detent,lastLever,slatsOnly,equivalentKnots);
@@ -370,12 +423,16 @@ public sealed partial class RVJet : ModuleCommand
         if (!vessel.mainBody.atmosphereContainsOxygen || rho < .02f) engine = false;
         spool = JetModel.Approach(spool, engine ? .18f + .82f * c.mainThrottle : 0, dt, 6);
         float thrust = engine ? JetModel.TakeoffThrust(aircraft) * spool * spool * Mathf.Clamp01(rho / 1.225f) : 0;
-        if(rig!=null&&rig.cl300)rig.clFuelKgPerHour=0;
+        if(rig!=null&&rig.clSeries)rig.clFuelKgPerHour=0;
         if (thrust > 0)
         {
             double demand = thrust * JetModel.FuelKgPerKnSecond * dt / 5;
             double supplied = part.RequestResource("LiquidFuel", demand);
-            if(rig!=null&&rig.cl300)rig.clFuelKgPerHour=JetModel.FuelPerEngine(supplied,dt);
+            if(rig!=null&&rig.clSeries)rig.clFuelKgPerHour=JetModel.FuelPerEngine(supplied,dt);
+            if(aircraft==Airliner.B734){
+                fourFuelUsedKg+=JetModel.FuelUsedPerEngine(supplied);
+                if(rig!=null)rig.fourFuelUsedKg=fourFuelUsedKg;
+            }
             if (supplied < demand * .999) engine = false;
             thrust *= (float)(supplied / demand);
             part.AddThermalFlux(JetModel.HeatKw(supplied, dt));
@@ -467,7 +524,9 @@ public sealed partial class RVJet : ModuleCommand
     // It must never authorize boarding, inhibit a gear command or claim landing.
     void TailSkid(Rigidbody rb,Vector3 velocity,Vector3 up,float dt)
     {
-        float y=JetModel.ErSkidY(erSkidExtension),z=JetModel.ErSkidZ(erSkidExtension);
+        bool four=aircraft==Airliner.B734;
+        float y=four?FourStrike.Y:JetModel.ErSkidY(erSkidExtension);
+        float z=four?FourStrike.Z:JetModel.ErSkidZ(erSkidExtension);
         const float reach=.78f;
         float scale=Mathf.Max(.0001f,Mathf.Abs(model.lossyScale.y));
         var origin=model.TransformPoint(0,y+reach,z);
@@ -480,17 +539,29 @@ public sealed partial class RVJet : ModuleCommand
             nearest=i;d=hits[i].distance;
         }
         float depth=nearest<0?0:Mathf.Max(0,reach-d/scale);
-        bool touch=depth>0;
+        // Measure from the original shoe and subtract only the irreversible
+        // stroke before contact. A spent cartridge does not spring back.
+        bool touch=depth>(four?FourStrike.Offset(fourCrush):0);
         if(touch){
             var hit=hits[nearest];
             var support=hit.rigidbody;
             var relative=support?rb.GetPointVelocity(hit.point)-support.GetPointVelocity(hit.point):
                 velocity+Vector3.Cross(rb.angularVelocity,hit.point-rb.worldCenterOfMass);
-            float normal=JetModel.ErSkidForce(depth,Vector3.Dot(relative,hit.normal));
+            float outward=Vector3.Dot(relative,hit.normal);
+            float normal=four?FourStrike.Force(depth,outward,ref fourCrush,out fourCompression):
+                JetModel.ErSkidForce(depth,outward);
             var slip=Vector3.ProjectOnPlane(relative,hit.normal);
             var force=normal*(hit.normal-Vector3.ClampMagnitude(slip,.18f));
             rb.AddForceAtPosition(force,hit.point);
             if(support&&!support.isKinematic)support.AddForceAtPosition(-force,hit.point);
+        }
+        if(four){
+            if(!touch)FourStrike.Force(0,0,ref fourCrush,out fourCompression);
+            fourLoaded=touch;
+            fourInspection=JetModel.FourInspection(fourInspection,fourCrush,touch);
+            erSkidAlert=JetModel.ErSkidAlert(erSkidAlert,touch,dt);
+            skidStatus=touch?"CONTACT":fourInspection?"CHECK SKID":"FIXED";
+            return;
         }
         erSkidCompression=Mathf.Clamp01(depth/JetModel.ErSkidTravel);
         erSkidExtension=JetModel.ErSkidStep(erSkidExtension,gear,flap,touch,dt);

@@ -139,8 +139,22 @@ public sealed partial class RVJet
         if(acf && guideIndex==4)body.text+=guideChinese
             ? "\n\n第 26 排靠窗位置是折叠乘务员座椅。该排仅提供 B、C、D、E 四个客座。第 3 号门的横向过道可探索，门扇固定。"
             : "\n\nRow 26 has passenger seats B, C, D and E. Foldaway crew seats take the window positions. You can explore the cross aisle at door 3, but these exit panels are fixed.";
-        if(aircraft==Airliner.B733){
+        if(aircraft==Airliner.B734){
             if(guideIndex==0)body.text=(guideChinese
+                ? "选择 737-400，驾驶舱 2 席，前两排 8 席，经济舱 138 席。两台 CFM56-3B2 合计额定起飞推力 195.72 千牛。运营空重 33.189 吨，可用燃油 16.141 吨。\n\n"
+                : "Select the 737-400 with two pilot seats, eight first-class seats and 138 economy seats. The two CFM56-3B2 engines are rated at 195.72 kN combined. Operating empty mass is 33.189 t and usable fuel is 16.141 t.\n\n")+body.text;
+            if(guideIndex==3)body.text+=guideChinese
+                ? "\n\n在部件右键菜单中调节 Cabin brightness。每侧有两个固定翼上出口。通过舱门通道时将视点降低到座椅头枕附近。"
+                : "\n\nAdjust Cabin brightness in the part menu. Each side has two fixed overwing exits. Lower your view to headrest height to enter the exit paths.";
+            if(guideIndex==4)body.text+=guideChinese
+                ? "\n\n两侧 N1 旋钮只调参考标记，左键增加、右键减少。按 FF/USED 显示各发动机累计油耗，10 秒后恢复流量显示。停稳、设置刹车并关车后可按 RESET 清零。"
+                : "\n\nLeft-click either N1 knob to raise its reference marker or right-click to lower it. FF/USED shows fuel used per engine for ten seconds. Park, set the brakes and shut down before pressing RESET to clear the totals.";
+            if(guideIndex==5)body.text+=guideChinese
+                ? "\n\n固定尾撬触地时显示 TAIL SKID。吸能芯压溃量和检查提示会随存档保留。停稳并让尾撬离地，设置刹车，关车并收油门，待 N1 降至 2% 以下，再在部件菜单选择 Inspect / replace tail skid。"
+                : "\n\nTAIL SKID indicates a strike. The fixed skid retains any crushed cartridge travel and the inspection reminder across saves. Stop on the wheels with the skid clear, set the brakes, cut throttle and shut down. Wait for N1 below 2%, then select Inspect / replace tail skid in the part menu.";
+        }
+        if(JetModel.ClSeries(aircraft)){
+            if(aircraft==Airliner.B733&&guideIndex==0)body.text=(guideChinese
                 ? "选择 737-300。该机采用 28.88 米翼展的经典型机翼和两台 CFM56-3B1，合计额定起飞推力 177.93 千牛。驾驶舱 2 席，前两排 8 席，经济舱 120 席。运营空重 31.479 吨，标准油箱可装 16.141 吨燃油。\n\n"
                 : "Select the 737-300 with the 28.88 m Classic wing and two CFM56-3B1 engines rated at 177.93 kN combined. It has two pilot seats, eight first-class seats in two rows and 120 economy seats. Operating empty mass is 31.479 t. Standard tanks hold 16.141 t of fuel.\n\n")+body.text;
             if(guideIndex==3)body.text+=guideChinese

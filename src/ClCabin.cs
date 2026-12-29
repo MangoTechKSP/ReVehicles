@@ -11,40 +11,57 @@ internal sealed partial class Jet
         int row=SevenSeats.RowOf(index);
         return row>=2&&row!=9&&row<SevenSeats.Rows-1;
     }
+    int ClRows=>cl400?FourSeats.Rows:SevenSeats.Rows;
+    float ClRow(int row)=>cl400?FourSeats.Row(row):SevenSeats.Row(row);
+    float ClRearLav=>cl400?FourSeats.RearLav:SevenSeats.RearLav;
+    float ClRearGalley=>cl400?FourSeats.RearGalley:SevenSeats.RearGalley;
+    float ClClassBreak=>cl400?FourSeats.Divider:ClDivider;
+
     void ClCabin()
     {
-        ShortBoeingFloor(0x454656,0x303140);
+        if(cl400){
+            ShortBoeingFloor(0x434956,0x252a38);
+            Paint(FourLeather).SetFloat("_Glossiness",.47f);
+            Paint(FourInset).SetFloat("_Glossiness",.37f);
+        }else ShortBoeingFloor(0x454656,0x303140);
         for(int s=-1;s<=1;s+=2){
-            const float start=SevenSeats.RunnerStart,end=SevenSeats.RunnerEnd;
+            float start=SevenSeats.RunnerStart,end=cl400?FourSeats.RunnerEnd:SevenSeats.RunnerEnd;
             Box(0xd1c3a1,V(.261f*s,-.471f,(start+end)/2),V(.014f,.005f,start-end));
             Box(0x907466,V(.236f*s,-.472f,(start+end)/2),V(.007f,.004f,start-end));
         }
         ClCeiling();
         for(int s=-1;s<=1;s+=2){
             Begin("Seating "+s,cabin,Vector3.zero);
-            for(int row=0;row<SevenSeats.Rows;row++){
+            for(int row=0;row<ClRows;row++){
                 bool first=row<2;
-                int count=SevenSeats.Columns(row);
-                float pitch=first?.69f:.49f,z=SevenSeats.Row(row);
+                int count=cl400?FourSeats.Columns(row):SevenSeats.Columns(row);
+                float pitch=first?.69f:.49f,z=ClRow(row);
                 Box(Steel,V(1.02f*s,-.136f,z),V(pitch*count-.125f,.05f,.093f));
                 for(int col=0;col<count;col++){
-                    int id=SevenSeats.First(row)+2*col+(s>0?1:0);
-                    SevenSeats.Seat(id,out float x,out float station);
+                    int id=(cl400?FourSeats.First(row):SevenSeats.First(row))+2*col+(s>0?1:0);
+                    float x,station;
+                    if(cl400)FourSeats.Seat(id,out x,out station);
+                    else SevenSeats.Seat(id,out x,out station);
                     Armrest(x-s*pitch*.5f,z,first,col==0,false);
                     CabinSeat(x,station,first?.57f:.436f,first);
                     if(col==count-1)Armrest(x+s*pitch*.5f,z,first,false,true);
-                    if(ClHasTray(id))ErTrayMount(x,z);
+                    if(CabinHasTray(id))ErTrayMount(x,z);
                 }
             }
         }
-        Begin("737-300 service modules",cabin,Vector3.zero);
-        EightPartitions(ClDivider);
+        Begin(cl400?"737-400 service modules":"737-300 service modules",cabin,Vector3.zero);
+        EightPartitions(ClClassBreak);
         ClForwardService();
-        CrewStation(-1,SevenSeats.RearPartition);
-        Galley(-1,SevenSeats.RearGalley);
+        if(cl400)FourEntry();
+        float rear=cl400?FourSeats.RearPartition:SevenSeats.RearPartition;
+        CrewStation(-1,rear);
+        Galley(-1,ClRearGalley);
         for(int s=-1;s<=1;s+=2){
-            NGLavatory(s,SevenSeats.RearPartition+.028f,SevenSeats.RearLav,s<0?2:3);
-            SevenHatch(s);
+            NGLavatory(s,rear+.028f,ClRearLav,s<0?2:3);
+            if(cl400){
+                SevenHatch(s,FourSeats.ForwardExit);
+                SevenHatch(s,FourSeats.AftExit);
+            }else SevenHatch(s);
         }
         BuildCabinShades();
         BuildErTrays();
@@ -108,10 +125,10 @@ internal sealed partial class Jet
 
     void ClCeiling()
     {
-        upperCabin=Begin("737-300 fixed shelves and fluorescent lights",cabin,Vector3.zero);
-        const float front=SevenSeats.FrontBulkhead,back=SevenSeats.RearGalley-.463f;
-        const int bays=15;
-        const float len=(front-back)/bays;
+        upperCabin=Begin(cl400?"737-400 overhead services":"737-300 fixed shelves and fluorescent lights",cabin,Vector3.zero);
+        float front=SevenSeats.FrontBulkhead,back=ClRearGalley-.463f;
+        int bays=cl400?17:15;
+        float len=(front-back)/bays;
         for(int n=0;n<bays;n++){
             float z=front-len*(n+.5f);
             Grid(ClIvory,14,4,(u,v)=>{
@@ -133,17 +150,17 @@ internal sealed partial class Jet
                 float l=(start-end)/count;
                 for(int k=0;k<count;k++)ClBin(s,start-(k+.5f)*l,l-.009f);
             }
-            Run(14.986f,ClDivider+.022f,2);
-            Run(ClDivider-.022f,SevenSeats.RearLav+.036f,11);
-            for(int r=0;r<SevenSeats.Rows;r++)ClPsu(s,r);
-            for(int i=-18;i<=16;i++){
-                if(i==-1||i==0)continue;
-                float z=SevenSeats.Exit+(i+.5f)*.508f;
+            Run(cl400?14.622f:14.986f,ClClassBreak+.022f,2);
+            Run(ClClassBreak-.022f,ClRearLav+.036f,cl400?13:11);
+            for(int r=0;r<ClRows;r++)ClPsu(s,r);
+            for(int i=cl400?-24:-18;i<=16;i++){
+                if(i==-1||i==0||cl400&&(i==-3||i==-2))continue;
+                float z=(cl400?FourSeats.ForwardExit:SevenSeats.Exit)+(i+.5f)*.508f;
                 Grid(0xc9c4ba,12,2,(u,v)=>Skin(s,z+.018f*(v-.5f),-.174f+.71f*u,
                     -.058f-.008f*Mathf.Sin(v*Mathf.PI)),s>0);
             }
         }
-        SevenSigns();
+        if(cl400)FourSigns();else SevenSigns();
     }
 
     void ClBin(int side,float z,float length)
@@ -153,6 +170,7 @@ internal sealed partial class Jet
         Vector3 End(float t,float u)=>V(side*(.63f+.16f*t-.043f*Mathf.Sin(t*Mathf.PI)),
             1.568f-.494f*t,z+(u-.5f)*length);
         Grid(ClIvory,8,1,End,side<0);
+        if(cl400)FourBinTrim(side,z,length,End);
         for(int j=0;j<=1;j++){
             float a=z+(j-.5f)*length;
             Panel(0xb3ad9f,End(0,j),End(.58f,j),End(1,j),V(1.237f*side,1.12f,a),true);
@@ -172,11 +190,11 @@ internal sealed partial class Jet
 
     void ClPsu(int s,int row)
     {
-        float z=SevenSeats.Row(row);
+        float z=ClRow(row);
         Vector3 P(float x,float y,float d)=>V(s*x,y,z+d);
         Box(0x817b72,P(1.093f,1.016f,0),V(.35f,.025f,.522f));
         Box(ClIvory,P(1.093f,1.001f,0),V(.33f,.014f,.508f));
-        int count=SevenSeats.Columns(row);
+        int count=cl400?FourSeats.Columns(row):SevenSeats.Columns(row);
         for(int k=0;k<count;k++){
             float station=.107f*(k-(count-1)*.5f);
             for(int j=-1;j<=1;j+=2){

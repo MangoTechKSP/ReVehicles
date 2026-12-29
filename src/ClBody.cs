@@ -5,9 +5,9 @@ internal sealed partial class Jet
 {
     // Boeing D6-58325-6 Rev E, 2.2.3. The pressure shell ends at
     // station 32.18. The swept stabilizer extends another 1.22 metres.
-    static float[,] ClSections()
+    float[,] ClSections()
     {
-        var sections=MaxSections(JetModel.ClTailShift);
+        var sections=MaxSections(AftShift);
         // Hold the full section through the aft doors and galley, then
         // start the upsweep into the shorter Classic tail cone.
         float[,] aft={
@@ -15,13 +15,19 @@ internal sealed partial class Jet
             {-9.28f,.92f,.96f,.76f},{-7.09f,1.57f,1.58f,.29f},
             {-5.42f,1.812f,1.85f,.065f},{-3.86f,1.88f,1.94f,0}
         };
-        for(int i=0;i<6;i++)for(int j=0;j<4;j++)sections[i,j]=aft[i,j];
+        for(int i=0;i<6;i++)for(int j=0;j<4;j++)sections[i,j]=aft[i,j]-(cl400&&j==0?3.05f:0);
         return sections;
     }
 
-    internal static IEnumerable<float> ClWindows()=>SevenWindows();
+    internal IEnumerable<float> ClWindows()=>cl400?FourWindows():SevenWindows();
+    internal static IEnumerable<float> FourWindows()
+    {
+        // G-GBTA. One normal pane between the two Type III hatches.
+        for(int i=-24;i<=17;i++)
+            if(i!=4&&i!=6)yield return FourSeats.ForwardExit+.508f*i;
+    }
 
-    // Flush blanking plates above the main windscreens. The reference is a
+    // Retain the glazed eyebrows on the -400. The -300 reference is a
     // late-service Classic with the eyebrow panes plugged. Follow the actual
     // crown interpolation, including the rake of the forward two posts.
     void ClEyebrows(int s)
@@ -29,12 +35,42 @@ internal sealed partial class Jet
         var starts=new[]{Skin(s,17.36f,.619f),V(s*1.28f,1.065f,17.92f),V(s*.91f,.992f,18.42f)};
         float[] angles={.619f,.87f,1.06f};
         for(int j=0;j<2;j++){
-            Vector3 Plate(float u,float v,float rise){
-                u=.105f+.801f*u;
-                v=.071f+v*Mathf.Lerp(.204f,.286f,u);
+            Vector3 Roof(float u,float v,float rise){
                 var p=Vector3.Lerp(starts[j],starts[j+1],u);
                 float k=Mathf.Lerp(angles[j],angles[j+1],u);
                 return Skin(s,p.z,Mathf.Lerp(k,Mathf.PI/2,v),rise)+(p-Skin(s,p.z,k))*Mathf.Pow(1-v,1.75f);
+            }
+            float Top(float u)=>.071f+Mathf.Lerp(.204f,.286f,u);
+            Vector3 Plate(float u,float v,float rise){
+                float x=.105f+.801f*u;
+                return Roof(x,Mathf.Lerp(.071f,Top(x),v),rise);
+            }
+            if(cl400){
+                // Each side of the roof has two openings. Share the curved
+                // rim between the outer skin, the return and the headliner.
+                var lining=V(-s*.016f,-.017f,0);
+                for(int layer=0;layer<2;layer++){
+                    bool flip=(s>0)!=(layer==1);
+                    int colour=layer==0?SkinPaint:0x797e84;
+                    Vector3 P(float u,float v)=>Roof(u,v,0)+lining*layer;
+                    Grid(colour,3,18,(u,v)=>P(.105f*u,v),flip);
+                    Grid(colour,3,18,(u,v)=>P(.906f+.094f*u,v),flip);
+                    Grid(colour,16,3,(u,v)=>P(.105f+.801f*u,.071f*v),flip);
+                    Grid(colour,16,14,(u,v)=>{
+                        float x=.105f+.801f*u;
+                        return P(x,Mathf.Lerp(Top(x),1,v));
+                    },flip);
+                }
+                Grid(Glass,16,7,(u,v)=>Plate(u,v,0),s>0);
+                for(int edge=0;edge<4;edge++){
+                    Vector3 Border(float u,float t)=>Plate(edge<2?u:edge==2?.047f*t:1-.047f*t,
+                        edge>=2?u:edge==0?.095f*t:1-.095f*t,.002f);
+                    bool flip=(s>0)!=(edge==1||edge==2);
+                    Grid(Rubber,16,2,Border,flip);
+                    Grid(0x343a41,16,2,(u,v)=>Border(u,0)+lining*v*1.18f,flip);
+                    Grid(0x343a41,16,2,(u,v)=>Border(u,0)+lining*v*1.18f,!flip);
+                    Grid(Rubber,16,2,(u,v)=>Border(u,v)+lining*1.18f,!flip);
+                }
             }
             for(int i=0;i<4;i++){
                 Grid(Steel,16,1,(u,v)=>Plate(i<2?u:i==2?.009f*v:1-.009f*v,
@@ -45,21 +81,46 @@ internal sealed partial class Jet
         }
     }
 
+    void FourApu()
+    {
+        // Recessed exhaust liner and annular end lip. Place the collector
+        // forward of the cut plane, with the smaller black opening inside.
+        const float end=-14.17f;
+        Vector3 Tube(float u,float r,float z)=>V(r*Mathf.Cos(Tau*u),1.19f+r*Mathf.Sin(Tau*u),end+z);
+        Grid(InletMetal,52,2,(u,v)=>Tube(u,.142f-.025f*v,-.008f),true);
+        Grid(Steel,52,2,(u,v)=>Tube(u,.142f,-.008f+.019f*v),false);
+        Grid(0x383838,52,6,(u,v)=>Tube(u,.117f-.012f*v,-.008f+.197f*v),true);
+        Grid(0x15191d,52,1,(u,v)=>Tube(u,.105f*(1-v),.189f),true);
+        for(int i=0;i<12;i++)
+            Rod(Pin,Tube(i/12f,.13f,-.008f),Tube(i/12f,.13f,-.011f),.003f,6);
+        // Flush scoop on the starboard side, aft of the service door.
+        Vector3 Scoop(float u,float v,float depth){
+            float half=.023f+.093f*u*u;
+            return Skin(1,-9.01f-.69f*u,-.015f+half*(2*v-1),depth);
+        }
+        Grid(Dark,18,9,(u,v)=>Scoop(u,v,.008f),false);
+        Grid(0x66717a,15,7,(u,v)=>Scoop(.88f*u,.09f+.82f*v,.011f),false);
+        foreach(float v in new[]{0f,1f})for(int i=0;i<9;i++)
+            Rod(Al,Scoop(i/9f,v,.012f),Scoop((i+1)/9f,v,.012f),.008f,8);
+        for(int i=0;i<8;i++)Rod(Al,Scoop(1,i/8f,.012f),Scoop(1,(i+1)/8f,.012f),.009f,8);
+    }
+
     static readonly Vector3 ClRudderAxis=V(0,6.56f,-1.415f);
-    static Vector3 ClFin(float h,float t,float face)
+    float ClTailOffset=>cl400?3:0;
+    Vector3 ClFin(float h,float t,float face)
     {
         float lead=-4.74f-5.41f*h+2.7f*Mathf.Pow(1-h,14);
         float hinge=-9.62f-1.415f*h;
         float radius=Mathf.Lerp(.307f,.058f,h);
         float x=radius*Mathf.Sqrt(Mathf.Clamp01(t*4.5f))*(1-.69f*t*t);
-        return V(face*x,1.35f+h*6.56f,Mathf.Lerp(lead,hinge,t));
+        return V(face*x,1.35f+h*6.56f,Mathf.Lerp(lead,hinge,t)-ClTailOffset);
     }
-    static Vector3 ClPlane(int s,float u,float t,float face)
+    Vector3 ClPlane(int s,float u,float t,float face)
     {
         float x=Mathf.Lerp(.43f,6.35f,u);
         float z=Mathf.Lerp(Mathf.Lerp(-6.30f,-10.43f,u),Mathf.Lerp(-10.18f,-12.34f,u),t);
         float thick=Mathf.Lerp(.174f,.069f,u)*Mathf.Sqrt(t)*(1-t)*2.598f;
-        return V(s*x,1.19f+.625f*u+face*thick,z);
+        return V(s*x,1.19f+.625f*u+face*thick,z-ClTailOffset);
     }
     void ClTail(int s)
     {
@@ -73,8 +134,19 @@ internal sealed partial class Jet
                 return ClFin(k,.36f-.23f*v+i*.177f+u*(i==0?.147f:.051f),s)+Vector3.right*(.004f*s);
             },s<0);
         }
+        if(cl400){
+            // Fin cap seam and the access panel at the top of the fin.
+            Grid(Steel,24,1,(u,v)=>ClFin(.976f+.0014f*v,u*u,s)+V(.002f*s,0,0),s<0);
+            for(int i=0;i<4;i++){
+                float a=i*.25f;
+                Grid(Al,10,2,(u,v)=>{
+                    float q=(a+u*.25f)*Tau;
+                    return ClFin(.942f+(.021f+.0016f*v)*Mathf.Sin(q),.715f+(.207f+.012f*v)*Mathf.Cos(q),s)+V(s*.004f,0,0);
+                },s>0);
+            }
+        }
         if(s==1){
-            var hinge=V(0,1.35f,-9.62f);
+            var hinge=V(0,1.35f,-9.62f-ClTailOffset);
             rudder=Begin("Rudder",root,hinge);
             foreach(int f in new[]{-1,1}){
                 Grid(Fin,6,22,(u,v)=>hinge+ClRudderAxis*v+
@@ -84,7 +156,7 @@ internal sealed partial class Jet
                 var p=hinge+ClRudderAxis*(i/6f);
                 Rod(Steel,p-.009f*ClRudderAxis,p+.009f*ClRudderAxis,.092f-.009f*i);
             }
-            Grid(Fin,6,1,(u,v)=>V((2*v-1)*.017f*(1-.94f*u),7.91f,-11.035f-.63f*u),true);
+            Grid(Fin,6,1,(u,v)=>V((2*v-1)*.017f*(1-.94f*u),7.91f,-11.035f-.63f*u-ClTailOffset),true);
         }
         Begin("Classic stabilizer "+s,root,Vector3.zero);
         void Surface(float a,float b){
@@ -107,12 +179,17 @@ internal sealed partial class Jet
 
     internal void ClHulls()
     {
-        if(!cl300||contactMeshes.Count!=0)return;
+        if(!clSeries||contactMeshes.Count!=0)return;
         void Body(string name,params float[] z)=>
             ContactHull("CL "+name,z.Length,20,(r,i)=>Skin(1,z[r],Tau*i/20));
-        Body("cone",-11.12f,-10.65f,-10,-9.28f,-8.35f,-7.09f);
-        Body("tail",-7.09f,-6.46f,-5.42f,-4.67f,-3.86f);
-        Body("tube",-3.86f,15);
+        float shift=cl400?3.05f:0;
+        Body("cone",-11.12f-shift,-10.65f-shift,-10-shift,-9.28f-shift,-8.35f-shift,-7.09f-shift);
+        Body("tail",-7.09f-shift,-6.46f-shift,-5.42f-shift,-4.67f-shift,-3.86f-shift);
+        if(cl400){
+            Body("upsweep",-6.91f,-6,-5,-4,-3,-2);
+            Body("tube",-2,15);
+        }
+        else Body("tube",-3.86f,15);
         Body("deck",15,16.6f,17.5f,18.2f,18.95f,19.52f);
         Body("radome",19.52f,19.78f,20.3f,20.55f,20.92f,21.059f);
         for(int s=-1;s<=1;s+=2){
@@ -141,7 +218,7 @@ internal sealed partial class Jet
             Grid(Al,3,3,(u,v)=>ClPlane(s,u,v,f),s*f<0);
         }
         Grid(Fin,4,10,(u,v)=>ClFin(v,u,s),s<0);
-        Panel(Fin,ClFin(0,1,s),ClFin(1,1,s),V(0,7.91f,-11.665f),V(0,1.35f,-10.67f),true);
+        Panel(Fin,ClFin(0,1,s),ClFin(1,1,s),V(0,7.91f,-11.665f-ClTailOffset),V(0,1.35f,-10.67f-ClTailOffset),true);
         Grid(StripePaint,1,8,(u,v)=>ClFin(v,.36f-.23f*v+u*.147f,s)+V(s*.021f,0,0),s<0);
         var c=ClCenter(s);
         for(int i=1;i<ClEnvelope.Length;i++)

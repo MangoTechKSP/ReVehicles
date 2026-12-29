@@ -118,6 +118,18 @@ public static class Studio
         checksOnly=true;
         try{ErOnly();A319Only();SevenOnly();PreviousAircraft();}finally{checksOnly=false;}
     }
+    public static void FourOnly()=>BoeingStudio(Airliner.B734);
+    public static void FourChecksOnly()
+    {
+        checksOnly=true;
+        try{FourOnly();}finally{checksOnly=false;}
+    }
+    public static void FourAndChecks()
+    {
+        FourOnly();
+        checksOnly=true;
+        try{ClAndChecks();}finally{checksOnly=false;}
+    }
     public static void ClOnly()=>BoeingStudio(Airliner.B733);
     public static void ClChecksOnly()
     {
@@ -132,6 +144,7 @@ public static class Studio
     }
     public static void Run()
     {
+        FourOnly();
         ClOnly();
         ClassicOnly();
         ErOnly();
@@ -203,15 +216,15 @@ public static class Studio
     }
     static void BoeingStudio(Airliner type)
     {
-        bool cl=type==Airliner.B733,er=type==Airliner.B739,seven=cl||type==Airliner.B737,ng=JetModel.IsNg(type),eight=JetModel.ShortBoeing(type);
-        prefix=cl?"737-300-":er?"737-900ER-":seven?"737-700-":ng?"737-800-":eight?"737-8-":"737-9-";
+        bool four=type==Airliner.B734,cl=JetModel.ClSeries(type),er=type==Airliner.B739,seven=cl||type==Airliner.B737,ng=JetModel.IsNg(type),eight=JetModel.ShortBoeing(type);
+        prefix=four?"737-400-":cl?"737-300-":er?"737-900ER-":seven?"737-700-":ng?"737-800-":eight?"737-8-":"737-9-";
         Debug.Log("RVTEST begin "+prefix);
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
         var aircraft=new GameObject("Preview host").transform;
         var jet=new Jet(aircraft,type);
-        float wing=cl?6.50f:er?1.90f:seven?6.27f:eight?3.27f:1.73f,main=cl?4.60f:seven?4.37f:eight?1.37f:-.2f;
+        float wing=four?4.69f:cl?6.50f:er?1.90f:seven?6.27f:eight?3.27f:1.73f,main=four?2.78f:cl?4.60f:seven?4.37f:eight?1.37f:-.2f;
         var engineOffset=er?Vector3.back*1.37f:seven?new Vector3(0,-.025f,3):Vector3.zero;
-        float aft=er?-.45f:seven?8.02f:eight?2.18f:0;
+        float aft=four?4.98f:er?-.45f:seven?8.02f:eight?2.18f:0;
         var shift=Vector3.forward*wing;
         void Inventory(string name){
             var filters=jet.root.GetComponentsInChildren<MeshFilter>().Where(m=>m.GetComponent<Renderer>().enabled).ToArray();
@@ -225,7 +238,7 @@ public static class Studio
         var shoulder=Jet.CowlPoint(1.5f*Mathf.PI+.38f,1.135f,.95f,.119f);
         if(Mathf.Abs(Jet.FanRadius-.8763f)>.0001f || Mathf.Abs(bottom.y+1.016f)>.001f ||
             shoulder.y<bottom.y || shoulder.y-bottom.y>.036f)throw new System.Exception("Nacelle profile");
-        string engine=cl?"CFM56-3B1":er?"CFM56-7B27":seven?"CFM56-7B24":ng?"CFM56-7B26":"LEAP-1B";
+        string engine=four?"CFM56-3B2":cl?"CFM56-3B1":er?"CFM56-7B27":seven?"CFM56-7B24":ng?"CFM56-7B26":"LEAP-1B";
         var nacelles=jet.root.GetComponentsInChildren<MeshFilter>().Where(m=>m.name==engine).ToArray();
         if(cl)VerifyCl(jet,nacelles);
         if(ng)VerifyCfm(jet,nacelles);
@@ -292,14 +305,14 @@ public static class Studio
         }
         if(cl&&Mathf.Abs(bounds.size.y-11.11f)>.014f)throw new System.Exception("CL height");
         if(ng&&Mathf.Abs(bounds.size.y-(seven?12.57f:12.55f))>.016f)throw new System.Exception("NG fin height");
-        if(Mathf.Abs(bounds.size.z-(cl?33.40f:seven?33.63f:eight?39.47f:42.11f))>.02f||Mathf.Abs(bounds.size.x-(cl?28.88f:seven?34.32f:ng?35.79f:35.92f))>(ng?.02f:.085f))
+        if(Mathf.Abs(bounds.size.z-(four?36.40f:cl?33.40f:seven?33.63f:eight?39.47f:42.11f))>.02f||Mathf.Abs(bounds.size.x-(cl?28.88f:seven?34.32f:ng?35.79f:35.92f))>(ng?.02f:.085f))
             throw new System.Exception("Boeing envelope mismatch");
         foreach(var n in nacelles){
             float lip=n.sharedMesh.vertices.Max(v=>n.transform.TransformPoint(v).z);
-            if(Mathf.Abs(21.06f-lip-(cl?11:er?14.73f:seven?10.36f:ng?13.36f:eight?13:14.58f))>(ng?.01f:.14f))throw new System.Exception("Intake station "+lip);
+            if(Mathf.Abs(21.06f-lip-(four?12.55f:cl?11:er?14.73f:seven?10.36f:ng?13.36f:eight?13:14.58f))>(ng?.01f:.14f))throw new System.Exception("Intake station "+lip);
         }
         for(int k=0;k<4;k++){
-            float expected=er?new[]{16.03f,-13.45f,16.30f,-13.45f}[k]:seven?new[]{16.03f,-4.98f,16.30f,-4.98f}[k]:k%2==1?(eight?-10.82f:-13):eight?(k==0?16.03f:16.39f):15;
+            float expected=four?new[]{16.03f,-8.02f,16.30f,-8.02f}[k]:er?new[]{16.03f,-13.45f,16.30f,-13.45f}[k]:seven?new[]{16.03f,-4.98f,16.30f,-4.98f}[k]:k%2==1?(eight?-10.82f:-13):eight?(k==0?16.03f:16.39f):15;
             if(seven||er){
                 int side=k<2?-1:1;
                 if(Mathf.Abs(jet.OpeningHeight(side,expected)-(k<2?1.83f:1.65f))>.001f||
@@ -308,7 +321,15 @@ public static class Studio
             }
             if(Mathf.Abs(jet.DoorPosition(k).z-expected)>.0001f)throw new System.Exception("Door station mismatch");
         }
-        if(seven){
+        if(four){
+            var windows=jet.ClWindows().ToArray();
+            var pitches=windows.Zip(windows.Skip(1),(a,b)=>b-a).ToArray();
+            if(windows.Length!=40||pitches.Count(p=>Mathf.Abs(p-1.016f)<.001f)!=2||
+               pitches.Count(p=>Mathf.Abs(p-.508f)<.001f)!=37||
+               new[]{4.714f,5.222f,5.73f}.Any(p=>windows.Count(z=>Mathf.Abs(z-p)<.001f)!=1))
+                throw new System.Exception("737-400 Type III window pattern");
+            Debug.Log("RVTEST four door apertures, 40 windows per side including two separated exits");
+        }else if(seven){
             var windows=Jet.SevenWindows().ToArray();
             if(windows.Length!=35||windows.Count(z=>Mathf.Abs(z-6.20f)<.001f)!=1||
                windows.Zip(windows.Skip(1),(a,b)=>b-a).Any(d=>d<.5079f))
@@ -338,17 +359,19 @@ public static class Studio
         Shot("main-gear",new Vector3(-4.785f,-2.476f,main-2.73f),new Vector3(-2.86f,-2.1f,main),43);
         if(er)Shot("wheel-cover",new Vector3(-4.98f,-2.42f,main-.55f),new Vector3(-3.22f,-2.35f,main),51);
         jet.Contact(1,0,0,0);
-        if(seven)Shot("apron",new Vector3(-31,9,35),new Vector3(0,1,4.245f),31);
+        if(four)Shot("apron",new Vector3(-32,9,36),new Vector3(0,1,2.86f),32);
+        else if(seven)Shot("apron",new Vector3(-31,9,35),new Vector3(0,1,4.245f),31);
         else Shot("apron",new Vector3(-34,11,37),new Vector3(0,1,0),34);
         Shot("nose",new Vector3(-8,.19f,22.8f),new Vector3(0,.07f,18.26f),32);
         if(er||cl)CompareNose(jet);
-        if(seven)Shot("profile",new Vector3(-49,1.42f,4.245f),new Vector3(0,2.1f,4.245f),30);
+        if(four)Shot("profile",new Vector3(-52,1.42f,2.86f),new Vector3(0,2.1f,2.86f),30);
+        else if(seven)Shot("profile",new Vector3(-49,1.42f,4.245f),new Vector3(0,2.1f,4.245f),30);
         else Shot("profile",new Vector3(-51,1.42f,eight?1.325f:0),new Vector3(0,2.1f,eight?1.325f:0),34);
         if(eight||er){
             Shot("belly",new Vector3(6,-3.13f,21.67f),new Vector3(0,-1.365f,17.35f),36);
             Shot("cargo",new Vector3(9,-1.4f,17.1f),new Vector3(1.76f,-.073f,13.91f),41);
             if(seven){
-                Shot("exits",new Vector3(-6.45f,2.18f,4.84f),new Vector3(-1.82f,.276f,6.20f),36);
+                Shot("exits",new Vector3(-6.45f,2.18f,four?4:4.84f),new Vector3(-1.82f,.276f,four?5.222f:6.20f),36);
                 Shot("probes",new Vector3(-3.12f,-.1f,20.36f),new Vector3(-1.21f,-.29f,19.39f),31);
                 Shot("service",new Vector3(5.76f,.69f,17.11f),new Vector3(1.57f,.31f,16.30f),41);
             }
@@ -669,36 +692,61 @@ public static class Studio
     }
     static void ClExterior(Jet jet)
     {
-        Shot("inlet",new Vector3(-4.83f,-1.825f,13.37f),new Vector3(-4.83f,-1.82f,8.83f),37);
-        Shot("fan",new Vector3(-4.93f,-1.722f,11.525f),new Vector3(-4.83f,-1.85f,9.32f),47);
-        Shot("lower-cowl",new Vector3(-6.98f,-3.115f,10.76f),new Vector3(-4.83f,-2.234f,9.2f),47);
-        Shot("wingtip",new Vector3(-17.6f,1.14f,3.39f),new Vector3(-13.98f,-.11f,.875f),37);
-        Shot("exit-row",new Vector3(0,.82f,6.2f),new Vector3(-1.63f,.41f,6.2f),76);
-        Shot("tail",new Vector3(-15,4,-19),new Vector3(0,3.89f,-8.1f),32);
-        Shot("cowling",new Vector3(-10.41f,-1.52f,9.38f),new Vector3(-4.83f,-1.7f,7.95f),36);
+        var offset=jet.cl400?Vector3.forward:Vector3.zero;
+        Shot("inlet",new Vector3(-4.83f,-1.825f,13.37f)-offset*1.55f,new Vector3(-4.83f,-1.82f,8.83f)-offset*1.55f,37);
+        Shot("fan",new Vector3(-4.93f,-1.722f,11.525f)-offset*1.55f,new Vector3(-4.83f,-1.85f,9.32f)-offset*1.55f,47);
+        Shot("lower-cowl",new Vector3(-6.98f,-3.115f,10.76f)-offset*1.55f,new Vector3(-4.83f,-2.234f,9.2f)-offset*1.55f,47);
+        Shot("wingtip",new Vector3(-17.6f,1.14f,3.39f)-offset*1.81f,new Vector3(-13.98f,-.11f,.875f)-offset*1.81f,37);
+        Shot("exit-row",new Vector3(0,.82f,6.2f)-offset*0.47f,new Vector3(-1.63f,.41f,6.2f)-offset*0.47f,76);
+        Shot("tail",new Vector3(-15,4,-19)-offset*3f,new Vector3(0,3.89f,-8.1f)-offset*3f,32);
+        Shot("cowling",new Vector3(-10.41f,-1.52f,9.38f)-offset*1.55f,new Vector3(-4.83f,-1.7f,7.95f)-offset*1.55f,36);
         Shot("nose-bay",new Vector3(-.73f,-3.09f,18.623f),new Vector3(0,-1.55f,17.23f),59);
-        Shot("rim",new Vector3(-4.329f,-2.465f,4.34f),new Vector3(-3.04f,-2.516f,4.6f),57);
+        Shot("rim",new Vector3(-4.329f,-2.465f,4.34f)-offset*1.82f,new Vector3(-3.04f,-2.516f,4.6f)-offset*1.82f,57);
         Shot("head-on",new Vector3(0,-.34f,42.8f),new Vector3(0,1.86f,5.09f),30);
         jet.Range(120,false);
-        Shot("distance",new Vector3(-29,6,34),new Vector3(0,1,4.245f),31);
+        Shot("distance",new Vector3(-29,6,34)-offset*1.38f,new Vector3(0,1,4.245f)-offset*1.38f,31);
         jet.Range(310,false);jet.ShowCabin(true);
+        if(jet.cl400){
+            Shot("eyebrows",new Vector3(-2.84f,2.28f,19.77f),new Vector3(-1.14f,1.03f,18.01f),36);
+            Shot("apu",new Vector3(.93f,1.62f,-15.62f),new Vector3(0,1.14f,-14.06f),35);
+            Shot("scoop",new Vector3(4.96f,.66f,-10.68f),new Vector3(1.68f,.34f,-9.01f),39);
+            Shot("rear-hold",new Vector3(6.72f,-2.28f,-5.53f),new Vector3(1.35f,-1.02f,-4.10f),36);
+            Shot("skid",new Vector3(-.82f,-1.03f,-11.59f),new Vector3(0,-.536f,-10.37f),35);
+            var shoe=jet.root.Find("737-400 tail skid shoe");
+            var vertices=shoe.GetComponent<MeshFilter>().sharedMesh.vertices;
+            float tangent=Mathf.Tan(11.4f*Mathf.Deg2Rad);
+            float shoeGap=vertices.Select(p=>shoe.TransformPoint(p)).Min(p=>p.y+3.4f+(p.z-2.78f)*tangent);
+            if(Mathf.Abs(shoeGap)>.0001f)throw new System.Exception("Tail shoe contact plane "+shoeGap);
+            for(int i=0;i<=100;i++){
+                jet.FourSkidPose(i*.01f);
+                if(Mathf.Abs(shoe.localPosition.y-FourStrike.Y-.00125f*i)>.0001f)
+                    throw new System.Exception("Tail skid stroke");
+            }
+            jet.FourSkidPose(FourStrike.Rest(1));
+            if(Mathf.Abs(shoe.localPosition.y-FourStrike.Y-.106f)>.0001f)throw new System.Exception("Tail skid crush");
+            Debug.Log("RVTEST 737-400 tail shoe 101 positions, 11.4 degree tangency, 106 mm residual stroke");
+            jet.FourSkidPose(1);
+            Shot("skid-crushed",new Vector3(-.82f,-1.03f,-11.59f),new Vector3(0,-.536f,-10.37f),35);
+            jet.FourSkidPose(0);
+        }
     }
 
     static void ClGearShots(Jet jet)
     {
+        var offset=jet.cl400?Vector3.forward:Vector3.zero;
         var w=new JetModel.WingResponse();
         var oleos=jet.root.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="Oleo -1"||t.name=="Oleo 1").ToArray();
         int count=0;
         foreach(float g in new[]{1f,.8f,.5f,.2f,0f}){
             jet.Pose(0,0,0,0,0,0,g,0,w,0);
             foreach(var m in oleos){
-                if(!m.gameObject.activeInHierarchy||Mathf.Abs(m.position.z-4.6f)>.001f)
+                if(!m.gameObject.activeInHierarchy||Mathf.Abs(m.position.z-(jet.cl400?2.78f:4.6f))>.001f)
                     throw new System.Exception("Classic main gear exposure");
                 if(g==0&&(Mathf.Abs(Mathf.Abs(m.position.x)-1.023f)>.001f||Mathf.Abs(m.position.y+1.30f)>.001f))
                     throw new System.Exception("Classic main wheel stow "+m.position);
                 count++;
             }
-            Shot("wells-"+Mathf.RoundToInt(100*g),new Vector3(-.294f,-7.4f,3.97f),new Vector3(0,-1.56f,4.67f),55);
+            Shot("wells-"+Mathf.RoundToInt(100*g),new Vector3(-.294f,-7.4f,3.97f)-offset*1.82f,new Vector3(0,-1.56f,4.67f)-offset*1.82f,55);
         }
         if(count!=10)throw new System.Exception("Both Classic oleos required");
         jet.Pose(0,0,0,1,0,0,1,0,w,0);
@@ -722,12 +770,12 @@ public static class Studio
         }
         jet.Pose(0,0,0,1,0,0,1,0,w,0);
         Debug.Log("RVTEST CL 38/44/65 degree triple slots, 30 moving links, 10 exposed wheel poses");
-        Shot("flaps",new Vector3(-11.81f,.85f,-4.79f),new Vector3(-7.24f,-1,3.4f),42);
-        Shot("slots",new Vector3(-12.146f,-1.786f,-.254f),new Vector3(-9.284f,-1.398f,1.918f),33);
-        Shot("leading",new Vector3(-8.72f,-2.6f,9.34f),new Vector3(-6.29f,-1.15f,5.94f),48);
-        Shot("approach",new Vector3(-34,-5,-23),new Vector3(0,1.48f,4.2f),32);
-        Shot("krueger",new Vector3(-3.317f,-3.24f,12.5f),new Vector3(-3.39f,-1,7.77f),46);
-        Shot("tracks",new Vector3(-6,-4.74f,.535f),new Vector3(-5,-1.357f,3.515f),55);
+        Shot("flaps",new Vector3(-11.81f,.85f,-4.79f)-offset*1.81f,new Vector3(-7.24f,-1,3.4f)-offset*1.81f,42);
+        Shot("slots",new Vector3(-12.146f,-1.786f,-.254f)-offset*1.81f,new Vector3(-9.284f,-1.398f,1.918f)-offset*1.81f,33);
+        Shot("leading",new Vector3(-8.72f,-2.6f,9.34f)-offset*1.81f,new Vector3(-6.29f,-1.15f,5.94f)-offset*1.81f,48);
+        Shot("approach",new Vector3(-34,-5,-23)-offset*1.81f,new Vector3(0,1.48f,4.2f)-offset*1.81f,32);
+        Shot("krueger",new Vector3(-3.317f,-3.24f,12.5f)-offset*1.81f,new Vector3(-3.39f,-1,7.77f)-offset*1.81f,46);
+        Shot("tracks",new Vector3(-6,-4.74f,.535f)-offset*1.81f,new Vector3(-5,-1.357f,3.515f)-offset*1.81f,55);
         jet.Pose(0,0,0,0,0,0,0,0,w,0);
     }
 
@@ -736,7 +784,7 @@ public static class Studio
         jet.ClHulls();jet.ClHulls();
         Physics.SyncTransforms();
         var hulls=jet.root.GetComponentsInChildren<MeshCollider>();
-        if(hulls.Length!=12||hulls.Any(h=>!h.convex||!h.sharedMesh||h.sharedMesh.vertexCount>120))
+        if(hulls.Length!=(jet.cl400?13:12)||hulls.Any(h=>!h.convex||!h.sharedMesh||h.sharedMesh.vertexCount>120))
             throw new System.Exception("Classic hull count "+hulls.Length+" "+string.Join(",",hulls.Select(m=>m.name+"="+m.sharedMesh.vertexCount)));
         int rays=0;
         void Hit(string name,Vector3 start,Vector3 direction,float distance,float tolerance){
@@ -745,15 +793,27 @@ public static class Studio
                 throw new System.Exception("Classic contact "+name+" "+hit.distance);
             rays++;
         }
-        Hit("fin",new Vector3(0,10,-10.69f),Vector3.down,2.09f,.014f);
+        Hit("fin",new Vector3(0,10,jet.cl400?-13.69f:-10.69f),Vector3.down,2.09f,.014f);
         Hit("tube",new Vector3(0,4,8),Vector3.down,2.06f,.013f);
-        Hit("cone",new Vector3(0,1.19f,-13),Vector3.forward,1.88f,.025f);
+        Hit("cone",new Vector3(0,1.19f,jet.cl400?-16.05f:-13),Vector3.forward,1.88f,.025f);
         Hit("radome",new Vector3(0,-.52f,22),Vector3.back,.941f,.013f);
         foreach(int s in new[]{-1,1}){
-            Hit("wing "+s,new Vector3(14.01f*s,3,.91f),Vector3.down,3.11f,.22f);
-            Hit("tailplane "+s,new Vector3(6.21f*s,3,-11.23f),Vector3.down,1.14f,.09f);
-            Hit("engine "+s,new Vector3(s*4.83f,-3.20f,9.338f),Vector3.up,.495f,.015f);
-            Hit("engine "+s,new Vector3(s*7,-1.85f,9.338f),Vector3.left*s,1.08f,.02f);
+            Hit("wing "+s,new Vector3(14.01f*s,3,jet.cl400?-.9f:.91f),Vector3.down,3.11f,.22f);
+            Hit("tailplane "+s,new Vector3(6.21f*s,3,jet.cl400?-14.23f:-11.23f),Vector3.down,1.14f,.09f);
+            Hit("engine "+s,new Vector3(s*4.83f,-3.20f,jet.cl400?7.788f:9.338f),Vector3.up,.495f,.015f);
+            Hit("engine "+s,new Vector3(s*7,-1.85f,jet.cl400?7.788f:9.338f),Vector3.left*s,1.08f,.02f);
+        }
+        if(jet.cl400){
+            var reference=new Vector3(0,FourStrike.Y,FourStrike.Z);
+            var gradient=Mathf.Tan(11.4f*Mathf.Deg2Rad);
+            float gap=10;
+            foreach(var h in hulls.Where(h=>h.name=="CL cone"||h.name=="CL tail"||h.name=="CL tube"||h.name=="CL upsweep"))
+                foreach(var p in h.sharedMesh.vertices){
+                    var d=h.transform.TransformPoint(p)-reference;
+                    gap=Mathf.Min(gap,d.y+d.z*gradient);
+                }
+            Debug.Log("RVTEST 737-400 skid ahead of fuselage hulls by "+gap+" m vertically");
+            if(gap<.01f)throw new System.Exception("Belly before skid "+gap);
         }
         var leaves=jet.root.GetComponentsInChildren<MeshFilter>().Where(m=>m.name=="CL Krueger")
             .Select(m=>new {node=m.transform,points=m.sharedMesh.vertices}).ToArray();
@@ -765,7 +825,7 @@ public static class Studio
             foreach(var leaf in leaves){
                 int sign=leaf.node.position.x<0?-1:1;
                 var mat=leaf.node.localToWorldMatrix;
-                var centre=Jet.ClCenter(sign);
+                var centre=jet.ClCenter(sign);
                 foreach(var p in leaf.points){
                     float gap=Jet.ClCrownMargin(mat.MultiplyPoint3x4(p)-centre);
                     if(gap<10){margin=Mathf.Min(margin,gap);samples++;}
@@ -780,10 +840,10 @@ public static class Studio
             var c=m.transform.position;
             foreach(var p in m.sharedMesh.vertices.Take(33*41)){
                 float x=Mathf.Abs(c.x+p.x),z=c.z+p.z;
-                var lead=Jet.ClFoil(1,x,0,0);
+                var lead=jet.ClFoil(1,x,0,0);
                 if(z>lead.z)continue;
-                float t=(lead.z-z)/(lead.z-Jet.ClFoil(1,x,1,0).z);
-                roof=Mathf.Min(roof,Jet.ClFoil(1,x,t,1).y-p.y-c.y);
+                float t=(lead.z-z)/(lead.z-jet.ClFoil(1,x,1,0).z);
+                roof=Mathf.Min(roof,jet.ClFoil(1,x,t,1).y-p.y-c.y);
             }
         }
         var rotors=jet.root.GetComponentsInChildren<MeshFilter>().Where(m=>m.name=="CFM56-3 fan").ToArray();
@@ -797,15 +857,15 @@ public static class Studio
             float radius=Mathf.Sqrt(v.Max(p=>p.x*p.x+p.y*p.y));
             if(Mathf.Abs(radius-.762f)>.0001f)throw new System.Exception("CL fan radius");
         }
-        Debug.Log("RVTEST CL 12 hulls "+rays+" contact rays, 38 blades each, pylon margin "+roof);
+        Debug.Log("RVTEST CL "+hulls.Length+" hulls "+rays+" contact rays, 38 blades each, pylon margin "+roof);
     }
 
     static void ClCabinShots(Jet jet)
     {
-        if(jet.TrayCount!=108||jet.ShadeCount!=68)throw new System.Exception("CL cabin inventory "+jet.TrayCount+" "+jet.ShadeCount);
-        var eye=new Vector3(-.535f,.65f,SevenSeats.Row(5)+.13f);
-        var aim=new Vector3(-.535f,.32f,SevenSeats.Row(4)-.308f);
-        if(!jet.FindTray(new Ray(eye,aim-eye),1,out int id,out float d)||id!=SevenSeats.First(4)||d>.9f)
+        if(jet.TrayCount!=(jet.cl400?120:108)||jet.ShadeCount!=(jet.cl400?76:68))throw new System.Exception("CL cabin inventory "+jet.TrayCount+" "+jet.ShadeCount);
+        var eye=new Vector3(-.535f,.65f,(jet.cl400?FourSeats.Row(5):SevenSeats.Row(5))+.13f);
+        var aim=new Vector3(-.535f,.32f,(jet.cl400?FourSeats.Row(4):SevenSeats.Row(4))-.308f);
+        if(!jet.FindTray(new Ray(eye,aim-eye),1,out int id,out float d)||id!=(jet.cl400?FourSeats.First(4):SevenSeats.First(4))||d>.9f)
             throw new System.Exception("CL tray pick "+id+" d "+d);
         Shot("seatback",eye,aim,69);
         jet.ToggleTray(id);jet.StepTrays(1);
@@ -816,12 +876,28 @@ public static class Studio
         var window=new Vector3(-1.76f,.464f,2.136f);
         if(!jet.FindShade(new Ray(pos,window-pos),1,out int shade,out float distance))throw new System.Exception("CL window pick");
         jet.ToggleShade(shade);jet.StepShades(1);
-        if(jet.ShadePosition(shade)!=1||jet.ShadePosition((shade+1)%68)!=0)throw new System.Exception("CL shade motion");
+        if(jet.ShadePosition(shade)!=1||jet.ShadePosition((shade+1)%jet.ShadeCount)!=0)throw new System.Exception("CL shade motion");
         Shot("shade",pos,window,72);
         jet.ToggleShade(shade);jet.StepShades(1);
         Shot("aisle",new Vector3(0,.87f,4.6f),new Vector3(0,.56f,14.8f),65);
         Shot("forward-service",new Vector3(0,.82f,15.85f),new Vector3(0,.45f,17.4f),78);
-        Debug.Log("RVTEST CL 108 trays 68 shades, individual ray picks");
+        if(jet.cl400){
+            var lights=jet.root.GetComponentsInChildren<Light>(true).Where(l=>l.name=="Indirect light").ToArray();
+            jet.SetCabinLevel(.42f);
+            if(lights.Length!=9||lights.Any(l=>!l.enabled||Mathf.Abs(l.intensity-.5628f)>.001f))
+                throw new System.Exception("737-400 indirect lighting");
+            Shot("dimmed",new Vector3(0,.88f,14.23f),new Vector3(0,.49f,-5),65);
+            jet.CabinLighting(false);
+            jet.SetCabinLevel(.72f);
+            if(lights.Any(l=>l.enabled))throw new System.Exception("Cabin blackout override");
+            jet.CabinLighting(true);
+            if(lights.Any(l=>!l.enabled||Mathf.Abs(l.intensity-.9648f)>.001f))throw new System.Exception("Cabin level restore");
+            jet.SetCabinLevel(1);
+            Shot("bright",new Vector3(0,.88f,14.23f),new Vector3(0,.49f,-5),65);
+            Shot("exit-aft",new Vector3(0,.89f,4.714f),new Vector3(-1.63f,.41f,4.714f),76);
+            Shot("bulkhead",new Vector3(0,.88f,3.78f),new Vector3(0,.60f,13.23f),66);
+        }
+        Debug.Log("RVTEST CL "+jet.TrayCount+" trays "+jet.ShadeCount+" shades, individual ray picks");
     }
 
     static void ClDeckShots(Jet jet)
@@ -834,11 +910,21 @@ public static class Studio
         jet.ClAction(Jet.Command.ClMapL,1);
         jet.ClAction(Jet.Command.ClAdiL,-1);
         jet.clFuelKgPerHour=1142;
+        if(jet.cl400){
+            jet.fourFuelUsedKg=536;
+            jet.ClAction(Jet.Command.FourN1L,1);
+            jet.ClAction(Jet.Command.FourN1R,-1);
+        }
         jet.DrawInstruments(112,1524,3.8f,4,6,251,115,2000,267,true,.68f,118250);
         Shot("rose",eye,target,97);
         Shot("gauges",new Vector3(.001f,.221f,17.773f),new Vector3(0,.196f,18.078f),61);
         jet.ClAction(Jet.Command.ClMapL,1);
         jet.ClAction(Jet.Command.ClAdiL,1);
+        if(jet.cl400){
+            jet.ClAction(Jet.Command.FourFuel,1);
+            jet.DrawInstruments(112,1524,3.8f,4,6,251,115,2000,267,true,.68f,118250);
+            Shot("fuel-used",new Vector3(-.009f,.195f,17.786f),new Vector3(-.009f,.195f,18.075f),57);
+        }
         jet.DrawInstruments(112,1524,3.8f,4,6,251,115,2000,267,true,.68f,118250);
         Debug.Log("RVTEST CL EFIS selections, pressure-free preview and fuel flow fixture");
     }
@@ -907,7 +993,7 @@ public static class Studio
             .Select(m=>new {pivot=m.transform,points=m.sharedMesh.vertices}).ToArray();
         if(samples.Length!=2)throw new System.Exception("Inboard flap pair");
         float station=JetModel.MainStation(jet.type);
-        float span=jet.neo?3.795f:jet.cl300?2.615f:2.86f;
+        float span=jet.neo?3.795f:jet.clSeries?2.615f:2.86f;
         float gap=10;
         var response=new JetModel.WingResponse();
         int count=0;
@@ -926,7 +1012,7 @@ public static class Studio
         jet.Pose(0,0,0,0,0,0,1,0,response,0);
         Debug.Log("RVTEST "+prefix+"flap vertex checks "+count+" minimum longitudinal gap to mount "+gap);
         if(count<1000||gap<.005f)throw new System.Exception("Flap trunnion clearance");
-        if(jet.neo||jet.cl300)return;
+        if(jet.neo||jet.clSeries)return;
         var pylons=jet.root.GetComponentsInChildren<MeshFilter>().Where(m=>m.name==(jet.er?"CFM56-7B27":jet.seven?"CFM56-7B24":jet.ng?"CFM56-7B26":"LEAP-1B")).ToArray();
         var cuffs=jet.root.GetComponentsInChildren<MeshFilter>().Where(m=>m.name=="Fixed nacelle cuff").ToArray();
         if(pylons.Length!=2||cuffs.Length!=2)throw new System.Exception("Fixed pylon cuffs missing");
@@ -952,11 +1038,11 @@ public static class Studio
         for(int sign=-1;sign<=1;sign+=2){
             var leg=jet.root.GetComponentsInChildren<Transform>(true).First(c=>c.name=="Oleo "+sign).parent;
             var top=leg.Find("Folding stay 0");var bottom=leg.Find("Folding stay 1");
-            var pin=jet.root.TransformPoint(leg.localPosition+(jet.cl300?new Vector3(-sign*.865f,.12f,0):new Vector3(-sign*.969f,.069f,.029f)));
-            var lug=leg.TransformPoint(Vector3.up*((jet.cl300?-.475f:jet.neo?-1.311f:-.631f)));
+            var pin=jet.root.TransformPoint(leg.localPosition+(jet.clSeries?new Vector3(-sign*.865f,.12f,0):new Vector3(-sign*.969f,.069f,.029f)));
+            var lug=leg.TransformPoint(Vector3.up*((jet.clSeries?-.475f:jet.neo?-1.311f:-.631f)));
             if(Vector3.Distance(top.position,pin)>.0001f||
-               Vector3.Distance(top.TransformPoint(Vector3.forward*(jet.cl300?.548f:jet.neo?.88f:.628f)),bottom.position)>.0001f||
-               Vector3.Distance(bottom.TransformPoint(Vector3.forward*(jet.cl300?.548f:jet.neo?.88f:.628f)),lug)>.0001f)
+               Vector3.Distance(top.TransformPoint(Vector3.forward*(jet.clSeries?.548f:jet.neo?.88f:.628f)),bottom.position)>.0001f||
+               Vector3.Distance(bottom.TransformPoint(Vector3.forward*(jet.clSeries?.548f:jet.neo?.88f:.628f)),lug)>.0001f)
                 throw new System.Exception("Main stay pin alignment "+sign);
         }
     }
@@ -990,7 +1076,7 @@ public static class Studio
             tex.ReadPixels(new Rect(0,0,720,450),0,0);tex.Apply();
             return tex.GetPixels32();
         }
-        var deck=jet.root.Find(jet.er||jet.cl300?"Cabin":jet.longBus?"Cabin/A321 flight deck":"Cabin/A320 cockpit");
+        var deck=jet.root.Find(jet.er||jet.clSeries?"Cabin":jet.longBus?"Cabin/A321 flight deck":"Cabin/A320 cockpit");
         var full=Grab();
         deck.gameObject.SetActive(false);
         var shell=Grab();
@@ -1000,7 +1086,7 @@ public static class Studio
             int change=Mathf.Abs(full[i].r-shell[i].r)+Mathf.Abs(full[i].g-shell[i].g)+Mathf.Abs(full[i].b-shell[i].b);
             if(change>65)diff++;
         }
-        Debug.Log("RVTEST "+(jet.er?"737-900ER":jet.cl300?"737-300":"Airbus")+" exterior cockpit difference "+diff+" pixels of "+full.Length);
+        Debug.Log("RVTEST "+(jet.er?"737-900ER":jet.cl400?"737-400":jet.clSeries?"737-300":"Airbus")+" exterior cockpit difference "+diff+" pixels of "+full.Length);
         if(diff>15)throw new System.Exception("Cockpit penetrates outside skin");
         cam.targetTexture=null;RenderTexture.active=null;rt.Release();
         Object.DestroyImmediate(tex);Object.DestroyImmediate(rt);

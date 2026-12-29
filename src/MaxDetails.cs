@@ -6,7 +6,7 @@ internal sealed partial class Jet
     // detents, handwheel and toe brakes depict the stowed / neutral position.
     void MaxDetailPass()
     {
-        Begin(cl300?"Classic deck fittings":ng?"NG deck fittings":"MAX deck fittings",cabin,Vector3.zero);
+        Begin(clSeries?"Classic deck fittings":ng?"NG deck fittings":"MAX deck fittings",cabin,Vector3.zero);
         for(int s=-1;s<=1;s+=2){
             MaxGlarePad(s);
             MaxSlidingLight(s);

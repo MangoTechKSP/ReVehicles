@@ -136,7 +136,7 @@ internal sealed partial class Jet
         Switches(left,17.568f,.058f,2);
 
         PlateAt(electric,17.026f,.143f,.268f,"DC AMPS    CPS FREQ");
-        if(cl300)ClElectricMeters(electric);
+        if(clSeries)ClElectricMeters(electric);
         else Box(Guard,RoofPoint(electric,16.965f,.004f),V(.114f,.009f,.058f));
         Legend("DC VOLTS   AC AMPS",RoofPoint(electric,17.007f,.001f),.0062f,Letter,-90);
         for(int i=-1;i<=1;i+=2)CeilingDial(RoofPoint(electric+.033f*i,17.049f),false);
@@ -197,7 +197,7 @@ internal sealed partial class Jet
         CeilingDial(RoofPoint(air-.054f,17.48f),true);
         CeilingDial(RoofPoint(air-.054f,17.558f),true);
         CeilingDial(RoofPoint(air+.051f,17.538f),false);
-        if(cl300)ClPressureRollers(air+.046f);
+        if(clSeries)ClPressureRollers(air+.046f);
         else Box(Guard,RoofPoint(air+.046f,17.469f,.004f),V(.076f,.009f,.026f));
         Legend("FLT ALT",RoofPoint(air+.046f,17.493f,.001f),.006f,Letter,-90);
 

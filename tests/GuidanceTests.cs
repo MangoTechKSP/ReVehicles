@@ -80,10 +80,10 @@ internal static class GuidanceTests
             float path = (float)Math.Atan2(s.Vertical-up,horizontalAir);
             float lift = axial*cl;
             float verticalLift = lift*(float)Math.Cos(s.Bank/Deg);
-            float rollScale=s.Type==Airliner.B733?JetModel.ClSpan/35.79f:1;
+            float rollScale=JetModel.ClSeries(s.Type)?JetModel.ClSpan/35.79f:1;
             s.RollRate -= dt*Deg*axial*JetModel.RollMoment(mix,-s.RollRate/Deg,rate)/(mass*14*rollScale*rollScale);
             // Scale the reference longitudinal inertia by length squared.
-            float scale=s.Type==Airliner.B733?JetModel.ClLength/42.12f:s.Type==Airliner.B739?JetModel.ErLength/42.12f:s.Type==Airliner.A319?JetModel.A319Length/42.12f:JetModel.LongBus(s.Type)?44.51f/42.12f:s.Type==Airliner.B737?JetModel.SevenLength/42.12f:1;
+            float scale=s.Type==Airliner.B734?JetModel.FourLength/42.12f:s.Type==Airliner.B733?JetModel.ClLength/42.12f:s.Type==Airliner.B739?JetModel.ErLength/42.12f:s.Type==Airliner.A319?JetModel.A319Length/42.12f:JetModel.LongBus(s.Type)?44.51f/42.12f:s.Type==Airliner.B737?JetModel.SevenLength/42.12f:1;
             float pitchInertia=mass*80*(scale*scale);
             s.PitchRate -= dt*Deg*axial*JetModel.PitchMoment(surfacePitch,s.Alpha,-s.PitchRate/Deg,rate)/pitchInertia;
             s.Bank += s.RollRate*dt;
@@ -227,6 +227,9 @@ internal static class GuidanceTests
             Flight(tick,115,1.12f,58.729065f,turn,type:Airliner.A319);
             Flight(tick,144,.94f,75.5f,turn,-9,18,1.4f,type:Airliner.A319);
             Flight(tick,187,.54f,50,turn,12,-24,-2,true,type:Airliner.A319);
+            Flight(tick,116,1.12f,49.330f,turn,type:Airliner.B734);
+            Flight(tick,143,.94f,62.823f,turn,-9,18,1.4f,type:Airliner.B734);
+            Flight(tick,184,.54f,41,turn,12,-24,-2,true,type:Airliner.B734);
             Flight(tick,115,1.12f,47.620f,turn,type:Airliner.B733);
             Flight(tick,141,.94f,56.472f,turn,-9,18,1.4f,type:Airliner.B733);
             Flight(tick,184,.54f,39,turn,12,-24,-2,true,type:Airliner.B733);
@@ -235,7 +238,7 @@ internal static class GuidanceTests
             Flight(tick,187,.54f,50,turn,12,-24,-2,true,type:Airliner.B737);
         }
         Console.WriteLine("Worst absolute final error ALT {0:F3} m GS {1:F3} m/s HDG {2:F3} deg. Peak VS {3:F3} m/s bank {4:F3} deg",maxHeight,maxSpeed,maxHeading,maxRate,maxBank);
-        Console.WriteLine("PASS 36 MAX 9, 16 MAX 8, 16 A320neo, 24 A321neo, 24 737-800W, 24 A320-214, 24 737-700, 24 A319-112, 24 737-900ERW, 24 A321-231 and 24 737-300 reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
+        Console.WriteLine("PASS 36 MAX 9, 16 MAX 8, 16 A320neo, 24 A321neo, 24 737-800W, 24 A320-214, 24 737-700, 24 A319-112, 24 737-900ERW, 24 A321-231, 24 737-300 and 24 737-400 reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
     }
 }
 #endif

@@ -98,6 +98,15 @@ internal sealed partial class Jet
         Legend(row.ToString(),sign-V(.028f*s,.0135f,0),.024f,Letter,-26,s*90);
     }
     bool lastLight=true;
+    float cabinLevel=1;
+    internal void SetCabinLevel(float ratio)
+    {
+        if(!cl400||float.IsNaN(ratio))return;
+        float value=Mathf.Clamp(ratio,.15f,1);
+        if(Mathf.Abs(value-cabinLevel)<.0001f)return;
+        cabinLevel=value;
+        if(cabin)CabinLighting(lastLight);
+    }
     internal void SyncCabinLight(bool on){
         if(cabin && lastLight!=on){
             foreach(var lamp in cabin.GetComponentsInChildren<Light>(true))if(lamp.name=="Indirect light")lamp.enabled=on;
@@ -107,11 +116,19 @@ internal sealed partial class Jet
     internal void CabinLighting(bool on)
     {
         lastLight=lampsOn=on;
-        foreach(int id in new[]{max8?EightCove:Cove,max8?EightEdge:CoveEdge,max8||seven||cl300?EightLens:Diffuser,Reading,CrownWhite}){
+        if(cl400&&cabin){
+            foreach(var lamp in cabin.GetComponentsInChildren<Light>(true)){
+                if(lamp.name!="Indirect light")continue;
+                lamp.enabled=on;
+                lamp.intensity=1.34f*cabinLevel;
+                lamp.color=new Color(1,.91f,.795f);
+            }
+        }
+        foreach(int id in new[]{max8?EightCove:Cove,max8?EightEdge:CoveEdge,max8||seven||clSeries?EightLens:Diffuser,Reading,CrownWhite}){
             var material=Paint(id);
             float energy=id==CrownWhite?.25f:(id==CoveEdge||id==EightEdge)?.44f:(id==Cove||id==EightCove)?.55f:.89f;
             material.EnableKeyword("_EMISSION");
-            material.SetColor("_EmissionColor",material.color*(on?energy:.017f));
+            material.SetColor("_EmissionColor",material.color*(on?energy*cabinLevel:.017f));
         }
     }
 }

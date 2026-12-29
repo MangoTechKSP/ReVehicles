@@ -2,9 +2,9 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
-    // Classic CFM56-3B1. Fan axis at WL 1.35 m above the reference
-    // ground, BL 4.83 m, forward lip 11.00 m from the nose.
-    internal static Vector3 ClCenter(int s)=>V(s*4.83f,-1.85f,8.76f);
+    // Classic CFM56-3B1 and -3B2. Fan axis at WL 1.35 m above the reference
+    // ground, BL 4.83 m, forward lip 11.00 or 12.55 m aft of the nose.
+    internal Vector3 ClCenter(int s)=>V(s*4.83f,-1.85f,cl400?7.21f:8.76f);
     internal const float ClFanRadius=.762f;
     // Local z, horizontal radius, crown radius, keel depth. Interpolate
     // the two side cheeks separately from the circular acoustic liner.
@@ -52,7 +52,7 @@ internal sealed partial class Jet
     void ClEngine(Transform spar,Vector3 origin,int s)
     {
         var c=ClCenter(s);
-        Begin("CFM56-3B1",spar,c,origin);
+        Begin(cl400?"CFM56-3B2":"CFM56-3B1",spar,c,origin);
         float[] rail={-3.41f,-3.05f,-2.59f,-2.16f,-1.80f,-1.34f,-.89f,-.55f,-.27f};
         float[] height={.82f,1.04f,1.18f,1.19f,1.19f,1.21f,1.175f,1.114f,1.042f};
         float[] low={.756f,.392f,.376f,.398f,.551f,.822f,.912f,.983f,1.022f};

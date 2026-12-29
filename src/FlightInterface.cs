@@ -84,9 +84,9 @@ public sealed partial class RVJet
         if(camera.localPosition.z<13)return;
         Vector3 up=vessel.upAxis,north=vessel.north;
         float hdg=Mathf.Repeat(Vector3.SignedAngle(north,Vector3.ProjectOnPlane(model.forward,up),up),360);
-        if(JetModel.HasSlatsOnly(aircraft)||j.seven||j.er||j.cl300)j.equivalentKnots=equivalentKnots;
+        if(JetModel.HasSlatsOnly(aircraft)||j.seven||j.er||j.clSeries)j.equivalentKnots=equivalentKnots;
         if(airbus)j.AirbusPilotSide=walk.Seat==1?1:0;
-        j.PanelState(gear,flap,spoiler,door,engine,cabinLight,vessel.ActionGroups[KSPActionGroup.Brakes],alert,erSkidAlert>0);
+        j.PanelState(gear,flap,spoiler,door,engine,cabinLight,vessel.ActionGroups[KSPActionGroup.Brakes],alert,erSkidAlert>0||(j.cl400&&fourInspection));
         j.DrawInstruments(speed,alt,vs,pitch,bank,hdg,SelectedSpeed,SelectedAltitude,SelectedHeading,AutopilotOn,spool,frequency);
     }
     void OpenAirports()
@@ -150,10 +150,13 @@ public sealed partial class RVJet
                 bool before=open;Boarding();
                 if(before==open)ScreenMessages.PostScreenMessage("Park on wheels, stop engines, throttle and N1 at zero.",3);
                 break;
+            case Jet.Command.FourReset:ResetFourFuel();break;
+            case Jet.Command.FourFuel:
+            case Jet.Command.FourN1L:case Jet.Command.FourN1R:
             case Jet.Command.ClAdiL:case Jet.Command.ClAdiR:
             case Jet.Command.ClHsiL:case Jet.Command.ClHsiR:
             case Jet.Command.ClMapL:case Jet.Command.ClMapR:
-                if(aircraft==Airliner.B733&&Airframe.Find(model,out var clDeck))clDeck.ClAction(action,sign);
+                if(JetModel.ClSeries(aircraft)&&Airframe.Find(model,out var clDeck))clDeck.ClAction(action,sign);
                 break;
             case Jet.Command.NgEng:
             case Jet.Command.NgSys:
@@ -164,7 +167,7 @@ public sealed partial class RVJet
             case Jet.Command.NgTuneRight:
             case Jet.Command.ErChecklistLeft:case Jet.Command.ErChecklistRight:
             case Jet.Command.ErVisorLeft:case Jet.Command.ErVisorRight:
-                if((aircraft==Airliner.B737||aircraft==Airliner.B739||aircraft==Airliner.B733)&&Airframe.Find(model,out var ngDeck)){
+                if((aircraft==Airliner.B737||aircraft==Airliner.B739||JetModel.ClSeries(aircraft))&&Airframe.Find(model,out var ngDeck)){
                     frequency=ngDeck.NGAction(action,frequency);
                     ngStandby=ngDeck.NGStandbyKHz;
                 }
@@ -198,6 +201,14 @@ public sealed partial class RVJet
                 Block(new Vector3(.965f*s,.46f,-12.4785f),new Vector3(1.18f,1.77f,.603f));
                 Block(new Vector3(.965f*s,.46f,-14.295f),new Vector3(1.18f,1.77f,.63f));
                 if(s<0)Block(new Vector3(-.902f,.32f,-12.91f),new Vector3(1.05f,1.42f,.205f));
+            }else if(aircraft==Airliner.B734){
+                Block(new Vector3(1.01f*s,.46f,FourSeats.FrontBulkhead),new Vector3(1.26f,1.77f,.05f));
+                Block(new Vector3(.86f*s,.46f,16.815f),new Vector3(1,1.77f,.27f));
+                Block(new Vector3(.965f*s,.46f,s<0?15.0975f:15.125f),new Vector3(1.18f,1.77f,s<0?.895f:.66f));
+                Block(new Vector3(.965f*s,.46f,FourSeats.RearGalley-.15f),new Vector3(1.18f,1.77f,.62f));
+                Block(new Vector3(.965f*s,.46f,(FourSeats.RearLav-7.40f)*.5f),new Vector3(1.18f,1.77f,FourSeats.RearLav+7.40f));
+                Block(new Vector3(.507f*s,.685f,FourSeats.Divider),new Vector3(.21f,1.333f,.044f));
+                Block(new Vector3(1.261f*s,.717f,FourSeats.Divider),new Vector3(1.014f,.57f,.033f));
             }else if(aircraft==Airliner.B737||aircraft==Airliner.B733){
                 Block(new Vector3(1.01f*s,.46f,SevenSeats.FrontBulkhead),new Vector3(1.26f,1.77f,.05f));
                 Block(new Vector3(.965f*s,.46f,SevenSeats.RearGalley-.15f),new Vector3(1.18f,1.77f,.62f));
@@ -287,7 +298,7 @@ public sealed partial class RVJet
         }
         // Seated passengers can reach shades and trays, but cannot reach
         // through an occupant or an intervening seatback.
-        if((aircraft==Airliner.A319||aircraft==Airliner.B733||aircraft==Airliner.B739||aircraft==Airliner.A321Ceo)&&walk.Seat>=2){
+        if((aircraft==Airliner.A319||JetModel.ClSeries(aircraft)||aircraft==Airliner.B739||aircraft==Airliner.A321Ceo)&&walk.Seat>=2){
             int firstEconomy=2+4*JetModel.PremiumRows(aircraft);
             for(int i=2;i<JetModel.Capacity(aircraft);i++){
                 if(!JetModel.Seat(aircraft,i,out float x,out float z)||
@@ -296,7 +307,7 @@ public sealed partial class RVJet
                 // occludes the latch and passengers behind them.
                 if(i!=walk.Seat&&walk.Occupied(i))
                     Block(new Vector3(x,.37f,z-.032f),new Vector3(i<firstEconomy?.53f:.42f,.94f,.47f));
-                else if(aircraft==Airliner.B733||aircraft==Airliner.B739||aircraft==Airliner.A321Ceo)
+                else if(JetModel.ClSeries(aircraft)||aircraft==Airliner.B739||aircraft==Airliner.A321Ceo)
                     Block(new Vector3(x,.345f,z-.204f),new Vector3(i<firstEconomy?.53f:.414f,.64f,.092f));
             }
         }
@@ -343,7 +354,7 @@ public sealed partial class RVJet
             var crossing=ray.GetPoint(wall);
             int side=k<2?-1:1;
             float width=2*jet.DoorHalf(side,station);
-            float height=jet.cl300||jet.seven||jet.er||jet.a319||jet.classic?jet.OpeningHeight(side,station):1.86f;
+            float height=jet.clSeries||jet.seven||jet.er||jet.a319||jet.classic?jet.OpeningHeight(side,station):1.86f;
             if(wall<=0||Mathf.Abs(crossing.z-station)>width*.5f||crossing.y<-.45f||crossing.y>height-.45f)continue;
             // The jamb remains reachable while the leaf is outboard.
             bool jamb=Requested(k) && Hit(new Vector3(Mathf.Sign(center.x)*(airbus?1.817f:1.72f),.41f,station+width*.5f-.092f),new Vector3(.15f,.51f,.174f));
@@ -352,8 +363,8 @@ public sealed partial class RVJet
                 target=1000+k;
             }
         }
-        float forward=jet.er?ErSeats.FrontLav:jet.seven||jet.cl300?SevenSeats.FrontLav:jet.ng?NGSeats.FrontLav:airbus?15.22f:max8?14.73f:14.22f;
-        float rear=jet.classic?ClassicSeats.RearLav:jet.er?ErSeats.RearLav:jet.a319?A319Seats.RearPartition:jet.seven||jet.cl300?SevenSeats.RearLav:jet.ng?NGSeats.RearLav:jet.ceo?CeoSeats.RearLav:acf?-14.65f:airbus?-7.60f:max8?-9.89f:-12.06f;
+        float forward=jet.cl400?14.65f:jet.er?ErSeats.FrontLav:jet.seven||jet.cl300?SevenSeats.FrontLav:jet.ng?NGSeats.FrontLav:airbus?15.22f:max8?14.73f:14.22f;
+        float rear=jet.cl400?FourSeats.RearLav:jet.classic?ClassicSeats.RearLav:jet.er?ErSeats.RearLav:jet.a319?A319Seats.RearPartition:jet.seven||jet.cl300?SevenSeats.RearLav:jet.ng?NGSeats.RearLav:jet.ceo?CeoSeats.RearLav:acf?-14.65f:airbus?-7.60f:max8?-9.89f:-12.06f;
         if(ray.origin.z<forward&&ray.origin.z>rear&&walk.Seat<0){
             int capacity=JetModel.Capacity(aircraft),firstEconomy=2+4*JetModel.PremiumRows(aircraft);
             for(int i=2;i<capacity;i++){
@@ -366,14 +377,15 @@ public sealed partial class RVJet
             }
         }
         int shade=-1,tray=-1;
-        if((jet.er||jet.classic||jet.cl300)&&jet.FindTray(ray,best,out int traySeat,out float trayDist)&&trayDist>0&&trayDist<best){
+        if((jet.er||jet.classic||jet.clSeries)&&jet.FindTray(ray,best,out int traySeat,out float trayDist)&&trayDist>0&&trayDist<best){
             best=trayDist;tray=traySeat;target=4000+tray;seat=-1;label="Tray table";
         }
-        if((jet.a319||jet.er||jet.classic||jet.cl300)&&jet.FindShade(ray,best,out int hitShade,out float shadeDist)&&shadeDist>0&&shadeDist<best){
+        if((jet.a319||jet.er||jet.classic||jet.clSeries)&&jet.FindShade(ray,best,out int hitShade,out float shadeDist)&&shadeDist>0&&shadeDist<best){
             shade=hitShade;target=3000+shade;seat=-1;label="Window shade";
         }
         if(label==null){pressedButton=-1;return;}
-        bool dial=action==Jet.Command.ClAdiL||action==Jet.Command.ClAdiR||
+        bool dial=action==Jet.Command.FourN1L||action==Jet.Command.FourN1R||
+            action==Jet.Command.ClAdiL||action==Jet.Command.ClAdiR||
             action==Jet.Command.ClHsiL||action==Jet.Command.ClHsiR||
             action==Jet.Command.EcamUpper||action==Jet.Command.EcamLower||
             action==Jet.Command.Rmp1Mhz||action==Jet.Command.Rmp1Khz||

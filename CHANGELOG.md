@@ -1,5 +1,13 @@
 # Change log
 
+## 0.0.12-alpha.1 - Boeing 737-400
+
+- Add the 36.40 m 737-400 with two CFM56-3B2 engines, glazed eyebrows, twin overwing exits on each side and an upswept rear fuselage.
+- Model the fixed skid with a sliding shoe, a persistent crush indicator and a ground inspection action.
+- Add a dual-screen engine panel with separate N1 reference controls, timed fuel-used display and a guarded reset.
+- Add 146 passenger seats, 120 folding tables, 76 working shades and dimmable indirect lighting.
+- Distribute all twelve aircraft in a single GameData/ReVehicles folder. See the [test record](docs/validation.md) for remaining in-game checks.
+
 ## 0.0.11-alpha.1 - Boeing 737-300
 
 - Add the 737-300 with a 28.88 m wing, short tail cone, swept stabilizer and CFM56-3B1 engines. Each circular fan has 38 blades with part-span shrouds inside a flattened cowl.

@@ -81,11 +81,11 @@ internal sealed partial class Jet
         Box(Al,p+lean*V(0,-.068f,-.012f),V(.082f,.012f,.014f),lean);
     }
 
-    void SevenHatch(int s)
+    void SevenHatch(int s,float z=SevenSeats.Exit)
     {
         // The handle cover and EXIT plate are shared with the NG. Follow
         // the cabin liner for the inner reveal and the lower lift strap.
-        const float z=SevenSeats.Exit;
+
         for(int j=-1;j<=1;j+=2)
             Grid(0xa8b1b0,14,1,(u,v)=>Skin(s,z+j*(.302f+.013f*v),-.049f+.552f*u,-.061f),s*j>0);
         var p=Skin(s,z,.061f,-.071f);

@@ -22,7 +22,7 @@ internal sealed partial class Jet
     }
     void LandingLamp(Transform parent,Vector3 origin,int s)
     {
-        Vector3 p=cl300?ClFoil(s,2.55f,.01f,0):Foil(s,2.55f,.01f,0);
+        Vector3 p=clSeries?ClFoil(s,2.55f,.01f,0):Foil(s,2.55f,.01f,0);
         Ball(Guard,p,V(.185f,.097f,.123f));
         Ball(LandingLens,p+V(0,-.008f,.07f),V(.153f,.078f,.071f));
         Beam(s<0?0:1,parent,p-origin+V(0,-.017f,.16f),4,s*1.5f,122,24);
@@ -63,7 +63,7 @@ internal sealed partial class Jet
         blink=Mathf.Repeat(blink+dt,1.22f);
         bool flash=beaconOn&&blink<.127f;
         if(flash!=beaconFlash){beaconFlash=flash;Luminous(BeaconLens,flash,2.2f);}
-        if(ceo||seven||cl300){
+        if(ceo||seven||clSeries){
             // Paired white flashes on the wingtip, independent of landing lamps.
             bool pulse=navigationOn&&(blink<.059f||(blink>.152f&&blink<.211f));
             if(wingFlash!=pulse){wingFlash=pulse;Luminous(WingStrobe,pulse,3.1f);}

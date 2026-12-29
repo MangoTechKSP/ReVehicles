@@ -1,10 +1,12 @@
 using UnityEngine;
 
-// 737-300 EFIS installation with conventional engine instruments.
+// Classic EFIS, conventional 737-300 or dual electronic 737-400 engine panel.
 // All centres are shared between the fitted cases and the atlas glass.
 internal sealed partial class Jet
 {
     const float ClGlass=18.084f;
+    string ClModel=>cl400?"737-400":"737-300";
+    string ClEngineType=>cl400?"CFM56-3B2":"CFM56-3B1";
     static Vector3 ClTube(int s,int row)=>V(.52f*s,.282f-.171f*row,ClGlass);
     static Vector3 ClFlightFace(int s,int i)=>V(.52f*s+(i%2==0?-.156f:.156f),
         i<2?.257f:.125f,ClGlass);
@@ -81,8 +83,8 @@ internal sealed partial class Jet
             }
             var id=V(.695f*s,.364f,18.108f);
             Box(Bakelite,id,V(.126f,.037f,.012f));
-            Legend("737-300",id+V(0,.006f,-.0065f),.0092f);
-            Legend("CFM56-3B1",id+V(0,-.007f,-.0065f),.0074f);
+            Legend(ClModel,id+V(0,.006f,-.0065f),.0092f);
+            Legend(ClEngineType,id+V(0,-.007f,-.0065f),.0074f);
             for(int j=-1;j<=1;j+=2)Fastener(id+V(.055f*j,0,-.0064f),.0024f);
             Box(Guard,V(.522f*s,.38f,18.11f),V(.129f,.019f,.015f));
             Legend(s<0?"SPEED BRAKE ARMED":"SPEED BRAKE EXT",V(.522f*s,.38f,18.102f),.0062f,Trim);
@@ -96,7 +98,7 @@ internal sealed partial class Jet
         Legend("FLAP DETENTS",V(-.264f,.18f,18.095f),.0055f);
         for(int j=0;j<4;j++)Legend(JetModel.Positions[2*j+1]+"  /  "+JetModel.Positions[2*j+2],
             V(-.264f,.167f-.012f*j,18.095f),.005f);
-        ClEnginePanel();
+        if(cl400)FourEnginePanel();else ClEnginePanel();
         for(int i=0;i<2;i++)
             Box(Guard,ClLeadingLamp(i)+V(0,0,.011f),V(.049f,.025f,.021f));
         Box(Slate,V(.192f,.225f,18.13f),V(.098f,.346f,.052f));

@@ -1,5 +1,26 @@
 # Flight readiness
 
+## 0.0.12-alpha.1 - Boeing 737-400
+
+[Reference selection and assumptions](737-400.md) accompany 73 [Unity previews](../Pics/737-400-apron.png). The Unity 2019.4.18f1c1 editor ran the new variant and the eleven earlier aircraft on the Microsoft Basic Render Driver.
+
+| 737-400 view | Meshes | Triangles | Submeshes |
+| --- | ---: | ---: | ---: |
+| Exterior before entry and after exit | 136 | 538,868 | 399 |
+| Distant | 2 | 3,808 | 12 |
+| Empty interior with exterior | 161 | 1,104,676 | 506 |
+| Forward cockpit with passenger sections culled | 155 | 655,400 | 468 |
+
+The [airframe](../Pics/737-400-profile.png) spans 28.880 m, stands 11.110 m and measures 36.400 m long. The main gear is 14.27 m behind the nose gear. Both 1.524 m fans passed a 38-blade check. Static cowl clearance measured 0.492 m. The mount sits 36 mm below the upper wing skin in the sampled region. A Krueger sweep evaluated 269,232 points against the upper housing proxy with a minimum signed margin of 118 mm. These are separate checks and do not prove full mesh separation at arbitrary loads.
+
+Thirteen convex hulls passed twelve contact rays. At 11.4 degrees with the gear extended, the shoe touches the reference plane with about 203 mm vertical clearance to the closest fuselage hull sample. The [shoe](../Pics/737-400-skid.png) moved through 101 positions, including a [full compression](../Pics/737-400-skid-crushed.png) check and a separate 106 mm permanent offset. The main and nose legs passed 81 retraction positions. Fifty-seven steering and suspension poses held torque link pin error within 0.1 mm. The triple flap reached 38, 44 and 65 degrees with 30 moving links. Under the asymmetric test load the tips rose 0.617 and 0.483 m.
+
+The [deck](../Pics/737-400-deck.png) registered 38 controls. Unity exercised the two N1 reference adjustments, [flow](../Pics/737-400-gauges.png) and [fuel used](../Pics/737-400-fuel-used.png) with synthetic inputs. The exterior comparison changed 14 of 324,000 pixels above threshold. Checks covered 404 door poses, 40 window stations per side, cabin table and shade picks, 120 trays and 76 shades. Nine lights passed the 42 percent dimmer, blackout and 72 percent restoration checks. The livery test exercised twelve schemes.
+
+The Release build targets .NET Framework 4.7.2. CPU tests included 15 landing drops on the 737-400, skid forces, persistent crush and service interlocks. The fleet ran 284 reduced-order guidance cases and 18 fault cases. Maximum final errors were 0.901 m in altitude, 0.079 m/s in ground speed and 0.024 degrees in heading. The optional atmosphere and wind tests used doubles. The install archive has 14 files below a single GameData/ReVehicles directory. Both package validators rejected all ten invalid fixtures.
+
+No local KSP run. In-game loading, cockpit picking under input locks, full manifests, replacement crew models, saved damage after reload, frame time and installed ReAtmo, FAR, ReCam and city-mod combinations still need a sandbox test. The editor counts are geometry inventories and cannot establish in-game performance.
+
 ## 0.0.11-alpha.1 - Boeing 737-300
 
 The [Classic reference sheet](737-300.md) identifies the weight option, equipment, approximation choices and sources. The Unity 2019.4.18f1c1 run covered all eleven aircraft. A focused Classic rerun followed a material batching change and close-up camera adjustments. All 62 [737-300 previews](../Pics/737-300-apron.png) use geometry from the project.

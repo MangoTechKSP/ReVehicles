@@ -11,11 +11,11 @@ internal sealed partial class Jet
             if(i!=6)yield return SevenSeats.Exit+.508f*i;
     }
 
-    internal float DoorHalf(int s,float z)=>(classic||a319)?.405f:(seven||er||cl300)?(s<0&&(z>0||cl300)?.43f:.38f):.47f;
+    internal float DoorHalf(int s,float z)=>(classic||a319)?.405f:(seven||er||clSeries)?(s<0&&(z>0||clSeries)?.43f:.38f):.47f;
     internal float DoorUpper(int s,float z)
     {
         if(a319||classic)return AtHeight(s,z,Skin(s,z,-.25f).y+1.85f);
-        if(!seven&&!er&&!cl300)return .85f;
+        if(!seven&&!er&&!clSeries)return .85f;
         return AtHeight(s,z,Skin(s,z,-.25f).y+(s<0?1.83f:1.65f));
     }
     float AtHeight(int s,float z,float y)
@@ -39,19 +39,22 @@ internal sealed partial class Jet
         Band(s,start,end,-.25f,.088f,SkinPaint);
         Band(s,start,end,.422f,.85f,SkinPaint);
         float cursor=start;
-        foreach(float z in cl300?ClWindows():SevenWindows()){
+        foreach(float z in clSeries?ClWindows():SevenWindows()){
             if(z-.254f>cursor+.0001f)Band(s,cursor,z-.254f,.088f,.422f,SkinPaint);
             Window(s,z,.255f,.132f,.097f);
             cursor=z+.254f;
         }
         Band(s,cursor,end,.088f,.422f,SkinPaint);
-        EscapeHatch(s,SevenSeats.Exit);
+        if(cl400){
+            EscapeHatch(s,FourSeats.ForwardExit);
+            EscapeHatch(s,FourSeats.AftExit);
+        }else EscapeHatch(s,SevenSeats.Exit);
         if(s>0){
-            FreightAccess(cl300?12.52f:12.43f,.644f);
-            FreightAccess(cl300?-1.05f:-1.06f,cl300?.61f:.70f);
+            FreightAccess(clSeries?12.52f:12.43f,.644f);
+            FreightAccess(cl400?-4.10f:clSeries?-1.05f:-1.06f,clSeries?.61f:.70f);
         }
-        Legend(cl300?"737-300":"737-700",Skin(s,-3.41f,.526f,.025f),.096f,Title,0,-s*90);
-        RoofBlades(s,-1.12f,11.24f);
+        Legend(cl400?"737-400":cl300?"737-300":"737-700",Skin(s,cl400?-6.78f:-3.41f,.526f,.025f),.096f,Title,0,-s*90);
+        RoofBlades(s,cl400?-3.75f:-1.12f,11.24f);
     }
 
     void SevenProbes(int s)

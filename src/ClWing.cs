@@ -6,7 +6,7 @@ internal sealed partial class Jet
     // Spanwise and chordwise breakpoints read from D6-58325-6 Fig 2.2.3.
     // These are already in body coordinates, including the engine station.
     internal static readonly float[] ClSpans={1.35f,3.92f,5.6f,7.52f,9.36f,11.12f,12.68f,14.19f};
-    internal static Vector3 ClFoil(int s,float x,float t,float face)
+    internal Vector3 ClFoil(int s,float x,float t,float face)
     {
         float root=Mathf.Min(5.6f,x);
         float lead=10.275f-.718f*root-.508f*(x-root);
@@ -15,7 +15,7 @@ internal sealed partial class Jet
         float section=.61f-.115f*Mathf.InverseLerp(1.35f,14.44f,x);
         float thick=section*chord*(.2969f*Mathf.Sqrt(t)-.126f*t-.3516f*t*t+.2843f*t*t*t-.1036f*t*t*t*t);
         float y=-1.258f+.0782f*x+chord*(.017f-.048f*t+.067f*t*(1-t));
-        return V(s*x,y+thick*face,lead-chord*t);
+        return V(s*x,y+thick*face,lead-chord*t-(cl400?1.81f:0));
     }
 
     readonly List<Joint> clMainElements=new List<Joint>(),clAftElements=new List<Joint>();

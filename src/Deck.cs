@@ -9,7 +9,8 @@ internal sealed partial class Jet
         Rmp1Mhz, Rmp1Khz, Rmp1Swap, Rmp1Tx, Rmp2Mhz, Rmp2Khz, Rmp2Swap, Rmp2Tx,
         WxPower, WxTilt, PanelDim, ErChecklistLeft, ErChecklistRight, ErVisorLeft, ErVisorRight,
         EcamToConfig, EcamAll, EcamUpper, EcamLower,
-        ClAdiL, ClAdiR, ClHsiL, ClHsiR, ClMapL, ClMapR }
+        ClAdiL, ClAdiR, ClHsiL, ClHsiR, ClMapL, ClMapR,
+        FourFuel, FourReset, FourN1L, FourN1R }
     internal struct Switch
     {
         internal Command action;
@@ -50,7 +51,7 @@ internal sealed partial class Jet
         }
         Box(0x14191d,V(0,.542f,18.225f+McpDepth*.5f),V(1.79f,.024f,.48f-McpDepth));
         // Mode control strip and twin EFIS panels.
-        if(cl300)ClModePanel();else ModePanel();
+        if(clSeries)ClModePanel();else ModePanel();
         float mcp=17.948f+McpDepth;
         var selection=V(.13f,.115f,.055f);
         Hot(Command.Heading,"Selected heading",V(0,.463f,mcp),selection);
@@ -59,14 +60,14 @@ internal sealed partial class Jet
         Hot(Command.AP,"CMD  |  Autopilot",V(.274f,.463f,mcp),V(.092f,.115f,.055f));
         Hot(Command.Disconnect,"CMD disconnect",V(.348f,.441f,17.95f+McpDepth),V(.043f,.047f,.036f));
         Hot(Command.Panel,"Flight deck controls",V(-.296f,.463f,mcp),selection);
-        if(!ng&&!cl300){
+        if(!ng&&!clSeries){
             Hot(Command.RadioDown,"COM 1  -25 kHz",V(-.49f,.475f,17.957f),V(.167f,.1f,.056f));
             Hot(Command.RadioUp,"COM 1  +25 kHz",V(.49f,.475f,17.957f),V(.167f,.1f,.056f));
         }
         for(int s=-1;s<=1;s+=2){
             float x=s*.52f;
             CabinSeat(x,17.4f,.506f,true);
-            if(!cl300){
+            if(!clSeries){
                 Box(Slate,Mcp(.492f*s,.472f,18.013f),V(.208f,.113f,.07f));
                 for(int j=-1;j<=1;j++){
                     Dial(.492f*s+j*.063f,.481f,17.976f+McpDepth,.015f);
@@ -74,8 +75,8 @@ internal sealed partial class Jet
                 }
             }
             for(int j=0;j<2;j++){
-                if(!ng&&!cl300)MaxDisplay(s*(.268f+.416f*j));
-                var warn=Mcp(s*((cl300?.493f:.684f)+.054f*j),.466f,18.001f);
+                if(!ng&&!clSeries)MaxDisplay(s*(.268f+.416f*j));
+                var warn=Mcp(s*((clSeries?.493f:.684f)+.054f*j),.466f,18.001f);
                 Box(Dark,warn,V(.053f,.05f,.033f));
                 Box(j==0?0xb03c18:0x8a1f23,warn-Vector3.forward*.019f,V(.043f,.036f,.014f));
             }
@@ -87,13 +88,13 @@ internal sealed partial class Jet
                 for(int k=0;k<5;k++)Box(Steel,V(x+j*.106f,-.34f+.019f*k,17.982f+.007f*k),V(.131f,.005f,.01f));
             }
         }
-        if(cl300)ClMainPanel();
+        if(clSeries)ClMainPanel();
         else if(ng)NGMainPanel();
         else MaxStandbyPanel();
         // Angled control display units flank the thrust pedestal.
         if(ng)NGLowerDisplay();
         else{
-            Box(0x343942,V(0,cl300?-.222f:-.195f,17.576f),V(.416f,cl300?.516f:.57f,1.25f));
+            Box(0x343942,V(0,clSeries?-.222f:-.195f,17.576f),V(.416f,clSeries?.516f:.57f,1.25f));
             Box(Slate,V(0,.061f,17.548f),V(.433f,.105f,.64f));
         }
         for(int s=-1;s<=1;s+=2){
@@ -179,7 +180,7 @@ internal sealed partial class Jet
             else{
                 Box(0xdee0d9,hub+V(0,.051f,-.061f),V(.097f,.128f,.004f));
                 Box(Guard,hub+V(0,.114f,-.065f),V(.069f,.015f,.007f));
-                Legend(cl300?"737-300":ng?NgModel:max8?"737-8":"737-9",hub+V(0,.094f,-.064f),.009f,Marker);
+                Legend(clSeries?ClModel:ng?NgModel:max8?"737-8":"737-9",hub+V(0,.094f,-.064f),.009f,Marker);
                 string[] checks={"FLAPS","GEAR","BRAKE","SPEED","TRIM","LIGHTS"};
                 for(int k=0;k<checks.Length;k++){
                     Legend(checks[k],hub+V(-.018f,.075f-.013f*k,-.064f),.0066f,Marker);
@@ -214,11 +215,12 @@ internal sealed partial class Jet
         brakeLever=Begin("Speedbrake",shell,pivot-V(.115f,0,0));
         Rod(Al,pivot-V(.115f,0,0),pivot+V(-.115f,.145f,0),.008f);
         Box(Knob,pivot+V(-.115f,.145f,0),V(.044f,.049f,.028f));
-        var gearAxis=ng||cl300?NGGearAxis:V(.018f,.154f,18.07f);
+        var gearAxis=ng||clSeries?NGGearAxis:V(.018f,.154f,18.07f);
+        if(cl400)gearAxis+=V(0,0,.02f); // Keep the F/O sight line to the lower secondary EIS.
         gearLever=Begin("Undercarriage selector",shell,gearAxis);
         Rod(Al,gearAxis,gearAxis-V(0,0,.067f),.009f);
         Rod(Dark,gearAxis+V(-.022f,0,-.067f),gearAxis+V(.022f,0,-.067f),.023f,16);
-        if(ng||cl300){
+        if(ng||clSeries){
             for(int side=-1;side<=1;side+=2)
                 Rod(Chrome,gearAxis+V(.022f*side,0,-.067f),gearAxis+V(.025f*side,0,-.067f),.012f,10);
             Hot(Command.Gear,"Landing gear",gearAxis-V(0,0,.067f),V(.078f,.073f,.064f),gearLever);
