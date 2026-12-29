@@ -49,7 +49,7 @@ internal sealed partial class Jet
     {
         // One additional atlas column for the two independent CDU pages and
         // integrated standby display. No additional renderer or material.
-        if(er)W=1440;
+        if(er||six)W=1440;
         var verts=new List<Vector3>();var uv=new List<Vector2>();var indices=new List<int>();
         void Screen(Vector3 p,float w,float h,int x,int y,int width,int height,float tilt=0)
         {
@@ -75,7 +75,7 @@ internal sealed partial class Jet
             if(!ng&&!clSeries)for(int i=-1;i<=1;i++)
                 Screen(V(i*.034f,.222f+(i==0?.03f:0),18.066f),.028f,.015f,607,245,60,27);
             for(int s=-1;s<=1;s+=2){
-                if(seven||er||clSeries)Screen(V(.09f*s,.135f,17.35f),.115f,.028f,679,s<0?244:282,165,36,90);
+                if(plainNg||er||clSeries)Screen(V(.09f*s,.135f,17.35f),.115f,.028f,679,s<0?244:282,165,36,90);
                 else Screen(V(.084f*s,.127f,17.356f),.119f,.032f,679,244,165,36,90);
                 Screen(Mcp((clSeries?.493f:.684f)*s,.466f,17.972f),.042f,.034f,862,244,89,60);
                 Screen(Mcp((clSeries?.547f:.738f)*s,.466f,17.972f),.042f,.034f,962,244,89,60);
@@ -85,6 +85,7 @@ internal sealed partial class Jet
         }
         var t=new GameObject("Flight displays").transform;t.SetParent(parent,false);
         var mesh=new Mesh{name="Display atlas"};mesh.SetVertices(verts);mesh.SetUVs(0,uv);mesh.SetTriangles(indices,0);mesh.RecalculateNormals();
+        if(six){sixMesh=mesh;sixUv=uv;SixRoute();}
         t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
         var shader=Shader.Find("Unlit/Texture")??Shader.Find("KSP/Unlit")??Shader.Find("Standard");
         glassMat=new Material(shader);
@@ -115,7 +116,7 @@ internal sealed partial class Jet
         bool warningOn=caution=="STALL";
         Fill(607,245,60,27,indicatedGear>=.999f?0x145b31:transit?0x981e16:0x101619);
         if(indicatedGear>.001f)Word(614,253,transit?"TRANS":"DOWN",transit?0xffd29a:Cg,2);
-        Word(seven||er||clSeries?707:685,255,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Ca,4);
+        Word(plainNg||er||clSeries?707:685,255,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Ca,4);
         Fill(862,244,89,60,cautionOn?0xf8911f:0x553525);
         Fill(962,244,89,60,0x471d1a);
         Word(871,279,"MASTER",cautionOn?Cb:0xd59c70,3);
@@ -130,6 +131,7 @@ internal sealed partial class Jet
             return;
         }
         for(int x=0;x<=(ng?0:960);x+=960){
+            int tape=six?Mathf.Clamp(Mathf.RoundToInt(equivalentKnots),0,999):kt;
             Word(x+15,218,"GS "+kt,Cw,2);Word(x+111,218,ap?"CMD    HDG    ALT":"FLT DIR   MANUAL",Cg,2);
             for(int y=-65;y<=65;y++)for(int i=-73;i<=73;i++){
                 float horizon=y*cos-i*sin+pitch*2.8f;
@@ -148,27 +150,28 @@ internal sealed partial class Jet
                 int u=x+(k<0?26:238);
                 Fill(u,66,56,138,0x344457);
                 for(int j=-3;j<=3;j++){
-                    int value=k<0?kt+j*10:ft+j*100;
+                    int value=k<0?tape+j*10:ft+j*100;
                     if(k<0&&value<0)continue;
                     Word(u+5,132+j*20,value.ToString(),Cw,j==0?2:1);
                     Fill(u+46,135+j*20,9,2,Cw);
                 }
             }
             int color=ap?Cm:0x667287;
-            Word(x+27,202,Mathf.RoundToInt(selectedSpeed*1.943844f).ToString("000"),color,2);
+            Word(x+(six?15:27),202,(six?"GS ":"")+Mathf.RoundToInt(selectedSpeed*1.943844f).ToString("000"),color,2);
             Word(x+243,202,Mathf.RoundToInt(selectedAlt*3.28084f).ToString("00000"),color,2);
             for(int j=-3;j<=3;j++){
                 float a=j*.174533f;
                 int length=j==0?8:4;
                 Trace(x+160+Mathf.Sin(a)*55,136+Mathf.Cos(a)*55,x+160+Mathf.Sin(a)*(55+length),136+Mathf.Cos(a)*(55+length),Cw);
             }
-            Fill(x+16,126,63,18,Cb);Word(x+25,128,kt.ToString("000"),Cg,3);
+            Fill(x+16,126,63,18,Cb);Word(x+25,128,tape.ToString("000"),Cg,3);
             Fill(x+241,126,69,18,Cb);Word(x+243,128,ft.ToString("00000"),Cg,3);
-            Word(x+21,44,"GS KT",Cc,2);Word(x+233,44,"ALT FT",Cc,2);
+            Word(x+21,44,six?"EAS KT":"GS KT",Cc,2);Word(x+233,44,"ALT FT",Cc,2);
             Word(x+228,21,"VS "+rate,Cg,2);
             Arc(x+160,-32,87,.63f,2.52f,Cw);Word(x+146,27,hdg,Cw,2);
         }
         for(int k=ng?1:0;k<2;k++){
+            if(six){SixNavigation(heading,bug,kt,ap);continue;}
             int x=k==0?407:800;
             Word(x-69,219,"HDG  "+hdg,Cw,2);
             Word(x+26,219,"TRUE",Cg,2);
@@ -200,7 +203,7 @@ internal sealed partial class Jet
             if(neo)AirbusInstruments(n1,ap,vs);
             if(twinRmp)A319Readouts(frequency,ft,heading,pitch,sin,cos);
         }
-        if(er)ErReadouts(ft,pitch,sin,cos,frequency);
+        if(er||six)ErReadouts(ft,pitch,sin,cos,frequency);
         atlas.SetPixels32(ink);atlas.Apply(false,false);
     }
 }

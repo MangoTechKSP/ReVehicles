@@ -32,7 +32,7 @@ Each row is one aircraft. The order prioritizes the first pair, then common deri
 | 11 | P1 | [737-300](737-300.md) | 45-70 | Classic EFIS, CFM56-3B1, open main wells and triple slots. [Engineering preview](validation.md#0011-alpha1---boeing-737-300) |
 | 12 | P1 | [737-400](737-400.md) | 25-45 | EIS, paired exits, fixed skid with a crush cartridge. [Engineering preview](validation.md#0012-alpha1---boeing-737-400) |
 | 13 | P1 | [737-500](737-500.md) | 22-38 | Short Classic, four-seat exit row, thrust gates and pilot lighting. [Engineering preview](validation.md#0013-alpha1---boeing-737-500) |
-| 14 | P1 | 737-600 | 20-38 | Short NG baseline and wing loading |
+| 14 | P1 | [737-600](737-600.md) | 20-38 | Three-piece main doors, display source selection and short NG wing loading. [Engineering preview](validation.md#0014-alpha1---boeing-737-600) |
 | 15 | P1 | 737-200 Advanced | 50-84 | JT8D installation, reversers and analog deck |
 | 16 | P1 | A318-100 | 28-46 | Short body, larger fin and low-speed handling |
 | 17 | P1 | A319neo | 24-40 | Engine clearance, cabin and climb performance |

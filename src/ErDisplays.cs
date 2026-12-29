@@ -61,6 +61,7 @@ internal sealed partial class Jet
         Word(1394,234,feet.ToString("0000"),Cg,2);
         Word(1288,300,"EAS",Cc,2);Word(1415,300,"FT",Cc,2);
         Word(1332,168,"ALT MSL",Cw,2);
+        if(six)return;
         bool contact=skidLamp;
         Fill(1063,257,62,24,contact?0xffaa29:0x282419);
         Word(1076,266,"TAIL SKID",contact?Cb:0x8a7848);

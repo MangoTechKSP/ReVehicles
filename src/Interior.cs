@@ -7,6 +7,7 @@ internal sealed partial class Jet
     {
         if(er){ErCabin();return;}
         if(clSeries){ClCabin();return;}
+        if(six){SixCabin();return;}
         if(seven){SevenCabin();return;}
         if(ng){NGCabin();return;}
         if(max8){MaxEightCabin();return;}

@@ -136,6 +136,7 @@ internal sealed partial class Jet
             }
         }
     }
+    const float SixGearAngle=82.5f;
     void Gear(int s)
     {
         bool nose=s==0;
@@ -213,7 +214,7 @@ internal sealed partial class Jet
         quadrant.localRotation=Quaternion.Euler(-31+63*spool,0,0);
         }
         for(int i=0;i<flex.Count;i++)
-            flex[i].Turn((flex[i].sign<0?wings.left:wings.right)*(neo?BendProfile.airbus:clSeries?BendProfile.cl:seven?BendProfile.plain:BendProfile.slope)[i%7]);
+            flex[i].Turn((flex[i].sign<0?wings.left:wings.right)*(neo?BendProfile.airbus:clSeries?BendProfile.cl:plainNg?BendProfile.plain:BendProfile.slope)[i%7]);
         for(int i=0;i<slats.Count;i++){
             var a=slats[i];
             float lead=longBus?JetModel.AcfSlat(flap):neo?JetModel.NeoSlat(flap):JetModel.Leading(flap,i%7<2);
@@ -260,15 +261,15 @@ internal sealed partial class Jet
         foreach(var a in wheels){
             bool nose=a.axis.x>.9f;
             float travel=Mathf.SmoothStep(0,1,Mathf.InverseLerp(nose?.19f:0,1,gear));
-            a.Turn((1-travel)*(nose?92:neo?94:clSeries?90:88));
+            a.Turn((1-travel)*(nose?92:neo?94:clSeries?90:six?SixGearAngle:88));
             if(!nose){
                 int side=a.origin.x<0?-1:1;
                 FoldStay(side<0?0:1,side);
             }else if(clSeries)ClNoseBrace(a.pivot);
-            bool visible=gear>.001f||(clSeries&&!nose);
+            bool visible=gear>.001f||((clSeries||six)&&!nose);
             if(a.pivot.gameObject.activeSelf!=visible)a.pivot.gameObject.SetActive(visible);
         }
-        rudder.localRotation=Quaternion.AngleAxis(-yaw*26,clSeries?ClRudderAxis:neo?V(0,a319?6.365f:6.51f,-1.2f):V(0,BoeingFinHeight-1.35f,-1.71f));
+        rudder.localRotation=Quaternion.AngleAxis(-yaw*26,six?SixRudderAxis:clSeries?ClRudderAxis:neo?V(0,a319?6.365f:6.51f,-1.2f):V(0,BoeingFinHeight-1.35f,-1.71f));
         for(int i=0;i<4;i++){
             int s=i<2?-1:1;
             float z=DoorStation(i);

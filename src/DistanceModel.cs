@@ -33,13 +33,14 @@ internal sealed partial class Jet
                         Skin(s,z+.135f,.35f,.02f),Skin(s,z-.135f,.35f,.02f),true);
                 }
                 if(er)foreach(float z in ErWindows())WindowAt(z);
-                else if(shortBoeing)foreach(float z in clSeries?ClWindows():seven?SevenWindows():MaxEightWindows())WindowAt(z);
+                else if(shortBoeing)foreach(float z in six?SixWindows():clSeries?ClWindows():seven?SevenWindows():MaxEightWindows())WindowAt(z);
                 else for(int i=0;i<42;i++)WindowAt(13.69f-.612f*i);
                 Grid(Glass,6,3,(u,v)=>Skin(s,17.37f+1.96f*u,Mathf.Lerp(.34f+1.04f*u*u,.61f+.96f*u,v),.047f),s>0);
                 if(clSeries){ClDistant(s);continue;}
                 Vector3 WingVertex(int sign,float x,float t,int face)=>Foil(sign,x,t,face)+Vector3.forward*WingShift;
                 foreach(int face in new[]{1,-1})
-                    Grid(Al,8,6,(u,v)=>WingVertex(s,seven?Mathf.Lerp(1.26f,SevenTipRoot,u):1.26f+15.93f*u,v,face),face*s<0);
+                    Grid(Al,8,6,(u,v)=>WingVertex(s,plainNg?Mathf.Lerp(1.26f,SevenTipRoot,u):1.26f+15.93f*u,v,face),face*s<0);
+                if(six){SixDistantTail(s);LowNg(s);continue;}
                 Panel(Al,V(s*.5f,.96f,-14.25f+AftShift),V(s*7.175f,1.78f,-19.45f+AftShift),
                     V(s*7.175f,1.78f,-20.88f+AftShift),V(s*.5f,.96f,-19.13f+AftShift),true);
                 if(ng){LowNg(s);continue;}
@@ -56,7 +57,7 @@ internal sealed partial class Jet
                 Rod(Steel,engine-V(0,0,2.4f),engine-V(0,0,1.28f),.525f,12);
                 Box(Al,engine+V(0,.827f,-.85f),V(.38f,1.3f,2.8f));
             }
-            if(!clSeries){
+            if(!clSeries&&!six){
             var a=V(0,1.18f,-11.85f+AftShift);var b=V(0,BoeingFinHeight,-18.58f+AftShift);
             var c=V(0,BoeingFinHeight,-20.53f+AftShift);var d=V(0,1.35f,-20.1f+AftShift);
             Panel(Fin,a,b,c,d,true);

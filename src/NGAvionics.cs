@@ -21,7 +21,9 @@ internal sealed partial class Jet
     NgTimer captainClock,officerClock;
     internal int NGAction(Command action,int active)
     {
-        if(!seven&&!er&&!clSeries)return active;
+        if(!plainNg&&!er&&!clSeries)return active;
+        if(six&&(action==Command.NgEng||action==Command.NgSys))SixMfd(action);
+        else
         switch(action){
             case Command.NgEng:lowerPage=lowerPage==LowerPage.Engine?LowerPage.Blank:LowerPage.Engine;break;
             case Command.NgSys:lowerPage=lowerPage==LowerPage.System?LowerPage.Blank:LowerPage.System;break;
@@ -49,17 +51,22 @@ internal sealed partial class Jet
     // the two atlas tiles and allocate the freed right PFD to the lower DU.
     void NGScreens(System.Action<Vector3,float,float,int,int,int,int,float> screen)
     {
+        if(six)SixScreens(screen);
         for(int s=-1;s<=1;s+=2){
-            screen(V(s*NGOut,NGRow,NGFace),.238f,.226f,0,0,320,240,0);
-            screen(V(s*NGIn,NGRow,NGFace),.238f,.226f,640,0,320,240,0);
-            if(seven||er)screen(V(.87f*s,.29f,18.087f),.065f,.036f,s<0?3:109,276,96,42,0);
+            if(!six){
+                screen(V(s*NGOut,NGRow,NGFace),.238f,.226f,0,0,320,240,0);
+                screen(V(s*NGIn,NGRow,NGFace),.238f,.226f,640,0,320,240,0);
+            }
+            if(plainNg||er)screen(V(.87f*s,.29f,18.087f),.065f,.036f,s<0?3:109,276,96,42,0);
             else screen(V(.87f*s,.286f,18.087f),.071f,.026f,1183,248,94,36,0);
         }
-        screen(V(0,NGRow,NGFace),.238f,.206f,320,0,320,240,0);
-        screen(NGLower(0,0,.043f),.21f,.191f,960,0,320,240,NGTilt);
-        if(seven||er){
+        if(!six){
+            screen(V(0,NGRow,NGFace),.238f,.206f,320,0,320,240,0);
+            screen(NGLower(0,0,.043f),.21f,.191f,960,0,320,240,NGTilt);
+        }
+        if(plainNg||er){
             if(er)ErScreens(screen);
-            else{
+            else if(!six){
                 screen(SevenRound(0),.077f,.077f,99,75,123,123,0);
                 screen(SevenRound(1),.078f,.078f,1063,257,62,62,0);
                 screen(SevenRound(2),.078f,.078f,1136,257,62,62,0);
@@ -106,8 +113,9 @@ internal sealed partial class Jet
         if(caution=="STALL"||caution=="GEAR")Word(336,19,caution,caution=="STALL"?0xff3923:Ca,2);
         if(indicatedDoor>.01f)Word(495,19,"DOOR OPEN",Ca,2);
 
-        if(seven||er){
+        if(plainNg||er){
             SevenDials(feet,heading);
+            if(six)SixPointers();
             if(lowerPage==LowerPage.Engine){SevenEnginePage(n1);return;}
             if(lowerPage==LowerPage.Blank)return;
         }
@@ -136,7 +144,7 @@ internal sealed partial class Jet
         Trace(r,42,r-6,53,Cg);Trace(r,42,r+6,53,Cg);
         Word(1050,12,"GS "+knots,Cc,2);
         Word(1134,12,"FT "+feet,Cc,2);
-        if(seven||er)return;
+        if(plainNg||er)return;
 
         // Standby heading card and paired elapsed-time windows. Keep these
         // inside the unused upper-right strip of the common 1280x320 atlas.
@@ -158,7 +166,7 @@ internal sealed partial class Jet
         Trace(992,203,1248,203,0x536273);
         Word(1112,158,"N1",Cc,2);
         Word(1093,93,"THR CMD",Cc,2);
-        Word(1104,38,"FUEL",Cc,2);
+        Word(six?1080:1104,38,six?"FF KG/H":"FUEL",Cc,2);
         for(int i=0;i<2;i++){
             int x=1024+i*192;
             Word(x-19,181,i==0?"ENG 1":"ENG 2",Cw,2);
@@ -168,7 +176,8 @@ internal sealed partial class Jet
             Word(x-17,89,Mathf.RoundToInt(leverThrust*100).ToString("000"),Cw,3);
             Fill(x-44,70,88,6,0x344457);
             Fill(x-44,70,Mathf.RoundToInt(88*Mathf.Clamp01(leverThrust)),6,Cc);
-            Word(x-23,38,enginesOn?" IDLE":"CUTOFF",enginesOn?Cg:Ca,2);
+            if(six)Word(x-23,38,clFuelKgPerHour>=0?Mathf.RoundToInt(clFuelKgPerHour).ToString():"---",clFuelKgPerHour>=0?Cw:Ca,2);
+            else Word(x-23,38,enginesOn?" IDLE":"CUTOFF",enginesOn?Cg:Ca,2);
         }
     }
 

@@ -90,8 +90,8 @@ internal sealed partial class Jet
         internal bool closed;
     }
     const int ShadeBands=8, ShadeStride=2*(ShadeBands+1)+8;
-    float ShadeRadiusX=>(clSeries||er)?1.762f:1.857f;
-    float ShadeRadiusY=>(clSeries||er)?1.822f:1.952f;
+    float ShadeRadiusX=>(six||clSeries||er)?1.762f:1.857f;
+    float ShadeRadiusY=>(six||clSeries||er)?1.822f:1.952f;
     Mesh shadeMesh;
     CabinShade[] shades;
     Vector3[] shadePoints;
@@ -102,8 +102,10 @@ internal sealed partial class Jet
     void BuildCabinShades()
     {
         var locations=new List<CabinShade>();
-        for(int s=-1;s<=1;s+=2)foreach(float z in clSeries?ClWindows():classic?ClassicWindows():er?ErWindows():A319Windows()){
-            if(cl500){
+        for(int s=-1;s<=1;s+=2)foreach(float z in six?SixWindows():clSeries?ClWindows():classic?ClassicWindows():er?ErWindows():A319Windows()){
+            if(six){
+                if(Mathf.Abs(z-SixSeats.Exit)<.01f)continue;
+            }else if(cl500){
                 if(Mathf.Abs(z-FiveSeats.Exit)<.01f)continue;
             }else if(cl400){
                 if(Mathf.Abs(z-FourSeats.ForwardExit)<.01f||Mathf.Abs(z-FourSeats.AftExit)<.01f)continue;
@@ -134,16 +136,16 @@ internal sealed partial class Jet
             Strip(fabric,start+ShadeStride-4);
             ShapeShade(i);
         }
-        var holder=new GameObject(clSeries?ClName+" sliding shades":classic?"A321 classic sliding shades":er?"737-900ER sliding shades":"A319 sliding shades").transform;
+        var holder=new GameObject(six?"737-600 sliding shades":clSeries?ClName+" sliding shades":classic?"A321 classic sliding shades":er?"737-900ER sliding shades":"A319 sliding shades").transform;
         holder.SetParent(cabin,false);
-        shadeMesh=new Mesh{name=clSeries?ClName+" window shades":classic?"A321 classic window shades":er?"737-900ER window shades":"A319 window shades"};
+        shadeMesh=new Mesh{name=six?"737-600 window shades":clSeries?ClName+" window shades":classic?"A321 classic window shades":er?"737-900ER window shades":"A319 window shades"};
         shadeMesh.MarkDynamic();
         shadeMesh.vertices=shadePoints;
         shadeMesh.subMeshCount=2;
         shadeMesh.SetTriangles(fabric,0,false);
         shadeMesh.SetTriangles(grip,1,false);
         shadeMesh.RecalculateNormals();
-        shadeMesh.bounds=cl500?new Bounds(V(0,.46f,7),V(3.8f,.55f,15.5f)):cl400?new Bounds(V(0,.46f,4),V(3.8f,.55f,22f)):cl300?new Bounds(V(0,.46f,6),V(3.8f,.55f,19f)):classic?new Bounds(V(0,.515f,1),V(3.95f,.55f,30f)):er?new Bounds(V(0,.46f,1.5f),V(3.8f,.55f,28f)):new Bounds(V(0,.515f,5.7f),V(3.95f,.55f,20.5f));
+        shadeMesh.bounds=six?new Bounds(V(0,.46f,7),V(3.8f,.55f,16.5f)):cl500?new Bounds(V(0,.46f,7),V(3.8f,.55f,15.5f)):cl400?new Bounds(V(0,.46f,4),V(3.8f,.55f,22f)):cl300?new Bounds(V(0,.46f,6),V(3.8f,.55f,19f)):classic?new Bounds(V(0,.515f,1),V(3.95f,.55f,30f)):er?new Bounds(V(0,.46f,1.5f),V(3.8f,.55f,28f)):new Bounds(V(0,.515f,5.7f),V(3.95f,.55f,20.5f));
         holder.gameObject.AddComponent<MeshFilter>().sharedMesh=shadeMesh;
         holder.gameObject.AddComponent<MeshRenderer>().sharedMaterials=new[]{Paint(cl300?0xe3ded0:0xeae7de),Paint(cl300?0x8b8071:0x6a737e)};
     }

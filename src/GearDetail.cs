@@ -73,6 +73,7 @@ internal sealed partial class Jet
             Rod(Pin,V(-.072f,0,0),V(.072f,0,0),.054f,18);
             Rod(Pin,end-V(.067f,0,0),end+V(.067f,0,0),.052f,18);
         }
+        if(six)SixDoorPanels(s,leg);
         FoldStay(index,s);
     }
     void FoldStay(int i,int sign)
@@ -90,12 +91,19 @@ internal sealed partial class Jet
         // Fold forward in the shallow Classic root. A vertical fold puts
         // the knee through the top skin before the gear is fully home.
         if(clSeries)bend=bend*.4226183f+Vector3.forward*.9063078f;
+        if(six){
+            // The NG anchor is 29 mm forward of the moving joint. Fold in
+            // the plane normal to d so both rigid links keep their length.
+            var forward=Vector3.ProjectOnPlane(Vector3.forward,d).normalized;
+            bend=bend*.4226183f+forward*.9063078f;
+        }
         var knee=(a+b)*.5f+bend*rise;
-        var pinAxis=clSeries?Vector3.Cross(d,bend).normalized:Vector3.forward;
+        var pinAxis=clSeries||six?Vector3.Cross(d,bend).normalized:Vector3.forward;
         var inv=Quaternion.Inverse(q);
         first.localPosition=inv*a;
         first.localRotation=inv*Quaternion.LookRotation(knee-a,Vector3.Cross(knee-a,pinAxis));
         second.localPosition=inv*knee;
+        if(six)SixDoorPose(i,sign,first.parent,inv*knee,inv*b);
         second.localRotation=inv*Quaternion.LookRotation(b-knee,Vector3.Cross(b-knee,pinAxis));
     }
     void GearMount(int s,Vector3 p)

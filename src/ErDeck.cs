@@ -32,6 +32,7 @@ internal sealed partial class Jet
         Box(Guard,knob+V(0,.003f,-.0174f),V(.0014f,.006f,.0008f));
         Legend("RST   APP",p+V(-.01f,-.05f,.0017f),.005f);
         Legend("ISFD",p+V(0,.05f,.0017f),.0055f);
+        if(six){SixCompass();return;}
         var blank=V(NGStandbyX,.122f,18.096f);
         Box(Plate,blank,V(.098f,.12f,.007f));
         Box(Slate,blank-V(0,0,.004f),V(.095f,.117f,.006f));
@@ -74,8 +75,14 @@ internal sealed partial class Jet
             Legend(check[k],p+V(.021f,y,-.008f),.0059f,Knob);
             Box(Trim,p+V(0,y+.0074f,-.008f),V(.089f,.0008f,.0005f));
         }
-        Legend("CDU CHECK",p+V(0,-.066f,-.008f),.0063f);
+        Legend(six?"MANUAL":"CDU CHECK",p+V(0,-.066f,-.008f),.0063f);
         Rod(Plate,p+V(.049f,-.07f,-.009f),p+V(.049f,.057f,-.009f),.0022f,8);
+        if(six){
+            Hot(i==0?Command.SixCardL:Command.SixCardR,
+                i==0?"Captain checklist marker":"F/O checklist marker",
+                p-V(0,0,.01f),V(.113f,.172f,.021f),yokes[i]);
+            return;
+        }
         Rod(0xffc021,p+V(.047f,-.066f,-.008f),p+V(.047f,-.066f,-.018f),.0085f,16);
         Hot(i==0?Command.ErChecklistLeft:Command.ErChecklistRight,
             i==0?"Captain CDU | takeoff check / COM":"F/O CDU | takeoff check / COM",

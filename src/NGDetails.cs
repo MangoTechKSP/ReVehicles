@@ -10,7 +10,7 @@ internal sealed partial class Jet
         for(int s=-1;s<=1;s+=2){
             var p=V(.87f*s,.282f,18.126f);
             Box(Plate,p,V(.119f,.159f,.055f));
-            if(seven||er)SevenClock(s,p);
+            if(plainNg||er)SevenClock(s,p);
             else{
                 Rod(Trim,p+V(0,.008f,-.027f),p+V(0,.008f,-.033f),.053f,10);
                 Rod(Guard,p+V(0,.008f,-.033f),p+V(0,.008f,-.037f),.048f,16);

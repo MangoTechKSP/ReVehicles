@@ -16,16 +16,20 @@ internal sealed partial class Jet
     // The 737 has no door over the outboard main wheel. Leave an actual
     // opening in the fuselage, with a circular inboard end and a throat
     // for the sweeping leg. The two wells share a central keel beam.
-    void ClMainBays(int s)
+    void OpenMainBays(int s)
     {
-        const float radius=.567f,roof=-.626f,blend=1.86f;
+        const float roof=-.626f,blend=1.86f;
+        // Unloaded NG oleo at 82.5 degrees. Project the two tyres onto
+        // the throat, allowing for the tilt of the outboard sidewall.
+        float radius=six?.636f:.567f;
+        float stowed=six?2.86f-1.82f*Mathf.Sin(SixGearAngle*Mathf.Deg2Rad):ClStowedX;
         float z=MaxMainZ;
         float side=Skin(1,z,-.47f).x;
         Band(s,-21.06f+AftShift,z-blend,-Mathf.PI/2,-.47f,Belly);
         Band(s,z+blend,WellStart,-Mathf.PI/2,-.47f,Belly);
         Vector3 Outer(float x,float dz){
             var point=Skin(s,z+dz,WellAngle(z+dz,x));
-            float flat=-1.94f+.089f*Mathf.SmoothStep(0,1,x/1.23f);
+            float flat=(six?-1.81f:-1.94f)+.089f*Mathf.SmoothStep(0,1,x/1.23f);
             float roll=Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.29f,side,x));
             float run=Mathf.SmoothStep(0,1,Mathf.InverseLerp(radius,blend,Mathf.Abs(dz)));
             point.y=Mathf.Lerp(flat,point.y,Mathf.Max(roll,run));
@@ -33,7 +37,7 @@ internal sealed partial class Jet
         }
         Vector3 Rim(float u){
             float a=Mathf.PI*(u-.5f);
-            return Outer(ClStowedX-radius*Mathf.Cos(a),radius*Mathf.Sin(a));
+            return Outer(stowed-radius*Mathf.Cos(a),radius*Mathf.Sin(a));
         }
         Grid(Belly,14,40,(u,v)=>{
             var lip=Rim(v);
@@ -46,20 +50,34 @@ internal sealed partial class Jet
         },s>0);
         Grid(Rubber,40,4,(u,v)=>{
             var lip=Rim(u);
-            var dir=V(s*ClStowedX-lip.x,0,z-lip.z).normalized;
+            var dir=V(s*stowed-lip.x,0,z-lip.z).normalized;
             return lip+dir*(.006f+.034f*v)+V(0,.002f-.013f*Mathf.Sin(Mathf.PI*v),0);
         },s>0);
         for(int j=-1;j<=1;j+=2){
             Grid(Belly,36,14,(u,v)=>Outer(side*u,j*Mathf.Lerp(radius,blend,v)),j*s<0);
             Grid(ClPrimer,22,4,(u,v)=>{
-                var p=Outer(Mathf.Lerp(ClStowedX,side,u),radius*j);
+                var p=Outer(Mathf.Lerp(stowed,side,u),radius*j);
                 p.y=Mathf.Lerp(p.y,roof,v);
                 return p;
             },j*s>0);
-            var rail=V(s*ClStowedX,-1.13f,z+j*radius);
+            var rail=V(s*stowed,-1.13f,z+j*radius);
             Rod(ClWeb,rail,rail+V(s*.61f,0,0),.046f,10);
+            if(six){
+                // Bearing bosses, hydraulic runs and clips on the fore and
+                // aft well walls stay outside of the wheel sweep.
+                for(int k=0;k<3;k++){
+                    var h=V(s*(stowed+.037f),-.794f-.073f*k,z+j*(radius-.026f));
+                    Rod(k==1?Al:Hydraulic,h,h+V(s*.555f,0,0),.011f,10);
+                    for(int n=0;n<3;n++){
+                        var clip=h+V(s*(.084f+.20f*n),0,0);
+                        Box(ClWeb,clip,V(.023f,.042f,.044f));
+                        Rod(Pin,clip-Vector3.up*.021f,clip-Vector3.up*.025f,.006f,8);
+                    }
+                }
+                Rod(ClBushing,rail,rail+V(s*.061f,0,0),.056f,16);
+            }
             for(int i=0;i<5;i++){
-                float x=ClStowedX+.121f*i;
+                float x=stowed+.121f*i;
                 var f=Outer(x,radius*j);
                 Rod(ClWeb,f+V(0,.016f,.006f*j),V(f.x,roof,f.z+.006f*j),.018f,8);
             }
@@ -67,21 +85,21 @@ internal sealed partial class Jet
         // Terminate the roof at the web. A wider rectangular slab protrudes
         // beyond the curved pressure shell just below the windows.
         const float inboard=.087f;
-        Box(ClPrimer,V(s*(inboard+side)*.5f,roof,z),V(side-inboard,.033f,1.18f));
-        Box(ClWeb,V(s*(side-.008f),-.749f,z),V(.019f,.27f,1.14f));
+        Box(ClPrimer,V(s*(inboard+side)*.5f,roof,z),V(side-inboard,.033f,2*radius+.046f));
+        Box(ClWeb,V(s*(side-.008f),-.749f,z),V(.019f,.27f,2*radius+.006f));
         for(int i=0;i<4;i++){
-            var a=V(s*(.49f+.321f*i),roof-.018f,z-.56f);
-            Box(ClWeb,a+V(0,0,.56f),V(.043f,.026f,1.12f));
+            var a=V(s*(.49f+.321f*i),roof-.018f,z-radius+.007f);
+            Box(ClWeb,a+V(0,0,radius-.007f),V(.043f,.026f,2*radius-.014f));
             for(int k=0;k<8;k++)Box(Pin,a+V(0,-.015f,.08f+.136f*k),V(.012f,.006f,.012f));
         }
         for(int i=0;i<4;i++){
             float x=.434f-.024f*i;
-            var a=V(s*x,-1.37f+.092f*i,z-.564f);
+            var a=V(s*x,-1.37f+.092f*i,z-radius+.003f);
             Hose(i<2?Al:Hydraulic,a,a+V(-s*.022f,.063f,.633f),a+V(s*.024f,-.013f,1.06f),a+V(s*.19f,.171f,1.08f),.01f);
         }
         for(int k=0;k<13;k++){
             var p=Rim((k+.5f)/13);
-            var normal=V(s*ClStowedX-p.x,0,z-p.z).normalized;
+            var normal=V(s*stowed-p.x,0,z-p.z).normalized;
             Rod(Pin,p-normal*.024f,p-normal*.024f+Vector3.down*.007f,.009f,8);
         }
     }

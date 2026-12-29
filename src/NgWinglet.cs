@@ -42,8 +42,8 @@ internal sealed partial class Jet
     {
         var shift=Vector3.forward*WingShift;
         for(int j=0;j<6;j++){
-            Vector3 P(int i,float t)=>(seven?SevenTipPoint(s,i/6f,t,0):NgTip(s,i/6f,t,0))+shift;
-            Panel(seven?Al:Tip,P(j,0),P(j+1,0),P(j+1,1),P(j,1),true);
+            Vector3 P(int i,float t)=>(plainNg?SevenTipPoint(s,i/6f,t,0):NgTip(s,i/6f,t,0))+shift;
+            Panel(plainNg?Al:Tip,P(j,0),P(j+1,0),P(j+1,1),P(j,1),true);
         }
         var engine=V(s*NgEngineX,NgMountY,NgEngineZ)+shift;
         Grid(Cowl,22,1,(u,v)=>engine+NgSection(Tau*u,.86f+.218f*v,-1.366f+2.53f*v,.012f+.154f*v));

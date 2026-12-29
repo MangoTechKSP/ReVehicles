@@ -175,6 +175,17 @@ public sealed partial class RVJet
                 ? "\n\n左右驾驶位的 EADI 和 EHSI 各有独立的亮度旋钮，左键调亮、右键调暗。按各侧地图键切换扇形和全罗盘显示。CHR 控制计时器。点击电台备用频率左右两侧减、加 25 kHz，按交换键切换工作频率。发动机油耗表按两台发动机均分实际消耗，以千克/小时显示。"
                 : "\n\nLeft-click each pilot's EADI or EHSI brightness knob to brighten the display and right-click to dim it. Use the map key to switch between arc and full compass. CHR controls the timer. Click left or right on the standby radio to subtract or add 25 kHz. Press transfer to swap channels. Fuel flow in kg/h divides the actual consumption evenly between the engines.";
         }
+        if(aircraft==Airliner.B736){
+            if(guideIndex==0)body.text=(guideChinese
+                ? "选择 737-600。驾驶舱 2 席，头等舱 8 席，经济舱 100 席。两台 CFM56-7B22 合计额定起飞推力 195.72 千牛。运营空重 36.378 吨，标准油箱可装 20.897 吨燃油。\n\n"
+                : "Select the 737-600 with two pilot seats, eight first-class seats and 100 economy seats. The two CFM56-7B22 engines are rated at 195.72 kN combined. Operating empty mass is 36.378 t and standard fuel capacity is 20.897 t.\n\n")+body.text;
+            if(guideIndex==3)body.text+=guideChinese
+                ? "\n\n第 9 排只有 B、C、D、E 四席。降低视点，从这一排后方走到窗边，再向前走到固定翼上出口。就座后可点击遮光板或前排椅背上的桌板。在部件菜单中调节 Cabin brightness。"
+                : "\n\nRow 9 has only B, C, D and E. Lower the viewpoint, cross behind this row and turn forward beside the windows to reach the fixed exit. From a seat, click a shade or a tray on the seat ahead. Adjust Cabin brightness in the part menu.";
+            if(guideIndex==4)body.text+=guideChinese
+                ? "\n\n两侧屏幕上方的 MAIN PANEL DUs 和 LOWER DU 旋钮左键顺时针、右键逆时针。主面板可切换主飞行、导航和发动机显示。选 INBD MFD 后按 ENG 或 SYS。两侧共享下屏，ENG PRI 优先于 ND，主发动机页转移后上中央屏熄灭。ENG 次级页按每台发动机显示千克/小时油耗。\n\n两个驾驶盘上的黄色滑块分别记录 6 项检查进度。左键前进，右键后退。每项仍需人工核实。"
+                : "\n\nLeft-click a MAIN PANEL DUs or LOWER DU selector above either display pair to turn clockwise, or right-click for counterclockwise. Select INBD MFD and press ENG or SYS. Both pilots control the lower display. ENG PRI takes priority over ND. Moving the primary engine page blanks the upper centre display. The secondary ENG page shows fuel flow in kg/h per engine.\n\nEach yoke has a yellow slider for its six-item checklist. Left-click to advance and right-click to go back. Verify each item manually.";
+        }
         if(aircraft==Airliner.B737 && guideIndex==0)body.text=(guideChinese
             ? "选择带原型低矮翼尖的 737-700 客机。驾驶舱 2 席，头等舱前 2 排共 8 席，经济舱后 20 排共 120 席。每侧有一个固定翼上出口。运营空重参考值 37.648 吨，可用燃油 20.897 吨。两台 CFM56-7B24 合计额定起飞推力 215.30 千牛。\n\n"
             : "Select the 737-700 passenger aircraft with the original low-profile tips. There are two pilots, eight first-class seats in two rows and 120 economy seats in 20 rows. Each side has one fixed overwing exit. Reference operating empty mass is 37.648 t with up to 20.897 t of fuel. The two CFM56-7B24 engines have a combined takeoff rating of 215.30 kN.\n\n")+body.text;
@@ -187,7 +198,7 @@ public sealed partial class RVJet
         if(aircraft==Airliner.B739 && guideIndex==4)body.text+=guideChinese
             ? "\n\n左右驾驶位可独立操作检查单和遮阳板。模组在起落架放下并且襟翼达到 25 时放下尾撬。TAIL SKID 表示尾撬触地，检查部件菜单中的状态。该装置采用可复位的弹簧阻尼近似，没有模拟真实吸能芯的永久损伤。"
             : "\n\nEach pilot can operate a checklist and visor. This model extends the skid with the gear down and flaps at 25 or greater. TAIL SKID indicates ground contact. Check skid status in the part menu. The simulated damper resets after a strike. Permanent cartridge damage is not modeled.";
-        if((aircraft==Airliner.B737||aircraft==Airliner.B739) && guideIndex==4)body.text+=guideChinese
+        if((JetModel.PlainNg(aircraft)||aircraft==Airliner.B739) && guideIndex==4)body.text+=guideChinese
             ? "\n\n左键点击 ENG 或 SYS 打开下部显示页，再点当前页键熄屏。两侧 CHR 分别控制各自的计时器，依次启动、停止、归零。中央无线电面板上，点 STANDBY 左侧减 25 kHz，右侧加 25 kHz。点中间的传递键交换 ACTIVE 和 STANDBY。塔台请求始终使用 ACTIVE。"
             : "\n\nClick ENG or SYS to open a lower display page. Click the same key again to blank it. Each CHR button starts, stops and resets its own timer. Click left or right on the pedestal STANDBY control to subtract or add 25 kHz. The centre transfer key swaps ACTIVE and STANDBY. Tower requests always use ACTIVE.";
         if(aircraft==Airliner.B738 && guideIndex==0)body.text=(guideChinese

@@ -1,5 +1,27 @@
 # Flight readiness
 
+## 0.0.14-alpha.1 - Boeing 737-600
+
+The [short NG](737-600.md) has 63 Unity reference views. All fourteen aircraft ran in Unity 2019.4.18f1c1. The preview used the Microsoft Basic Render Driver. Counts below describe enabled geometry, before any live crew. They do not measure frame time.
+
+| 737-600 view | Meshes | Triangles | Submeshes |
+| --- | ---: | ---: | ---: |
+| Exterior before entry and after exit | 117 | 465,444 | 329 |
+| Distant | 2 | 3,744 | 13 |
+| Empty cabin with exterior | 144 | 981,700 | 447 |
+| Forward cockpit with passenger sections culled | 138 | 585,562 | 409 |
+
+The final [window surround](../Pics/737-600-reveal.png) uses 48 segments and only loads with the cabin. Compared with the initial 24-segment treatment, exterior and forward views each shed 26,784 triangles. The visible cabin gains 76,200 triangles. The two-mesh distant silhouette stays unchanged.
+
+- The [profile](../Pics/737-600-profile.png) measured 31.240 by 34.320 by 12.570 m with an 11.23 m wheelbase. Twelve neutral convex hulls passed 12 PhysX rays. The 24-blade fans measured 1.5494 m in diameter, with 8.88 mm minimum radial clearance. Static cowl clearance was 0.535 m.
+- The high-lift test sampled 9,720 vertices with a minimum longitudinal gap to the mount of 106.6 mm. The upper skin margin was 32 mm. The asymmetric load fixture raised the tips 1.269 and 1.030 m. The rudder reached both 26 degree limits and the elevators reached both 23 degree limits.
+- The first retraction run found a side-stay closure error. Projecting the forward fold direction into the plane perpendicular to the two end pins corrected it. Close-ups also identified a missing hinge offset on the inner door. After the correction, 57 suspension and steering poses and 81 retraction positions passed. The four simulated pushrods held length to within 0.001 mm. Port tyre mesh samples cleared the modeled inboard seal by at least 3.8 mm. The test is discrete and does not certify continuous contact clearance.
+- The [flight deck](../Pics/737-600-deck.png) registered 36 interactive controls. Unity checked all 225 selector combinations on the six display units, MFD transfer and VHF standby exchange. The cabin passed individual ray picks and independent motion tests for tables and shades. All four entry doors were swept through 404 poses. Twelve paints kept a stable mesh count.
+- CPU fixtures covered 2,161 seat labels across fourteen variants, 18 landing drops on the 737-600 and 332 reduced-order guidance trials across the fleet. Worst final errors were 0.901 m in altitude, 0.079 m/s in ground speed and 0.024 degrees in heading. Eighteen fault cases and adapter contract tests passed.
+- The install ZIP has 16 files under GameData/ReVehicles. Both package validators rejected all ten malformed archives, including double GameData and a second copy of GameData inside the mod.
+
+KSP was not started. In-game loading, native and replacement crew, full-manifest performance, flight and landing handling, camera/input ownership and installed FAR, ReAtmo, ReCam and city-mod combinations remain open. The 737-600 gear links use estimated dimensions. Cabin finishes combine airline references and the flight deck does not model independent display computer failures.
+
 ## 0.0.13-alpha.1 - Boeing 737-500
 
 The [737-500 selection](737-500.md) has 83 Unity reference views. All thirteen aircraft ran in Unity 2019.4.18f1c1. The three Classics received a second pass after reviewing exterior and flight-deck close-ups.

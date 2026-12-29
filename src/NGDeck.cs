@@ -6,8 +6,8 @@ internal sealed partial class Jet
 {
     const float NGOut=.672f,NGIn=.387f,NGRow=.191f,NGFace=18.091f;
     const float NGStandbyX=-.191f,NGGearX=.192f,NGTilt=50f;
-    string NgModel=>er?"737-900ER":seven?"737-700":"737-800";
-    string NgPowerplant=>er?"CFM56-7B27":seven?"CFM56-7B24":"CFM56-7B26";
+    string NgModel=>er?"737-900ER":six?"737-600":seven?"737-700":"737-800";
+    string NgPowerplant=>er?"CFM56-7B27":six?"CFM56-7B22":seven?"CFM56-7B24":"CFM56-7B26";
     static Vector3 NGGearAxis=>V(NGGearX,.187f,18.072f);
     static Vector3 NGLower(float x,float y,float d)=>
         V(0,.006f,17.994f)+Quaternion.Euler(NGTilt,0,0)*V(x,y,-d);
@@ -31,7 +31,8 @@ internal sealed partial class Jet
             Box(Plate,V(.524f*s,.045f,18.129f),V(.563f,.017f,.051f));
             var selector=V(.559f*s,.362f,18.122f);
             Box(Plate,selector,V(.197f,.074f,.038f));
-            for(int j=-1;j<=1;j+=2){
+            if(six)SixSelectors(s,selector);
+            else for(int j=-1;j<=1;j+=2){
                 float x=selector.x+.049f*j*s;
                 Dial(x,.355f,18.102f,.015f);
                 Legend(j>0?"MAIN PANEL":"LOWER DU",V(x,.389f,18.102f),.0064f);
@@ -58,8 +59,8 @@ internal sealed partial class Jet
             Legend(s<0?"SPEED BRAKE ARMED":"SPEED BRAKE EXT",V(.356f*s,.337f,18.101f),.0057f,Trim);
         }
 
-        if(er){ErStandby();NgMfdPanel();}
-        else if(seven)SevenStandby();
+        if(er||six){ErStandby();NgMfdPanel();}
+        else if(plainNg)SevenStandby();
         else LateStandby();
 
         // Three gear lamps and a gated wheel handle, right of the upper DU.
@@ -183,7 +184,7 @@ internal sealed partial class Jet
         Box(Slate,V(0,.061f,17.518f),V(.433f,.105f,.58f));
         Box(Plate,V(0,-.326f,17.997f),V(.407f,.294f,.366f));
         var q=Quaternion.Euler(NGTilt,0,0);
-        if(seven){
+        if(plainNg){
             // The early three-gauge stack extends below the ISFD panel.
             // Step the bracket shoulders down to clear the bottom of the RMI.
             Box(Slate,NGLower(0,0,0),V(.282f,.23f,.057f),q);

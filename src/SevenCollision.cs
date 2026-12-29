@@ -39,8 +39,8 @@ internal sealed partial class Jet
                 new[]{1.35f,3.44f,5.8f,12.9f,SevenTipRoot,JetModel.SevenSpan/2};
             ContactHull("Wing hull "+s,x.Length,12,(r,i)=>{
                 float t=.5f-.5f*Mathf.Cos(Tau*i/12);
-                var p=seven&&r==x.Length-1?SevenTipPoint(s,1,t,0):Foil(s,x[r],t,i<6?1:-1);
-                if(seven&&r==x.Length-1)p.y+=.005f*Mathf.Sin(Tau*i/12);
+                var p=plainNg&&r==x.Length-1?SevenTipPoint(s,1,t,0):Foil(s,x[r],t,i<6?1:-1);
+                if(plainNg&&r==x.Length-1)p.y+=.005f*Mathf.Sin(Tau*i/12);
                 return p+V(0,0,WingShift);
             });
             if(er){
@@ -58,12 +58,14 @@ internal sealed partial class Jet
             float[] flat={0,.007f,.068f,.142f,.171f,.156f,.076f};
             ContactHull("Cowl hull "+s,z.Length,16,(r,i)=>
                 center+NgSection(Tau*i/16,rad[r],z[r],flat[r]));
+            if(six)continue;
             ContactHull("Tailplane hull "+s,2,4,(r,i)=>{
                 bool front=i==0||i==3;
                 float y=(r==0?.96f:1.78f)+(i<2?1:-1)*(r==0?.118f:.049f);
                 return V(s*(r==0?.5f:7.175f),y,AftShift+(r==0?(front?-14.25f:-19.13f):(front?-19.45f:-20.88f)));
             });
         }
+        if(six){SixTailHulls();return;}
         ContactHull("Fin hull",2,4,(r,i)=>{
             bool front=i==0||i==3;
             return V((i<2?-1:1)*(r==0?.24f:.058f),r==0?1.3f:BoeingFinHeight,

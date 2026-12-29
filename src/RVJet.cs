@@ -31,6 +31,7 @@ public sealed partial class RVJet : ModuleCommand
     [KSPField(isPersistant=true,guiName="Cabin brightness",guiUnits="%",guiFormat="F0")]
     [UI_FloatRange(minValue=15f,maxValue=100f,stepIncrement=1f)]
     public float fourCabinLevel=100;
+    bool CabinDimmable=>JetModel.ClEis(aircraft)||aircraft==Airliner.B736;
     float fourCompression;
     bool fourLoaded;
     bool EisServiceReady=>JetModel.ClEis(aircraft)&&vessel&&!vessel.packed&&
@@ -200,7 +201,7 @@ public sealed partial class RVJet : ModuleCommand
         airbus=JetModel.IsAirbus(aircraft);
         bool four=aircraft==Airliner.B734;
         Fields[nameof(skidStatus)].guiActive=four||aircraft==Airliner.B739;
-        Fields[nameof(fourCabinLevel)].guiActive=JetModel.ClEis(aircraft);
+        Fields[nameof(fourCabinLevel)].guiActive=CabinDimmable;
         Events[nameof(ServiceFourSkid)].guiActive=four;
         var stairEvent=Events[nameof(ToggleAirstairs)];
         stairEvent.guiActive=aircraft==Airliner.A319;
@@ -217,7 +218,7 @@ public sealed partial class RVJet : ModuleCommand
         model = Airframe.Install(part,aircraft);
         if(model&&Airframe.Find(model,out var initial)){
             if(initial.a319||initial.classic)RestoreRadios(initial);
-            if(initial.er||initial.seven||initial.clSeries)initial.NGStandbyKHz=ngStandby;
+            if(initial.er||initial.plainNg||initial.clSeries)initial.NGStandbyKHz=ngStandby;
             if(initial.cl400){
                 fourCrush=float.IsNaN(fourCrush)?0:Mathf.Clamp01(fourCrush);
                 fourInspection=JetModel.FourInspection(fourInspection,fourCrush,false);
@@ -228,6 +229,8 @@ public sealed partial class RVJet : ModuleCommand
             if(JetModel.ClEis(aircraft)){
                 if(!(fourFuelUsedKg>=0)||double.IsInfinity(fourFuelUsedKg))fourFuelUsedKg=0;
                 initial.fourFuelUsedKg=fourFuelUsedKg;
+            }
+            if(CabinDimmable){
                 fourCabinLevel=float.IsNaN(fourCabinLevel)?100:Mathf.Clamp(fourCabinLevel,15,100);
                 initial.SetCabinLevel(fourCabinLevel*.01f);
             }
@@ -351,7 +354,7 @@ public sealed partial class RVJet : ModuleCommand
         viewWasActive = walk.Active;
         if(Airframe.Find(model,out var airframe)){
             if(airframe.cl400)airframe.FourSkidPose(fourCompression);
-            if(JetModel.ClEis(aircraft))airframe.SetCabinLevel(fourCabinLevel*.01f);
+            if(CabinDimmable)airframe.SetCabinLevel(fourCabinLevel*.01f);
             if(airframe.er)airframe.ErSkidPose(erSkidExtension,erSkidCompression);
             airframe.FlapSelector=detent;
             airframe.acfCleanOne=cleanOne;
@@ -397,7 +400,7 @@ public sealed partial class RVJet : ModuleCommand
         contact = grounded = false;
         if(Airframe.Find(model,out var rig)){
             rig.ResetContacts(dt);
-            if(rig.seven||rig.er||rig.clSeries)rig.leverThrust=c.mainThrottle;
+            if(rig.plainNg||rig.er||rig.clSeries)rig.leverThrust=c.mainThrottle;
         }
         if (gear > .99f)
         {
@@ -411,7 +414,7 @@ public sealed partial class RVJet : ModuleCommand
         AdvanceEntries(dt);
         gear = JetModel.Approach(gear, retract ? 0 : 1, dt, 8);
         float rho = (float)vessel.atmDensity;
-        if(JetModel.HasSlatsOnly(aircraft)||JetModel.ClSeries(aircraft)||aircraft==Airliner.B737||aircraft==Airliner.B739)
+        if(JetModel.HasSlatsOnly(aircraft)||JetModel.ClSeries(aircraft)||JetModel.PlainNg(aircraft)||aircraft==Airliner.B739)
             equivalentKnots=JetModel.EquivalentKnots((v-ambientWind).magnitude,rho);
         if(JetModel.HasSlatsOnly(aircraft)){
             slatsOnly=JetModel.AcfSlatsOnly(detent,lastLever,slatsOnly,equivalentKnots);
@@ -425,12 +428,12 @@ public sealed partial class RVJet : ModuleCommand
         if (!vessel.mainBody.atmosphereContainsOxygen || rho < .02f) engine = false;
         spool = JetModel.Approach(spool, engine ? .18f + .82f * c.mainThrottle : 0, dt, 6);
         float thrust = engine ? JetModel.TakeoffThrust(aircraft) * spool * spool * Mathf.Clamp01(rho / 1.225f) : 0;
-        if(rig!=null&&rig.clSeries)rig.clFuelKgPerHour=0;
+        if(rig!=null&&(rig.clSeries||rig.six))rig.clFuelKgPerHour=0;
         if (thrust > 0)
         {
             double demand = thrust * JetModel.FuelKgPerKnSecond * dt / 5;
             double supplied = part.RequestResource("LiquidFuel", demand);
-            if(rig!=null&&rig.clSeries)rig.clFuelKgPerHour=JetModel.FuelPerEngine(supplied,dt);
+            if(rig!=null&&(rig.clSeries||rig.six))rig.clFuelKgPerHour=JetModel.FuelPerEngine(supplied,dt);
             if(JetModel.ClEis(aircraft)){
                 fourFuelUsedKg+=JetModel.FuelUsedPerEngine(supplied);
                 if(rig!=null)rig.fourFuelUsedKg=fourFuelUsedKg;

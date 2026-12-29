@@ -1,5 +1,14 @@
 # Change log
 
+## 0.0.14-alpha.1 - Boeing 737-600
+
+- Add the 31.24 m short NG with plain wingtips, two CFM56-7B22 engines, 108 passenger seats, a four-seat exit row, 88 tables and 60 shades.
+- Model the swept horizontal tail, dorsal fillet, rudder, elevator hinges, static wicks and twelve convex collision volumes.
+- Keep the outer wheels exposed when stowed. Articulate three panels per main leg using trunnion and side-stay linkages.
+- Add four display selectors, independent checklist sliders, an integrated standby instrument, a heading card and a fuel flow readout.
+- Scale lateral response and wing deflection to the 34.32 m span on both the 737-600 and 737-700.
+- Install fourteen aircraft in a single GameData/ReVehicles directory. See the [validation record](docs/validation.md) for remaining in-game checks.
+
 ## 0.0.13-alpha.1 - Boeing 737-500
 
 - Add the 31.01 m Classic with 18,500 lbf CFM56-3B1 engines, a shorter wheelbase, plugged window bays and model-specific suspension tuning.

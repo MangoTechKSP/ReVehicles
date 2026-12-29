@@ -11,7 +11,8 @@ internal sealed partial class Jet
         EcamToConfig, EcamAll, EcamUpper, EcamLower,
         ClAdiL, ClAdiR, ClHsiL, ClHsiR, ClMapL, ClMapR,
         FourFuel, FourReset, FourN1L, FourN1R,
-        FiveMapL, FiveMapR, FiveChartL, FiveChartR, FiveTest }
+        FiveMapL, FiveMapR, FiveChartL, FiveChartR, FiveTest,
+        SixMainL, SixMainR, SixLowerL, SixLowerR, SixCardL, SixCardR }
     internal struct Switch
     {
         internal Command action;
@@ -177,7 +178,7 @@ internal sealed partial class Jet
             Rod(Bakelite,hub-V(.13f,0,0),hub+V(.13f,0,0),.023f,16);
             Box(Bakelite,hub+V(0,.022f,-.016f),V(.109f,.11f,.066f));
             Box(0x51555c,hub+V(0,.018f,-.053f),V(.08f,.052f,.009f));
-            if(er)ErChecklist(i,hub);
+            if(er||six)ErChecklist(i,hub);
             else if(cl500)FiveYokeCard(hub);
             else{
                 Box(0xdee0d9,hub+V(0,.051f,-.061f),V(.097f,.128f,.004f));
@@ -199,6 +200,7 @@ internal sealed partial class Jet
                     Hot(Command.Disconnect,"Autopilot disconnect",c+V(.019f*s,0,-.022f),V(.087f,.086f,.081f),yokes[i]);
                 }
             }
+            if(six)SixCardSlider(i,hub);
         }
         var pivot=V(0,.115f,17.64f);
         quadrant=Begin("Thrust levers",shell,pivot);

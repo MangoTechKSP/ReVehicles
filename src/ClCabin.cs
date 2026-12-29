@@ -236,9 +236,9 @@ internal sealed partial class Jet
             for(int i=0;i<7;i++)
                 Box(0x99948b,V(x,-.372f+i*.028f,face-.03f),V(.221f,.011f,.005f));
         }
-        Box(ClWalnut,V(-.739f,cl500?1.11f:.929f,face-.034f),V(.416f,.122f,.014f));
-        Legend("LAVATORY",V(-.739f,cl500?1.134f:.953f,face-.043f),.038f,ClIvory);
-        Box(0x388662,V(-.739f,cl500?1.083f:.902f,face-.044f),V(.12f,.018f,.006f));
+        Box(ClWalnut,V(-.739f,(cl500||six)?1.11f:.929f,face-.034f),V(.416f,.122f,.014f));
+        Legend("LAVATORY",V(-.739f,(cl500||six)?1.134f:.953f,face-.043f),.038f,ClIvory);
+        Box(0x388662,V(-.739f,(cl500||six)?1.083f:.902f,face-.044f),V(.12f,.018f,.006f));
         Box(Al,V(-.679f,.447f,face-.037f),V(.084f,.212f,.019f));
         Box(Dark,V(-.679f,.447f,face-.048f),V(.049f,.167f,.005f));
         Box(Al,V(.889f,.513f,face-.018f),V(.956f,.04f,.078f));
@@ -261,7 +261,7 @@ internal sealed partial class Jet
             for(int j=0;j<3;j++)
                 Box(j==0?Annun:Al,V(x-.068f+j*.068f,.966f,face-.04f),V(.029f,.026f,.014f));
         }
-        if(cl500)return;
+        if(cl500||six)return;
         // Port wardrobe and pair of forward-facing folding crew seats.
         Box(ClIvory,V(-.97f,.231f,15.195f),V(1.155f,1.422f,.37f));
         Box(ClIvory,V(-.76f,1.173f,15.195f),V(.735f,.462f,.37f));

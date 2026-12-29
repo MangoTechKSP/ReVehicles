@@ -30,7 +30,7 @@ internal sealed partial class Jet
         Transform parent=StationGroup("Wing box "+s,WingShift);
 
         for(int i=0;i<spans.Length-1;i++){
-            float a=spans[i],b=seven&&i==6?SevenTipRoot:spans[i+1];
+            float a=spans[i],b=plainNg&&i==6?SevenTipRoot:spans[i+1];
             // The fixed wing box extends aft over the trunnion. Run the
             // hinge back into the normal flap line outside the wheel bay.
             float Edge(float x)=>Mathf.Lerp(.865f,.722f,Mathf.InverseLerp(4.3f,5.8f,x));
@@ -100,7 +100,7 @@ internal sealed partial class Jet
             }
             last=origin;parent=w;
         }
-        if(seven){PlainTip(s,parent,last);return;}
+        if(plainNg){PlainTip(s,parent,last);return;}
         if(ng){BlendedWinglet(s,parent,last);return;}
         Begin("Advanced technology tip",parent,last,last);
         foreach(int up in new[]{-1,1}){

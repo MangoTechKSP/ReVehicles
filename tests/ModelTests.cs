@@ -223,7 +223,7 @@ internal static class ModelTests
             Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
             Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
         }
-        Check(total==2053,"all thirteen cabin manifests");
+        Check(total==2161,"all fourteen cabin manifests");
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
         for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
         Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
@@ -245,7 +245,7 @@ internal static class ModelTests
             Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
             Near(sink,0,.001,"737-800W settled sink rate");
         }
-        Console.WriteLine("PASS thirteen typed variants, legacy configuration, 2053 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+        Console.WriteLine("PASS fourteen typed variants, legacy configuration, 2161 seat labels, 737-800W cabin, takeoff thrust and nine drops");
     }
     static void CheckCl500()
     {
@@ -403,6 +403,61 @@ internal static class ModelTests
             Near(wing.left,-.14*28.88/35.79,.001,"737-300 ground droop");
         }
         Console.WriteLine("PASS 737-300: 128 seats, CFM56-3B1 fuel and thrust, Classic drag, 15 drops, four flex time steps");
+    }
+    static void CheckSix()
+    {
+        const Airliner type=Airliner.B736;
+        Check(JetModel.Resolve("B736",true,true,true)==type&&JetModel.PlainNg(type)&&
+            JetModel.ShortBoeing(type)&&JetModel.IsNg(type)&&!JetModel.ClSeries(type)&&
+            JetModel.Title(type)=="737-600","737-600 variant");
+        Check(JetModel.Capacity(type)==110&&JetModel.PremiumRows(type)==2,"737-600 mixed layout");
+        int trays=0;
+        for(int i=2;i<110;i++){
+            Check(JetModel.SeatLabel(type,i)==JetModel.SeatLabel(Airliner.B735,i)&&
+                JetModel.Seat(type,i,out float x,out float z)&&SixSeats.Eye(0,1,z+.13f)&&
+                !SixSeats.Eye(x,.65f,z),"737-600 seat and accessible aisle");
+            if(SixSeats.HasTray(i))trays++;
+        }
+        Check(trays==88&&JetModel.SeatLabel(type,46)=="9C"&&JetModel.SeatLabel(type,49)=="9E"&&
+            JetModel.SeatLabel(type,50)=="10C"&&JetModel.SeatLabel(type,109)=="19F","737-600 exit seating");
+        for(int step=-300;step<=1783;step++)Check(SixSeats.Eye(0,1,step/100f),"737-600 continuous aisle");
+        foreach(int side in new[]{-1,1}){
+            for(int i=0;i<=145;i++)Check(SixSeats.Eye(side*i/100f,.85f,SixSeats.ExitAisle),"737-600 exit aisle");
+            for(float z=SixSeats.ExitAisle;z<7.70f;z+=.01f)
+                Check(SixSeats.Eye(1.45f*side,.85f,z),"737-600 turn beside row 9");
+            Check(SixSeats.Eye(1.45f*side,.85f,7.70f)&&!SixSeats.Eye(side,.85f,7.70f)&&
+                !SixSeats.Eye(1.45f*side,1,7.70f),"737-600 hatch and overhead limit");
+            Check(SixSeats.Eye(side,.85f,-2.59f)&&!SixSeats.Eye(side,.85f,SixSeats.RearPartition),
+                "737-600 rear vestibule and partition");
+        }
+        Near(JetModel.NoseStation(type)-JetModel.MainStation(type),11.23,.0001,"737-600 wheelbase");
+        Near(JetModel.Center(type),5.74+11.23/9,.0001,"737-600 balance");
+        Near(JetModel.TakeoffThrust(type),195.72175,.001,"737-600 pair of CFM56-7B22 engines");
+        Near(JetModel.DynamicLoad(1.225f,100,type),763.175,.001,"737-600 reference wing area");
+        Near(JetModel.SixWingShift+2.96+1.47,12.22,.0001,"737-600 nacelle lip station");
+        Near(JetModel.SixTailShift-21.06,-8.73,.0001,"737-600 fuselage tail");
+        float clean=JetModel.Drag(0,0,0,0,0,type);
+        Check(clean<JetModel.Drag(0,0,0,0,0,Airliner.B737)&&JetModel.Drag(1,0,0,0,0,type)-clean>.045,
+            "737-600 shorter barrel and plain tips");
+        foreach(var plain in new[]{type,Airliner.B737}){
+            var wing=new JetModel.WingResponse();
+            for(int i=0;i<250;i++)wing.Step(550,0,.02f,plain);
+            Near(wing.left,(550*.00116-.14)*34.32/35.79,.001,"plain NG flex calibration");
+            Near(wing.left,wing.right,.0001,"plain NG symmetric loading");
+        }
+        foreach(float mass in new[]{36.378f,51.936f,55.111f,57.275f,65.544f,65.770f})
+        foreach(float dt in new[]{.01f,.02f,.04f}){
+            float sink=1.8f,stroke=0;
+            for(int i=0;i<8/dt;i++){
+                float support=stroke<0?0:JetModel.NormalForce(1,stroke,-sink,type);
+                sink+=(9.81f-support/mass)*dt;
+                stroke+=sink*dt;
+                Check(stroke<.45f&&support>=0,"737-600 compression and contact");
+            }
+            Near(JetModel.SixClearance+.2f-stroke,.61f-.15f*(mass-36.378f)/(65.770f-36.378f),.001,"737-600 nacelle clearance");
+            Near(sink,0,.001,"737-600 damped touchdown");
+        }
+        Console.WriteLine("PASS 737-600: 108 seats, 88 trays, 9BCDE aisle, 18 drops, CFM56-7B22 and plain NG flex");
     }
     static void CheckSeven()
     {
@@ -724,6 +779,7 @@ internal static class ModelTests
         CheckAudio();
         CheckNg();
         CheckSeven();
+        CheckSix();
         CheckCl300();
         CheckCl400();
         CheckCl500();

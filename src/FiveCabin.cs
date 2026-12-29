@@ -83,18 +83,18 @@ internal sealed partial class Jet
         Legend((row+1).ToString(),label-V(.008f*side,0,0),.024f,Letter,0,side*90);
     }
 
-    void FiveService()
+    void FiveService(float exit=FiveSeats.Exit,float aisle=FiveSeats.ExitAisle,float rear=FiveSeats.RearPartition)
     {
         // Both pairs of attendants are on the port side. Their stowed pans
         // end before the passenger door openings and face the entry aisles.
-        foreach(float z in new[]{16.674f,FiveSeats.RearPartition}){
+        foreach(float z in new[]{16.674f,rear}){
             Box(FiveTrimIvory,V(-.866f,.222f,z+.021f),V(.982f,1.401f,.046f));
             for(int n=0;n<2;n++){
                 float x=-.635f-.457f*n;
                 CeoJumpseat(x,z);
             }
         }
-        ExitSign(-1,FiveSeats.RearPartition);
+        ExitSign(-1,rear);
         for(int s=-1;s<=1;s+=2){
             // Compact port emergency stowage opposite a two-door coat closet.
             float x=.951f*s;
@@ -111,9 +111,9 @@ internal sealed partial class Jet
             Box(0xba974b,V(x,.497f,15.165f),V(1.102f,.029f,.009f));
             // Mark the dogleg behind the short bank without adding false
             // window-seat pedestals or a tray at either end of the passage.
-            Box(0xc6c6a5,V(.861f*s,-.474f,FiveSeats.ExitAisle),V(1.179f,.005f,.013f));
-            Box(0xc6c6a5,V(1.452f*s,-.474f,7.4875f),V(.013f,.005f,FiveSeats.Exit-FiveSeats.ExitAisle));
-            Box(0xc6c6a5,V(1.537f*s,-.474f,FiveSeats.Exit),V(.183f,.005f,.013f));
+            Box(0xc6c6a5,V(.861f*s,-.474f,aisle),V(1.179f,.005f,.013f));
+            Box(0xc6c6a5,V(1.452f*s,-.474f,(exit+aisle)*.5f),V(.013f,.005f,exit-aisle));
+            Box(0xc6c6a5,V(1.537f*s,-.474f,exit),V(.183f,.005f,.013f));
         }
     }
 }

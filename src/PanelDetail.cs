@@ -12,7 +12,7 @@ internal sealed partial class Jet
     }
     const int Plate=0x363e49,Guard=0x12171c,Chrome=0xabb6c1;
     // A shallow glareshield leaves the P2 MFD keys visible from both seats.
-    float McpDepth=>seven||er||clSeries?.104f:0;
+    float McpDepth=>plainNg||er||clSeries?.104f:0;
     Vector3 Mcp(float x,float y,float z)=>V(x,y,z+McpDepth);
     void ModePanel()
     {
@@ -126,7 +126,7 @@ internal sealed partial class Jet
                 Rod(i%2==0?Knob:Trim,p+V(0,.02f,0),p+V(0,.036f,0),.014f);
             }
         }
-        if(seven||er||clSeries){SevenRadio();return;}
+        if(plainNg||er||clSeries){SevenRadio();return;}
         for(int s=-1;s<=1;s+=2){
             var tray=V(.084f*s,.097f,17.309f);
             if(ng)Hot(s<0?Command.RadioDown:Command.RadioUp,s<0?"COM 1  -25 kHz":"COM 1  +25 kHz",
