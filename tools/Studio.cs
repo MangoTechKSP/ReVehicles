@@ -16,7 +16,30 @@ public static class Studio
         px.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);px.Apply();
         File.WriteAllBytes(Path.Combine(dest,"737-9-"+name+".png"),px.EncodeToPNG());
         Debug.Log("RVTEST "+name+" "+px.GetPixel(720,450));
-        RenderTexture.active=null;cam.targetTexture=null;Object.DestroyImmediate(px);rt.Release();
+        RenderTexture.active=null;cam.targetTexture=null;Object.DestroyImmediate(px);rt.Release();Object.DestroyImmediate(rt);
+    }
+    static void PaintChart(Jet jet)
+    {
+        const int w=680,h=254;
+        var chart=new Texture2D(2*w,6*h,TextureFormat.RGB24,false);
+        var rt=new RenderTexture(w,h,24){antiAliasing=4};
+        cam.targetTexture=rt;
+        cam.transform.position=new Vector3(-57,4,9);
+        cam.transform.LookAt(new Vector3(0,2.8f,0));
+        cam.fieldOfView=17;
+        int meshes=jet.root.GetComponentsInChildren<MeshFilter>(true).Length;
+        for(int i=0;i<Jet.Schemes.Length;i++){
+            jet.Repaint(i);
+            cam.Render();RenderTexture.active=rt;
+            chart.ReadPixels(new Rect(0,0,w,h),w*(i%2),h*(5-i/2),false);
+        }
+        chart.Apply();
+        File.WriteAllBytes(Path.Combine(dest,"737-9-liveries.png"),chart.EncodeToPNG());
+        RenderTexture.active=null;cam.targetTexture=null;
+        Object.DestroyImmediate(chart);rt.Release();Object.DestroyImmediate(rt);
+        jet.Repaint(0);
+        if(meshes!=jet.root.GetComponentsInChildren<MeshFilter>(true).Length)throw new System.Exception("Livery rebuilt geometry");
+        Debug.Log("RVTEST livery chart "+Jet.Schemes.Length+" schemes with stable mesh count");
     }
     static void Sun(Vector3 dir,float intensity,Color color)
     {
@@ -29,10 +52,17 @@ public static class Studio
         var aircraft=new GameObject("Preview host").transform;
         var jet=new Jet(aircraft);
         void Inventory(string name){
-            var filters=jet.root.GetComponentsInChildren<MeshFilter>();
+            var filters=jet.root.GetComponentsInChildren<MeshFilter>().Where(m=>m.GetComponent<Renderer>().enabled).ToArray();
             Debug.Log("RVTEST "+name+" meshes "+filters.Length+" tris "+filters.Sum(f=>f.sharedMesh.triangles.Length/3)+" submeshes "+filters.Sum(f=>f.sharedMesh.subMeshCount));
         }
         Inventory("outside");
+        jet.Range(120,false);
+        Inventory("distant");
+        if(jet.root.GetComponentsInChildren<MeshRenderer>().Count(r=>r.enabled)!=2)throw new System.Exception("LOD not active");
+        jet.Range(165,false);
+        if(jet.root.GetComponentsInChildren<MeshRenderer>().Count(r=>r.enabled)!=2)throw new System.Exception("LOD hysteresis");
+        jet.Range(125,true);
+        Inventory("close restored");
         if(jet.root.Find("Cabin"))throw new System.Exception("Cabin built before entry");
         jet.ShowCabin(true);
         if(jet.switches.Count<15)throw new System.Exception("Not enough interactive controls");
@@ -62,6 +92,21 @@ public static class Studio
         var ground=GameObject.CreatePrimitive(PrimitiveType.Plane);
         ground.transform.position=Vector3.down*3.21f;ground.transform.localScale=Vector3.one*60;
         ground.GetComponent<Renderer>().sharedMaterial=new Material(Shader.Find("Standard")){color=new Color(.36f,.38f,.41f)};
+        jet.ShowCabin(false);
+        jet.Range(100,false);
+        Shot("distance",new Vector3(-169,52,188),new Vector3(0,1,0),45);
+        jet.Range(350,false);
+        jet.ShowCabin(true);
+        PaintChart(jet);
+        var oleo=jet.root.Find("Nose gear/Oleo 0");
+        var neutral=oleo.localPosition;
+        jet.Contact(1,.18f,17,12);
+        if(Mathf.Abs(oleo.localPosition.y-neutral.y-.18f)>.001f||Mathf.Abs(oleo.localEulerAngles.y-17)>.01f)throw new System.Exception("Nose suspension");
+        jet.ResetContacts(.02f);
+        if(oleo.Find("Wheel pair 0").localEulerAngles.x<30||Mathf.Abs(oleo.localPosition.y-neutral.y+.2f)>.001f)throw new System.Exception("Tire rollout or unloaded oleo");
+        for(int i=0;i<3;i++)jet.Contact(i,0,i==1?12:0,0);
+        Shot("gear",new Vector3(-2.25f,-2.16f,17.2f),new Vector3(0,-2.45f,15.2f),37);
+        jet.Contact(1,0,0,0);
         Shot("apron",new Vector3(-34,11,37),new Vector3(0,1,0),34);
         Shot("nose",new Vector3(-8,.19f,22.8f),new Vector3(0,.07f,18.26f),32);
         Shot("galley",new Vector3(0,.77f,14.36f),new Vector3(0,.44f,15.73f),72);
@@ -76,10 +121,14 @@ public static class Studio
         Shot("captain",new Vector3(-.52f,.79f,17.52f),new Vector3(-.43f,.36f,18.18f),84);
         Shot("deck",new Vector3(0,.76f,17.19f),new Vector3(0,.245f,18.17f),73);
         jet.ConfigureView(false);
-        jet.Pose(0,0,0,0,0,1,1,0,0,0);
+        var wings=new JetModel.WingResponse();
+        jet.Pose(0,0,0,0,0,1,1,0,wings,0);
         Shot("entry",new Vector3(-5,1.35f,13.6f),new Vector3(-1.3f,.4f,15.18f),48);
-        jet.Pose(.45f,.3f,.4f,.85f,.8f,0,0,.6f,1.7f,.02f);
-        for(int i=0;i<100;i++)jet.Pose(.45f,.3f,.4f,.85f,.8f,0,0,.6f,1.7f,.02f);
+        for(int i=0;i<160;i++){
+            wings.Step(1160,-740,.02f);
+            jet.Pose(.45f,.3f,.4f,.85f,.58f,0,0,.6f,wings,.02f);
+        }
+        Debug.Log("RVTEST tip response "+wings.left+" / "+wings.right);
         if(Mathf.Abs(jet.DoorPosition(0).z-15)>.001f)throw new System.Exception("Door did not return");
         jet.ShowCabin(false);
         ground.SetActive(false);

@@ -16,6 +16,9 @@ public sealed partial class RVJet : ModuleCommand
     [KSPField(isPersistant = true)] public float door, gear = 1, spool, flap, spoiler;
     [KSPField(guiActive = true, guiName = "Annunciator")] public string alert = "Standby";
     [KSPField(guiActive = true, guiName = "COM 1")] public string reply = "No clearance";
+    readonly AeroLink atmosphere=new AeroLink();
+    Vector3 ambientWind;
+    [KSPField(guiActive=true,guiName="Aerodynamics")] public string airSource="RVJet";
     readonly CabinView walk = new CabinView();
     [KSPField(isPersistant = true, guiActive = true, guiName = "View numpad keys")]
     [UI_Toggle(enabledText = "On", disabledText = "Off")]
@@ -29,6 +32,7 @@ public sealed partial class RVJet : ModuleCommand
     protected override void OnDestroy()
     {
         if (AutopilotOn)director.Disconnect("Unload");
+        atmosphere.Detach();
         CleanupUI();
         GameEvents.onVesselChange.Remove(ReleaseCabinOnVesselChange);
         CloseTutorial();
@@ -50,7 +54,7 @@ public sealed partial class RVJet : ModuleCommand
     void OnDisable() => ReleaseCabinControls();
     Transform model, placementBounds;
     bool panel, contact, grounded, wheelContactReported;
-    float load;
+
     Rect window = new Rect(32, 80, 290, 310);
     readonly RaycastHit[] hits = new RaycastHit[24];
     readonly System.Collections.Generic.List<MonoBehaviour> markers = new System.Collections.Generic.List<MonoBehaviour>();
@@ -60,16 +64,32 @@ public sealed partial class RVJet : ModuleCommand
         if (frequency == khz) reply = message;
     }
 
+    [KSPField(isPersistant=true)] public int livery;
+    [KSPField(guiActiveEditor=true,guiActive=true,guiName="Livery")] public string paintName="Pacific";
+    [KSPEvent(guiActiveEditor=true,guiActive=true,guiName="Previous livery")]
+    public void PreviousPaint()=>SelectPaint(livery-1);
+    [KSPEvent(guiActiveEditor=true,guiActive=true,guiName="Next livery")]
+    public void NextPaint()=>SelectPaint(livery+1);
+    void SelectPaint(int choice)
+    {
+        int count=Jet.Schemes.Length;
+        livery=((choice%count)+count)%count;
+        paintName=(livery+1)+" / "+count+"  "+Jet.Schemes[livery];
+        if(model&&Airframe.Find(model,out var jet))jet.Repaint(livery);
+    }
     public override void OnStart(StartState state)
     {
         base.OnStart(state);
         model = Airframe.Install(part);
+        SelectPaint(livery);
         if (!model) alert = "Airframe unavailable";
-        else Airframe.Pose(model, 0, 0, 0, flap, spoiler, door, gear, spool, 0, 0);
+        else Airframe.Pose(model, 0, 0, 0, flap, spoiler, door, gear, spool, wings, 0);
         if(model)placementBounds=model.Find("Gear placement bounds");
         SetupUI();
         if (HighLogic.LoadedSceneIsFlight)
         {
+            atmosphere.Attach(part);
+            airSource=atmosphere.Status;
             GameEvents.onVesselChange.Remove(ReleaseCabinOnVesselChange);
             GameEvents.onVesselChange.Add(ReleaseCabinOnVesselChange);
         }
@@ -78,7 +98,7 @@ public sealed partial class RVJet : ModuleCommand
     [KSPEvent(guiActive = true, guiName = "Flight deck")]
     public void Panel() => panel = !panel;
     [KSPEvent(guiActive = true, guiName = "Start / shut down engines")]
-    public void Engines() { if (!open && door == 0) engine = !engine; }
+    public void Engines() { if ((engine||!atmosphere.Conflict) && !open && door == 0) engine = !engine; }
     [KSPEvent(guiActive = true, guiName = "Open / close boarding door")]
     public void Boarding()
     {
@@ -105,6 +125,7 @@ public sealed partial class RVJet : ModuleCommand
     }
     void Draw(int id)
     {
+        if(atmosphere.Conflict)GUILayout.Label(airSource);
         GUILayout.Label(alert + "   N1 " + spool.ToString("P0"));
         if (GUILayout.Button(engine ? "Engine cutoff" : "Engine start")) Engines();
         if (GUILayout.Button(open ? "Close door" : "Open door (parked, engines off)")) Boarding();
@@ -126,6 +147,11 @@ public sealed partial class RVJet : ModuleCommand
             Tower?.Transmit(vessel.id, frequency, "REQUEST_CLEARANCE");
         }
         GUILayout.Label(reply);
+        GUILayout.BeginHorizontal();
+        if(GUILayout.Button("<",GUILayout.Width(34)))PreviousPaint();
+        GUILayout.Label(paintName);
+        if(GUILayout.Button(">",GUILayout.Width(34)))NextPaint();
+        GUILayout.EndHorizontal();
         GuidancePanel();
         if (GUILayout.Button("Captain seat")) { walk.Show(model,0);panel=false; }
         if (ReVehiclesBridge.HasAirports && GUILayout.Button("ReCivil airports")) OpenAirports();
@@ -150,9 +176,7 @@ public sealed partial class RVJet : ModuleCommand
             if (walk.Active) Airframe.SetPilotView(model, walk.Seat < 2 ? walk.Seat : -1);
         }
         viewWasActive = walk.Active;
-        var c = vessel.ctrlState;
-        c = GuidedControls(c);
-        Airframe.Pose(model, c.roll, c.pitch, c.yaw, flap, spoiler, door, gear, spool, load, Time.deltaTime);
+        Airframe.Pose(model, surfaceRoll, surfacePitch, surfaceYaw, flap, spoiler, door, gear, spool, wings, Time.deltaTime);
         Vector3 up = vessel.upAxis;
         Airframe.Instruments(model, (float)vessel.srfSpeed, (float)vessel.altitude, (float)vessel.verticalSpeed,
             JetModel.PitchDegrees(Vector3.Dot(model.forward, up)),
@@ -160,6 +184,8 @@ public sealed partial class RVJet : ModuleCommand
         if(walk.Active)walk.Render();
     }
     bool viewWasActive;
+    JetModel.WingResponse wings;
+    float surfaceRoll,surfacePitch,surfaceYaw;
 
     public override void OnFixedUpdate()
     {
@@ -171,6 +197,8 @@ public sealed partial class RVJet : ModuleCommand
             placementBounds=null;
         }
         var rb = part.Rigidbody;
+        ambientWind=atmosphere.Wind(vessel.mainBody,rb.worldCenterOfMass);
+        airSource=atmosphere.Status;
         var c = vessel.ctrlState;
         c = GuidedControls(c);
         float dt = TimeWarp.fixedDeltaTime;
@@ -178,6 +206,7 @@ public sealed partial class RVJet : ModuleCommand
         Vector3 v = vessel.srf_velocity;
         Vector3 f = model.forward, r = model.right, u = model.up;
         contact = grounded = false;
+        if(Airframe.Find(model,out var rig))rig.ResetContacts(dt);
         if (gear > .99f)
         {
             Wheel(rb, v, f, u, 0, 15.2f, 1f/9, c.yaw);
@@ -202,23 +231,47 @@ public sealed partial class RVJet : ModuleCommand
             thrust *= (float)(supplied / demand);
             part.AddThermalFlux(JetModel.HeatKw(supplied, dt));
         }
+        // Wheels and door interlocks use planet-relative velocity. Only
+        // aerodynamic forces and flow angles are relative to the airmass.
+        v-=ambientWind;
+        if(atmosphere.Conflict){
+            if(AutopilotOn)director.Disconnect("Aero conflict");
+            alert=airSource;
+            rb.AddForce(f*thrust);
+            wings.Step(0,0,dt);
+            return;
+        }
         float speed = v.magnitude;
         float forward = Vector3.Dot(f, v);
         float alpha = Mathf.Atan2(-Vector3.Dot(v, u), Mathf.Max(.1f, forward));
         float beta = Mathf.Asin(Mathf.Clamp(Vector3.Dot(v, r) / Mathf.Max(.1f, speed), -1, 1));
         float qS = JetModel.DynamicLoad(rho, speed);
         float axialLoad = JetModel.DynamicLoad(rho, Mathf.Max(0, forward));
-        float cl = JetModel.Lift(alpha, flap, spoiler);
-        float drag = JetModel.Drag(cl, flap, spoiler, gear, alpha);
+        surfaceRoll=JetModel.Approach(surfaceRoll,Mathf.Clamp(c.roll,-1,1),dt,.22f);
+        surfacePitch=JetModel.Approach(surfacePitch,Mathf.Clamp(c.pitch,-1,1),dt,.21f);
+        surfaceYaw=JetModel.Approach(surfaceYaw,Mathf.Clamp(c.yaw,-1,1),dt,.29f);
+        float port=JetModel.Spoiler(spoiler,surfaceRoll,-1);
+        float starboard=JetModel.Spoiler(spoiler,surfaceRoll,1);
+        float symmetric=(port+starboard)*.5f;
+        float cl = JetModel.Lift(alpha, flap, symmetric);
+        float drag = JetModel.Drag(cl, flap, symmetric, gear, alpha);
         float lift = axialLoad * cl;
-        load = lift / Mathf.Max(1, (float)vessel.GetTotalMass() * 9.81f);
+        bool replacesBody=false;
+        Vector3 weatherLoad=vessel.parts.Count==1
+            ? atmosphere.Weather(vessel,out replacesBody) : Vector3.zero;
+        // Replacement modes already supply body drag. Keep induced, device
+        // and gear drag plus lift and control moments on the modeled wing.
+        if(replacesBody)drag=Mathf.Max(0,drag-.021f);
         rb.AddForce(f * thrust + Vector3.Cross(v, r).normalized * lift
             - qS * (v.normalized * drag + r * (.34f * beta)));
         var w = rb.angularVelocity;
         float rate = 10 / Mathf.Max(30, speed);
-        rb.AddTorque(axialLoad * (f * JetModel.RollMoment(c.roll, Vector3.Dot(w, f), rate)
-            + r * JetModel.PitchMoment(c.pitch, alpha, Vector3.Dot(w, r), rate)
-            + u * JetModel.YawMoment(c.yaw, beta, Vector3.Dot(w, u), rate)));
+        float effectiveRoll=.8f*surfaceRoll+.2f*(starboard-port)/.49f;
+        float rollMoment=JetModel.RollMoment(effectiveRoll,Vector3.Dot(w,f),rate);
+        wings.Step(lift+Vector3.Dot(weatherLoad,u),axialLoad*rollMoment,dt);
+        rb.AddTorque(axialLoad * (f * rollMoment
+            + r * JetModel.PitchMoment(surfacePitch, alpha, Vector3.Dot(w, r), rate)
+            + u * JetModel.YawMoment(surfaceYaw, beta, Vector3.Dot(w, u), rate)));
         alert = alpha > JetModel.StallAngle(flap) && forward > 25 ? "STALL" :
             !contact && vessel.radarAltitude < 150 && vessel.verticalSpeed < -2 && gear < .99f
                 ? "GEAR" : door > 0 ? "DOOR" : engine ? "RUN" : "CUTOFF";
@@ -291,6 +344,8 @@ public sealed partial class RVJet : ModuleCommand
         grounded |= !support || (deck && deck.vessel && deck.vessel.LandedOrSplashed);
         float angle = JetModel.Steering(steering, local.magnitude);
         Vector3 ahead = Vector3.ProjectOnPlane(Quaternion.AngleAxis(angle, hit.normal) * f, hit.normal).normalized;
+        if(Airframe.Find(model,out var rig))
+            rig.Contact(x==0?1:x<0?0:2,1.5f-d/scale,angle,Vector3.Dot(local,ahead)/scale);
         Vector3 side = Vector3.Cross(ahead, hit.normal);
         bool brake = x != 0 && vessel.ActionGroups[KSPActionGroup.Brakes];
         Vector3 friction = -side * Vector3.Dot(local, side) * .68f

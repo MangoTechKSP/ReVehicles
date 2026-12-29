@@ -32,6 +32,7 @@ internal static class GuidanceTests
         ap.Hdg(direction * 30);
         ap.Spd(direction * 5);
         float spool = .18f + .82f * cmd.Throttle;
+        float surfacePitch=cmd.Pitch,surfaceRoll=0;
         float lastPitch = cmd.Pitch, lastRoll = 0, lastLever = cmd.Throttle;
         for (int i=0;i<145/dt;i++)
         {
@@ -47,15 +48,19 @@ internal static class GuidanceTests
             float qS = JetModel.DynamicLoad(s.Density,speed);
             float axial = qS*(float)Math.Pow(Math.Cos(s.Alpha),2);
             float rate = 10/speed;
-            float cl = JetModel.Lift(s.Alpha,0,0);
-            float drag = qS*JetModel.Drag(cl,0,0,0,s.Alpha);
+            surfaceRoll=JetModel.Approach(surfaceRoll,cmd.Roll,dt,.22f);
+            surfacePitch=JetModel.Approach(surfacePitch,cmd.Pitch,dt,.21f);
+            float l=JetModel.Spoiler(0,surfaceRoll,-1),r=JetModel.Spoiler(0,surfaceRoll,1);
+            float mix=.8f*surfaceRoll+.2f*(r-l)/.49f;
+            float cl = JetModel.Lift(s.Alpha,0,(l+r)*.5f);
+            float drag = qS*JetModel.Drag(cl,0,(l+r)*.5f,0,s.Alpha);
             spool = JetModel.Approach(spool,.18f+.82f*cmd.Throttle,dt,6);
             float thrust = 260*spool*spool*density/1.225f;
             float path = (float)Math.Atan2(s.Vertical,s.Speed);
             float lift = axial*cl;
             float verticalLift = lift*(float)Math.Cos(s.Bank/Deg);
-            s.RollRate -= dt*Deg*axial*JetModel.RollMoment(cmd.Roll,-s.RollRate/Deg,rate)/(mass*14);
-            s.PitchRate -= dt*Deg*axial*JetModel.PitchMoment(cmd.Pitch,s.Alpha,-s.PitchRate/Deg,rate)/(mass*80);
+            s.RollRate -= dt*Deg*axial*JetModel.RollMoment(mix,-s.RollRate/Deg,rate)/(mass*14);
+            s.PitchRate -= dt*Deg*axial*JetModel.PitchMoment(surfacePitch,s.Alpha,-s.PitchRate/Deg,rate)/(mass*80);
             s.Bank += s.RollRate*dt;
             s.Pitch += s.PitchRate*dt;
             s.Heading = RVGuidance.Wrap(s.Heading+dt*Deg*lift*(float)Math.Sin(s.Bank/Deg)/(mass*s.Speed));

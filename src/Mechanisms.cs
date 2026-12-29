@@ -6,19 +6,19 @@ internal sealed partial class Jet
         Begin("Empennage "+s,root,Vector3.zero);
         var a=V(.37f*s,1.18f,-11.85f);var b=V(.065f*s,9.07f,-18.58f);
         var c=V(.045f*s,9.07f,-19.98f);var d=V(.19f*s,1.35f,-18.27f);
-        Grid(Navy,8,14,(u,v)=>Vector3.Lerp(Vector3.Lerp(a,d,u),Vector3.Lerp(b,c,u),v),s<0);
+        Grid(Fin,8,14,(u,v)=>Vector3.Lerp(Vector3.Lerp(a,d,u),Vector3.Lerp(b,c,u),v),s<0);
         for(int i=0;i<2;i++){
             float f=.27f+i*.2f;
-            Panel(i==0?Aqua:White,Vector3.Lerp(a,d,f)+V(s*.028f,0,0),
+            Panel(i==0?StripePaint:White,Vector3.Lerp(a,d,f)+V(s*.028f,0,0),
                 Vector3.Lerp(b,c,f+.05f)+V(s*.028f,0,0),Vector3.Lerp(b,c,f+.32f)+V(s*.028f,0,0),
                 Vector3.Lerp(a,d,f+.14f)+V(s*.028f,0,0),true);
         }
         Rod(Al,a,b,.041f);
         if(s==1){
-            Panel(Navy,a,b,V(-b.x,b.y,b.z),V(-a.x,a.y,a.z),true);
-            Panel(Navy,b,c,V(-c.x,c.y,c.z),V(-b.x,b.y,b.z),true);
+            Panel(Fin,a,b,V(-b.x,b.y,b.z),V(-a.x,a.y,a.z),true);
+            Panel(Fin,b,c,V(-c.x,c.y,c.z),V(-b.x,b.y,b.z),true);
             rudder=Begin("Rudder",root,V(0,1.35f,-18.27f));
-            Panel(Navy,V(0,1.35f,-18.27f),V(0,9.07f,-19.98f),V(0,9.07f,-20.53f),V(0,1.35f,-20.1f),true);
+            Panel(Fin,V(0,1.35f,-18.27f),V(0,9.07f,-19.98f),V(0,9.07f,-20.53f),V(0,1.35f,-20.1f),true);
         }
         Begin("Stabilizer",root,Vector3.zero);
         var h=V(s*.5f,.96f,-17.88f);var k=V(s*7.175f,1.78f,-20.46f);
@@ -26,6 +26,26 @@ internal sealed partial class Jet
         Rod(Al,V(.5f*s,.96f,-14.25f),V(7.175f*s,1.78f,-19.45f),.045f);
         elevators.Add(new Joint(Begin("Elevator",root,h),(k-h)*s,1));
         Panel(Al,h,k,k-V(0,0,.42f),h-V(0,0,1.25f),true);
+    }
+    // Ordering matches the three contact rays: port main, nose, starboard main.
+    readonly Transform[] axles=new Transform[3],tires=new Transform[3];
+    readonly Vector3[] neutral=new Vector3[3];
+    readonly float[] spin=new float[3],rate=new float[3];
+    internal void Contact(int index,float compression,float steer,float speed)
+    {
+        rate[index]=speed*Mathf.Rad2Deg/(index==1?.343f:.56f);
+        axles[index].localPosition=neutral[index]+Vector3.up*Mathf.Clamp(compression,-.20f,.25f);
+        axles[index].localRotation=Quaternion.AngleAxis(steer,Vector3.up);
+    }
+    internal void ResetContacts(float dt)
+    {
+        for(int i=0;i<3;i++){
+            spin[i]=Mathf.Repeat(spin[i]+rate[i]*dt,360);
+            tires[i].localRotation=Quaternion.AngleAxis(spin[i],Vector3.right);
+            rate[i]=Mathf.MoveTowards(rate[i],0,dt*120);
+            axles[i].localPosition=neutral[i]-Vector3.up*.2f;
+            axles[i].localRotation=Quaternion.identity;
+        }
     }
     void Gear(int s)
     {
@@ -50,9 +70,12 @@ internal sealed partial class Jet
             Rod(Steel,hub+V(0,.54f,.32f),hub+V(0,1.09f,.91f),.055f);
         }
         Rod(Steel,p,Vector3.Lerp(p,hub,.68f),.11f);
-        Rod(Al,Vector3.Lerp(p,hub,.62f),hub,.075f);
-        Rod(White,p+V(-s*.65f,0,-.65f),hub+V(0,.36f,0),.058f);
-        Rod(Al,hub-V(.37f,0,0),hub+V(.37f,0,0),.09f);
+        Rod(White,p+V(-s*.65f,0,-.65f),Vector3.Lerp(p,hub,.65f),.058f);
+        var axle=axles[s+1]=Begin("Oleo "+s,g,hub,p);
+        neutral[s+1]=axle.localPosition;
+        Rod(Al,Vector3.Lerp(p,hub,.46f),hub,.075f);
+        tires[s+1]=Begin("Wheel pair "+s,axle,hub,hub);
+        Rod(Al,hub-V(nose?.24f:.37f,0,0),hub+V(nose?.24f:.37f,0,0),.09f);
         for(int side=-1;side<=1;side+=2){
             float width=nose?.103f:.188f;
             var center=hub+V(side*(width+.037f),0,0);
@@ -61,16 +84,37 @@ internal sealed partial class Jet
                 return center+V(width*Mathf.Sin(a),rad*Mathf.Cos(t),rad*Mathf.Sin(t));
             });
             Rod(Al,center-V(width,0,0),center+V(width,0,0),r*.61f,36);
+            Rod(Steel,center+V(width*side,0,0),center+V((width+.018f)*side,0,0),r*.515f,28);
+            Rod(Al,center+V(width*side,0,0),center+V((width+.04f)*side,0,0),r*.25f,24);
             for(int i=0;i<10;i++){
                 float a=i*Tau/10;
                 var bolt=center+V(width*side,.405f*r*Mathf.Cos(a),.405f*r*Mathf.Sin(a));
-                Rod(Steel,bolt,bolt+V(side*.02f,0,0),r*.081f,8);
+                Rod(Al,bolt,bolt+V(side*.037f,0,0),r*.081f,8);
             }
         }
     }
-    float bend;
-    internal void Pose(float roll,float pitch,float yaw,float flap,float spoiler,float door,float gear,float spool,float loadG,float dt)
+    // Slope changes sampled at the seven spar midpoints, normalized
+    // so integrating the slopes over the spans recovers tip displacement.
+    static class BendProfile { internal static readonly float[] slope=BuildSlopes(); }
+    static float[] BuildSlopes(){
+        float[] weights=new float[7];
+        float integral=0,previous=0;
+        for(int i=0;i<7;i++){
+            float t=((spans[i]+spans[i+1])*.5f-spans[0])/(spans[7]-spans[0]);
+            float derivative=t*(2-t);
+            integral+=derivative*(spans[i+1]-spans[i]);
+            weights[i]=derivative-previous;
+            previous=derivative;
+        }
+        for(int i=0;i<7;i++)weights[i]*=Mathf.Rad2Deg/integral;
+        return weights;
+    }
+    internal void Pose(float roll,float pitch,float yaw,float flap,float spoiler,float door,float gear,float spool,JetModel.WingResponse wings,float dt)
     {
+        if(distant){
+            if(lowGear.gameObject.activeSelf!=(gear>.5f))lowGear.gameObject.SetActive(gear>.5f);
+            return;
+        }
         if(yokes[0]&&yokes[0].gameObject.activeInHierarchy){
         foreach(var yoke in yokes)yoke.localRotation=Quaternion.Euler(pitch*10,0,-roll*76);
         gearLever.localRotation=Quaternion.Euler(Mathf.Lerp(42,-42,gear),0,0);
@@ -78,12 +122,19 @@ internal sealed partial class Jet
         brakeLever.localRotation=Quaternion.Euler(29-68*spoiler,0,0);
         quadrant.localRotation=Quaternion.Euler(-31+63*spool,0,0);
         }
-        bend=Mathf.Lerp(bend,Mathf.Clamp(loadG,-1,2.5f),1-Mathf.Exp(-4*dt));
-        for(int i=0;i<flex.Count;i++)flex[i].Turn(bend*(.24f+.134f*(i%7)));
-        foreach(var a in ailerons)a.Turn(roll*19);
+        for(int i=0;i<flex.Count;i++)
+            flex[i].Turn((flex[i].sign<0?wings.left:wings.right)*BendProfile.slope[i%7]);
+        float lead=Mathf.SmoothStep(0,.72f,Mathf.Clamp01(flap*4))+.28f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.5f,1,flap));
+        for(int i=0;i<slats.Count;i++){
+            var a=slats[i];
+            float extension=i%7<2?.078f:.155f;
+            a.Turn((i%7<2?32:21)*lead);
+            a.pivot.localPosition=a.origin+V(0,-.085f,extension)*lead;
+        }
+        foreach(var a in ailerons)a.Turn(a.sign*JetModel.Aileron(roll,a.sign));
         foreach(var a in flaps){a.Turn(-flap*35);a.pivot.localPosition=a.origin+V(0,-.12f,-.56f)*flap;}
         foreach(var a in elevators)a.Turn(pitch*23);
-        foreach(var a in spoilers)a.Turn(48*Mathf.Max(spoiler,Mathf.Max(0,roll*Mathf.Sign(a.origin.x))*.45f));
+        foreach(var a in spoilers)a.Turn(48*JetModel.Spoiler(spoiler,roll,a.sign));
         foreach(var a in fans)a.pivot.Rotate(Vector3.forward,spool*dt*1630);
         foreach(var a in wheels)a.Turn((1-gear)*88);
         rudder.localRotation=Quaternion.AngleAxis(-yaw*26,V(0,7.72f,-1.71f));

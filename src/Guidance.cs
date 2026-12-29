@@ -146,7 +146,7 @@ public sealed partial class RVJet
 
     RVGuidance.Sample ReadGuidance(FlightCtrlState raw)
     {
-        Vector3 up = vessel.upAxis, north = vessel.north, velocity = vessel.srf_velocity;
+        Vector3 up = vessel.upAxis, north = vessel.north, velocity = (Vector3)vessel.srf_velocity - ambientWind;
         Vector3 f = model.forward, r = model.right, u = model.up;
         Vector3 omega = part.Rigidbody.angularVelocity * Mathf.Rad2Deg;
         double radius = vessel.mainBody.Radius + vessel.altitude;

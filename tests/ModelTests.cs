@@ -10,6 +10,39 @@ internal static class ModelTests
     {
         Check(Math.Abs(actual - expected) <= tolerance, name);
     }
+    static void CheckFlex()
+    {
+        foreach(float dt in new[]{.01f,.02f,.04f,.125f}){
+            var response=new JetModel.WingResponse();
+            float max=0;
+            for(int i=0;i<5/dt;i++){
+                response.Step(706,0,dt);
+                max=Math.Max(max,response.left);
+                Near(response.left,response.right,1e-6,"symmetric wing load");
+            }
+            Near(response.left,.679,.002,"one-g reference displacement");
+            Check(max>.75 && max<1.02,"bounded transient overshoot");
+            for(int i=0;i<5/dt;i++)response.Step(706,-890,dt);
+            Check(response.left>response.right+.26f,"right roll unloads right wing");
+            for(int i=0;i<5/dt;i++)response.Step(0,0,dt);
+            Near(response.left,-.14,.001,"left wing returns to ground droop");
+            Near(response.right,-.14,.001,"right wing returns to ground droop");
+            for(int i=0;i<200;i++){
+                response.Step(9000*(i%2==0?1:-1),-10000,dt);
+                Check(Math.Abs(response.left)<3.1&&Math.Abs(response.right)<3.1,"bounded flex response");
+            }
+        }
+        for(int i=-100;i<=100;i++)for(int k=0;k<=20;k++){
+            float roll=i*.01f,lever=k*.05f;
+            float l=JetModel.Spoiler(lever,roll,-1),r=JetModel.Spoiler(lever,roll,1);
+            Check(l>=0&&r>=0&&l<=1&&r<=1,"spoiler limits");
+            Near(l,JetModel.Spoiler(lever,-roll,1),1e-5,"mirrored roll");
+            if(Math.Abs(roll)>.08f)Check((r-l)*roll>0,"roll authority through full speed brake");
+        }
+        Near(JetModel.Aileron(1,1),20,.001,"up aileron");
+        Near(JetModel.Aileron(1,-1),-15,.001,"down aileron");
+        Console.WriteLine("PASS: 4221 spoiler combinations, differential ailerons, elastic response at four time steps");
+    }
     static void CheckGear()
     {
         float nose = JetModel.NormalForce(1f / 9, .2f, 0);
@@ -87,6 +120,7 @@ internal static class ModelTests
     {
         CheckCabin();
         CheckFlight();
+        CheckFlex();
         CheckGear();
         Check(JetModel.SafeDoor(true, 0, 0, 0), "parked");
         Check(!JetModel.SafeDoor(false, 0, 0, 0), "airborne");

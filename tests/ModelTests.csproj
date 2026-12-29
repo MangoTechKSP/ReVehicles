@@ -2,9 +2,10 @@
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
     <OutputType>Exe</OutputType>
+    <EnableDefaultItems>false</EnableDefaultItems>
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../src/JetModel.cs"/>
+    <Compile Include="ModelTests.cs;../src/JetModel.cs"/>
   </ItemGroup>
 </Project>

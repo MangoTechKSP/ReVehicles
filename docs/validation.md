@@ -1,5 +1,33 @@
 # Flight readiness
 
+## 0.0.1-alpha.3 - Engineering checks
+
+Unity 2019.4.18f1c1 used the Microsoft Basic Render Driver. The authored bounds were 35.880 x 12.296 x 42.120 m. The 12 paint changes reused the same mesh count. A nose strut fixture checked 0.18 m compression, 17 degrees of steering, forward rotation and extension after unload. The images use simulated inputs. They are editor renders.
+
+| View | Active meshes | Triangles | Submeshes |
+| --- | ---: | ---: | ---: |
+| Exterior | 85 | 343496 | 236 |
+| Distance | 2 | 3228 | 12 |
+| Exterior restored | 85 | 343496 | 236 |
+| Full manifest | 110 | 817940 | 456 |
+| Forward pilot view | 100 | 413428 | 336 |
+
+Distance mode enters below 152 projected pixels and returns at 193. Cabin view forces the detailed model. The distant gear uses a position threshold. Control articulation is visible on the detailed model. Both models retain allocated meshes after their first use. These counts do not measure FPS or actual GPU draw calls.
+
+The rigid body receives estimated forces and moments. Each semispan uses the first bending mode with a 7.1 m roll lever arm, 10.05 rad/s natural frequency and 0.33 damping ratio. The engine and control surfaces follow the seven spar sections per side. At a symmetric 706 kN load the target tip displacement is 0.679 m relative to the authored pose. In the editor example, 1160 kN and -740 kN m produced 1.326 and 1.085 m. These are model outputs. The parameters are engineering estimates without 737-9 structural calibration. The rigid fuselage, contacts and collision geometry do not deform. There is no flutter, fatigue or aeroelastic certification claim. See [NASA's flexible-aircraft modeling overview](https://ntrs.nasa.gov/citations/20100023415) for background.
+
+The CPU suite checks 4221 roll and speed-brake combinations, signed differential aileron limits, step response, rebound, unloading and asymmetry at four integration intervals. The revised guidance harness includes surface travel time and roll-spoiler lift loss. The 24 reduced-order guidance trials and 12 disconnect cases passed. Flight testing is still required.
+
+### Optional mods
+
+The [FAR source](https://github.com/dkavolis/Ferram-Aerospace-Research/blob/c27d4be7caf882bb80d1a3478599d7e920e07c07/FerramAerospaceResearch/FARAPI.cs) defines the per-part force modifier. FAR's own patches can add helper modules. ReVehicles declares one controller. On an aircraft with a FARAeroPartModule, RVJet reserves its part-local modifier only when free. It suppresses the duplicate voxel body load for this airframe and retains its own complete aerodynamic model. FAR editor predictions do not include these custom forces. A competing modifier disables the custom aerodynamic loads and blocks engine start. Air-relative flow uses FARAtmosphere.GetWind in world m/s. Ground speed, steering, braking and the parked-door check remain relative to the ground. Test clean unload and quickload, winds from both sides, wheel contact and conflicts with another force provider.
+
+With ReAtmo alone, the read-only 1.5.13 adapter looks up the active environment through FeatureRegistry. It reads the previous flight force for this vessel only, projects its vertical component into the elastic response and never applies that force again. For nonzero replacement-mode loads, the aircraft omits its baseline body-drag term. The remaining split is approximate. Start with ReAtmo stock mode plus wind. Cached accessors depend on internal field names and Mono support. An unsupported schema disables weather telemetry and leaves the aircraft model intact. ReAtmo defers aerodynamic forces to FAR when it detects FAR, so the FAR path skips this observer. No ReAtmo wind function is installed globally.
+
+The standalone adapter harness uses API doubles. It checks provider absence, scoped force ownership, an existing or replaced modifier, vertical wind, invalid wind samples, weather activation, mode and vessel isolation. This does not exercise actual optional-mod DLLs.
+
+The ReCam and ReCivil entry points were checked against local source. Exercise the two shortcuts, captain seat entry/exit and launch-site selector on a separate test host. The custom cabin uses a render texture. Additional atmosphere and cloud passes in this view are unverified. Audio remains absent because the generated test track failed the signal-level check. No KSP session, combined-mod flight, save round-trip or runway acceptance has been performed. M2 remains open.
+
 ## M0 · Feasibility
 
 The installed Steam build ID is 03190. The existing log identifies Windows x64 1.12.5.3190. The local compilation copy of Assembly-CSharp.dll matches the game file by SHA-256. Metadata inspection confirms that ModuleCommand is a non-sealed PartModule with OnStart and GetControlSourceState. PartModule exposes OnFixedUpdate and OnUpdate. Part exposes Rigidbody, AddForceAtPosition, FindModelTransform and RequestResource. These are API observations, not a flight test.

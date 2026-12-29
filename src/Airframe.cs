@@ -45,18 +45,22 @@ internal static class Airframe
         if(rotation!=default(Quaternion))t.localRotation=rotation;
         t.gameObject.AddComponent<BoxCollider>().size=size;
     }
-    internal static void Pose(Transform root,float roll,float pitch,float yaw,float flap,float spoiler,float door,float gear,float spool,float loadG,float dt)
+    internal static void Pose(Transform root,float roll,float pitch,float yaw,float flap,float spoiler,float door,float gear,float spool,JetModel.WingResponse wings,float dt)
     {
         Jet j;
         if(!root||!live.TryGetValue(root,out j))return;
-        j.Pose(roll,pitch,yaw,flap,spoiler,door,gear,spool,loadG,dt);
+        j.Pose(roll,pitch,yaw,flap,spoiler,door,gear,spool,wings,dt);
     }
     internal static void Refresh(Transform root,int count,bool exploring)
     {
         Jet j;
         if(!root||!live.TryGetValue(root,out j))return;
-        var cam=Camera.main;
-        bool visible=exploring||(cam&&(cam.transform.position-root.position).sqrMagnitude<625);
+        var cam=FlightCamera.fetch?FlightCamera.fetch.mainCamera:Camera.main;
+        float range=cam?Vector3.Distance(cam.transform.position,root.position):float.PositiveInfinity;
+        float height=cam?(cam.orthographic?cam.orthographicSize:range*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f)):0;
+        float pixels=cam&&height>.001f?21.06f*cam.pixelHeight/height:float.PositiveInfinity;
+        j.Range(pixels,exploring);
+        bool visible=exploring||range<25;
         j.ShowCabin(visible);
         if(visible){j.Occupants(count);if(!exploring)j.ConfigureView(false);}
     }

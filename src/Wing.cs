@@ -12,6 +12,7 @@ internal sealed partial class Jet
     }
     readonly List<Joint> flex=new List<Joint>(),flaps=new List<Joint>(),ailerons=new List<Joint>(),
         spoilers=new List<Joint>(),elevators=new List<Joint>(),wheels=new List<Joint>(),fans=new List<Joint>();
+    readonly List<Joint> slats=new List<Joint>();
     Transform rudder;
     static Vector3 Foil(int s,float x,float t,float face)
     {
@@ -20,25 +21,36 @@ internal sealed partial class Jet
         float thick=.57f*chord*(.2969f*Mathf.Sqrt(t)-.126f*t-.3516f*t*t+.2843f*t*t*t-.1015f*t*t*t*t);
         return V(s*x,-.87f+.104f*x+chord*.064f*t*(1-t)+face*thick,lead-t*chord);
     }
+    static readonly float[] spans={1.35f,4.3f,5.8f,8.2f,10.6f,12.9f,15,17.19f};
     void Wing(int s)
     {
         Vector3 last=Vector3.zero;
         Transform parent=root;
-        float[] spans={1.35f,4.3f,5.8f,8.2f,10.6f,12.9f,15,17.19f};
+
         for(int i=0;i<spans.Length-1;i++){
             float a=spans[i],b=spans[i+1];
             var origin=Foil(s,a,.4f,0);
             var w=Begin("Spar "+s+"."+i,parent,origin,last);
             flex.Add(new Joint(w,Vector3.forward,s));
             foreach(int face in new[]{1,-1}){
-                Grid(Al,3,6,(u,v)=>Foil(s,Mathf.Lerp(a,b,u),.067f*v*v,face),face*s<0);
+                // Leave the nose of the section to the moving leading-edge device.
+                Grid(Steel,3,2,(u,v)=>Foil(s,Mathf.Lerp(a,b,u),.046f+.021f*v,face),face*s<0);
                 Grid(0xc6cfd6,3,15,(u,v)=>Foil(s,Mathf.Lerp(a,b,u),.067f+.655f*v,face),face*s<0);
             }
+            Panel(Steel,Foil(s,a,.046f,1),Foil(s,a,.046f,-1),Foil(s,b,.046f,-1),Foil(s,b,.046f,1),true);
+            Panel(Steel,Foil(s,a,.722f,1),Foil(s,a,.722f,-1),Foil(s,b,.722f,-1),Foil(s,b,.722f,1),true);
+            var slat=Foil(s,a,.067f,0);
+            var leading=new Joint(Begin(i<2?"Inboard leading edge":"Slat",w,slat,origin),
+                (Foil(s,b,.067f,0)-slat)*s,1);
+            slats.Add(leading);
+            foreach(int face in new[]{1,-1})
+                Grid(Al,4,10,(u,v)=>Foil(s,Mathf.Lerp(a,b,u),.067f*v*v,face)+Vector3.up*face*.005f,face*s<0);
+            Panel(Steel,Foil(s,a,.067f,1),Foil(s,b,.067f,1),Foil(s,b,.067f,-1),Foil(s,a,.067f,-1),true);
             if(i>0&&i<5){
                 var p=Foil(s,a,.54f,1);
                 var axis=(Foil(s,b,.54f,1)-p)*s;
-                spoilers.Add(new Joint(Begin("Lift dump",w,p,origin),axis,1));
-                Grid(Steel,4,5,(u,v)=>Foil(s,Mathf.Lerp(a+.04f,b-.04f,u),.54f+v*.175f,1)+Vector3.up*.012f,true);
+                spoilers.Add(new Joint(Begin("Lift dump",w,p,origin),axis*s,s));
+                Grid(Steel,4,5,(u,v)=>Foil(s,Mathf.Lerp(a+.04f,b-.04f,u),.54f+v*.175f,1)+Vector3.up*.012f,s>0);
                 Grid(Al,4,5,(u,v)=>Foil(s,Mathf.Lerp(a+.04f,b-.04f,u),.54f+v*.175f,1)+Vector3.up*.012f,s<0);
             }
             Vector3 hinge=Foil(s,a,.722f,0);
@@ -49,6 +61,12 @@ internal sealed partial class Jet
             foreach(int f in new[]{1,-1})
                 Grid(0xbac6ce,3,8,(u,v)=>Foil(s,Mathf.Lerp(a+.007f,b-.007f,u),.722f+.278f*v,f),f*s<0);
             Panel(Steel,Foil(s,a,.722f,1),Foil(s,b,.722f,1),Foil(s,b,.722f,-1),Foil(s,a,.722f,-1),true);
+            if(!outer){
+                for(int l=0;l<2;l++){
+                    var track=Foil(s,Mathf.Lerp(a,b,l==0?.24f:.76f),.731f,-1);
+                    Rod(Steel,track+V(0,-.012f,0),track+V(0,-.029f,.65f),.032f,8);
+                }
+            }
             if(i==1)Engine(w,origin,s);
             if(i>0&&i<=4){
                 Begin("Track fairing",w,origin,origin);
@@ -62,7 +80,7 @@ internal sealed partial class Jet
             Vector3 top=nose+V(.75f*s,up>0?2.48f:-1.05f,up>0?-1.56f:-1.18f);
             for(int i=0;i<12;i++){
                 float f=i/12f,g=(i+1)/12f;
-                Panel(i==9?Aqua:Navy,Vector3.Lerp(nose,top,f),Vector3.Lerp(nose,top,g),
+                Panel(i==9?StripePaint:Tip,Vector3.Lerp(nose,top,f),Vector3.Lerp(nose,top,g),
                     Vector3.Lerp(back,top-Vector3.forward*.36f,g),Vector3.Lerp(back,top-Vector3.forward*.36f,f),true);
             }
         }
@@ -75,7 +93,7 @@ internal sealed partial class Jet
         Ball(Al,c+V(0,.94f,-.91f),V(.23f,.68f,2.02f),28);
         float[] z={-2.85f,-2.33f,-2.29f,-1.79f,-1.38f,-1.21f,-.88f,-.84f,.85f,.91f,1.32f,1.48f,1.53f,1.48f,1.23f,.79f};
         float[] r={.075f,.32f,.47f,.55f,.72f,.91f,1.01f,1.02f,1.11f,1.11f,1.045f,.993f,.94f,.90f,.88f,.876f};
-        int[] col={Steel,Dark,Steel,Dark,Steel,Navy,Al,Navy,Steel,Navy,Al,Al,Al,Steel,Dark};
+        int[] col={Steel,Dark,Steel,Dark,Steel,Cowl,Al,Cowl,Steel,Cowl,Al,Al,Al,Steel,Dark};
         for(int j=1;j<z.Length;j++){
             Grid(col[j-1],96,3,(u,v)=>{
                 float a=u*Tau,rad=Mathf.Lerp(r[j-1],r[j],v);

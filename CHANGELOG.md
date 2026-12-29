@@ -1,5 +1,13 @@
 # Change log
 
+## 0.0.1-alpha.3 - Wing response and aircraft paint
+
+- Add 12 original liveries with independent fuselage, stripe, fin, nacelle, wingtip and wordmark colors. Save the selection with each aircraft.
+- Drive damped spanwise bending separately for the two wings. Link the visual controls and the aircraft moments through rate-limited actuators, differential ailerons, leading-edge travel and spoiler mixing.
+- Drive tire rotation, strut travel and nose steering from runway contact. Correct paired spoiler motion and add wheel hub detail.
+- Add a projected-size exterior model, transition hysteresis and cabin override. Include 15 Unity views and a paint comparison.
+- Add the public cabin command for ReCam and optional ReAtmo and FAR load adapters. Document limitations of third-party integration and the reduced-order flight tests.
+
 ## 0.0.1-alpha.2 - 737 MAX 9 cockpit and cabin
 
 - Replace the nose and windshield, recess 84 passenger windows and add pressure probes, wipers, a radome seam and nose-gear fittings.

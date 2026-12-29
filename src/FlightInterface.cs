@@ -7,6 +7,11 @@ public static class ReVehiclesBridge
 {
     public static bool Available => RVJet.ActiveAircraft != null;
     public static bool CabinActive => Available && RVJet.ActiveAircraft.InCabin;
+    public static bool SetCabinActive(bool active)
+    {
+        var jet=RVJet.ActiveAircraft;
+        return jet!=null && jet.SetCabinView(active);
+    }
     public static void TogglePanel() => RVJet.ActiveAircraft?.Panel();
     public static void OpenTutorial() => RVJet.ActiveAircraft?.OpenTutorial();
 
@@ -52,6 +57,17 @@ public sealed partial class RVJet
     }
     internal bool GuideCapturesInput=>tutorialVisible;
     internal bool InCabin=>walk.Active;
+    internal bool SetCabinView(bool active)
+    {
+        if(walk.Active==active)return true;
+        if(active){
+            if(!model || !vessel || vessel.packed || !Application.isFocused)return false;
+            CloseTutorial();
+            panel=false;
+            walk.Show(model,0);
+        }else walk.Close(true);
+        return walk.Active==active;
+    }
     internal Transform ModelRoot=>model;
     internal void UpdateDisplays(Jet j,float speed,float alt,float vs,float pitch,float bank)
     {

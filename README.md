@@ -12,10 +12,23 @@ Each aircraft has one PART and one controller derived from ModuleCommand. Its ri
 
 [Cabin](Pics/737-9-cabin.png) · [Flight deck](Pics/737-9-deck.png) · [Powerplant](Pics/737-9-engine.png) · [Control surfaces](Pics/737-9-controls.png)
 
+### Paint and wing response
+
+Use **Previous livery** or **Next livery** in the SPH part menu. The flight panel has the same controls. The selected scheme is saved with the part. The [paint chart](Pics/737-9-liveries.png) shows pairs from left to right, starting with Pacific and Citrus, then Meridian and Northern Lights, Ember and Bluebird, Jade and Mulberry, Silver Arrow and Dune, Nightfall and Polar White.
+
+The two wings bend independently under lift and roll moment. The engine, flaps, leading edges, ailerons and winglets follow their local spar. The [gear close-up](Pics/737-9-gear.png) shows the steerable nose assembly. At a small screen size, the [distance model](Pics/737-9-distance.png) shares the same paint and flight state.
+
+### Optional integrations
+
+- ReCam can discover the flight panel and guide, read cabin state and request entry or exit with `ReVehiclesBridge.SetCabinActive(bool)`. The native launcher remains available on its own.
+- ReCivil can open its launch-site selector through the flight panel. This closes the cabin view. Enable runway and taxiway contact in ReCivil when testing those surfaces.
+- With ReAtmo 1.5.13, use stock aerodynamics plus wind for the initial test. The aircraft can observe the last weather force for visual wing loading. ReAtmo supplies its own wind impulse. With both mods present, FAR has priority.
+- For FAR, inspect **Aerodynamics** on the part before takeoff. The aircraft uses FAR's wind provider and reserves the local force calculation on this part. Other parts keep their normal FAR behavior. An occupied or missing force modifier blocks engine start. Resolve any conflict before flying. Read the [compatibility notes](docs/validation.md) before combining weather and aerodynamics mods.
+
 ### Reproduction
 
 1. Supply local KSP 1.12.5 managed references. Build with `dotnet build ReVehicles.csproj -c Release -p:Managed="PATH_TO_KSP_x64_Data/Managed"` using the .NET Framework 4.7.2 targeting pack. Only the plugin is staged.
-2. Run `dotnet run --project tests/ModelTests.csproj -c Release`. Run `dotnet run --project tests/GuidanceTests.csproj -c Release` for the reduced-order autopilot trials. For screenshots run `tools/Preview.ps1 -Unity "PATH_TO_Unity.exe"` with Unity 2019.4.18f1. The editor uses the same geometry sources as the DLL.
+2. Run `dotnet run --project tests/ModelTests.csproj -c Release`. Run `dotnet run --project tests/GuidanceTests.csproj -c Release` for the reduced-order autopilot trials. Run `dotnet run --project tests/LinkTests.csproj -c Release` for adapter contract checks. For screenshots run `tools/Preview.ps1 -Unity "PATH_TO_Unity.exe"` with Unity 2019.4.18f1. The editor uses the same geometry sources as the DLL.
 3. Run `python tools/package.py`. The zip contains the plugin, one part configuration, license, notes and validation record. Source is available from the matching tag.
 
 ### Intended sandbox test procedure

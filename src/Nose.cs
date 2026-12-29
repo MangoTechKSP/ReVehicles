@@ -20,14 +20,14 @@ internal sealed partial class Jet
             Grid(Glass,4,3,Pane,s>0);
             for(int inner=0;inner<2;inner++){
                 bool inside=inner==1;
-                Grid(inside?0x505763:White,20,24,(u,v)=>{
+                Grid(inside?0x505763:SkinPaint,20,24,(u,v)=>{
                     float z=Mathf.Lerp(station[i],station[i+1],u);
                     float k=Mathf.Lerp(lower[i],lower[i+1],u);
                     var pos=Skin(s,z,Mathf.Lerp(-.25f,k,v));
                     pos+=(Pane(u,0)-Skin(s,z,k))*Mathf.Pow(v,2.3f);
                     return pos+(inside?V(-s*.018f,0,-.018f):Vector3.zero);
                 },(s>0)!=inside);
-                Grid(inside?0x797e84:White,20,18,(u,v)=>{
+                Grid(inside?0x797e84:SkinPaint,20,18,(u,v)=>{
                     float z=Mathf.Lerp(d.z,c.z,u);
                     float k=Mathf.Lerp(upper[i],upper[i+1],u);
                     var pos=Skin(s,z,Mathf.Lerp(k,Mathf.PI/2,v));
@@ -41,7 +41,7 @@ internal sealed partial class Jet
                 Vector3 q=e==0?b:e==1?c:e==2?d:a;
                 Vector3 center=(a+b+c+d)*.25f;
                 Rod(0x1c2228,Vector3.Lerp(p,center,.062f),Vector3.Lerp(q,center,.062f),.0165f,10);
-                Rod(White,p,q,.026f,12);
+                Rod(SkinPaint,p,q,.026f,12);
                 var shift=V(-s*.029f,-.003f,-.024f);
                 Rod(0x4a4f56,p+shift,q+shift,.035f,10);
             }
@@ -53,7 +53,7 @@ internal sealed partial class Jet
                 Ball(Steel,arm,V(.025f,.021f,.025f),12);
             }
         }
-        Band(s,front,21.06f,-.25f,Mathf.PI/2,White);
+        Band(s,front,21.06f,-.25f,Mathf.PI/2,SkinPaint);
         // Radome seam, diverter strips, pressure taps, pitot and angle-of-attack vane.
         Grid(0x6c727b,2,60,(u,v)=>Skin(s,19.72f+.011f*u,Mathf.PI*(v-.5f),.004f),s>0);
         for(int i=0;i<4;i++){

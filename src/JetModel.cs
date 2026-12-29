@@ -23,6 +23,42 @@ internal static class JetModel
     internal static float YawMoment(float yaw, float beta, float omegaUp, float rate) =>
         .65f * yaw + 1.2f * beta - rate * 12 * omegaUp;
 
+    // Positive roll lifts the port wing. Superimpose roll assist on speed
+    // brake deployment, preserving differential authority at both stops.
+    internal static float Spoiler(float lever,float roll,float side)
+    {
+        float assist=side*Math.Sign(roll)*Math.Max(0,Math.Abs(roll)-.075f)/.925f;
+        return Math.Max(0,Math.Min(1,lever+.49f*assist));
+    }
+    internal static float Aileron(float roll,float side) =>
+        roll*side*(roll*side>0?20:15);
+
+    // First vertical bending mode of each semispan. Units: kN, kN m,
+    // metres, seconds. Stiffness, damping and lever arm are estimates.
+    internal struct WingResponse
+    {
+        internal float left,right;
+        float leftSpeed,rightSpeed;
+        static void Integrate(ref float tip,ref float speed,float target,float dt)
+        {
+            const float omega=10.05f,damping=.33f;
+            speed+=dt*(omega*omega*(target-tip)-2*damping*omega*speed);
+            tip+=dt*speed;
+        }
+        internal void Step(float lift,float rollMoment,float seconds)
+        {
+            float delta=rollMoment/7.1f;
+            float l=Math.Max(-.98f,Math.Min(1.95f,(lift-delta)*.00116f-.14f));
+            float r=Math.Max(-.98f,Math.Min(1.95f,(lift+delta)*.00116f-.14f));
+            float dt=Math.Min(.25f,Math.Max(0,seconds));
+            int steps=Math.Max(1,(int)Math.Ceiling(dt/.005f));
+            for(int i=0;i<steps;i++){
+                Integrate(ref left,ref leftSpeed,l,dt/steps);
+                Integrate(ref right,ref rightSpeed,r,dt/steps);
+            }
+        }
+    }
+
     internal static float Steering(float command, float speed) =>
         command * (3 + 37 / (1 + .014f * speed * speed));
     internal static float NormalForce(float share, float compression, float outwardSpeed) =>

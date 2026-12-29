@@ -53,7 +53,7 @@ internal sealed partial class Jet
                 float r=1/Mathf.Max(Mathf.Abs(x),Mathf.Abs(y));
                 return Skin(s,z+.306f*x*r,a+.167f*y*r,depth);
             }
-            Grid(White,24,3,(u,v)=>Vector3.Lerp(Surround(u,0),Rim(u,1.08f,.006f),v),s>0);
+            Grid(SkinPaint,24,3,(u,v)=>Vector3.Lerp(Surround(u,0),Rim(u,1.08f,.006f),v),s>0);
             Grid(0xd8dce1,24,3,(u,v)=>Vector3.Lerp(Surround(u,-.055f),Rim(u,1.45f,-.055f),v),s<0);
         }
         Grid(Al,24,1,(u,v)=>Rim(u,1.08f-.11f*v,.006f+.012f*v),s>0);
@@ -68,31 +68,32 @@ internal sealed partial class Jet
     {
         int d=0;
         foreach(int s in new[]{-1,1}){
-            Band(s,-21.06f,15f,-Mathf.PI/2,-.47f,Navy);
-            Band(s,-21.06f,15f,-.47f,-.425f,Aqua);
-            Band(s,-21.06f,15f,-.425f,-.25f,White);
+            Band(s,-21.06f,15f,-Mathf.PI/2,-.47f,Belly);
+            Band(s,-21.06f,15f,-.47f,-.425f,StripePaint);
+            Band(s,-21.06f,15f,-.425f,-.25f,SkinPaint);
             for(int k=0;k<3;k++){
-                Grid(k==0?Navy:k==1?Aqua:White,64,k==1?2:32,(u,v)=>{
+                Grid(k==0?Belly:k==1?StripePaint:SkinPaint,64,k==1?2:32,(u,v)=>{
                     float z=15+4.6f*u,f=Mathf.SmoothStep(0,1,u);
                     float low=Mathf.Lerp(-.47f,-Mathf.PI/2,f),high=Mathf.Lerp(-.425f,-Mathf.PI/2,f);
                     return Skin(s,z,Mathf.Lerp(k==0?-Mathf.PI/2:k==1?low:high,k==0?low:k==1?high:-.25f,v));
                 },s>0);
             }
-            Band(s,19.6f,21.06f,-Mathf.PI/2,-.25f,White);
-            Band(s,-21.06f,17.36f,.85f,Mathf.PI/2,White);
+            Band(s,19.6f,21.06f,-Mathf.PI/2,-.25f,SkinPaint);
+            Band(s,-21.06f,17.36f,.85f,Mathf.PI/2,SkinPaint);
             float start=-21.06f;
             foreach(float end in new[]{-13.47f,14.53f,17.36f}){
                 if(end==14.53f){
                     const float z0=13.69f-41*.612f-.306f,z1=13.69f+.306f;
-                    Band(s,start,z0,-.25f,.85f,White);
-                    Band(s,z1,end,-.25f,.85f,White);
-                    Band(s,z0,z1,-.25f,.088f,White);
-                    Band(s,z0,z1,.422f,.85f,White);
-                }else Band(s,start,end,-.25f,.85f,White);
+                    Band(s,start,z0,-.25f,.85f,SkinPaint);
+                    Band(s,z1,end,-.25f,.85f,SkinPaint);
+                    Band(s,z0,z1,-.25f,.088f,SkinPaint);
+                    Band(s,z0,z1,.422f,.85f,SkinPaint);
+                }else Band(s,start,end,-.25f,.85f,SkinPaint);
                 start=end+.94f;
             }
             for(int i=0;i<42;i++)Window(s,13.69f-i*.612f,.255f,.135f,.098f);
             Nose(s);
+            Titles(s);
             foreach(float entry in new[]{-13f,15f}){
                 foreach(int edge in new[]{-1,1}){
                     float k=entry+.47f*edge;
@@ -106,7 +107,7 @@ internal sealed partial class Jet
             }
             // The rising tail stripe follows a continuous curve.
             for(int layer=0;layer<2;layer++){
-                Grid(layer==0?Navy:Aqua,66,18,(u,v)=>{
+                Grid(layer==0?Belly:StripePaint,66,18,(u,v)=>{
                     float f=1-u;
                     float top=Mathf.Min(1.562f,-.422f+2.4f*f);
                     return Skin(s,-20.7f+7.82f*u,layer==0?Mathf.Lerp(-.43f,top,v):-.43f+1.72f*f+.035f*v,.01f+.007f*layer);
@@ -114,7 +115,7 @@ internal sealed partial class Jet
             }
         }
         Rod(Steel,V(0,1.19f,-21.06f),V(0,1.19f,-20.99f),.14f,32);
-        Ball(White,V(0,1.938f,-3.8f),V(.34f,.15f,.8f));
+        Ball(SkinPaint,V(0,1.938f,-3.8f),V(.34f,.15f,.8f));
         Ball(0xee3434,V(0,1.945f,1.8f),V(.08f,.045f,.08f));
         foreach(int s in new[]{-1,1})foreach(float z in new[]{15f,-13f}){
             doors[d++]=Begin("Entry "+s+" "+z,root,Skin(s,z,.24f));
@@ -130,7 +131,7 @@ internal sealed partial class Jet
                     }
                 }
             }
-            Band(s,z-.47f,z+.47f,-.25f,.85f,White);
+            Band(s,z-.47f,z+.47f,-.25f,.85f,SkinPaint);
             foreach(int edge in new[]{-1,1}){
                 for(int n=0;n<15;n++){
                     float a=-.17f+n*.062f;
@@ -141,7 +142,7 @@ internal sealed partial class Jet
             }
             Box(0xced4dc,Skin(s,z,.16f,-.102f),V(.083f,.139f,.326f));
             Box(0x992216,Skin(s,z,.16f,-.149f),V(.038f,.051f,.192f));
-            Band(s,z-.45f,z+.45f,-.24f,.838f,White,.009f);
+            Band(s,z-.45f,z+.45f,-.24f,.838f,SkinPaint,.009f);
             Window(s,z,.29f,.115f,.068f);
             Rod(Al,Skin(s,z-.23f,.11f,.03f),Skin(s,z+.05f,.11f,.03f),.022f);
             Rod(0xd74833,Skin(s,z-.18f,.12f,-.1f),Skin(s,z+.14f,.12f,-.1f),.031f);
