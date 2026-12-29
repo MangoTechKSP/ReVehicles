@@ -118,7 +118,30 @@ internal static class ModelTests
     }
     static void Main()
     {
-        // The two aircraft share an origin convention but not seat or gear stations.
+        var places=new System.Collections.Generic.HashSet<Tuple<float,float>>();
+        int economy=0;
+        for(int i=-1;i<=180;i++){
+            bool found=MaxEightSeats.Seat(i,out float px,out float pz);
+            Check(found==(i>=2&&i<164),"MAX 8 seat range");
+            if(!found)continue;
+            Check(places.Add(Tuple.Create(px,pz)),"MAX 8 duplicated seat");
+            Check(Math.Abs(px)<1.62f&&Math.Abs(px)>.5f&&pz>=-9.06f&&pz<=14.04f,"MAX 8 cabin limits");
+            if(i>=14)economy++;
+        }
+        Check(places.Count==162&&economy==150,"MAX 8 two-class count");
+        for(int row=1;row<28;row++)
+            Check(MaxEightSeats.Row(row-1)-MaxEightSeats.Row(row)>.775f,"MAX 8 row pitch");
+        Near((16.97f-JetModel.Max8Center)/9+8*(1.37f-JetModel.Max8Center)/9,0,1e-5,"MAX 8 static moment");
+        Near((16.97f-JetModel.Max9Center)/9+8*(-.2f-JetModel.Max9Center)/9,0,1e-5,"MAX 9 revised static moment");
+        Near(JetModel.TakeoffThrust(false,true),249.42,.001,"MAX 8 installed thrust");
+        Near(JetModel.MainStation(false,true),1.37,.001,"MAX 8 main axle");
+        Near(JetModel.MainStation(false,false),-.20,.001,"MAX 9 main axle");
+        for(int z=-1129;z<=1780;z++)Check(JetModel.Max8Eye(0,1,z*.01f),"MAX 8 continuous aisle");
+        Check(JetModel.Max8Eye(1.07f,.9f,16.39f)&&JetModel.Max8Eye(-1.07f,.9f,16.03f),"offset forward doors");
+        Check(!JetModel.Max8Eye(.48f,.9f,14.96f)&&!JetModel.Max8Eye(.8f,.9f,-9.92f),"MAX 8 partitions");
+        Check(JetModel.Capacity(false,true)==164&&JetModel.Capacity(true,false)==176&&JetModel.Capacity(false,false)==180,"airframe manifests");
+        Console.WriteLine("PASS: MAX 8 passenger coordinates, pitch, aisle, door and support balance");
+        // Each airframe has independent seat and wheel stations.
         var cells=new System.Collections.Generic.HashSet<string>();
         for(int i=0;i<181;i++){
             bool hasSeat=JetModel.Seat(true,i,out float sx,out float sz);

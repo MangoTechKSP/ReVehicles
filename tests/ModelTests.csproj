@@ -6,6 +6,6 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="ModelTests.cs;../src/JetModel.cs"/>
+    <Compile Include="ModelTests.cs;../src/JetModel.cs;../src/MaxEightSeats.cs"/>
   </ItemGroup>
 </Project>

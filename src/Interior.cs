@@ -5,6 +5,7 @@ internal sealed partial class Jet
     // Local Y is up. Station Z increases toward the flight deck.
     void Interior()
     {
+        if(max8){MaxEightCabin();return;}
         const int steel = 0x8a969f;
         Box(0x343f50, V(0,-.505f,1.55f), V(3.53f,.05f,28.9f));
         Box(0x343f50, V(0,-.505f,-13.56f), V(3.08f,.05f,1.32f));
@@ -57,12 +58,13 @@ internal sealed partial class Jet
         }
     }
 
-    void CrewStation(int end,float z)
+    void CrewStation(int end,float z,int sideOnly=0)
     {
         // The folded pan, harness and interphone face the cross aisle.
         ExitSign(end,z);
         for(int s=-1;s<=1;s+=2)
         {
+            if(sideOnly!=0&&s!=sideOnly)continue;
             float x=.753f*s;
             Vector3 P(float dx,float y,float d)=>V(x+s*dx,y,z+end*d);
             Box(0xdbe1e6,P(.207f,.256f,0),V(1.16f,1.47f,.045f));
@@ -89,7 +91,7 @@ internal sealed partial class Jet
         }
     }
 
-    void Galley(int end,float front)
+    void Galley(int end,float front,int sideOnly=0)
     {
         // Positive equipment depth projects toward the cross aisle.
         Vector3 At(float x,float y,float d)=>V(x,y,front-end*d);
@@ -107,20 +109,22 @@ internal sealed partial class Jet
                 Panel(Dark,a-u+v,a+u+v,a+u-v,a-u-v);
             }
         }
-        bool aft=end<0;
+        bool aft=end<0&&sideOnly==0;
         float back=front+end*.463f;
         // A clear 760 mm opening forward, closed pressure liner aft.
         for(int s=-1;s<=1;s+=2)
         {
+            if(sideOnly!=0&&s!=sideOnly)continue;
             Box(0xcbd3d9,V(.929f*s,.224f,back),V(1.098f,1.408f,.044f));
             Box(0xcbd3d9,V(.743f*s,1.149f,back),V(.726f,.442f,.044f));
             Box(Steel,V(.375f*s,.484f,back),V(.031f,1.928f,.063f));
         }
-        Box(0xcbd3d9,V(0,1.514f,back),V(1.306f,.157f,.055f));
+        if(sideOnly==0)Box(0xcbd3d9,V(0,1.514f,back),V(1.306f,.157f,.055f));
         if(aft)Box(0xcbd3d9,V(0,.48f,back),V(.746f,1.92f,.038f));
         // Half-size carts with twin casters, retention turnbuttons and toe brakes.
         for(int s=-1;s<=1;s+=2)
         {
+            if(sideOnly!=0&&s!=sideOnly)continue;
             float x=.931f*s;
             Box(0x646f7c,At(x,.016f,-.213f),V(1.074f,.984f,.442f));
             Box(Al,At(x,.533f,-.156f),V(1.10f,.047f,.565f));

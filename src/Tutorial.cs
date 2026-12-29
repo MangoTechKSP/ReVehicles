@@ -68,7 +68,7 @@ public sealed partial class RVJet
         FitGuide();
         LockGuideMouse(TutorialUnderPointer);
         int id = GetInstanceID() ^ 0x3A51C73;
-        guideRect = GUI.Window(id, guideRect, GuideWindow, airbus?"ReVehicles   /   A320neo":"ReVehicles   /   737 MAX 9");
+        guideRect = GUI.Window(id, guideRect, GuideWindow, airbus?"ReVehicles   /   A320neo":max8?"ReVehicles   /   737 MAX 8":"ReVehicles   /   737 MAX 9");
         FitGuide();
     }
 
@@ -93,6 +93,9 @@ public sealed partial class RVJet
             pages[guideIndex,col], guideTitle);
         float innerWidth = Mathf.Max(1, w-52);
         var body = new GUIContent(pages[guideIndex,col+1]);
+        if(max8 && guideIndex==0)body.text=(guideChinese
+            ? "选择标准型 737 MAX 8。驾驶舱有两个座位，客舱前 3 排每排 4 座，后 25 排每排 6 座，共 162 个客座。模组空重 48 吨，满油另加 20 吨。\n\n"
+            : "Select the standard 737 MAX 8. There are two pilot seats and 162 passenger seats, with three rows of four and 25 rows of six. This model weighs 48 t empty and carries up to 20 t of fuel.\n\n")+body.text;
         float fullHeight = guideBody.CalcHeight(body, innerWidth) + 10;
         guideScroll = GUI.BeginScrollView(new Rect(14,59,w-28,Mathf.Max(1,h-131)), guideScroll,
             new Rect(0,0,innerWidth,fullHeight));

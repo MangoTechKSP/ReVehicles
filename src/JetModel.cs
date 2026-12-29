@@ -77,6 +77,18 @@ internal static class JetModel
     // tooling datum. The part root is moved to the supported mass centre.
     internal const float NeoCenter=3.35f+12.64f/9;
     internal const float NeoArea=122.6f,NeoThrust=241.28f;
+    // Stations in model metres. Keep the static nose-wheel load at 1/9.
+    internal const float BoeingNose=16.97f, Max8Main=1.37f, Max9Main=-.20f;
+    internal const float Max8Center=Max8Main+(BoeingNose-Max8Main)/9;
+    internal const float Max9Center=Max9Main+(BoeingNose-Max9Main)/9;
+    // Two LEAP-1B27 engines, EASA E.115 p. 7, 12,471 daN each at takeoff.
+    internal const float Max8Thrust=249.42f;
+    internal static float Center(bool airbus,bool max8)=>airbus?NeoCenter:max8?Max8Center:Max9Center;
+    internal static float NoseStation(bool airbus)=>airbus?15.99f:BoeingNose;
+    internal static float MainStation(bool airbus,bool max8)=>airbus?3.35f:max8?Max8Main:Max9Main;
+    internal static float TakeoffThrust(bool airbus,bool max8)=>airbus?NeoThrust:max8?Max8Thrust:260f;
+    internal static int Capacity(bool airbus,bool max8)=>airbus?176:max8?MaxEightSeats.Capacity:180;
+    internal static int PremiumRows(bool airbus,bool max8)=>airbus?0:max8?(MaxEightSeats.FirstEconomy-2)/4:4;
     internal static readonly string[] AirbusPositions={"0","1","2","3","FULL"};
     internal static float NeoRow(int row)=>14.543f-row*.751f-(row>=11?.132f:0)-(row>=12?.106f:0);
     internal static float NeoSlat(float travel)
@@ -111,6 +123,8 @@ internal static class JetModel
         if(z>=15.50f||z< -7.86f)return x<1.46f&&(x<.58f||y<1.07f);
         return x<.202f;
     }
+    internal static bool Seat(bool airbus,bool max8,int index,out float x,out float z)=>
+        !airbus&&max8?MaxEightSeats.Seat(index,out x,out z):Seat(airbus,index,out x,out z);
     internal static bool Seat(bool airbus,int index,out float x,out float z)
     {
         if(!airbus)return PassengerSeat(index,out x,out z);
@@ -135,6 +149,16 @@ internal static class JetModel
 
     // Local eye clearance in metres. Keep the centre route continuous
     // between the seat rows, galleys, centre pedestal and overhead console.
+    internal static bool Max8Eye(float x,float y,float z)
+    {
+        // Include a full 155 mm sprint step in the partition clearance.
+        if(z>=MaxEightSeats.FrontBulkhead+.12f)return ClearEye(x,y,z);
+        x=Math.Abs(x);
+        if(z< -11.30f||y<.32f||y>1.45f)return false;
+        if(z>16.92f)return x<.30f&&y>=.53f&&y<=1.025f;
+        if(z>=15.44f||z<= -10.19f)return x<1.34f&&(x<.58f||y<1.05f);
+        return x<=.195f;
+    }
     internal static bool ClearEye(float x, float y, float z)
     {
         x = Math.Abs(x);

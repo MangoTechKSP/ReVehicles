@@ -1,5 +1,14 @@
 # Change log
 
+## 0.0.3-alpha.1 - Standard Boeing 737 MAX 8
+
+- Add a separate standard 737-8 with LEAP-1B27 engines, the shorter pressure barrel, staggered forward doors, two pairs of overwing exits and right-side cargo seams.
+- Add 12 first-class and 150 economy seats, warm indirect lighting, curtains, a dedicated bin layout, forward and aft service areas, and a variant-aware bilingual guide.
+- Move the 737-9 wing, nacelles and gear to revised stations and adjust its mass reference. Recheck previous craft in a separate save before use.
+- Align near and far geometry, contact forces, placement bounds, cabin selection and native crew mapping to the selected airframe.
+- Correct the wheel well hinge axis, curved access-panel outlines, cabin lighting palette exclusions and window surround normals.
+- Preserve a single GameData/ReVehicles installation tree across all three aircraft.
+
 ## 0.0.2-alpha.1 - A320neo engineering preview
 
 - Ship a single installation tree under GameData/ReVehicles. Check extracted paths, bytes and archive integrity before publishing.

@@ -3,10 +3,10 @@ using UnityEngine;
 internal sealed partial class Jet
 {
     internal readonly bool neo;
-    internal float FrontDoor=>neo?16.02f:15;
-    internal float RearDoor=>neo?-8.47f:-13;
+    internal float FrontDoor=>neo?16.02f:max8?MaxEightSeats.ForwardLeft:15;
+    internal float RearDoor=>neo?-8.47f:max8?MaxEightSeats.RearDoor:-13;
     internal Vector3 DeckOffset=>neo?V(0,-.34f,1.13f):Vector3.zero;
-    internal float DoorStation(int index)=>index%2==0?FrontDoor:RearDoor;
+    internal float DoorStation(int index)=>max8&&index==2?MaxEightSeats.ForwardRight:index%2==0?FrontDoor:RearDoor;
     static readonly float[,] neoTaper={
         {-16.51f,.116f,.128f,1.06f},{-16.18f,.258f,.224f,1.02f},
         {-15.45f,.564f,.5f,.951f},{-14.34f,.93f,.854f,.817f},
@@ -89,17 +89,27 @@ internal sealed partial class Jet
         }
         EntryLeaves();
     }
+    // Follow the curved shell along every straight panel edge. A single
+    // chord joining the corner radii would disappear under the fuselage.
     void RoundedSeam(int side,float z,float a,float half,float angle,float r,int color)
     {
-        Vector3 P(float t){
-            float x=Mathf.Cos(t),y=Mathf.Sin(t);
-            return Skin(side,z+(half-r)*Mathf.Sign(x)+r*x,
-                a+(angle-r*.5f)*Mathf.Sign(y)+r*.5f*y,.012f);
+        float halfHeight=angle*1.94f;
+        Vector3 Corner(int k,float fraction,float width){
+            float t=(k+fraction)*Mathf.PI*.5f;
+            float h=(k==0||k==3?1:-1)*(half-r)+(r+width)*Mathf.Cos(t);
+            float y=(k<2?1:-1)*(halfHeight-r)+(r+width)*Mathf.Sin(t);
+            return Skin(side,z+h,a+y/1.94f,.013f);
         }
-        Vector3 prev=P(.001f);
-        for(int n=1;n<=36;n++){
-            var point=P(n*Tau/36+.001f);
-            Rod(color,prev,point,.005f,5);prev=point;
+        for(int k=0;k<4;k++){
+            Grid(color,8,1,(u,v)=>Corner(k,u,(v-.5f)*.012f),side<0);
+            Grid(color,18,1,(u,v)=>{
+                float width=(v-.5f)*.012f;
+                float dz=k==0?1-2*u:k==2?2*u-1:k==1?-1:1;
+                float dy=k==1?1-2*u:k==3?2*u-1:k==0?1:-1;
+                float x=dz*(half+(k%2==1?width:-r));
+                float y=dy*(halfHeight+(k%2==0?width:-r));
+                return Skin(side,z+x,a+y/1.94f,.013f);
+            },side<0);
         }
     }
     void AirbusTail(int s)

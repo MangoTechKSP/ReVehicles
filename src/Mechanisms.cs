@@ -3,7 +3,8 @@ internal sealed partial class Jet
 {
     void Tail(int s)
     {
-        Begin("Empennage "+s,root,Vector3.zero);
+        Transform mount=StationGroup("Tail station "+s,AftShift);
+        Begin("Empennage "+s,mount,Vector3.zero);
         var a=V(.37f*s,1.18f,-11.85f);var b=V(.065f*s,9.07f,-18.58f);
         var c=V(.045f*s,9.07f,-19.98f);var d=V(.19f*s,1.35f,-18.27f);
         Grid(Fin,8,14,(u,v)=>Vector3.Lerp(Vector3.Lerp(a,d,u),Vector3.Lerp(b,c,u),v),s<0);
@@ -17,14 +18,14 @@ internal sealed partial class Jet
         if(s==1){
             Panel(Fin,a,b,V(-b.x,b.y,b.z),V(-a.x,a.y,a.z),true);
             Panel(Fin,b,c,V(-c.x,c.y,c.z),V(-b.x,b.y,b.z),true);
-            rudder=Begin("Rudder",root,V(0,1.35f,-18.27f));
+            rudder=Begin("Rudder",mount,V(0,1.35f,-18.27f));
             Panel(Fin,V(0,1.35f,-18.27f),V(0,9.07f,-19.98f),V(0,9.07f,-20.53f),V(0,1.35f,-20.1f),true);
         }
-        Begin("Stabilizer",root,Vector3.zero);
+        Begin("Stabilizer",mount,Vector3.zero);
         var h=V(s*.5f,.96f,-17.88f);var k=V(s*7.175f,1.78f,-20.46f);
         Panel(0xbcc7d1,V(.5f*s,.96f,-14.25f),V(7.175f*s,1.78f,-19.45f),k,h,true);
         Rod(Al,V(.5f*s,.96f,-14.25f),V(7.175f*s,1.78f,-19.45f),.045f);
-        elevators.Add(new Joint(Begin("Elevator",root,h),(k-h)*s,1));
+        elevators.Add(new Joint(Begin("Elevator",mount,h),(k-h)*s,1));
         Panel(Al,h,k,k-V(0,0,.42f),h-V(0,0,1.25f),true);
     }
     // Ordering matches the three contact rays: port main, nose, starboard main.
@@ -50,7 +51,7 @@ internal sealed partial class Jet
         }
     }
     readonly Transform[] bayDoors=new Transform[2],forwardLeaves=new Transform[2];
-    float WellStart=>neo?15.73f:14.94f;
+    float WellStart=>neo?15.73f:MaxNoseZ-.26f;
     float WellEnd=>WellStart+2.76f;
     float WellAngle(float z,float x)=>-Mathf.Acos(x/Mathf.Abs(Skin(1,z,0).x));
 
@@ -71,7 +72,7 @@ internal sealed partial class Jet
                     float baseAngle=row<2?WellAngle(z,.402f):-Mathf.PI/2;
                     float angle=Mathf.Lerp(k==0?baseAngle:k==1?lower:upper,
                         k==0?lower:k==1?upper:-.25f,v);
-                    return Skin(s,z,angle);
+                    return Skin(s,z,Mathf.Max(angle,baseAngle));
                 },s>0);
             }
         }
@@ -102,12 +103,14 @@ internal sealed partial class Jet
                 Rod(i==1?Hydraulic:Pin,a,a+V(0,0,2.76f),.012f,8);
             }
     }
+    readonly Vector3[] hingeAxes=new Vector3[2];
     void NoseBay()
     {
         // Each leaf hinges on the pressure shell, independently of the
         // trunnion. The A320 forward pair recloses after extension.
         for(int side=-1;side<=1;side+=2){
-            var hinge=neo?V(.406f*side,-2.021f,16.94f):V(.406f*side,-1.855f,16.15f);
+            var hinge=Skin(side,WellStart,WellAngle(WellStart,.406f));
+            hingeAxes[side<0?0:1]=(Skin(side,WellEnd,WellAngle(WellEnd,.406f))-hinge).normalized;
             bayDoors[side<0?0:1]=Begin("Nose bay "+side,root,hinge);
             for(int i=0;i<12;i++){
                 if(neo&&i==4)
@@ -131,7 +134,7 @@ internal sealed partial class Jet
     void Gear(int s)
     {
         bool nose=s==0;
-        var p=neo?V(3.795f*s,nose?-1.582f:-.94f,nose?15.99f:3.35f):V(2.86f*s,-1.02f,nose?15.2f:-1.9f);
+        var p=neo?V(3.795f*s,nose?-1.582f:-.94f,nose?15.99f:3.35f):V(2.86f*s,-1.02f,nose?MaxNoseZ:MaxMainZ);
         if(nose)NoseBay();else GearMount(s,p);
         var g=Begin(nose?"Nose gear":"Main gear",root,p);
         wheels.Add(new Joint(g,nose?Vector3.right:Vector3.forward,nose?-1:-s));
@@ -212,8 +215,8 @@ internal sealed partial class Jet
         float doorsOpen=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.32f,gear));
         float forwardOpen=doorsOpen*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.79f,1,gear)));
         for(int i=0;i<2;i++){
-            bayDoors[i].localRotation=Quaternion.AngleAxis((i==0?-1:1)*doorsOpen*96,Vector3.forward);
-            if(neo)forwardLeaves[i].localRotation=Quaternion.AngleAxis((i==0?-1:1)*forwardOpen*96,Vector3.forward);
+            bayDoors[i].localRotation=Quaternion.AngleAxis((i==0?-1:1)*doorsOpen*96,hingeAxes[i]);
+            if(neo)forwardLeaves[i].localRotation=Quaternion.AngleAxis((i==0?-1:1)*forwardOpen*96,hingeAxes[i]);
         }
         foreach(var a in wheels){
             bool nose=a.axis.x>.9f;

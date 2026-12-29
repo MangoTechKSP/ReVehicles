@@ -4,14 +4,15 @@ internal sealed partial class Jet
     readonly Transform[] doors=new Transform[4],doorHandles=new Transform[4];
     internal Vector3 DoorPosition(int i)=>doors[i].localPosition;
     // Longitudinal stations, half breadth, half height and centreline rise.
-    static readonly float[,] loft={
+    readonly float[,] loft;
+    static readonly float[,] referenceLoft={
         {-21.06f,.14f,.14f,1.19f},{-20,.40f,.45f,1.09f},{-18,.94f,1.01f,.74f},
         {-16,1.48f,1.52f,.35f},{-14,1.81f,1.85f,.07f},{-12,1.88f,1.94f,0},
         {15,1.88f,1.94f,0},{16.6f,1.83f,1.90f,0},{17.5f,1.73f,1.81f,-.03f},
         {18.2f,1.60f,1.6f,-.15f},{18.95f,1.43f,1.26f,-.35f},
         {19.52f,1.17f,1.004f,-.434f},{19.78f,1.066f,.895f,-.45f},{20.3f,.795f,.657f,-.49f},
         {20.55f,.638f,.536f,-.508f},{20.79f,.471f,.399f,-.52f},{20.92f,.343f,.29f,-.52f},{21,.231f,.197f,-.52f},{21.045f,.116f,.098f,-.52f},{21.06f,.002f,.002f,-.52f}};
-    static float LoftAt(int j,int col,float t)
+    float LoftAt(int j,int col,float t)
     {
         int l=j-1,p=Mathf.Max(0,l-1),n=Mathf.Min(j+1,loft.GetLength(0)-1);
         float span=loft[j,0]-loft[l,0],a=loft[l,col],b=loft[j,col];
@@ -35,7 +36,12 @@ internal sealed partial class Jet
     void Band(int s,float z0,float z1,float a,float b,int c,float dr=0)
     {
         int n=Mathf.Max(1,Mathf.CeilToInt((z1-z0)*3))+(z1>19?85:0),m=Mathf.Max(1,Mathf.CeilToInt((b-a)*34));
-        Grid(c,n,m,(u,v)=>Skin(s,Mathf.Lerp(z0,z1,u),Mathf.Lerp(a,b,v),dr),s>0);
+        Grid(c,n,m,(u,v)=>{
+            float z=Mathf.Lerp(z0,z1,u),angle=Mathf.Lerp(a,b,v);
+            if(c==SkinPaint&&z>=(neo?-8.94f:-12+AftShift)&&z<=(neo?16.49f:15))
+                flatNormals[vertices.Count]=V(s*Mathf.Cos(angle)/(neo?1.975f:1.88f),Mathf.Sin(angle)/(neo?2.07f:1.94f),0).normalized;
+            return Skin(s,z,angle,dr);
+        },s>0);
         if(dr==0&&b>-.4f)Grid(0xd8dce1,n,m,(u,v)=>Skin(s,Mathf.Lerp(z0,z1,u),Mathf.Lerp(a,b,v),-.055f),s<0);
     }
     void Window(int s,float z,float a,float w,float h)
@@ -52,9 +58,18 @@ internal sealed partial class Jet
             Vector3 Surround(float u,float depth){
                 float x=Mathf.Cos(u*Tau),y=Mathf.Sin(u*Tau);
                 float r=1/Mathf.Max(Mathf.Abs(x),Mathf.Abs(y));
-                return Skin(s,z+(neo?.267f:.306f)*x*r,a+.167f*y*r,depth);
+                return Skin(s,z+(neo?.267f:max8?.254f:.306f)*x*r,a+.167f*y*r,depth);
             }
-            Grid(SkinPaint,24,3,(u,v)=>Vector3.Lerp(Surround(u,0),Rim(u,1.08f,.006f),v),s>0);
+            // Tangent-match the curved skin across panel boundaries. Without
+            // a shared normal each pane was visible as a rectangular tile.
+            Grid(SkinPaint,24,3,(u,v)=>{
+                Vector3 pt=Vector3.Lerp(Surround(u,0),Rim(u,1.08f,.006f),v);
+                if(pt.z>=(neo?-8.94f:-12+AftShift)&&pt.z<=(neo?16.49f:15)){
+                    float rx=neo?1.975f:1.88f,ry=neo?2.07f:1.94f;
+                    flatNormals[vertices.Count]=V(pt.x/(rx*rx),pt.y/(ry*ry),0).normalized;
+                }
+                return pt;
+            },s>0);
             Grid(0xd8dce1,24,3,(u,v)=>Vector3.Lerp(Surround(u,-.055f),Rim(u,1.45f,-.055f),v),s<0);
         }
         Grid(Al,24,1,(u,v)=>Rim(u,1.08f-.11f*v,.006f+.012f*v),s>0);
@@ -68,38 +83,41 @@ internal sealed partial class Jet
     void Shell()
     {
         foreach(int s in new[]{-1,1}){
-            Band(s,-21.06f,WellStart,-Mathf.PI/2,-.47f,Belly);
-            Band(s,-21.06f,15f,-.47f,-.425f,StripePaint);
-            Band(s,-21.06f,15f,-.425f,-.25f,SkinPaint);
-            Chin(s,15,19.6f);
+            Band(s,-21.06f+AftShift,WellStart,-Mathf.PI/2,-.47f,Belly);
+            Band(s,-21.06f+AftShift,WellStart+.06f,-.47f,-.425f,StripePaint);
+            Band(s,-21.06f+AftShift,WellStart+.06f,-.425f,-.25f,SkinPaint);
+            Chin(s,WellStart+.06f,19.6f);
             Band(s,19.6f,21.06f,-Mathf.PI/2,-.25f,SkinPaint);
-            Band(s,-21.06f,17.36f,.85f,Mathf.PI/2,SkinPaint);
-            float start=-21.06f;
-            foreach(float end in new[]{-13.47f,14.53f,17.36f}){
-                if(end==14.53f){
-                    const float z0=13.69f-41*.612f-.306f,z1=13.69f+.306f;
-                    Band(s,start,z0,-.25f,.85f,SkinPaint);
-                    Band(s,z1,end,-.25f,.85f,SkinPaint);
-                    Band(s,z0,z1,-.25f,.088f,SkinPaint);
-                    Band(s,z0,z1,.422f,.85f,SkinPaint);
-                }else Band(s,start,end,-.25f,.85f,SkinPaint);
-                start=end+.94f;
+            Band(s,-21.06f+AftShift,17.36f,.85f,Mathf.PI/2,SkinPaint);
+            if(max8)EightBarrel(s);
+            else{
+                float start=-21.06f;
+                foreach(float end in new[]{-13.47f,14.53f,17.36f}){
+                    if(end==14.53f){
+                        const float z0=13.69f-41*.612f-.306f,z1=13.69f+.306f;
+                        Band(s,start,z0,-.25f,.85f,SkinPaint);
+                        Band(s,z1,end,-.25f,.85f,SkinPaint);
+                        Band(s,z0,z1,-.25f,.088f,SkinPaint);
+                        Band(s,z0,z1,.422f,.85f,SkinPaint);
+                    }else Band(s,start,end,-.25f,.85f,SkinPaint);
+                    start=end+.94f;
+                }
+                for(int i=0;i<42;i++)Window(s,13.69f-i*.612f,.255f,.135f,.098f);
             }
-            for(int i=0;i<42;i++)Window(s,13.69f-i*.612f,.255f,.135f,.098f);
             Nose(s);
             Titles(s);
-            foreach(float entry in new[]{RearDoor,FrontDoor})Jamb(s,entry);
+            foreach(float entry in new[]{RearDoor,DoorStation(s<0?0:2)})Jamb(s,entry);
             // The rising tail stripe follows a continuous curve.
             for(int layer=0;layer<2;layer++){
                 Grid(layer==0?Belly:StripePaint,66,18,(u,v)=>{
                     float f=1-u;
                     float top=Mathf.Min(1.562f,-.422f+2.4f*f);
-                    return Skin(s,-20.7f+7.82f*u,layer==0?Mathf.Lerp(-.43f,top,v):-.43f+1.72f*f+.035f*v,.01f+.007f*layer);
+                    return Skin(s,-20.7f+AftShift+7.82f*u,layer==0?Mathf.Lerp(-.43f,top,v):-.43f+1.72f*f+.035f*v,.01f+.007f*layer);
                 },s>0);
             }
         }
-        Rod(Steel,V(0,1.19f,-21.06f),V(0,1.19f,-20.99f),.14f,32);
-        Ball(SkinPaint,V(0,1.938f,-3.8f),V(.34f,.15f,.8f));
+        Rod(Steel,V(0,1.19f,-21.06f+AftShift),V(0,1.19f,-20.99f+AftShift),.14f,32);
+        Ball(SkinPaint,V(0,1.938f,-3.8f+AftShift),V(.34f,.15f,.8f));
         Ball(0xee3434,V(0,1.945f,1.8f),V(.08f,.045f,.08f));
         EntryLeaves();
     }
@@ -118,7 +136,7 @@ internal sealed partial class Jet
     void EntryLeaves()
     {
         int d=0;
-        foreach(int s in new[]{-1,1})foreach(float z in new[]{FrontDoor,RearDoor}){
+        foreach(int s in new[]{-1,1})foreach(float z in new[]{DoorStation(s<0?0:2),RearDoor}){
             doors[d++]=Begin("Entry "+s+" "+z,root,Skin(s,z,.24f));
             for(int k=0;k<1;k++){
                 float dist=k==0?.47f:.431f;

@@ -35,11 +35,18 @@ internal sealed partial class Jet
             var spar=Begin("Neo spar "+s+"."+i,parent,origin,last);
             flex.Add(new Joint(spar,Vector3.forward,s));
             bool outboard=i>=5;
-            const float nose=.094f, hinge=.762f;
+            const float nose=.094f;
+            // Leave the trunnion on the fixed rear spar, including full travel
+            // of the rounded leading cap on the first single-slot flap.
+            float Edge(float x)=>Mathf.Lerp(.914f,.762f,Mathf.InverseLerp(4.31f,5.26f,x));
+            Vector3 Aft(float x,float v,float face)=>P(x,Mathf.Lerp(Edge(x),1,v),face);
             // The moving slat caps the cutout. Back the slot with a curved, dark nose.
             foreach(int f in new[]{1,-1})
             {
-                Grid(0xc6cfd6,5,17,(u,v)=>P(Mathf.Lerp(a,b,u),Mathf.Lerp(nose,hinge,v),f),s*f<0);
+                Grid(0xc6cfd6,8,17,(u,v)=>{
+                    float x=Mathf.Lerp(a,b,u);
+                    return P(x,Mathf.Lerp(nose,Edge(x),v),f);
+                },s*f<0);
                 Grid(Steel,4,6,(u,v)=>{
                     float x=Mathf.Lerp(a,b,u);
                     return Vector3.Lerp(P(x,nose,0),P(x,nose,f),Mathf.Sin(v*Mathf.PI*.5f))
@@ -48,7 +55,7 @@ internal sealed partial class Jet
                 // Seal the aft beam where the flap cove becomes visible.
                 Grid(0x61717c,4,4,(u,v)=>{
                     float x=Mathf.Lerp(a,b,u);
-                    return Vector3.Lerp(P(x,hinge,0),P(x,hinge,f),v)-Vector3.forward*(.055f*(1-v*v));
+                    return Vector3.Lerp(Aft(x,0,0),Aft(x,0,f),v)-Vector3.forward*(.055f*(1-v*v));
                 },s*f>0);
             }
             // Flush wing panels, inspection ports and a non-slip walkway limit.
@@ -89,8 +96,8 @@ internal sealed partial class Jet
             {
                 // The fixed root rib closes the gap left by the inboard flap.
                 foreach(int f in new[]{1,-1})
-                    Grid(Al,3,8,(u,v)=>P(Mathf.Lerp(a,2.057f,u),hinge+(1-hinge)*v,f),s*f<0);
-                Grid(Steel,8,1,(u,v)=>P(2.057f,hinge+(1-hinge)*u,2*v-1),s<0);
+                    Grid(Al,3,8,(u,v)=>Aft(Mathf.Lerp(a,2.057f,u),v,f),s*f<0);
+                Grid(Steel,8,1,(u,v)=>Aft(2.057f,u,2*v-1),s<0);
             }
             var slat=P(slatStart,nose,0);
             slats.Add(new Joint(Begin("Neo slat "+i,spar,slat,origin),(P(slatEnd,nose,0)-slat)*s,1));
@@ -114,18 +121,18 @@ internal sealed partial class Jet
                 Panel(Steel,q+Vector3.up*.005f,r+Vector3.up*.005f,r+Vector3.up*.021f,q+Vector3.up*.021f,true);
             }
             float left=i==0?2.065f:a+.008f,right=b-.008f;
-            var pivot=P(left,hinge,0);
+            var pivot=Aft(left,0,0);
             var flight=Begin(outboard?"Neo aileron":"Neo single-slot flap",spar,pivot,origin);
-            var partJoint=new Joint(flight,(P(right,hinge,0)-pivot)*s,outboard?s:1);
+            var partJoint=new Joint(flight,(Aft(right,0,0)-pivot)*s,outboard?s:1);
             (outboard?ailerons:flaps).Add(partJoint);
             foreach(int f in new[]{1,-1})
-                Grid(0xb9c6ce,5,10,(u,v)=>P(Mathf.Lerp(left,right,u),hinge+(1-hinge)*v,f),f*s<0);
+                Grid(0xb9c6ce,5,10,(u,v)=>Aft(Mathf.Lerp(left,right,u),v,f),f*s<0);
             Grid(Al,5,9,(u,v)=>{
                 float x=Mathf.Lerp(left,right,u);
-                return P(x,hinge,-Mathf.Cos(v*Mathf.PI))+Vector3.forward*(.064f*Mathf.Sin(Mathf.PI*v));
+                return Aft(x,0,-Mathf.Cos(v*Mathf.PI))+Vector3.forward*(.064f*Mathf.Sin(Mathf.PI*v));
             },s<0);
             foreach(float x in new[]{left,right})
-                Grid(Steel,9,1,(u,v)=>P(x,hinge+(1-hinge)*u,2*v-1),x==left?s>0:s<0);
+                Grid(Steel,9,1,(u,v)=>Aft(x,u,2*v-1),x==left?s>0:s<0);
             Panel(Steel,P(left,1,1),P(right,1,1),P(right,1,-1),P(left,1,-1),true);
             // Airbus AC 2-2-0 gives track centre lines at 4.87, 8.30 and 11.91 m.
             if(i==1||i==2||i==4)

@@ -10,6 +10,7 @@ public interface IRVTower
 public sealed partial class RVJet : ModuleCommand
 {
     [KSPField] public bool airbus;
+    [KSPField] public bool max8;
     public static IRVTower Tower { get; set; }
     [KSPField(isPersistant = true)] public int frequency = 118000;
     [KSPField(isPersistant = true)] public bool engine, open, spoilers, retract;
@@ -107,12 +108,13 @@ public sealed partial class RVJet : ModuleCommand
     public override void OnStart(StartState state)
     {
         base.OnStart(state);
+        if(airbus)max8=false;
         detent=airbus?Mathf.Clamp(detent,0,4):JetModel.RestoreFlaps(detent,namedFlaps);
         namedFlaps=true;
         if(entryMask<0)doorL1=doorL2=doorR1=doorR2=door;
         entryMask=JetModel.EntryMask(entryMask,open);
         open=entryMask!=0;
-        model = Airframe.Install(part,airbus);
+        model = Airframe.Install(part,airbus,max8);
         if(model&&Airframe.Find(model,out var initial))initial.SetEntries(doorL1,doorL2,doorR1,doorR2);
         SelectPaint(livery);
         if (!model) alert = "Airframe unavailable";
@@ -156,7 +158,7 @@ public sealed partial class RVJet : ModuleCommand
         walk.Draw();
         CockpitGUI();
         if (panel && HighLogic.LoadedSceneIsFlight && vessel == FlightGlobals.ActiveVessel)
-            window = GUILayout.Window(GetInstanceID(), window, Draw, airbus?"ReVehicles | A320neo":"ReVehicles | 737-9");
+            window = GUILayout.Window(GetInstanceID(), window, Draw, airbus?"ReVehicles | A320neo":max8?"ReVehicles | 737-8":"ReVehicles | 737-9");
     }
     void Draw(int id)
     {
@@ -258,9 +260,10 @@ public sealed partial class RVJet : ModuleCommand
         if(Airframe.Find(model,out var rig))rig.ResetContacts(dt);
         if (gear > .99f)
         {
-            Wheel(rb, v, f, u, 0, airbus?15.99f:15.2f, 1f/9, c.yaw);
-            Wheel(rb, v, f, u, airbus?-3.795f:-2.86f, airbus?3.35f:-1.9f, 4f/9, 0);
-            Wheel(rb, v, f, u, airbus?3.795f:2.86f, airbus?3.35f:-1.9f, 4f/9, 0);
+            float main=JetModel.MainStation(airbus,max8),offset=airbus?3.795f:2.86f;
+            Wheel(rb, v, f, u, 0, JetModel.NoseStation(airbus), 1f/9, c.yaw);
+            Wheel(rb, v, f, u, -offset, main, 4f/9, 0);
+            Wheel(rb, v, f, u, offset, main, 4f/9, 0);
         }
         ReportGroundContact();
         AdvanceEntries(dt);
@@ -270,7 +273,7 @@ public sealed partial class RVJet : ModuleCommand
         float rho = (float)vessel.atmDensity;
         if (!vessel.mainBody.atmosphereContainsOxygen || rho < .02f) engine = false;
         spool = JetModel.Approach(spool, engine ? .18f + .82f * c.mainThrottle : 0, dt, 6);
-        float thrust = engine ? (airbus?JetModel.NeoThrust:260) * spool * spool * Mathf.Clamp01(rho / 1.225f) : 0;
+        float thrust = engine ? JetModel.TakeoffThrust(airbus,max8) * spool * spool * Mathf.Clamp01(rho / 1.225f) : 0;
         if (thrust > 0)
         {
             double demand = thrust * JetModel.FuelKgPerKnSecond * dt / 5;

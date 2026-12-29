@@ -99,10 +99,10 @@ internal sealed partial class Jet
         // gear state. The previous leg ended short of the wing lower surface.
         if(s==0)return;
         Begin("Main trunnion "+s,root,p);
-        float height=neo?.238f:.59f;
+        float height=neo?.238f:.367f;
         var anchor=p+V(-s*.969f,.069f,.029f);
         // The inboard side-stay pin is on a fixed rib below the wing.
-        Rod(StrutPaint,anchor,anchor+V(-s*.045f,height,0),.108f,20);
+        Rod(StrutPaint,anchor,anchor+V(-s*.045f,height*.73f,0),.108f,20);
         Rod(Pin,anchor-V(0,0,.115f),anchor+V(0,0,.115f),.115f,24);
         Rod(Al,anchor-V(0,0,.121f),anchor+V(0,0,.121f),.062f,12);
         for(int j=-1;j<=1;j+=2){

@@ -14,9 +14,11 @@ internal sealed partial class Jet
         spoilers=new List<Joint>(),elevators=new List<Joint>(),wheels=new List<Joint>(),fans=new List<Joint>();
     readonly List<Joint> slats=new List<Joint>();
     Transform rudder;
-    static Vector3 Foil(int s,float x,float t,float face)
+    internal static Vector3 Foil(int s,float x,float t,float face)
     {
         float lead=4.62f-.515f*x,trail=x<5.8f?-3.2f:-3.2f-(x-5.8f)*.288f;
+        // Preserve chord behind the fixed rear spar at the main wheel well.
+        trail-=.46f*Mathf.Clamp01((4.30f-x)/.86f);
         float chord=lead-trail;
         float thick=.57f*chord*(.2969f*Mathf.Sqrt(t)-.126f*t-.3516f*t*t+.2843f*t*t*t-.1015f*t*t*t*t);
         return V(s*x,-.87f+.104f*x+chord*.064f*t*(1-t)+face*thick,lead-t*chord);
@@ -25,10 +27,14 @@ internal sealed partial class Jet
     void Wing(int s)
     {
         Vector3 last=Vector3.zero;
-        Transform parent=root;
+        Transform parent=StationGroup("Wing box "+s,WingShift);
 
         for(int i=0;i<spans.Length-1;i++){
             float a=spans[i],b=spans[i+1];
+            // The fixed wing box extends aft over the trunnion. Run the
+            // hinge back into the normal flap line outside the wheel bay.
+            float Edge(float x)=>Mathf.Lerp(.865f,.722f,Mathf.InverseLerp(4.3f,5.8f,x));
+            Vector3 Section(float x,float f,float v)=>Foil(s,x,Mathf.Lerp(Edge(x),1,v),f);
             var origin=Foil(s,a,.4f,0);
             var w=Begin("Spar "+s+"."+i,parent,origin,last);
             flex.Add(new Joint(w,Vector3.forward,s));
@@ -36,17 +42,30 @@ internal sealed partial class Jet
             foreach(int face in new[]{1,-1}){
                 // Leave the nose of the section to the moving leading-edge device.
                 Grid(Steel,3,2,(u,v)=>Foil(s,Mathf.Lerp(a,b,u),.046f+.021f*v,face),face*s<0);
-                Grid(0xc6cfd6,3,15,(u,v)=>Foil(s,Mathf.Lerp(a,b,u),.067f+.655f*v,face),face*s<0);
+                Grid(0xc6cfd6,i<2?12:3,17,(u,v)=>{
+                    float x=Mathf.Lerp(a,b,u);
+                    return Foil(s,x,Mathf.Lerp(.067f,Edge(x),v),face);
+                },face*s<0);
             }
             Panel(Steel,Foil(s,a,.046f,1),Foil(s,a,.046f,-1),Foil(s,b,.046f,-1),Foil(s,b,.046f,1),true);
-            Panel(Steel,Foil(s,a,.722f,1),Foil(s,a,.722f,-1),Foil(s,b,.722f,-1),Foil(s,b,.722f,1),true);
+            Grid(Steel,12,1,(u,v)=>Section(Mathf.Lerp(a,b,u),2*v-1,0),s<0);
             var slat=Foil(s,a,.067f,0);
             var leading=new Joint(Begin(i<2?"Inboard leading edge":"Slat",w,slat,origin),
                 (Foil(s,b,.067f,0)-slat)*s,1);
             slats.Add(leading);
-            foreach(int face in new[]{1,-1})
-                Grid(Al,4,10,(u,v)=>Foil(s,Mathf.Lerp(a,b,u),.067f*v*v,face)+Vector3.up*face*.005f,face*s<0);
-            Panel(Steel,Foil(s,a,.067f,1),Foil(s,b,.067f,1),Foil(s,b,.067f,-1),Foil(s,a,.067f,-1),true);
+            void Cuff(float start,float stop,int material){
+                foreach(int face in new[]{1,-1})
+                    Grid(material,5,10,(u,v)=>Foil(s,Mathf.Lerp(start,stop,u),.067f*v*v,face)+Vector3.up*face*.005f,face*s<0);
+                Panel(Steel,Foil(s,start,.067f,1),Foil(s,stop,.067f,1),Foil(s,stop,.067f,-1),Foil(s,start,.067f,-1),true);
+                foreach(float x in new[]{start,stop})
+                    Grid(Steel,10,1,(u,v)=>Foil(s,x,.067f*u*u,2*v-1),x==start?s>0:s<0);
+            }
+            if(i==1){
+                Cuff(a,4.67f,Al);
+                Cuff(5.39f,b,Al);
+                Begin("Fixed nacelle cuff",w,origin,origin);
+                Cuff(4.673f,5.387f,InletMetal);
+            }else Cuff(a,b,Al);
             if(i>0&&i<5){
                 var p=Foil(s,a,.54f,1);
                 var axis=(Foil(s,b,.54f,1)-p)*s;
@@ -54,17 +73,19 @@ internal sealed partial class Jet
                 Grid(Steel,4,5,(u,v)=>Foil(s,Mathf.Lerp(a+.04f,b-.04f,u),.54f+v*.175f,1)+Vector3.up*.012f,s>0);
                 Grid(Al,4,5,(u,v)=>Foil(s,Mathf.Lerp(a+.04f,b-.04f,u),.54f+v*.175f,1)+Vector3.up*.012f,s<0);
             }
-            Vector3 hinge=Foil(s,a,.722f,0);
+            Vector3 hinge=Section(a,0,0);
             bool outer=i>=5;
             var joint=new Joint(Begin(outer?"Aileron":"Fowler flap",w,hinge,origin),
-                (Foil(s,b,.722f,0)-hinge)*s,outer?s:1);
+                (Section(b,0,0)-hinge)*s,outer?s:1);
             (outer?ailerons:flaps).Add(joint);
             foreach(int f in new[]{1,-1})
-                Grid(0xbac6ce,3,8,(u,v)=>Foil(s,Mathf.Lerp(a+.007f,b-.007f,u),.722f+.278f*v,f),f*s<0);
-            Panel(Steel,Foil(s,a,.722f,1),Foil(s,b,.722f,1),Foil(s,b,.722f,-1),Foil(s,a,.722f,-1),true);
+                Grid(0xbac6ce,i<2?12:3,8,(u,v)=>Section(Mathf.Lerp(a+.007f,b-.007f,u),f,v),f*s<0);
+            Grid(Steel,12,1,(u,v)=>Section(Mathf.Lerp(a+.007f,b-.007f,u),2*v-1,0),s>0);
+            foreach(float x in new[]{a+.007f,b-.007f})
+                Grid(Steel,8,1,(u,v)=>Section(x,2*v-1,u),x<b-.01f?s>0:s<0);
             if(!outer){
-                for(int l=0;l<2;l++){
-                    var track=Foil(s,Mathf.Lerp(a,b,l==0?.24f:.76f),.731f,-1);
+                for(int l=i==0?1:0;l<2;l++){
+                    var track=Section(Mathf.Lerp(a,b,l==0?.24f:i==0?.849f:.76f),-1,.04f);
                     Rod(Steel,track+V(0,-.012f,0),track+V(0,-.029f,.65f),.032f,8);
                 }
             }
@@ -113,12 +134,20 @@ internal sealed partial class Jet
         float[] low={1.06f,.78f,.58f,.59f,.78f,.92f,1.01f,1.09f};
         float[] half={.018f,.076f,.202f,.245f,.224f,.185f,.105f,.018f};
         for(int j=1;j<stations.Length;j++){
-            Grid(Al,28,1,(u,v)=>{
+            Grid(Al,28,6,(u,v)=>{
                 float a=u*Tau;
                 float x=Mathf.Cos(a),y=Mathf.Sin(a);
                 float width=Mathf.Lerp(half[j-1],half[j],v);
                 float h=Mathf.Lerp(top[j-1],top[j],v),l=Mathf.Lerp(low[j-1],low[j],v);
-                return c+V(width*Mathf.Sign(x)*Mathf.Pow(Mathf.Abs(x),.72f),
+                // Conform the pylon spine to the suction surface under the
+                // stationary cuff. Blend away the front after the leading edge.
+                float dx=width*Mathf.Sign(x)*Mathf.Pow(Mathf.Abs(x),.72f);
+                float span=Mathf.Abs(c.x+dx),station=c.z+Mathf.Lerp(stations[j-1],stations[j],v);
+                float lead=Foil(s,span,0,0).z;
+                float fraction=(lead-station)/(lead-Foil(s,span,1,0).z);
+                float limit=Foil(s,span,Mathf.Clamp01(fraction),1).y-c.y-.034f;
+                h=Mathf.Min(h,limit+Mathf.Max(0,station-lead)*.06f);
+                return c+V(dx,
                     Mathf.Lerp(l,h,.5f+.5f*Mathf.Sign(y)*Mathf.Pow(Mathf.Abs(y),.66f)),
                     Mathf.Lerp(stations[j-1],stations[j],v));
             });

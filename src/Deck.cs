@@ -149,7 +149,7 @@ internal sealed partial class Jet
             Box(0x51555c,hub+V(0,.018f,-.053f),V(.08f,.052f,.009f));
             Box(0xdee0d9,hub+V(0,.051f,-.061f),V(.097f,.128f,.004f));
             Box(Guard,hub+V(0,.114f,-.065f),V(.069f,.015f,.007f));
-            Legend("737-9",hub+V(0,.094f,-.064f),.009f,Marker);
+            Legend(max8?"737-8":"737-9",hub+V(0,.094f,-.064f),.009f,Marker);
             string[] checks={"FLAPS","GEAR","BRAKE","SPEED","TRIM","LIGHTS"};
             for(int k=0;k<checks.Length;k++){
                 Legend(checks[k],hub+V(-.018f,.075f-.013f*k,-.064f),.0066f,Marker);

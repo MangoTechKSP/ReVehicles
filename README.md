@@ -1,10 +1,20 @@
 # ReVehicles
 
-Single-part airliners for Kerbal Space Program 1.12.5. The package includes the Boeing 737 MAX 9 and Airbus A320neo (A320-251N) engineering previews.
+Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N) and Boeing 737 MAX 8.
 
 **Engineering preview.** No in-game qualification yet. Do not rely on these builds for a career save. See [flight readiness](docs/validation.md) and the [fleet plan](docs/fleet.md).
 
 Each aircraft has one PART and one controller derived from ModuleCommand. Its rigid body carries the loads. Separate visual transforms animate the doors, controls and elastic response. The project does not distribute KSP or Unity assemblies.
+
+## 737 MAX 8 engineering preview
+
+![Standard 737 MAX 8 in Unity](Pics/737-8-apron.png)
+
+[Profile](Pics/737-8-profile.png) | [Flight deck](Pics/737-8-deck.png) | [Forward galley](Pics/737-8-galley.png) | [First class](Pics/737-8-premium.png) | [Cabin](Pics/737-8-cabin.png) | [Wing exits](Pics/737-8-exits.png) | [Main landing gear](Pics/737-8-main-gear.png) | [Paints](Pics/737-8-liveries.png)
+
+Choose **737 MAX 8** in the SPH for the standard short-body model with two overwing exits per side. This model has 12 first-class seats, 150 economy seats and two crew stations. Its 28 rows, partitions, overhead bins, service stations and aisle limits use a separate layout. The left and right forward doors are staggered. The entry and service doors work individually. The overwing exits and cargo hatches are fixed. The 737 control guide below applies to both variants.
+
+**Updating an existing 737 MAX 9 craft:** the wheelbase, ground support and reference center have changed. Keep a copy of your save and use a fresh runway placement before taxi testing. The previous version has not been tested for in-flight save migration.
 
 ## A320neo engineering preview
 
@@ -61,11 +71,11 @@ The two wings bend independently under lift and roll moment. The engine, flaps, 
 
 1. Supply local KSP 1.12.5 managed references. Build with `dotnet build ReVehicles.csproj -c Release -p:Managed="PATH_TO_KSP_x64_Data/Managed"` using the .NET Framework 4.7.2 targeting pack. Only the plugin is staged.
 2. Run `dotnet run --project tests/ModelTests.csproj -c Release`. Run `dotnet run --project tests/GuidanceTests.csproj -c Release` for the reduced-order autopilot trials. Run `dotnet run --project tests/LinkTests.csproj -c Release` for adapter contract checks. For screenshots run `tools/Preview.ps1 -Unity "PATH_TO_Unity.exe"` with Unity 2019.4.18f1. The editor uses the same geometry sources as the DLL.
-3. Run `python tools/package.py`. The install ZIP has one top-level directory, `GameData`. Its only child is `ReVehicles`, containing the plugin, both part configurations and the unmodified license. Packaging checks the archive and extracts it into a temporary KSP root. Source, notes and validation records are available from the matching tag.
+3. Run `python tools/package.py`. The install ZIP has one top-level directory, `GameData`. Its only child is `ReVehicles`, containing the plugin, three part configurations and the unmodified license. Packaging checks the archive and extracts it into a temporary KSP root. Run `python tests/PackageTests.py` to exercise invalid install layouts. Source, notes and validation records are available from the matching tag.
 
 ### Intended sandbox test procedure
 
-Download the **ReVehicles-*.zip** release asset. Extract it into the **KSP installation root** beside KSP_x64.exe and merge the GameData directories. If you already opened your GameData directory, copy only the ReVehicles folder from inside the archive's GameData directory. Verify `GameData/ReVehicles/Plugins/ReVehicles.dll`. GitHub's automatic source archives are for developers. The part references a stock structural model during loading. The controller replaces its visuals and colliders at startup. The editor icon may show the stock model. Place the 737 alone as the root in the SPH. Assign a qualified pilot. Zero minimum crew allows placement, but an uncrewed command source may lack CommNet control. Verify runway placement and command authority before engine start. Open **Flight deck** in the part menu. Use the panel for engines, high lift, speed brakes, doors and COM1. Gear is mapped to G. A tower provider can implement IRVTower.Transmit and call RVJet.Receive on the game thread.
+Download the **ReVehicles-*.zip** release asset. Extract it into the **KSP installation root** beside KSP_x64.exe and merge the GameData directories. If you already opened your GameData directory, copy only the ReVehicles folder from inside the archive's GameData directory. Verify `GameData/ReVehicles/Plugins/ReVehicles.dll`. GitHub's automatic source archives are for developers. The part references a stock structural model during loading. The controller replaces its visuals and colliders at startup. The editor icon may show the stock model. Place one aircraft alone as the root in the SPH. Assign a qualified pilot. Zero minimum crew allows placement, but an uncrewed command source may lack CommNet control. Verify runway placement and command authority before engine start. Open **Flight deck** in the part menu. Use the panel for engines, high lift, speed brakes, doors and COM1. Gear is mapped to G. A tower provider can implement IRVTower.Transmit and call RVJet.Receive on the game thread.
 
 ### Aircraft controls
 

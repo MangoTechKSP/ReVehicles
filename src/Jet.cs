@@ -18,10 +18,12 @@ internal sealed partial class Jet
     internal readonly Transform root;
     Transform current;
     Vector3 offset;
-    internal Jet(Transform parent,bool airbus=false)
+    internal Jet(Transform parent,bool airbus=false,bool max8=false)
     {
         neo=airbus;
-        root=new GameObject(neo?"A320neo":"737-9").transform;
+        this.max8=max8&&!airbus;
+        loft=MaxSections(this.max8);
+        root=new GameObject(neo?"A320neo":max8?"737-8":"737-9").transform;
         root.SetParent(parent,false);
         Begin("Pressure vessel",root,Vector3.zero);
         if(neo)AirbusBody();else Shell();
@@ -43,7 +45,7 @@ internal sealed partial class Jet
         for(int i=0;i<10;i++){
             var lamp=new GameObject("Indirect light").AddComponent<Light>();
             lamp.transform.SetParent(cabin,false);
-            lamp.transform.localPosition=V(0,i==9?.9f:1.41f,neo?-8.64f+i*2.99f:-11.7f+i*3.25f);
+            lamp.transform.localPosition=V(0,i==9?.9f:1.41f,neo?-8.64f+i*2.99f:max8?-10.11f+i*3.06f:-11.7f+i*3.25f);
             lamp.range=4.8f;lamp.intensity=1.34f;lamp.color=new Color(.75f,.855f,1);
             lamp.renderMode=LightRenderMode.ForceVertex;
         }
@@ -90,6 +92,7 @@ internal sealed partial class Jet
         return key<=0xffffff&&key!=Al&&key!=Steel&&key!=Glass&&key!=InletMetal&&key!=White&&key!=Navy&&
             key!=LandingLens&&key!=TaxiLens&&key!=BeaconLens&&key!=RedLens&&key!=GreenLens&&
             key!=Cove&&key!=CoveEdge&&key!=Diffuser&&key!=Reading&&key!=CrownWhite&&
+            key!=EightLens&&key!=EightEdge&&key!=EightCove&&
             !material.IsKeywordEnabled("_EMISSION")&&!material.mainTexture&&material.HasProperty("_MainTex")&&
             (swatches.Count<PaletteWidth||swatches.ContainsKey(key));
     }
@@ -179,12 +182,13 @@ internal sealed partial class Jet
     }
     void Box(int rgb,Vector3 center,Vector3 size,Quaternion rotation=default(Quaternion))
     {
+        if(rotation.Equals(default(Quaternion)))rotation=Quaternion.identity;
         if(cockpitFinish){
             float small=Mathf.Min(size.x,Mathf.Min(size.y,size.z));
             float large=Mathf.Max(size.x,Mathf.Max(size.y,size.z));
             if(small>=.008f&&large>=.046f){
                 float radius=Mathf.Min(small*.32f,large>.22f?.012f:.0045f);
-                CastPanel(rgb,center,size,rotation==default(Quaternion)?Quaternion.identity:rotation,radius);
+                CastPanel(rgb,center,size,rotation,radius);
                 return;
             }
         }

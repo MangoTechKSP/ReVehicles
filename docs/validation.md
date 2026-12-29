@@ -1,5 +1,40 @@
 # Flight readiness
 
+## 0.0.3-alpha.1 - Standard 737 MAX 8 and revised MAX 9
+
+### Dimensions and choices
+
+Boeing [D6-38A004 Rev K, 2-10](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/737MAX_RevK.pdf#page=26), [2-11](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/737MAX_RevK.pdf#page=27) and [2-26](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/737MAX_RevK.pdf#page=42) supply the airport-planning dimensions. Distances in this table are in metres aft of the nose. The model uses local +Z forward with the nose at 21.06 m.
+
+| Item | Standard 737-8 | 737-9 |
+| --- | ---: | ---: |
+| Reference overall length | 39.47 | 42.11 |
+| Model length | 39.47 | 42.12 |
+| Nose gear | 4.09 | 4.09 |
+| Wheelbase | 15.60 | 17.17 |
+| Main gear track | 5.72 | 5.72 |
+| Reference inlet lip | 13.00 | 14.58 |
+| Reference span | 35.92 | 35.92 |
+| Model span | 35.88 | 35.88 |
+
+The standard -8 has no additional mid-cabin exit. Its door centers are 5.03 m on the forward left, 4.67 m on the forward right and 31.88 m at the rear. Overwing exits are at 16.71 and 17.68 m. The right-side hold accesses are at 8.53 and 27.97 m. Seams and handles are visual fittings. The current -9 retains its earlier symmetric service doors, an approximation to revisit separately. The center of mass is a fixed reference chosen for 1/9 static nose load. It does not simulate a certified loading envelope.
+
+A pair of LEAP-1B27 engines provides a 249.42 kN modeled static takeoff limit. See [EASA E.115, page 7](https://www.easa.europa.eu/en/downloads/20810/en#page=7) and the [737-8 simulator equipment record](https://lisstdis.easa.europa.eu/eqstdis/index.php/fstd/downloadAttachment?fstd_id=1033&fstd_version=3). Empty simulation mass is 48 t plus up to 20 t of LiquidFuel. The 162-seat two-class fit is an original layout informed by the [Batik Air seat plan](https://www.aerolopa.com/od-7m8-1) and [in-service cabin photography](https://economondo.com/flying-malaysias-other-lcc-kathmandu-to-kuala-lumpur-on-a-batik-air-malaysia-737-max/). Paint, textiles and exact row pitches are illustrative.
+
+### Checks completed for 0.0.3-alpha.1
+
+| Unity 2019.4 scene | Exterior triangles | Full interior and exterior | Forward view | Distant | Minimum sampled flap clearance |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 737 MAX 8 | 434,380 | 804,608 | 551,548 | 2,956 | 0.257 m |
+| 737 MAX 9 | 429,884 | 814,988 | 546,048 | 2,924 | 0.227 m |
+| A320neo | 379,968 | 786,554 | 507,586 | 3,548 | 0.137 m |
+
+The flap check samples the longitudinal distance from inboard mesh vertices to the main gear mount through 81 settings. It covers 9,720 samples per MAX and 10,368 for the Airbus. The top of each MAX pylon sits at least 34 mm below the modeled upper skin within rounding. Both MAX airframes measured 0.496 m of static nacelle clearance. Their moving door checks covered 404 poses per aircraft. Each type passed 57 steering and suspension poses with joint closure within 0.1 mm. The 12 paint choices retained stable mesh counts. These checks do not cover every possible intersection or measure game frame time.
+
+Release compilation and CPU tests passed, including seating, support geometry, 6,941 aerodynamic samples, 68 reduced-order guidance runs (36 MAX 9, 16 MAX 8 and 16 A320neo), failure cases and optional link doubles. The installer validates its exact paths and payloads after extraction. Seven intentionally malformed archives were rejected, including a doubled GameData directory.
+
+KSP was not launched. In-game loading, craft migration, taxi, takeoff, landing, native crew appearance, sound, live optional mods and GPU cost remain unqualified. No warning audio ships with this preview.
+
 ## 0.0.2-alpha.1 - A320-251N integration
 
 The second aircraft has one RVJet controller on its own part. Flight commands, seat occupancy, ground contacts, lighting and the optional mod bridges share code with the 737. Geometry, airport clearances, gear stations, powerplant, slat schedule, controls and cabin limits are selected per instance. The modeling coordinate system uses a common nose station of +21.06 m. The A320 origin is shifted by 4.7544 m along the aircraft axis so that the nominal static support line matches the center of mass.
