@@ -33,19 +33,21 @@ public sealed partial class RVJet : ModuleCommand
     public float fourCabinLevel=100;
     float fourCompression;
     bool fourLoaded;
-    bool FourReady=>aircraft==Airliner.B734&&vessel&&!vessel.packed&&
+    bool EisServiceReady=>JetModel.ClEis(aircraft)&&vessel&&!vessel.packed&&
         JetModel.FourService(contact,vessel.srfSpeed,spool,vessel.ctrlState.mainThrottle,
             engine,vessel.ActionGroups[KSPActionGroup.Brakes],fourLoaded);
-    bool FourMaintenanceAllowed()
+    bool EisServiceAllowed()
     {
-        if(FourReady)return true;
-        ScreenMessages.PostScreenMessage("Stop on wheels, set brakes, shut down and unload the tail skid.",3);
+        if(EisServiceReady)return true;
+        ScreenMessages.PostScreenMessage(aircraft==Airliner.B734?
+            "Stop on wheels, set brakes, shut down and unload the tail skid.":
+            "Stop on wheels, set brakes, close throttles and shut down.",3);
         return false;
     }
     [KSPEvent(guiActive=false,guiName="Inspect / replace tail skid")]
     public void ServiceFourSkid()
     {
-        if(aircraft!=Airliner.B734||!FourMaintenanceAllowed())return;
+        if(aircraft!=Airliner.B734||!EisServiceAllowed())return;
         bool replaced=fourCrush>0;
         fourCrush=fourCompression=erSkidAlert=0;
         fourInspection=false;
@@ -55,7 +57,7 @@ public sealed partial class RVJet : ModuleCommand
     }
     void ResetFourFuel()
     {
-        if(aircraft!=Airliner.B734||!FourMaintenanceAllowed())return;
+        if(!JetModel.ClEis(aircraft)||!EisServiceAllowed())return;
         fourFuelUsedKg=0;
         if(model&&Airframe.Find(model,out var jet))jet.fourFuelUsedKg=0;
     }
@@ -198,7 +200,7 @@ public sealed partial class RVJet : ModuleCommand
         airbus=JetModel.IsAirbus(aircraft);
         bool four=aircraft==Airliner.B734;
         Fields[nameof(skidStatus)].guiActive=four||aircraft==Airliner.B739;
-        Fields[nameof(fourCabinLevel)].guiActive=four;
+        Fields[nameof(fourCabinLevel)].guiActive=JetModel.ClEis(aircraft);
         Events[nameof(ServiceFourSkid)].guiActive=four;
         var stairEvent=Events[nameof(ToggleAirstairs)];
         stairEvent.guiActive=aircraft==Airliner.A319;
@@ -222,6 +224,8 @@ public sealed partial class RVJet : ModuleCommand
                 fourCompression=FourStrike.Rest(fourCrush);
                 initial.FourSkidPose(fourCompression);
                 skidStatus=fourInspection?"CHECK SKID":"FIXED";
+            }
+            if(JetModel.ClEis(aircraft)){
                 if(!(fourFuelUsedKg>=0)||double.IsInfinity(fourFuelUsedKg))fourFuelUsedKg=0;
                 initial.fourFuelUsedKg=fourFuelUsedKg;
                 fourCabinLevel=float.IsNaN(fourCabinLevel)?100:Mathf.Clamp(fourCabinLevel,15,100);
@@ -346,10 +350,8 @@ public sealed partial class RVJet : ModuleCommand
         }
         viewWasActive = walk.Active;
         if(Airframe.Find(model,out var airframe)){
-            if(airframe.cl400){
-                airframe.FourSkidPose(fourCompression);
-                airframe.SetCabinLevel(fourCabinLevel*.01f);
-            }
+            if(airframe.cl400)airframe.FourSkidPose(fourCompression);
+            if(JetModel.ClEis(aircraft))airframe.SetCabinLevel(fourCabinLevel*.01f);
             if(airframe.er)airframe.ErSkidPose(erSkidExtension,erSkidCompression);
             airframe.FlapSelector=detent;
             airframe.acfCleanOne=cleanOne;
@@ -429,7 +431,7 @@ public sealed partial class RVJet : ModuleCommand
             double demand = thrust * JetModel.FuelKgPerKnSecond * dt / 5;
             double supplied = part.RequestResource("LiquidFuel", demand);
             if(rig!=null&&rig.clSeries)rig.clFuelKgPerHour=JetModel.FuelPerEngine(supplied,dt);
-            if(aircraft==Airliner.B734){
+            if(JetModel.ClEis(aircraft)){
                 fourFuelUsedKg+=JetModel.FuelUsedPerEngine(supplied);
                 if(rig!=null)rig.fourFuelUsedKg=fourFuelUsedKg;
             }

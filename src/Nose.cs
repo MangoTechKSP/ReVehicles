@@ -27,7 +27,7 @@ internal sealed partial class Jet
                     pos+=(Pane(u,0)-Skin(s,z,k))*Mathf.Pow(v,2.3f);
                     return pos+(inside?V(-s*.018f,0,-.018f):Vector3.zero);
                 },(s>0)!=inside);
-                if(cl400&&i<2)continue; // Glazed crown sections are built around the apertures.
+                if((cl400||cl500)&&i<2)continue; // Glazed crown sections are built around the apertures.
                 Grid(inside?0x797e84:SkinPaint,20,18,(u,v)=>{
                     float z=Mathf.Lerp(d.z,c.z,u);
                     float k=Mathf.Lerp(upper[i],upper[i+1],u);

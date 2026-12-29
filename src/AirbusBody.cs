@@ -10,7 +10,7 @@ internal sealed partial class Jet
     float NeoWing=>a319?JetModel.A319WingShift:longBus?JetModel.AcfWingShift:0;
     float NeoMain=>JetModel.MainStation(type);
     internal float FrontDoor=>clSeries?SevenSeats.ForwardLeft:classic?ClassicSeats.FrontDoor:er?ErSeats.ForwardLeft:neo?16.02f:shortBoeing?MaxEightSeats.ForwardLeft:15;
-    internal float RearDoor=>cl400?FourSeats.RearDoor:classic?ClassicSeats.RearDoor:er?ErSeats.RearDoor:a319?A319Seats.RearDoor:(seven||clSeries)?SevenSeats.RearDoor:acf?AcfSeats.RearDoor:neo?-8.47f:shortBoeing?MaxEightSeats.RearDoor:-13;
+    internal float RearDoor=>cl500?FiveSeats.RearDoor:cl400?FourSeats.RearDoor:classic?ClassicSeats.RearDoor:er?ErSeats.RearDoor:a319?A319Seats.RearDoor:(seven||clSeries)?SevenSeats.RearDoor:acf?AcfSeats.RearDoor:neo?-8.47f:shortBoeing?MaxEightSeats.RearDoor:-13;
     internal Vector3 DeckOffset=>neo?V(0,-.34f,1.13f):Vector3.zero;
     internal float DoorStation(int index)=>er&&index==2?ErSeats.ForwardRight:(seven||clSeries)&&index==2?SevenSeats.ForwardRight:shortBoeing&&index==2?MaxEightSeats.ForwardRight:index%2==0?FrontDoor:RearDoor;
     static readonly float[,] neoTaper={

@@ -45,7 +45,13 @@ internal sealed partial class Jet
                 flatNormals[vertices.Count]=V(s*Mathf.Cos(angle)/(neo?1.975f:1.88f),Mathf.Sin(angle)/(neo?2.07f:1.94f),0).normalized;
             return Skin(s,z,angle,dr);
         },s>0);
-        if(dr==0&&b>-.4f)Grid(0xd8dce1,n,m,(u,v)=>Skin(s,Mathf.Lerp(z0,z1,u),Mathf.Lerp(a,b,v),-.055f),s<0);
+        if(dr==0&&b>-.4f)Grid(0xd8dce1,n,m,(u,v)=>{
+            float z=Mathf.Lerp(z0,z1,u);
+            // The tail cone wall tapers to the thickness of the APU ring.
+            // Keeping the full cabin liner here blocks the exhaust opening.
+            float liner=cl400||cl500?Mathf.Lerp(.008f,.055f,Mathf.InverseLerp(-21.06f,-20.61f,z-AftShift)):.055f;
+            return Skin(s,z,Mathf.Lerp(a,b,v),-liner);
+        },s<0);
     }
     void Window(int s,float z,float a,float w,float h,bool frameBay=false)
     {
@@ -129,9 +135,9 @@ internal sealed partial class Jet
                 },s>0);
             }
         }
-        if(cl400)FourApu();
+        if(cl400||cl500)ClApu();
         else Rod(Steel,V(0,1.19f,-21.06f+AftShift),V(0,1.19f,-20.99f+AftShift),.14f,32);
-        Ball(SkinPaint,V(0,1.938f,-3.8f+AftShift),V(.34f,.15f,.8f));
+        if(!cl500)Ball(SkinPaint,V(0,1.938f,-3.8f+AftShift),V(.34f,.15f,.8f));
         Ball(0xee3434,V(0,1.945f,1.8f),V(.08f,.045f,.08f));
         EntryLeaves();
     }

@@ -101,7 +101,7 @@ internal sealed partial class Jet
     float cabinLevel=1;
     internal void SetCabinLevel(float ratio)
     {
-        if(!cl400||float.IsNaN(ratio))return;
+        if(!(cl400||cl500)||float.IsNaN(ratio))return;
         float value=Mathf.Clamp(ratio,.15f,1);
         if(Mathf.Abs(value-cabinLevel)<.0001f)return;
         cabinLevel=value;
@@ -116,12 +116,12 @@ internal sealed partial class Jet
     internal void CabinLighting(bool on)
     {
         lastLight=lampsOn=on;
-        if(cl400&&cabin){
+        if((cl400||cl500)&&cabin){
             foreach(var lamp in cabin.GetComponentsInChildren<Light>(true)){
                 if(lamp.name!="Indirect light")continue;
                 lamp.enabled=on;
                 lamp.intensity=1.34f*cabinLevel;
-                lamp.color=new Color(1,.91f,.795f);
+                lamp.color=cl500?new Color(.94f,.954f,1):new Color(1,.91f,.795f);
             }
         }
         foreach(int id in new[]{max8?EightCove:Cove,max8?EightEdge:CoveEdge,max8||seven||clSeries?EightLens:Diffuser,Reading,CrownWhite}){

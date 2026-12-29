@@ -10,7 +10,8 @@ internal sealed partial class Jet
         WxPower, WxTilt, PanelDim, ErChecklistLeft, ErChecklistRight, ErVisorLeft, ErVisorRight,
         EcamToConfig, EcamAll, EcamUpper, EcamLower,
         ClAdiL, ClAdiR, ClHsiL, ClHsiR, ClMapL, ClMapR,
-        FourFuel, FourReset, FourN1L, FourN1R }
+        FourFuel, FourReset, FourN1L, FourN1R,
+        FiveMapL, FiveMapR, FiveChartL, FiveChartR, FiveTest }
     internal struct Switch
     {
         internal Command action;
@@ -81,7 +82,7 @@ internal sealed partial class Jet
                 Box(j==0?0xb03c18:0x8a1f23,warn-Vector3.forward*.019f,V(.043f,.036f,.014f));
             }
             Box(Slate,V(1.104f*s,.036f,17.973f),V(.32f,.69f,.68f),Quaternion.Euler(0,27*s,0));
-            Box(0x343941,V(1.174f*s,.287f,17.35f),V(.32f,.17f,1.36f));
+            Box(0x343941,V(1.174f*s,.287f,cl500?17.518f:17.35f),V(.32f,.17f,cl500?1.024f:1.36f));
 
             for(int j=-1;j<=1;j+=2){
                 Box(Dark,V(x+j*.106f,-.298f,18.029f),V(.153f,.116f,.071f),Quaternion.Euler(-21,0,0));
@@ -177,6 +178,7 @@ internal sealed partial class Jet
             Box(Bakelite,hub+V(0,.022f,-.016f),V(.109f,.11f,.066f));
             Box(0x51555c,hub+V(0,.018f,-.053f),V(.08f,.052f,.009f));
             if(er)ErChecklist(i,hub);
+            else if(cl500)FiveYokeCard(hub);
             else{
                 Box(0xdee0d9,hub+V(0,.051f,-.061f),V(.097f,.128f,.004f));
                 Box(Guard,hub+V(0,.114f,-.065f),V(.069f,.015f,.007f));
@@ -216,7 +218,7 @@ internal sealed partial class Jet
         Rod(Al,pivot-V(.115f,0,0),pivot+V(-.115f,.145f,0),.008f);
         Box(Knob,pivot+V(-.115f,.145f,0),V(.044f,.049f,.028f));
         var gearAxis=ng||clSeries?NGGearAxis:V(.018f,.154f,18.07f);
-        if(cl400)gearAxis+=V(0,0,.02f); // Keep the F/O sight line to the lower secondary EIS.
+        if(ClEis)gearAxis+=V(0,0,.02f); // Keep the F/O sight line to the lower secondary EIS.
         gearLever=Begin("Undercarriage selector",shell,gearAxis);
         Rod(Al,gearAxis,gearAxis-V(0,0,.067f),.009f);
         Rod(Dark,gearAxis+V(-.022f,0,-.067f),gearAxis+V(.022f,0,-.067f),.023f,16);

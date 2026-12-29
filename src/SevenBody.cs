@@ -48,13 +48,16 @@ internal sealed partial class Jet
         if(cl400){
             EscapeHatch(s,FourSeats.ForwardExit);
             EscapeHatch(s,FourSeats.AftExit);
+        }else if(cl500){
+            EscapeHatch(s,FiveSeats.Exit);
+            FiveBarrelDetail(s);
         }else EscapeHatch(s,SevenSeats.Exit);
         if(s>0){
-            FreightAccess(clSeries?12.52f:12.43f,.644f);
-            FreightAccess(cl400?-4.10f:clSeries?-1.05f:-1.06f,clSeries?.61f:.70f);
+            FreightAccess(cl500?13.54f:clSeries?12.52f:12.43f,.644f);
+            FreightAccess(cl500?1.34f:cl400?-4.10f:clSeries?-1.05f:-1.06f,clSeries?.61f:.70f);
         }
-        Legend(cl400?"737-400":cl300?"737-300":"737-700",Skin(s,cl400?-6.78f:-3.41f,.526f,.025f),.096f,Title,0,-s*90);
-        RoofBlades(s,cl400?-3.75f:-1.12f,11.24f);
+        Legend(cl500?"737-500":cl400?"737-400":cl300?"737-300":"737-700",Skin(s,cl500?14.22f:cl400?-6.78f:-3.41f,cl500?-.024f:.526f,.025f),.096f,Title,0,-s*90);
+        RoofBlades(s,cl500?1.23f:cl400?-3.75f:-1.12f,cl500?8.89f:11.24f);
     }
 
     void SevenProbes(int s)

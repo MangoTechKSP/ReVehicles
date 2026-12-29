@@ -141,8 +141,8 @@ internal sealed partial class Jet
     {
         // The outer fascia below the existing shelf carries the tiller on the
         // left. The inboard ledge is free of the full travel of the yoke.
-        Box(Slate,V(1.081f*s,-.114f,17.33f),V(.142f,.646f,.923f));
-        Box(Trim,V(1.015f*s,.195f,17.304f),V(.021f,.021f,.846f));
+        Box(Slate,V(1.081f*s,-.114f,cl500?17.399f:17.33f),V(.142f,.646f,cl500?.784f:.923f));
+        Box(Trim,V(1.015f*s,.195f,cl500?17.367f:17.304f),V(.021f,.021f,cl500?.72f:.846f));
         Box(Bakelite,V(1.005f*s,-.203f,17.295f),V(.019f,.207f,.511f));
         Box(Plate,V(.985f*s,-.23f,17.295f),V(.034f,.187f,.524f));
         Rod(Trim,V(.963f*s,-.143f,17.045f),V(.963f*s,-.143f,17.545f),.008f,8);
@@ -153,16 +153,16 @@ internal sealed partial class Jet
         var cup=console+V(.027f*s,.006f,-.071f);
         Rod(Trim,cup,cup+V(0,.011f,0),.056f,20);
         Rod(Guard,cup+V(0,.009f,0),cup+V(0,.0118f,0),.048f,20);
-        var tray=V(1.161f*s,.375f,17.096f);
-        Box(Plate,tray,V(.239f,.007f,.387f));
-        Box(Guard,tray+V(0,.004f,0),V(.208f,.004f,.321f));
-        Box(Slate,tray+V(0,.007f,0),V(.189f,.004f,.305f));
-        Box(Trim,tray+V(0,.011f,.118f),V(.096f,.006f,.015f));
+        var tray=V(1.161f*s,.375f,cl500?17.169f:17.096f);
+        Box(Plate,tray,V(.239f,.007f,cl500?.323f:.387f));
+        Box(Guard,tray+V(0,.004f,0),V(.208f,.004f,cl500?.3f:.321f));
+        Box(Slate,tray+V(0,.007f,0),V(.189f,.004f,cl500?.283f:.305f));
+        if(!cl500)Box(Trim,tray+V(0,.011f,.118f),V(.096f,.006f,.015f));
         for(int i=-1;i<=1;i+=2){
             var k=console+V(i*.051f,.006f,.061f);
             Rod(Guard,k,k+V(0,.01f,0),.025f,12);
             Rod(Trim,k+V(0,.01f,0),k+V(0,.036f,0),.017f,10);
-            Box(Guard,k+V(0,.037f,.007f),V(.003f,.002f,.014f));
+            if(!cl500)Box(Guard,k+V(0,.037f,.007f),V(.003f,.002f,.014f));
             Legend(s*i<0?"MAP":"CHART",k+V(0,.0011f,.042f),.008f,Letter,90);
         }
         // The angled cap meets the side shelf at local x = .072 m. Keep the

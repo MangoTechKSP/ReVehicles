@@ -3,8 +3,8 @@ using UnityEngine;
 internal sealed partial class Jet
 {
     // Classic CFM56-3B1 and -3B2. Fan axis at WL 1.35 m above the reference
-    // ground, BL 4.83 m, forward lip 11.00 or 12.55 m aft of the nose.
-    internal Vector3 ClCenter(int s)=>V(s*4.83f,-1.85f,cl400?7.21f:8.76f);
+    // ground, BL 4.83 m, forward lip 9.35, 11.00 or 12.55 m aft of the nose.
+    internal Vector3 ClCenter(int s)=>V(s*4.83f,-1.85f,cl500?10.41f:cl400?7.21f:8.76f);
     internal const float ClFanRadius=.762f;
     // Local z, horizontal radius, crown radius, keel depth. Interpolate
     // the two side cheeks separately from the circular acoustic liner.
@@ -152,6 +152,7 @@ internal sealed partial class Jet
             Box(Cowl,q+V(side*.006f,0,0),V(.009f,.066f,.117f));
             Box(Guard,q+V(side*.011f,.016f,0),V(.004f,.016f,.064f));
         }
+        if(cl500)FiveCowl(c,s);
         fans.Add(new Joint(Begin("CFM56-3 fan",spar,c,origin),Vector3.forward,1));
         for(int i=0;i<38;i++){
             float a=i*Tau/38;

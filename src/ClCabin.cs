@@ -11,21 +11,26 @@ internal sealed partial class Jet
         int row=SevenSeats.RowOf(index);
         return row>=2&&row!=9&&row<SevenSeats.Rows-1;
     }
-    int ClRows=>cl400?FourSeats.Rows:SevenSeats.Rows;
-    float ClRow(int row)=>cl400?FourSeats.Row(row):SevenSeats.Row(row);
-    float ClRearLav=>cl400?FourSeats.RearLav:SevenSeats.RearLav;
-    float ClRearGalley=>cl400?FourSeats.RearGalley:SevenSeats.RearGalley;
-    float ClClassBreak=>cl400?FourSeats.Divider:ClDivider;
+    string ClName=>cl500?"737-500":cl400?"737-400":"737-300";
+    int ClColumns(int row)=>cl500?FiveSeats.Columns(row):cl400?FourSeats.Columns(row):SevenSeats.Columns(row);
+    int ClRows=>cl500?FiveSeats.Rows:cl400?FourSeats.Rows:SevenSeats.Rows;
+    float ClRow(int row)=>cl500?FiveSeats.Row(row):cl400?FourSeats.Row(row):SevenSeats.Row(row);
+    float ClRearLav=>cl500?FiveSeats.RearLav:cl400?FourSeats.RearLav:SevenSeats.RearLav;
+    float ClRearGalley=>cl500?FiveSeats.RearGalley:cl400?FourSeats.RearGalley:SevenSeats.RearGalley;
+    float ClClassBreak=>cl500?FiveSeats.Divider:cl400?FourSeats.Divider:ClDivider;
 
     void ClCabin()
     {
-        if(cl400){
+        if(cl500){
+            ShortBoeingFloor(0x384153,0x273954);
+            Paint(FiveBolster).SetFloat("_Glossiness",.39f);
+        }else if(cl400){
             ShortBoeingFloor(0x434956,0x252a38);
             Paint(FourLeather).SetFloat("_Glossiness",.47f);
             Paint(FourInset).SetFloat("_Glossiness",.37f);
         }else ShortBoeingFloor(0x454656,0x303140);
         for(int s=-1;s<=1;s+=2){
-            float start=SevenSeats.RunnerStart,end=cl400?FourSeats.RunnerEnd:SevenSeats.RunnerEnd;
+            float start=SevenSeats.RunnerStart,end=cl500?FiveSeats.RunnerEnd:cl400?FourSeats.RunnerEnd:SevenSeats.RunnerEnd;
             Box(0xd1c3a1,V(.261f*s,-.471f,(start+end)/2),V(.014f,.005f,start-end));
             Box(0x907466,V(.236f*s,-.472f,(start+end)/2),V(.007f,.004f,start-end));
         }
@@ -34,34 +39,35 @@ internal sealed partial class Jet
             Begin("Seating "+s,cabin,Vector3.zero);
             for(int row=0;row<ClRows;row++){
                 bool first=row<2;
-                int count=cl400?FourSeats.Columns(row):SevenSeats.Columns(row);
+                int count=ClColumns(row);
                 float pitch=first?.69f:.49f,z=ClRow(row);
-                Box(Steel,V(1.02f*s,-.136f,z),V(pitch*count-.125f,.05f,.093f));
+                Box(Steel,V((!first&&count==2?.78f:1.02f)*s,-.136f,z),V(pitch*count-.125f,.05f,.093f));
                 for(int col=0;col<count;col++){
-                    int id=(cl400?FourSeats.First(row):SevenSeats.First(row))+2*col+(s>0?1:0);
+                    int id=(cl500?FiveSeats.First(row):cl400?FourSeats.First(row):SevenSeats.First(row))+2*col+(s>0?1:0);
                     float x,station;
-                    if(cl400)FourSeats.Seat(id,out x,out station);
+                    if(cl500)FiveSeats.Seat(id,out x,out station);
+                    else if(cl400)FourSeats.Seat(id,out x,out station);
                     else SevenSeats.Seat(id,out x,out station);
                     Armrest(x-s*pitch*.5f,z,first,col==0,false);
                     CabinSeat(x,station,first?.57f:.436f,first);
-                    if(col==count-1)Armrest(x+s*pitch*.5f,z,first,false,true);
+                    if(col==count-1)Armrest(x+s*pitch*.5f,z,first,false,first||count==3);
                     if(CabinHasTray(id))ErTrayMount(x,z);
                 }
             }
         }
-        Begin(cl400?"737-400 service modules":"737-300 service modules",cabin,Vector3.zero);
+        Begin(ClName+" service modules",cabin,Vector3.zero);
         EightPartitions(ClClassBreak);
         ClForwardService();
         if(cl400)FourEntry();
-        float rear=cl400?FourSeats.RearPartition:SevenSeats.RearPartition;
-        CrewStation(-1,rear);
+        float rear=cl500?FiveSeats.RearPartition:cl400?FourSeats.RearPartition:SevenSeats.RearPartition;
+        if(cl500)FiveService();else CrewStation(-1,rear);
         Galley(-1,ClRearGalley);
         for(int s=-1;s<=1;s+=2){
             NGLavatory(s,rear+.028f,ClRearLav,s<0?2:3);
             if(cl400){
                 SevenHatch(s,FourSeats.ForwardExit);
                 SevenHatch(s,FourSeats.AftExit);
-            }else SevenHatch(s);
+            }else SevenHatch(s,cl500?FiveSeats.Exit:SevenSeats.Exit);
         }
         BuildCabinShades();
         BuildErTrays();
@@ -125,9 +131,9 @@ internal sealed partial class Jet
 
     void ClCeiling()
     {
-        upperCabin=Begin(cl400?"737-400 overhead services":"737-300 fixed shelves and fluorescent lights",cabin,Vector3.zero);
+        upperCabin=Begin(cl500?"737-500 overhead services":cl400?"737-400 overhead services":"737-300 fixed shelves and fluorescent lights",cabin,Vector3.zero);
         float front=SevenSeats.FrontBulkhead,back=ClRearGalley-.463f;
-        int bays=cl400?17:15;
+        int bays=cl500?14:cl400?17:15;
         float len=(front-back)/bays;
         for(int n=0;n<bays;n++){
             float z=front-len*(n+.5f);
@@ -150,17 +156,17 @@ internal sealed partial class Jet
                 float l=(start-end)/count;
                 for(int k=0;k<count;k++)ClBin(s,start-(k+.5f)*l,l-.009f);
             }
-            Run(cl400?14.622f:14.986f,ClClassBreak+.022f,2);
-            Run(ClClassBreak-.022f,ClRearLav+.036f,cl400?13:11);
-            for(int r=0;r<ClRows;r++)ClPsu(s,r);
-            for(int i=cl400?-24:-18;i<=16;i++){
+            Run(cl500?15.144f:cl400?14.622f:14.986f,ClClassBreak+.022f,2);
+            Run(ClClassBreak-.022f,ClRearLav+.036f,cl500?9:cl400?13:11);
+            for(int r=0;r<ClRows;r++){if(cl500)FivePsu(s,r);else ClPsu(s,r);}
+            for(int i=cl500?-17:cl400?-24:-18;i<=(cl500?13:16);i++){
                 if(i==-1||i==0||cl400&&(i==-3||i==-2))continue;
-                float z=(cl400?FourSeats.ForwardExit:SevenSeats.Exit)+(i+.5f)*.508f;
+                float z=(cl500?FiveSeats.Exit:cl400?FourSeats.ForwardExit:SevenSeats.Exit)+(i+.5f)*.508f;
                 Grid(0xc9c4ba,12,2,(u,v)=>Skin(s,z+.018f*(v-.5f),-.174f+.71f*u,
                     -.058f-.008f*Mathf.Sin(v*Mathf.PI)),s>0);
             }
         }
-        if(cl400)FourSigns();else SevenSigns();
+        if(cl500)SevenSigns(FiveSeats.Exit,FiveSeats.RearPartition);else if(cl400)FourSigns();else SevenSigns();
     }
 
     void ClBin(int side,float z,float length)
@@ -171,6 +177,7 @@ internal sealed partial class Jet
             1.568f-.494f*t,z+(u-.5f)*length);
         Grid(ClIvory,8,1,End,side<0);
         if(cl400)FourBinTrim(side,z,length,End);
+        if(cl500)FiveBinTrim(side,z,length,End);
         for(int j=0;j<=1;j++){
             float a=z+(j-.5f)*length;
             Panel(0xb3ad9f,End(0,j),End(.58f,j),End(1,j),V(1.237f*side,1.12f,a),true);
@@ -194,7 +201,7 @@ internal sealed partial class Jet
         Vector3 P(float x,float y,float d)=>V(s*x,y,z+d);
         Box(0x817b72,P(1.093f,1.016f,0),V(.35f,.025f,.522f));
         Box(ClIvory,P(1.093f,1.001f,0),V(.33f,.014f,.508f));
-        int count=cl400?FourSeats.Columns(row):SevenSeats.Columns(row);
+        int count=ClColumns(row);
         for(int k=0;k<count;k++){
             float station=.107f*(k-(count-1)*.5f);
             for(int j=-1;j<=1;j+=2){
@@ -229,9 +236,9 @@ internal sealed partial class Jet
             for(int i=0;i<7;i++)
                 Box(0x99948b,V(x,-.372f+i*.028f,face-.03f),V(.221f,.011f,.005f));
         }
-        Box(ClWalnut,V(-.739f,.929f,face-.034f),V(.416f,.122f,.014f));
-        Legend("LAVATORY",V(-.739f,.953f,face-.043f),.038f,ClIvory);
-        Box(0x388662,V(-.739f,.902f,face-.044f),V(.12f,.018f,.006f));
+        Box(ClWalnut,V(-.739f,cl500?1.11f:.929f,face-.034f),V(.416f,.122f,.014f));
+        Legend("LAVATORY",V(-.739f,cl500?1.134f:.953f,face-.043f),.038f,ClIvory);
+        Box(0x388662,V(-.739f,cl500?1.083f:.902f,face-.044f),V(.12f,.018f,.006f));
         Box(Al,V(-.679f,.447f,face-.037f),V(.084f,.212f,.019f));
         Box(Dark,V(-.679f,.447f,face-.048f),V(.049f,.167f,.005f));
         Box(Al,V(.889f,.513f,face-.018f),V(.956f,.04f,.078f));
@@ -254,6 +261,7 @@ internal sealed partial class Jet
             for(int j=0;j<3;j++)
                 Box(j==0?Annun:Al,V(x-.068f+j*.068f,.966f,face-.04f),V(.029f,.026f,.014f));
         }
+        if(cl500)return;
         // Port wardrobe and pair of forward-facing folding crew seats.
         Box(ClIvory,V(-.97f,.231f,15.195f),V(1.155f,1.422f,.37f));
         Box(ClIvory,V(-.76f,1.173f,15.195f),V(.735f,.462f,.37f));

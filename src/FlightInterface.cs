@@ -151,6 +151,9 @@ public sealed partial class RVJet
                 if(before==open)ScreenMessages.PostScreenMessage("Park on wheels, stop engines, throttle and N1 at zero.",3);
                 break;
             case Jet.Command.FourReset:ResetFourFuel();break;
+            case Jet.Command.FiveTest:
+            case Jet.Command.FiveMapL:case Jet.Command.FiveMapR:
+            case Jet.Command.FiveChartL:case Jet.Command.FiveChartR:
             case Jet.Command.FourFuel:
             case Jet.Command.FourN1L:case Jet.Command.FourN1R:
             case Jet.Command.ClAdiL:case Jet.Command.ClAdiR:
@@ -201,6 +204,15 @@ public sealed partial class RVJet
                 Block(new Vector3(.965f*s,.46f,-12.4785f),new Vector3(1.18f,1.77f,.603f));
                 Block(new Vector3(.965f*s,.46f,-14.295f),new Vector3(1.18f,1.77f,.63f));
                 if(s<0)Block(new Vector3(-.902f,.32f,-12.91f),new Vector3(1.05f,1.42f,.205f));
+            }else if(aircraft==Airliner.B735){
+                Block(new Vector3(1.01f*s,.46f,FiveSeats.FrontBulkhead),new Vector3(1.26f,1.77f,.05f));
+                Block(new Vector3(.86f*s,.46f,16.815f),new Vector3(1,1.77f,.27f));
+                if(s<0)Block(new Vector3(-.93f,.36f,16.61f),new Vector3(1.09f,1.55f,.20f));
+                Block(new Vector3(.965f*s,.46f,15.355f),new Vector3(1.18f,1.77f,.37f));
+                Block(new Vector3(.965f*s,.46f,FiveSeats.RearGalley-.15f),new Vector3(1.18f,1.77f,.62f));
+                Block(new Vector3(.965f*s,.46f,(FiveSeats.RearLav-1.965f)*.5f),new Vector3(1.18f,1.77f,FiveSeats.RearLav+1.965f));
+                Block(new Vector3(.507f*s,.685f,FiveSeats.Divider),new Vector3(.21f,1.333f,.044f));
+                Block(new Vector3(1.261f*s,.717f,FiveSeats.Divider),new Vector3(1.014f,.57f,.033f));
             }else if(aircraft==Airliner.B734){
                 Block(new Vector3(1.01f*s,.46f,FourSeats.FrontBulkhead),new Vector3(1.26f,1.77f,.05f));
                 Block(new Vector3(.86f*s,.46f,16.815f),new Vector3(1,1.77f,.27f));
@@ -363,8 +375,8 @@ public sealed partial class RVJet
                 target=1000+k;
             }
         }
-        float forward=jet.cl400?14.65f:jet.er?ErSeats.FrontLav:jet.seven||jet.cl300?SevenSeats.FrontLav:jet.ng?NGSeats.FrontLav:airbus?15.22f:max8?14.73f:14.22f;
-        float rear=jet.cl400?FourSeats.RearLav:jet.classic?ClassicSeats.RearLav:jet.er?ErSeats.RearLav:jet.a319?A319Seats.RearPartition:jet.seven||jet.cl300?SevenSeats.RearLav:jet.ng?NGSeats.RearLav:jet.ceo?CeoSeats.RearLav:acf?-14.65f:airbus?-7.60f:max8?-9.89f:-12.06f;
+        float forward=jet.cl500?15.17f:jet.cl400?14.65f:jet.er?ErSeats.FrontLav:jet.seven||jet.cl300?SevenSeats.FrontLav:jet.ng?NGSeats.FrontLav:airbus?15.22f:max8?14.73f:14.22f;
+        float rear=jet.cl500?FiveSeats.RearLav:jet.cl400?FourSeats.RearLav:jet.classic?ClassicSeats.RearLav:jet.er?ErSeats.RearLav:jet.a319?A319Seats.RearPartition:jet.seven||jet.cl300?SevenSeats.RearLav:jet.ng?NGSeats.RearLav:jet.ceo?CeoSeats.RearLav:acf?-14.65f:airbus?-7.60f:max8?-9.89f:-12.06f;
         if(ray.origin.z<forward&&ray.origin.z>rear&&walk.Seat<0){
             int capacity=JetModel.Capacity(aircraft),firstEconomy=2+4*JetModel.PremiumRows(aircraft);
             for(int i=2;i<capacity;i++){
@@ -384,7 +396,9 @@ public sealed partial class RVJet
             shade=hitShade;target=3000+shade;seat=-1;label="Window shade";
         }
         if(label==null){pressedButton=-1;return;}
-        bool dial=action==Jet.Command.FourN1L||action==Jet.Command.FourN1R||
+        bool dial=action==Jet.Command.FiveMapL||action==Jet.Command.FiveMapR||
+            action==Jet.Command.FiveChartL||action==Jet.Command.FiveChartR||
+            action==Jet.Command.FourN1L||action==Jet.Command.FourN1R||
             action==Jet.Command.ClAdiL||action==Jet.Command.ClAdiR||
             action==Jet.Command.ClHsiL||action==Jet.Command.ClHsiR||
             action==Jet.Command.EcamUpper||action==Jet.Command.EcamLower||

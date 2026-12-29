@@ -1,6 +1,6 @@
 # ReVehicles
 
-Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W, Airbus A320-214, Boeing 737-700, Airbus A319-112, Boeing 737-900ERW, Airbus A321-231, Boeing 737-300 and Boeing 737-400.
+Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W, Airbus A320-214, Boeing 737-700, Airbus A319-112, Boeing 737-900ERW, Airbus A321-231, Boeing 737-300, Boeing 737-400 and Boeing 737-500.
 
 **Engineering preview.** No in-game qualification yet. Do not rely on these builds for a career save. See [flight readiness](docs/validation.md) and the [fleet plan](docs/fleet.md).
 
@@ -9,6 +9,18 @@ Each aircraft has one PART and one controller derived from ModuleCommand. Its ri
 ## Warning sounds
 
 The part menu has a persistent **Aural warnings** switch. A stall or unsafe landing-gear indication plays a synthesized cue on the active aircraft. Boeing variants use a shaker-like rattle and a gear horn. Airbus variants use a pulsed warning and a chime. The sounds follow ship volume and are quieter outside. They are approximations without spoken callouts. Visual annunciations remain available with sound off.
+
+## Boeing 737-500 engineering preview
+
+![737-500 in Unity](Pics/737-500-apron.png)
+
+[Profile](Pics/737-500-profile.png) | [Thrust gate](Pics/737-500-gate-40.png) | [Wheel well](Pics/737-500-wells-50.png) | [Captain](Pics/737-500-captain.png) | [Map lamp](Pics/737-500-chart-on.png) | [Lamp test](Pics/737-500-lamp-test.png) | [Row 9](Pics/737-500-short-row.png) | [Paints](Pics/737-500-liveries.png)
+
+The 737-500 seats 108 passengers. Look for the four-seat row next to the wing exit and the floor markings around it. In flight, compare the triangular corners behind each engine at flaps 25, 30 and 40. The panels lift away from the exhaust path.
+
+The pilot side consoles have independent map and chart controls. Left-click to increase brightness and right-click to decrease it. The main-panel light test lasts three seconds. The two electronic engine displays support the same fuel and reference controls as the 737-400.
+
+See the [737-500 reference sheet](docs/737-500.md) and [test record](docs/validation.md). Use `tools/Preview.ps1 -FiveOnly` for this variant or `-FiveAndChecks` to include checks on the other twelve aircraft.
 
 ## Boeing 737-400 engineering preview
 
@@ -20,7 +32,7 @@ Select **737-400** in the SPH for the 146-passenger Classic. Use the part menu t
 
 The engine panel has two independent N1 reference knobs. Select **FUEL USED** to show cumulative kilograms per engine for ten seconds. After a tail contact, check the skid status. Stop on the wheels with the skid unloaded, set the brakes, close the throttle and shut down before resetting the fuel counter or servicing the skid.
 
-See [737-400 references and limitations](docs/737-400.md) and [test results](docs/validation.md). Use `tools/Preview.ps1 -FourOnly` for 737-400 images or `-FourAndChecks` to include regression checks on the other eleven aircraft.
+See [737-400 references and limitations](docs/737-400.md) and [test results](docs/validation.md). Use `tools/Preview.ps1 -FourOnly` for 737-400 images or `-FourAndChecks` to include regression checks on the eleven earlier aircraft.
 
 ## Boeing 737-300 engineering preview
 
@@ -177,7 +189,7 @@ The two wings bend independently under lift and roll moment. The engine, flaps, 
 
 1. Supply local KSP 1.12.5 managed references. Build with `dotnet build ReVehicles.csproj -c Release -p:Managed="PATH_TO_KSP_x64_Data/Managed"` using the .NET Framework 4.7.2 targeting pack. Only the plugin is staged.
 2. Run `dotnet run --project tests/ModelTests.csproj -c Release`. Run `dotnet run --project tests/GuidanceTests.csproj -c Release` for the reduced-order autopilot trials. Run `dotnet run --project tests/LinkTests.csproj -c Release` for adapter contract checks. For screenshots run `tools/Preview.ps1 -Unity "PATH_TO_Unity.exe"` with Unity 2019.4.18f1. The editor uses the same geometry sources as the DLL.
-3. Run `python tools/package.py`. The install ZIP has one top-level directory, `GameData`. Its only child is `ReVehicles`, containing the plugin, twelve part configurations and the unmodified license. Packaging checks the archive and extracts it into a temporary KSP root. Run `python tests/PackageTests.py` to exercise invalid install layouts. Source, notes and validation records are available from the matching tag. After publication, run `python tests/ReleaseAsset.py` on the publishing host with the original staged ZIP. It downloads the public asset without credentials, compares its bytes and extracts it into an empty directory.
+3. Run `python tools/package.py`. The install ZIP has one top-level directory, `GameData`. Its only child is `ReVehicles`, containing the plugin, thirteen part configurations and the unmodified license. Packaging checks the archive and extracts it into a temporary KSP root. Run `python tests/PackageTests.py` to exercise invalid install layouts. Source, notes and validation records are available from the matching tag. After publication, run `python tests/ReleaseAsset.py` on the publishing host with the original staged ZIP. It downloads the public asset without credentials, compares its bytes and extracts it into an empty directory.
 
 ### Intended sandbox test procedure
 

@@ -64,7 +64,10 @@ internal sealed partial class Jet
                 Rod(ClWeb,f+V(0,.016f,.006f*j),V(f.x,roof,f.z+.006f*j),.018f,8);
             }
         }
-        Box(ClPrimer,V(s*.951f,roof,z),V(1.728f,.033f,1.18f));
+        // Terminate the roof at the web. A wider rectangular slab protrudes
+        // beyond the curved pressure shell just below the windows.
+        const float inboard=.087f;
+        Box(ClPrimer,V(s*(inboard+side)*.5f,roof,z),V(side-inboard,.033f,1.18f));
         Box(ClWeb,V(s*(side-.008f),-.749f,z),V(.019f,.27f,1.14f));
         for(int i=0;i<4;i++){
             var a=V(s*(.49f+.321f*i),roof-.018f,z-.56f);
@@ -211,6 +214,7 @@ internal sealed partial class Jet
     }
     void ClNoseLeaf(int s)
     {
+        if(cl500)FiveGearId(s);
         // Riveted closed-box doors, narrow rubber seam, three triangular
         // hinge forgings on each side, and a recessed forward access point.
         Vector3 P(float x,float z,float h=0)=>Skin(s,z,WellAngle(z,x),-.027f-h);
@@ -361,6 +365,7 @@ internal sealed partial class Jet
                 Rod(Hydraulic,Ax(.749f)+port,Ax(.764f)+port,bead*.101f,12);
             }
         }
+        if(cl500)FiveWheelFace(side,c,bead,width,outer);
         // Raised sidewall ribs, valve witness and balance mark.
         for(int j=0;j<2;j++){
             float radius=r*(.752f+j*.041f);

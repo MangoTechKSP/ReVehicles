@@ -1,5 +1,14 @@
 # Change log
 
+## 0.0.13-alpha.1 - Boeing 737-500
+
+- Add the 31.01 m Classic with 18,500 lbf CFM56-3B1 engines, a shorter wheelbase, plugged window bays and model-specific suspension tuning.
+- Open four triangular thrust gates between the trailing flap runs with constant-length pushrods. The gates lift relative to the middle flap from 25 through 40.
+- Add independent map lights and chart dimmers, a three-second main-panel light test and an engine rating plate.
+- Fit 108 passenger seats, 88 tables, 56 moving shades and two window-side paths beside the short ninth row.
+- Correct a wheel-well roof protrusion and exposed flap brackets on all three Classics. Taper the liner beside the 737-400 and 737-500 APU exhausts.
+- Install all thirteen aircraft under a single GameData/ReVehicles directory. See the [test record](docs/validation.md) for outstanding KSP checks.
+
 ## 0.0.12-alpha.1 - Boeing 737-400
 
 - Add the 36.40 m 737-400 with two CFM56-3B2 engines, glazed eyebrows, twin overwing exits on each side and an upswept rear fuselage.

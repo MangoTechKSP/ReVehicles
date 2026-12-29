@@ -50,7 +50,7 @@ internal sealed partial class Jet
         Box(Steel,V(x,.046f,z-.125f),V(.035f,.267f,.088f),Quaternion.Euler(-10,0,0));
         Box(Dark,V(x,.175f,z+.011f),V(w,.043f,.398f));
         // A rolled leading edge and a narrow exposed carrier rail.
-        Grid(cl400?0x252e3e:cl300?0x594f4b:seven?0x455951:ng?0x586775:max8?(premium?0x643943:0x4e4952):0x3b5269,6,1,(u,v)=>V(x+(v-.5f)*w,.194f+.025f*Mathf.Sin(u*Mathf.PI),
+        Grid(cl500?0x49515b:cl400?0x252e3e:cl300?0x594f4b:seven?0x455951:ng?0x586775:max8?(premium?0x643943:0x4e4952):0x3b5269,6,1,(u,v)=>V(x+(v-.5f)*w,.194f+.025f*Mathf.Sin(u*Mathf.PI),
             z+.012f+.201f*Mathf.Cos(u*Mathf.PI)),true);
         Box(Al,V(x,.156f,z+.022f),V(w*.83f,.012f,.312f));
         if(aisle)
@@ -88,7 +88,8 @@ internal sealed partial class Jet
         Box(Steel,V(x,-.291f,z-.038f),V(.054f,.37f,.125f),Quaternion.Euler(-12,0,0));
         Box(Steel,V(x,-.452f,z),V(.069f,.049f,.405f));
         bool customPadding=(clSeries||er||this.classic&&!premium)&&z<16;
-        if(cl400&&z<16)FourSeat(x,z,w,premium);
+        if(cl500&&z<16)FiveSeat(x,z,w,premium);
+        else if(cl400&&z<16)FourSeat(x,z,w,premium);
         else if(cl300&&z<16)ClSeat(x,z,w,premium);
         else if(customPadding)ErLeather(x,z,w);
         else{

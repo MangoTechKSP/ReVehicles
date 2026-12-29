@@ -1,11 +1,12 @@
 using UnityEngine;
 
-// Classic EFIS, conventional 737-300 or dual electronic 737-400 engine panel.
+// Classic EFIS, conventional 737-300 or dual electronic -400/-500 engine panel.
 // All centres are shared between the fitted cases and the atlas glass.
 internal sealed partial class Jet
 {
     const float ClGlass=18.084f;
-    string ClModel=>cl400?"737-400":"737-300";
+    bool ClEis=>cl400||cl500;
+    string ClModel=>cl500?"737-500":cl400?"737-400":"737-300";
     string ClEngineType=>cl400?"CFM56-3B2":"CFM56-3B1";
     static Vector3 ClTube(int s,int row)=>V(.52f*s,.282f-.171f*row,ClGlass);
     static Vector3 ClFlightFace(int s,int i)=>V(.52f*s+(i%2==0?-.156f:.156f),
@@ -20,6 +21,7 @@ internal sealed partial class Jet
     void ClDetailPass()
     {
         MaxDetailPass();
+        if(cl500)FiveFittings();
         for(int s=-1;s<=1;s+=2){
             var plate=V(s*.867f,.282f,18.126f);
             Box(Plate,plate,V(.118f,.156f,.054f));
@@ -79,7 +81,7 @@ internal sealed partial class Jet
                 var p=ClCaution(s,i);
                 Box(Plate,p+V(0,0,.01f),V(.04f,.043f,.019f));
                 Box(Guard,p+V(0,0,.002f),V(.034f,.029f,.003f));
-                Legend(i==0?"A/P":i==1?"A/T":"FMC",p+V(0,-.004f,-.0004f),.006f,Trim);
+                if(!cl500)Legend(i==0?"A/P":i==1?"A/T":"FMC",p+V(0,-.004f,-.0004f),.006f,Trim);
             }
             var id=V(.695f*s,.364f,18.108f);
             Box(Bakelite,id,V(.126f,.037f,.012f));
@@ -87,7 +89,7 @@ internal sealed partial class Jet
             Legend(ClEngineType,id+V(0,-.007f,-.0065f),.0074f);
             for(int j=-1;j<=1;j+=2)Fastener(id+V(.055f*j,0,-.0064f),.0024f);
             Box(Guard,V(.522f*s,.38f,18.11f),V(.129f,.019f,.015f));
-            Legend(s<0?"SPEED BRAKE ARMED":"SPEED BRAKE EXT",V(.522f*s,.38f,18.102f),.0062f,Trim);
+            if(!cl500)Legend(s<0?"SPEED BRAKE ARMED":"SPEED BRAKE EXT",V(.522f*s,.38f,18.102f),.0062f,Trim);
         }
         // Standby airspeed/altitude and artificial horizon to the left of P2.
         Box(Slate,V(-.228f,.219f,18.13f),V(.156f,.36f,.05f));
@@ -98,7 +100,7 @@ internal sealed partial class Jet
         Legend("FLAP DETENTS",V(-.264f,.18f,18.095f),.0055f);
         for(int j=0;j<4;j++)Legend(JetModel.Positions[2*j+1]+"  /  "+JetModel.Positions[2*j+2],
             V(-.264f,.167f-.012f*j,18.095f),.005f);
-        if(cl400)FourEnginePanel();else ClEnginePanel();
+        if(ClEis)FourEnginePanel();else ClEnginePanel();
         for(int i=0;i<2;i++)
             Box(Guard,ClLeadingLamp(i)+V(0,0,.011f),V(.049f,.025f,.021f));
         Box(Slate,V(.192f,.225f,18.13f),V(.098f,.346f,.052f));

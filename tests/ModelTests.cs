@@ -223,7 +223,7 @@ internal static class ModelTests
             Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
             Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
         }
-        Check(total==1945,"all twelve cabin manifests");
+        Check(total==2053,"all thirteen cabin manifests");
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
         for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
         Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
@@ -245,7 +245,59 @@ internal static class ModelTests
             Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
             Near(sink,0,.001,"737-800W settled sink rate");
         }
-        Console.WriteLine("PASS twelve typed variants, legacy configuration, 1945 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+        Console.WriteLine("PASS thirteen typed variants, legacy configuration, 2053 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+    }
+    static void CheckCl500()
+    {
+        const Airliner type=Airliner.B735;
+        Check(JetModel.Resolve("B735",true,true,true)==type&&JetModel.ClSeries(type)&&
+            JetModel.ShortBoeing(type)&&!JetModel.IsNg(type)&&!JetModel.IsAirbus(type)&&
+            JetModel.Title(type)=="737-500","737-500 family");
+        Check(JetModel.ClEis(type)&&JetModel.ClEis(Airliner.B734)&&!JetModel.ClEis(Airliner.B733),"Classic EIS variants");
+        Check(JetModel.Capacity(type)==110&&JetModel.PremiumRows(type)==2,"737-500 mixed layout");
+        int trays=0,seat=2;
+        for(int row=1;row<=19;row++){
+            string letters=row<3?"CDAF":row==9?"CDBE":"CDBEAF";
+            foreach(char letter in letters){
+                Check(JetModel.SeatLabel(type,seat)==row.ToString()+letter&&
+                    JetModel.Seat(type,seat,out float x,out float z)&&FiveSeats.Eye(0,1,z+.13f)&&
+                    !FiveSeats.Eye(x,.65f,z),"737-500 seat label, position and aisle");
+                bool tray=row>=3&&row!=9&&row!=19&&!(row==8&&(letter=='A'||letter=='F'));
+                Check(FiveSeats.HasTray(seat)==tray,"737-500 tray aligned to passenger behind");
+                if(tray)trays++;
+                seat++;
+            }
+        }
+        Check(seat==110&&trays==88,"737-500 seat and tray counts");
+        for(int step=-307;step<=1783;step++)Check(FiveSeats.Eye(0,1,step/100f),"737-500 continuous aisle");
+        foreach(int side in new[]{-1,1}){
+            for(int i=0;i<=145;i++)Check(FiveSeats.Eye(side*i/100f,.85f,FiveSeats.ExitAisle),"737-500 transverse aisle");
+            for(float z=FiveSeats.ExitAisle;z<FiveSeats.Exit;z+=.01f)
+                Check(FiveSeats.Eye(1.45f*side,.85f,z),"737-500 clear route to exit");
+            Check(FiveSeats.Eye(1.45f*side,.85f,FiveSeats.Exit)&&!FiveSeats.Eye(side,.85f,FiveSeats.Exit)&&
+                !FiveSeats.Eye(1.45f*side,1,FiveSeats.Exit),"737-500 hatch reached around seats only");
+            Check(FiveSeats.Eye(side,.85f,FiveSeats.RearDoor)&&!FiveSeats.Eye(side,.85f,FiveSeats.RearPartition),
+                "737-500 rear vestibule and lavatory separation");
+        }
+        Check(!FiveSeats.Eye(-1,.8f,16.53f)&&FiveSeats.Eye(1,.8f,16.53f),"737-500 left attendant seat");
+        Near(JetModel.NoseStation(type)-JetModel.MainStation(type),11.07,.0001,"737-500 wheelbase");
+        Near(JetModel.Center(type),7.21,.0001,"737-500 nose share");
+        Near(JetModel.TakeoffThrust(type),164.5842,.001,"737-500 pair of CFM56-3B1 engines");
+        Near(JetModel.DynamicLoad(1.225f,100,type),557.62,.01,"737-500 wing area");
+        Near(JetModel.Drag(.6f,0,0,0,0,type),.020+.044*.36,.00001,"737-500 clean polar");
+        foreach(float mass in new[]{31.311f,46.493f,47.452f,49.895f,52.390f,52.617f})
+        foreach(float dt in new[]{.01f,.02f,.04f}){
+            float sink=1.8f,stroke=0;
+            for(int i=0;i<8/dt;i++){
+                float support=stroke<0?0:JetModel.NormalForce(1,stroke,-sink,type);
+                sink+=(9.81f-support/mass)*dt;
+                stroke+=sink*dt;
+                Check(stroke<.45f&&support>=0,"737-500 strut travel and load");
+            }
+            Near(JetModel.ClClearance+.2f-stroke,.53f-.07f*(mass-31.311f)/(52.617f-31.311f),.001,"737-500 cowl clearance");
+            Near(sink,0,.001,"737-500 settled touchdown");
+        }
+        Console.WriteLine("PASS 737-500: 108 seats, 88 trays, 9BCDE exit route, 18 landing drops, CFM56-3B1, Classic EIS");
     }
     static void CheckCl400()
     {
@@ -674,6 +726,7 @@ internal static class ModelTests
         CheckSeven();
         CheckCl300();
         CheckCl400();
+        CheckCl500();
         CheckCeo();
         CheckA319();
         CheckClassic();

@@ -47,10 +47,9 @@ internal sealed partial class Jet
         NGDetailPass();
     }
 
-    void SevenSigns()
+    void SevenSigns(float hatch=SevenSeats.Exit,float rear=SevenSeats.RearPartition)
     {
         // One double-sided cross-aisle sign, not two successive exits.
-        const float hatch=SevenSeats.Exit;
         ExitSign(1,SevenSeats.FrontPartition);
         ExitSign(1,hatch);
         Box(0xfff4cd,V(0,1.529f,hatch+.026f),V(.394f,.109f,.008f));
@@ -60,7 +59,7 @@ internal sealed partial class Jet
             for(int j=-1;j<=1;j+=2)
                 Box(0xa72824,V(s*.165f,1.529f+.009f*j,hatch+.031f),V(.028f,.009f,.003f),Quaternion.Euler(0,0,-42*s*j));
         }
-        foreach(float z in new[]{SevenSeats.FrontPartition,hatch,SevenSeats.RearPartition})
+        foreach(float z in new[]{SevenSeats.FrontPartition,hatch,rear})
             Box(Tray,V(0,1.651f,z),V(.327f,.13f,.032f));
     }
 

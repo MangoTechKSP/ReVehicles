@@ -15,11 +15,18 @@ internal sealed partial class Jet
             {-9.28f,.92f,.96f,.76f},{-7.09f,1.57f,1.58f,.29f},
             {-5.42f,1.812f,1.85f,.065f},{-3.86f,1.88f,1.94f,0}
         };
-        for(int i=0;i<6;i++)for(int j=0;j<4;j++)sections[i,j]=aft[i,j]-(cl400&&j==0?3.05f:0);
+        for(int i=0;i<6;i++)for(int j=0;j<4;j++)sections[i,j]=aft[i,j]-(j==0?ClConeOffset:0);
         return sections;
     }
 
-    internal IEnumerable<float> ClWindows()=>cl400?FourWindows():SevenWindows();
+    internal static IEnumerable<float> FiveWindows()
+    {
+        // Two aft plugs, the forward closet and the missing frame ahead
+        // of the wing are not usable passenger windows.
+        for(int i=-16;i<=13;i++)
+            if(i!=6)yield return FiveSeats.Exit+.508f*i;
+    }
+    internal IEnumerable<float> ClWindows()=>cl500?FiveWindows():cl400?FourWindows():SevenWindows();
     internal static IEnumerable<float> FourWindows()
     {
         // G-GBTA. One normal pane between the two Type III hatches.
@@ -27,7 +34,7 @@ internal sealed partial class Jet
             if(i!=4&&i!=6)yield return FourSeats.ForwardExit+.508f*i;
     }
 
-    // Retain the glazed eyebrows on the -400. The -300 reference is a
+    // Retain the glazed eyebrows on the -400 and -500. The -300 reference is a
     // late-service Classic with the eyebrow panes plugged. Follow the actual
     // crown interpolation, including the rake of the forward two posts.
     void ClEyebrows(int s)
@@ -45,7 +52,7 @@ internal sealed partial class Jet
                 float x=.105f+.801f*u;
                 return Roof(x,Mathf.Lerp(.071f,Top(x),v),rise);
             }
-            if(cl400){
+            if(cl400||cl500){
                 // Each side of the roof has two openings. Share the curved
                 // rim between the outer skin, the return and the headliner.
                 var lining=V(-s*.016f,-.017f,0);
@@ -81,11 +88,11 @@ internal sealed partial class Jet
         }
     }
 
-    void FourApu()
+    void ClApu()
     {
         // Recessed exhaust liner and annular end lip. Place the collector
         // forward of the cut plane, with the smaller black opening inside.
-        const float end=-14.17f;
+        float end=-21.06f+AftShift;
         Vector3 Tube(float u,float r,float z)=>V(r*Mathf.Cos(Tau*u),1.19f+r*Mathf.Sin(Tau*u),end+z);
         Grid(InletMetal,52,2,(u,v)=>Tube(u,.142f-.025f*v,-.008f),true);
         Grid(Steel,52,2,(u,v)=>Tube(u,.142f,-.008f+.019f*v),false);
@@ -96,7 +103,7 @@ internal sealed partial class Jet
         // Flush scoop on the starboard side, aft of the service door.
         Vector3 Scoop(float u,float v,float depth){
             float half=.023f+.093f*u*u;
-            return Skin(1,-9.01f-.69f*u,-.015f+half*(2*v-1),depth);
+            return Skin(1,end+5.16f-.69f*u,-.015f+half*(2*v-1),depth);
         }
         Grid(Dark,18,9,(u,v)=>Scoop(u,v,.008f),false);
         Grid(0x66717a,15,7,(u,v)=>Scoop(.88f*u,.09f+.82f*v,.011f),false);
@@ -106,7 +113,8 @@ internal sealed partial class Jet
     }
 
     static readonly Vector3 ClRudderAxis=V(0,6.56f,-1.415f);
-    float ClTailOffset=>cl400?3:0;
+    float ClConeOffset=>cl500?-2.39f:cl400?3.05f:0;
+    float ClTailOffset=>cl500?-2.39f:cl400?3:0;
     Vector3 ClFin(float h,float t,float face)
     {
         float lead=-4.74f-5.41f*h+2.7f*Mathf.Pow(1-h,14);
@@ -134,7 +142,7 @@ internal sealed partial class Jet
                 return ClFin(k,.36f-.23f*v+i*.177f+u*(i==0?.147f:.051f),s)+Vector3.right*(.004f*s);
             },s<0);
         }
-        if(cl400){
+        if(cl400||cl500){
             // Fin cap seam and the access panel at the top of the fin.
             Grid(Steel,24,1,(u,v)=>ClFin(.976f+.0014f*v,u*u,s)+V(.002f*s,0,0),s<0);
             for(int i=0;i<4;i++){
@@ -182,14 +190,14 @@ internal sealed partial class Jet
         if(!clSeries||contactMeshes.Count!=0)return;
         void Body(string name,params float[] z)=>
             ContactHull("CL "+name,z.Length,20,(r,i)=>Skin(1,z[r],Tau*i/20));
-        float shift=cl400?3.05f:0;
+        float shift=ClConeOffset;
         Body("cone",-11.12f-shift,-10.65f-shift,-10-shift,-9.28f-shift,-8.35f-shift,-7.09f-shift);
         Body("tail",-7.09f-shift,-6.46f-shift,-5.42f-shift,-4.67f-shift,-3.86f-shift);
         if(cl400){
             Body("upsweep",-6.91f,-6,-5,-4,-3,-2);
             Body("tube",-2,15);
         }
-        else Body("tube",-3.86f,15);
+        else Body("tube",-3.86f-shift,15);
         Body("deck",15,16.6f,17.5f,18.2f,18.95f,19.52f);
         Body("radome",19.52f,19.78f,20.3f,20.55f,20.92f,21.059f);
         for(int s=-1;s<=1;s+=2){

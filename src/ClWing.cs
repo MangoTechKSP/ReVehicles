@@ -15,7 +15,7 @@ internal sealed partial class Jet
         float section=.61f-.115f*Mathf.InverseLerp(1.35f,14.44f,x);
         float thick=section*chord*(.2969f*Mathf.Sqrt(t)-.126f*t-.3516f*t*t+.2843f*t*t*t-.1036f*t*t*t*t);
         float y=-1.258f+.0782f*x+chord*(.017f-.048f*t+.067f*t*(1-t));
-        return V(s*x,y+thick*face,lead-chord*t-(cl400?1.81f:0));
+        return V(s*x,y+thick*face,lead-chord*t-(cl500?-1.37f:cl400?1.81f:0));
     }
 
     readonly List<Joint> clMainElements=new List<Joint>(),clAftElements=new List<Joint>();
@@ -24,6 +24,7 @@ internal sealed partial class Jet
         // NASA CR-4746 section 2.1.3. The vane carries the main flap,
         // which carries the aft flap. Angles are relative to their parents.
         float fraction=JetModel.FlapPosition(travel,true)/40;
+        if(cl500)FiveGatePose(fraction*40);
         float slot=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.08f,.92f,travel));
         for(int i=0;i<clMainElements.Count;i++){
             var m=clMainElements[i];var a=clAftElements[i];
@@ -62,6 +63,7 @@ internal sealed partial class Jet
                     +Vector3.up*(.002f*f),f*s<0);
             }
             Grid(Steel,12,1,(u,v)=>Flap(Mathf.Lerp(a,b,u),0,2*v-1),s<0);
+            if(cl500&&i==1)FiveGateFairing(Flap);
             if(!krueger)Grid(Steel,6,1,(u,v)=>ClFoil(s,Mathf.Lerp(a,b,u),.069f,2*v-1),s>0);
             ClLeading(s,i,spar,origin,a,b);
             if(i>0&&i<5){
@@ -74,7 +76,8 @@ internal sealed partial class Jet
                         return ClFoil(s,x,Mathf.Lerp(.522f,Edge(x)-.009f,v),1)+Vector3.up*(.013f+f*.006f);
                     },s*f<0);
             }
-            float carriageX=i==0?3.52f:b-.291f;
+            bool exhaust=cl500&&i==1;
+            float carriageX=i==0?3.52f:exhaust?5.438f:b-.291f;
             Vector3 Pin(float t)=>Flap(carriageX,t,-1)-Vector3.up*.034f;
             void Element(string name,float from,float to,Transform holder,Vector3 pivot,List<Joint> list,bool lateral,
                          out Transform part,out Vector3 pin)
@@ -84,21 +87,30 @@ internal sealed partial class Jet
                 part=Begin(name,holder,p,pivot);
                 list.Add(new Joint(part,(Flap(b,from,0)-p)*s,lateral?s:1));
                 float l=a+.007f,r=b-.007f;
-                foreach(int f in new[]{1,-1})
-                    Grid(lateral?Al:0xb8c4ce,12,7,(u,v)=>Flap(Mathf.Lerp(l,r,u),Mathf.Lerp(from,to,v),f),s*f<0);
+                if(exhaust)FiveGateCut(s,l,r,from,to,Flap);
+                else
+                    foreach(int f in new[]{1,-1})
+                        Grid(lateral?Al:0xb8c4ce,12,7,(u,v)=>Flap(Mathf.Lerp(l,r,u),Mathf.Lerp(from,to,v),f),s*f<0);
                 foreach(float x in new[]{l,r})
                     Grid(Steel,7,1,(u,v)=>Flap(x,Mathf.Lerp(from,to,u),2*v-1),x==l?s>0:s<0);
-                Grid(Steel,12,1,(u,v)=>Flap(Mathf.Lerp(l,r,u),from,2*v-1),s>0);
+                if(!exhaust)Grid(Steel,12,1,(u,v)=>Flap(Mathf.Lerp(l,r,u),from,2*v-1),s>0);
                 if(!lateral){
                     var boss=Pin(from<.1f?.148f:from<.5f?.47f:.849f);
-                    Box(Steel,boss+Vector3.up*.032f,V(.041f,.08f,.119f));
+                    // Twin clevis cheeks meet the underside of the aerofoil.
+                    // A full-depth rectangular bracket breaks through the
+                    // thin aft element near its trailing edge.
+                    for(int cheek=-1;cheek<=1;cheek+=2){
+                        var ear=boss+Vector3.right*(.042f*cheek);
+                        Box(Steel,ear+Vector3.up*.014f,V(.012f,.047f,.043f));
+                        Rod(Steel,ear-Vector3.right*.007f,ear+Vector3.right*.007f,.022f,12);
+                    }
                     Rod(0xaab5c0,boss-Vector3.right*.061f,boss+Vector3.right*.061f,.029f,12);
                     Rod(Steel,boss-Vector3.right*.068f,boss+Vector3.right*.068f,.018f,8);
                 }
                 if(to<1){
-                    Grid(0x75828c,12,1,(u,v)=>Flap(Mathf.Lerp(l,r,u),to,2*v-1),s<0);
+                    if(!exhaust)Grid(0x75828c,12,1,(u,v)=>Flap(Mathf.Lerp(l,r,u),to,2*v-1),s<0);
                     foreach(float t in new[]{.22f,.78f}){
-                        var q=Flap(Mathf.Lerp(l,r,t),to,-1);
+                        var q=Flap(exhaust?(t<.5f?4.192f:5.323f):Mathf.Lerp(l,r,t),to,-1);
                         Rod(Steel,q+V(0,.012f,.075f),q-V(0,.025f,.066f),.017f,10);
                     }
                 }
@@ -109,6 +121,7 @@ internal sealed partial class Jet
                 Element("Fowler flap",.003f,.234f,spar,origin,flaps,false,out var vane,out var vp);
                 Element("CL main flap",.24f,.727f,vane,vp,clMainElements,false,out var main,out var mp);
                 Element("CL aft flap",.734f,1,main,mp,clAftElements,false,out var rear,out var rp);
+                if(exhaust)FiveGatePair(s,main,mp,Flap);
                 Begin("CL flap canoe",spar,origin,origin);
                 var track=Flap(carriageX,.058f,-1);
                 clCarriages.Add(new ClCarriage{
@@ -161,7 +174,8 @@ internal sealed partial class Jet
         clTracks=new Mesh{name="Classic flap linkages"};
         clTracks.MarkDynamic();
         // Two parallel cheeks per link with six hard-edged faces each.
-        clTrackPoints=new Vector3[clCarriages.Count*3*2*6*4];
+        int links=clCarriages.Count*3+(fiveGateLinks==null?0:fiveGateLinks.Count);
+        clTrackPoints=new Vector3[links*2*6*4];
         var indices=new int[clTrackPoints.Length/4*6];
         for(int k=0,m=0;k<clTrackPoints.Length;k+=4){
             indices[m++]=k;indices[m++]=k+1;indices[m++]=k+2;
@@ -183,11 +197,11 @@ internal sealed partial class Jet
         void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d){
             clTrackPoints[k++]=a;clTrackPoints[k++]=b;clTrackPoints[k++]=c;clTrackPoints[k++]=d;
         }
-        void Rail(Vector3 a,Vector3 b,Vector3 axis,float width){
-            var x=axis*.009f;
+        void Rail(Vector3 a,Vector3 b,Vector3 axis,float width,float scale=1){
+            var x=axis*(.009f*scale);
             var y=Vector3.Cross(b-a,axis).normalized*width;
             for(int j=-1;j<=1;j+=2){
-                var offset=axis*(.034f*j);
+                var offset=axis*(.034f*j*scale);
                 var p=a+offset;var q=b+offset;
                 Quad(p-x-y,p-x+y,p+x+y,p+x-y);
                 Quad(q-x-y,q+x-y,q+x+y,q-x+y);
@@ -210,6 +224,15 @@ internal sealed partial class Jet
             frame*=Local(link.aft);
             var t=frame.MultiplyPoint3x4(link.back);
             Rail(p,q,axis,.036f);Rail(q,r,axis,.026f);Rail(r,t,axis,.020f);
+        }
+        if(fiveGateLinks!=null)foreach(var link in fiveGateLinks){
+            var gate=link.gate.pivot;
+            var frame=Local(gate.parent);
+            for(var parent=gate.parent.parent;parent!=root;parent=parent.parent)frame=Local(parent)*frame;
+            var end=Local(gate).MultiplyPoint3x4(link.clevis);
+            var p=frame.MultiplyPoint3x4(link.CrankPin(end));
+            var q=frame.MultiplyPoint3x4(end);
+            Rail(p,q,frame.MultiplyVector(Vector3.up),.006f,.34f);
         }
         clTracks.vertices=clTrackPoints;
         clTracks.RecalculateNormals();

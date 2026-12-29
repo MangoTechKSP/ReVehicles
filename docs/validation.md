@@ -1,5 +1,26 @@
 # Flight readiness
 
+## 0.0.13-alpha.1 - Boeing 737-500
+
+The [737-500 selection](737-500.md) has 83 Unity reference views. All thirteen aircraft ran in Unity 2019.4.18f1c1. The three Classics received a second pass after reviewing exterior and flight-deck close-ups.
+
+| 737-500 view | Meshes | Triangles | Submeshes |
+| --- | ---: | ---: | ---: |
+| Exterior before entry and after exit | 138 | 532,516 | 412 |
+| Distant | 2 | 3,720 | 12 |
+| Empty interior with exterior | 163 | 955,058 | 522 |
+| Forward cockpit with passenger sections culled | 157 | 654,268 | 488 |
+
+The [airframe](../Pics/737-500-profile.png) measured 31.010 by 28.880 by 11.110 m with an 11.07 m wheelbase. Static cowl clearance measured 0.492 m. Twelve convex hulls passed twelve contact rays. The 101-position Krueger sweep checked 259,756 points against a fan housing proxy. Sampled minimum clearance was 123 mm. Pylon margin to the upper wing skin measured 36 mm. Both fans passed the 38-blade test. Suspension and retraction ran through 57 and 81 positions respectively. Wingtip deflections were 0.617 and 0.483 m in the asymmetric fixture.
+
+The first [thrust gate](../Pics/737-500-gate-40.png) prototype varied the link lengths. The crank now follows a circular path. Unity checked four control rods across 101 positions. Maximum change in length was less than 0.001 mm. All four gates followed the middle flap and passed the 25, 30 and 40 position checks. The regular thirty track links and four extra rods use one mesh. The small gates have no separate aerodynamic model.
+
+Close-ups revealed that the main gear bay roof protruded through the shell and that square brackets were visible above thin flap skins. The roof now ends at the side web and the flap brackets use paired ears. All three Classics passed the new roof containment test. The -400 and -500 rear liner now tapers at the APU outlet. The engine rating plate in the -500 cockpit was raised after a visibility check.
+
+The [flight deck](../Pics/737-500-deck.png) registered 43 controls. Editor checks covered two independent map lights, a chart lighting change, the panel test, EIS and EFIS modes, 404 entry door poses, seven cabin lamps, 29 glazed bays per side and individual picks on the 88 tables and 56 moving shades. The four-seat row leaves the two window-side places clear. The CPU tests covered 18 drop cases and 108 passenger positions. All 308 reduced-order guidance cases and 18 fault cases passed. Maximum final errors were 0.901 m in altitude, 0.079 m/s in ground speed and 0.024 degrees in heading.
+
+The Release build targets .NET Framework 4.7.2. Both install validators rejected ten malformed archives. The plugin, thirteen part configurations and license occupy one GameData/ReVehicles directory. Optional-mod tests used doubles. Local KSP execution remains disabled. In-game loading, seating and crew replacements, cockpit input, real-time frame cost, runway contact and live combinations of ReAtmo, FAR, ReCam and city mods remain unverified.
+
 ## 0.0.12-alpha.1 - Boeing 737-400
 
 [Reference selection and assumptions](737-400.md) accompany 73 [Unity previews](../Pics/737-400-apron.png). The Unity 2019.4.18f1c1 editor ran the new variant and the eleven earlier aircraft on the Microsoft Basic Render Driver.
