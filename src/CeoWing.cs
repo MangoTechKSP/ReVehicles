@@ -70,6 +70,7 @@ internal sealed partial class Jet
             Vector3 P(int i,float t)=>FencePoint(s,i/13f,t,0)+Vector3.forward*NeoWing;
             Panel(Tip,P(j,0),P(j,1),P(j+1,1),P(j+1,0),true);
         }
+        if(classic){LowIae(s);return;}
         var axis=V(s*5.75f,CeoAxis,8.95f+NeoWing);
         Grid(Cowl,24,4,(u,v)=>axis+CeoRing(u*Tau,-2.59f+3.16f*v,.90f+.155f*Mathf.Sin(2.21f*v),.039f,.022f));
         Grid(InletMetal,24,1,(u,v)=>axis+CeoRing(u*Tau,.57f+.24f*v,1.024f-.082f*v,.03f,.084f*v));

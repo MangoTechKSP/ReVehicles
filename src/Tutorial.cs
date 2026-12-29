@@ -93,14 +93,29 @@ public sealed partial class RVJet
             (airbus&&guideIndex==0&&guideChinese?JetModel.Title(aircraft)+" 入门":pages[guideIndex,col]), guideTitle);
         float innerWidth = Mathf.Max(1, w-52);
         var body = new GUIContent(pages[guideIndex,col+1]);
-        if(aircraft==Airliner.A319){
+        bool classic=aircraft==Airliner.A321Ceo;
+        if(classic){
             if(guideIndex==0)body.text=guideChinese
+                ? "在飞机库搜索 A321-231，单独放置并指派飞行员，通过右键菜单打开 Flight deck。两台 IAE V2533-A5 合计起飞推力 281.12 千牛。模型按运营空重 48.5 吨估算，无附加油箱时可用燃油 18.6045 吨。驾驶舱 2 席，头等舱 16 席，经济舱 169 席。"
+                : "Place the A321-231 alone in the SPH, assign a pilot and open Flight deck from the part menu. The two IAE V2533-A5 engines provide 281.12 kN of rated takeoff thrust. The model assumes 48.5 t operating empty and 18.6045 t of fuel without auxiliary tanks. There are two pilot seats, 16 first-class seats and 169 economy seats.";
+            if(guideIndex==1)body.text+=guideChinese
+                ? "\n\n按 ALL 切换系统页。上下 ECAM 亮度旋钮可分别调节，左键增亮，右键调暗。T.O CONFIG 检查舱门、起落架、襟翼、减速板和驻车刹车。没有外接压力数据时，发动机压力比显示 XX。"
+                : "\n\nPress ALL to cycle system pages. Left-click either ECAM knob to brighten its display or right-click to dim it. T.O CONFIG checks doors, gear, flaps, speed brakes and parking brake. An XX indication means engine pressure ratio data is unavailable.";
+            if(guideIndex==2)body.text+=guideChinese
+                ? "\n\n起飞可使用 1+F、2 或 3。低速选择 1+F 时缝翼 18°、襟翼 10°，接近 210 节等效空速后自动收回襟翼。FULL 时缝翼 27°、襟翼 25°。"
+                : "\n\nUse 1+F, 2 or 3 for takeoff. At low speed, 1+F gives 18° slats and 10° flaps. The flaps retract automatically near 210 kt equivalent airspeed. FULL gives 27° slats and 25° flaps.";
+            if(guideIndex==4)body.text+=guideChinese
+                ? "\n\n座位图保留了第 9 排右侧乘务员位置和第 22、23 排通往出口的空间。点击附近的遮光板或前排座椅上的桌板。机翼前后的两对紧急出口固定，前后端共四扇舱门可操作。"
+                : "\n\nRow 9 leaves space for an attendant on the right. Rows 22 and 23 leave room for the exit path. Click nearby window shades or trays on the seat ahead. The two pairs of intermediate exits are fixed. The four end doors operate individually.";
+        }
+        if(aircraft==Airliner.A319||classic){
+            if(!classic&&guideIndex==0)body.text=guideChinese
                 ? "在飞机库搜索 A319-112，单独放置飞机并指派飞行员。通过右键菜单打开 Flight deck。CFM56-5B6 双发，参考运营空重 39.725 吨，标准油箱可装约 19.004 吨燃油。驾驶舱 2 席，前两排 8 席，经济舱 116 席。第 22 排只有右侧 22E 和 22F。"
                 : "Place the A319-112 alone in the SPH, assign a pilot and open Flight deck from the part menu. It has two CFM56-5B6 engines, a reference operating empty mass of 39.725 t and 19.004 t of usable fuel. There are two pilots, eight seats in the first two rows and 116 economy seats. Row 22 has only 22E and 22F on the right.";
             if(guideIndex==1)body.text+=guideChinese
                 ? "\n\n每台 RMP 的同轴旋钮左半调 1 MHz，右半调 25 kHz。左键增加，右键减少。双箭头交换工作和备用频率。任一音频台的前两颗话筒键选择塔台发送用的 VHF 1 或 2。INTEG 调显示亮度。SYS 启用雷达面板，TILT 调俯仰。WX NO DATA 表示没有模拟气象回波。"
                 : "\n\nOn either RMP, use the left half of the knob for 1 MHz steps or the right half for 25 kHz. Left-click to increase, right-click to decrease. Swap active and standby with the double arrow. Select VHF 1 or 2 for tower calls on either audio panel. INTEG dims the screens. SYS powers the radar panel and TILT sets its angle. WX NO DATA means weather returns are unavailable.";
-            if(guideIndex==4)body.text+=guideChinese
+            if(!classic&&guideIndex==4)body.text+=guideChinese
                 ? "\n\n左键点击客舱窗帘开关遮光板。1L 登机梯默认启用。完全关闭 1L 后，可在右键菜单或 Flight deck 切换 1L stairs。开门时先开门再展梯，关闭时先收梯再关门，全程约 12 秒。飞机移动时会加速收回。登机梯只供观看，不提供碰撞支撑。"
                 : "\n\nClick a cabin window to move its shade. The 1L stairs are selected by default. With 1L fully shut, change 1L stairs from the part menu or Flight deck. The door opens before the stairs deploy and closes after they retract. Allow 12 seconds each way. Unsafe motion triggers fast retraction. These stairs have no walkable surface.";
         }
@@ -111,7 +126,7 @@ public sealed partial class RVJet
             if(guideIndex==1)body.text+=guideChinese
                 ? "\n\n用中央面板上的 ENG、DOOR、WHEEL、F/CTL 和 STS 切换系统显示页。点击 CHRONO 操作计时器。左右驾驶位的桌板可分别收放。"
                 : "\n\nUse ENG, DOOR, WHEEL, F/CTL and STS on the centre panel to select a system page. Click CHRONO to operate the timer. Each pilot has a separate retractable table.";
-            if(guideIndex==2)body.text+=guideChinese
+            if(!classic&&guideIndex==2)body.text+=guideChinese
                 ? "\n\n低速选择 1 时，1+F 放出 18° 缝翼和 10° 襟翼。加速至约 210 节等效空速后，襟翼自动收回，缝翼保持伸出。FULL 时缝翼 27°，襟翼 35°。"
                 : "\n\nAt low speed, selecting 1 gives 1+F with 18° slats and 10° flaps. At about 210 kt equivalent airspeed, flaps retract automatically while the slats remain out. FULL gives 27° slats and 35° flaps.";
         }
@@ -230,7 +245,7 @@ public sealed partial class RVJet
         {"驾驶舱","选择 Captain 或 First officer。按住鼠标右键或中键转头。左右侧杆分别跟随所在座位的输入。六块主显示器提供飞行、导航、发动机和构型信息。操纵为本模组的近似控制，尚未实现真实空客飞控律。","Flight deck","Choose Captain or First officer and drag with the right or middle mouse button to look around. The selected pilot's sidestick moves with the inputs. Six screens show flight, navigation, engine and configuration data. The controller approximates aircraft behavior. Full Airbus flight laws are not implemented."},
         {"滑行与襟翼","停稳并关闭全部舱门。松开漫游按键后切换 Flight controls。启动发动机，检查刹车和转向。用面板或中央操纵台选择 0、1、2、3、FULL。MOVING 表示翼面还在运动。起飞前检查翼面、起落架和推力。","Taxi and high lift","With the aircraft stopped, close all doors. Release walk keys and switch to Flight controls. Start the engines and check braking and steering. Use the panel or pedestal to select 0, 1, 2, 3 or FULL. MOVING indicates actuator travel. Check the gear, surfaces and thrust before takeoff."},
         {"自动驾驶","在稳定飞行中启动 AP1，先观察目标值再调整。用速度、高度和航向旋钮调整保持值，左键增加、右键减少。手动接管或按 DISC 断开。接管前核对油门。此版本没有自动着陆。","Autopilot","Engage AP1 in stable flight. Check the targets before using the speed, altitude and heading selectors. Left-click to increase a target and right-click to reduce it. Disconnect with DISC or by taking manual control. Check throttle before takeover. There is no autoland."},
-        {"客舱与舱门","选择 Cabin，然后点 Walk。WASD 移动，Q/E 调整高度，Shift 加速。保持过道中央，进入驾驶舱时视点会自动降低。点击空座就座，点 Stand & walk 起立。停稳并关车后可单独开关 1L、4L、1R、4R。翼上出口不能操作。","Walk and doors","Select Cabin, then Walk. Move with WASD, Q/E for height and Shift for speed. Stay on the aisle centerline. Eye height follows the cockpit ramp. Click an empty seat to sit. Stand & walk returns to the aisle. Park and shut down before operating 1L, 4L, 1R or 4R. Overwing exits are fixed."},
+        {"客舱与舱门","选择 Cabin，然后点 Walk。WASD 移动，Q/E 调整高度，Shift 加速。保持过道中央，进入驾驶舱时视点会自动降低。点击空座就座，点 Stand & walk 起立。停稳并关车后可单独开关 1L、4L、1R、4R。紧急出口固定。","Walk and doors","Select Cabin, then Walk. Move with WASD, Q/E for height and Shift for speed. Stay on the aisle centerline. Eye height follows the cockpit ramp. Click an empty seat to sit. Stand & walk returns to the aisle. Park and shut down before operating 1L, 4L, 1R or 4R. Emergency exits are fixed."},
         {"着陆与停机","及早放下起落架，确认完全伸出。逐步放襟翼，手动控制进近和拉平。接地后收油门，使用减速板和刹车。停稳后关闭发动机，等待 N1 低于 2% 再开门。请在测试存档验证。","Landing and shutdown","Extend the gear early and check that it is fully down. Increase flaps progressively and fly the approach and flare manually. Close the throttles after touchdown and use speed brakes and wheel brakes. Stop, shut down and allow N1 to fall below 2% before opening doors. Use a test save."},
     };
 }

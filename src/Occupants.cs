@@ -12,7 +12,8 @@ internal sealed partial class Jet
             var left=cabin.Find("Seating -1");
             var right=cabin.Find("Seating 1");
             rows=er?new[]{left,right,cabin.Find("737-900ER folding tables"),cabin.Find("737-900ER sliding shades"),
-                cabin.Find("737-900ER service areas")}:new[]{left,right};
+                cabin.Find("737-900ER service areas")}:classic?new[]{left,right,cabin.Find("A321 classic folding tables"),
+                cabin.Find("A321 classic sliding shades"),cabin.Find("A321 classic service modules")}:new[]{left,right};
         }
         foreach(var row in rows)if(row && row.gameObject.activeSelf==flightDeck)row.gameObject.SetActive(!flightDeck);
     }

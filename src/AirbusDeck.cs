@@ -7,6 +7,7 @@ internal sealed partial class Jet
     const int BusBlue=0x627d97,BusFrame=0x405b74,BusTrim=0x92a7b9,BusLight=0xb7cbdb;
     const int BusAmber=0xf1b45e,BusRed=0xa73428,BusPad=0x435e73;
     const float BusTilt=62,BusMcdZ=17.935f,BusMcdY=-.044f;
+    bool twinRmp=>a319||classic;
     readonly Transform[] sideControllers=new Transform[2];
     Transform busThrust,busFlaps,busSpeedBrake,busGear,busParking,busMasters;
 
@@ -139,12 +140,12 @@ internal sealed partial class Jet
         {
             Box(Bakelite,V(x+a*.117f,.614f,17.194f),V(.068f,.028f,.032f));
             Box(Steel,V(x+a*.25f,.111f,17.24f),V(.033f,.255f,.061f));
-            // Stow the inner armrest clear of the A319's aft radar panel.
+            // Stow the inner armrest clear of the aft radar panel.
             var arm=V(x+a*.251f,.208f,17.215f);
-            var fold=Quaternion.Euler(a319&&a==-s?-78:0,0,0);
+            var fold=Quaternion.Euler(twinRmp&&a==-s?-78:0,0,0);
             Box(BusFrame,arm+fold*V(0,0,.172f),V(.063f,.055f,.367f),fold);
             Upholstery(BusPad,arm+fold*V(0,.035f,.172f),fold*Quaternion.Euler(-90,0,0),.075f,.373f,.036f,.024f,.002f);
-            if(a319){
+            if(twinRmp){
                 Rod(Trim,arm-V(.035f,0,0),arm+V(.035f,0,0),.023f,16);
                 Rod(Guard,arm+V(.035f*a,0,0),arm+V(.038f*a,0,0),.017f,14);
                 Rod(Chrome,arm+V(.038f*a,0,0),arm+V(.04f*a,0,0),.006f,8);
@@ -207,7 +208,7 @@ internal sealed partial class Jet
     // Set the early MCDUs slightly forward of the middle ECAM keypad.
     // Their bottom key row must clear the raised twin RMP housings.
     Vector3 BusFms(int s,float x,float y,float d)=>
-        V(.204f*s,ceo?-.122f:BusMcdY,a319&&s!=0?17.98f:BusMcdZ)+Quaternion.Euler(BusTilt,0,0)*V(x,y,-d);
+        V(.204f*s,ceo?-.122f:BusMcdY,twinRmp&&s!=0?17.98f:BusMcdZ)+Quaternion.Euler(BusTilt,0,0)*V(x,y,-d);
     void BusMCDU(int s)
     {
         var tilt=Quaternion.Euler(BusTilt,0,0);
@@ -224,12 +225,12 @@ internal sealed partial class Jet
         }
         string alphabetKeys="ABCDEFGHIJKLMNOPQRSTUVWXYZ /.-";
         for(int j=0;j<6;j++)for(int k=0;k<5;k++){
-            float x=.006f+.02f*k,y=a319?-.033f-.018f*j:-.039f-.021f*j;
-            Box(Guard,At(x,y,.033f),V(.017f,a319?.015f:.017f,.014f),tilt);
+            float x=.006f+.02f*k,y=twinRmp?-.033f-.018f*j:-.039f-.021f*j;
+            Box(Guard,At(x,y,.033f),V(.017f,twinRmp?.015f:.017f,.014f),tilt);
             Legend(alphabetKeys[j*5+k].ToString(),At(x,y,.041f),.0085f,Letter,BusTilt);
         }
         for(int i=0;i<12;i++){
-            float x=-.086f+.024f*(i%3),y=a319?-.055f-.023f*(i/3):-.064f-.026f*(i/3);
+            float x=-.086f+.024f*(i%3),y=twinRmp?-.055f-.023f*(i/3):-.064f-.026f*(i/3);
             Rod(Bakelite,At(x,y,.028f),At(x,y,.04f),.0107f,10);
             Legend("123456789.0+"[i].ToString(),At(x,y,.041f),.008f,Letter,BusTilt);
         }
@@ -243,12 +244,12 @@ internal sealed partial class Jet
     void BusPedestal()
     {
         Box(BusFrame,V(0,-.291f,17.52f),V(.49f,.366f,.571f));
-        Box(BusBlue,V(0,-.036f,a319?17.392f:17.403f),V(.495f,.158f,a319?.775f:.797f));
+        Box(BusBlue,V(0,-.036f,twinRmp?17.392f:17.403f),V(.495f,.158f,twinRmp?.775f:.797f));
         Box(BusFrame,V(0,.044f,BusThrustZ),V(.217f,.014f,.257f));
         Box(BusFrame,V(0,.046f,BusMasterZ),V(.201f,.011f,.143f));
         for(int s=-1;s<=1;s+=2){
             BusQuadrant(s);
-            if(a319)A319RadioPanel(s);else BusRadioPanel(s);
+            if(twinRmp)A319RadioPanel(s);else BusRadioPanel(s);
             var master=V(.059f*s,.052f,BusMasterZ);
             Rod(Chrome,master,master+V(0,.003f,0),.021f,12);
             Rod(Guard,master+V(0,.003f,0),master+V(0,.009f,0),.017f,12);
@@ -282,10 +283,10 @@ internal sealed partial class Jet
         Box(Guard,V(0,.046f,17.249f),V(.136f,.015f,.135f));
         Legend("PARK BRK",V(0,.055f,17.295f),.009f,Letter,90);
         Hot(Command.Brake,"Parking brake",V(0,.096f,17.248f),V(.116f,.084f,.09f));
-        if(a319)A319AftConsole();
+        if(twinRmp)A319AftConsole();
         for(int j=-1;j<=1;j+=2){
             Legend(j<0?"OFF":"ON",V(j*.048f,.056f,17.202f),.008f,Letter,90);
-            if(a319)continue;
+            if(twinRmp)continue;
             Box(BusFrame,V(j*.119f,.046f,17.09f),V(.213f,.013f,.134f));
             for(int i=-2;i<=2;i++){
                 var a=V(j*.119f+i*.037f,.055f,17.109f);
@@ -353,7 +354,8 @@ internal sealed partial class Jet
     void BusMovingParts()
     {
         OverheadMotion(cabin);
-        if(a319)A319Dials();
+        if(twinRmp)A319Dials();
+        if(classic)ClassicDimmerKnobs();
         for(int s=-1;s<=1;s+=2)
         {
             if(ceo)CeoSideMechanisms(s);
@@ -471,7 +473,7 @@ internal sealed partial class Jet
             screen(V(s*.662f,.161f,18.085f),.249f,.211f,s<0?0:960,0,320,240,0);
             screen(V(s*.363f,.161f,18.085f),.249f,.211f,640,0,320,240,0);
             screen(BusFms(s,0,.086f,.036f),.141f,.102f,440,242,156,78,BusTilt);
-            if(!a319)screen(BusRadioCenter(s)+V(0,.014f,.076f),.102f,.031f,679,244,165,36,90);
+            if(!twinRmp)screen(BusRadioCenter(s)+V(0,.014f,.076f),.102f,.031f,679,244,165,36,90);
             screen(BusFCUPoint(.63f*s,.465f,17.966f),.047f,.036f,862,244,89,60,0);
             screen(BusFCUPoint(.684f*s,.465f,17.966f),.047f,.036f,962,244,89,60,0);
         }
@@ -496,7 +498,7 @@ internal sealed partial class Jet
         Word(447,305,ceo?CeoType+"   ATC":acf?"A321NEO    ATC":"A320NEO    ATC",Cw,2);
         // Preserve the actual tuned frequency in the radio region and copy
         // its numeric field to the MCDUs in the shared raster.
-        Word(447,283,a319&&transmitTwo?"VHF 2":"VHF 1",Cc,2);
+        Word(447,283,twinRmp&&transmitTwo?"VHF 2":"VHF 1",Cc,2);
         for(int j=0;j<10;j++)for(int i=0;i<66;i++)
             ink[(j+283)*W+501+i]=ink[(j*2+255)*W+685+2*i];
         Word(447,264,"REQUEST",Cg,2);

@@ -1,5 +1,14 @@
 # Change log
 
+## 0.0.10-alpha.1 - Airbus A321-231
+
+- Add an A321-200 with IAE V2533-A5 engines, triangular wingtip fences, the original exit arrangement and a 25-degree full flap setting.
+- Model the V2500 inlet, 22 swept fan blades per engine, pylon, long fan duct and mixed exhaust.
+- Add a 185-seat interior with staggered exit access, 151 working tables, 98 shades and four independent end doors.
+- Add an IAE engine display, individual ECAM brightness controls, page cycling and a limited takeoff configuration test. Flag a requested door before it moves and keep the warning until it closes completely.
+- Fill the skin around the narrow emergency windows and test both sides of each window on the rendered mesh.
+- Ship the ten aircraft in one install ZIP with a single GameData/ReVehicles tree. See [validation](docs/validation.md) for editor tests and outstanding KSP checks.
+
 ## 0.0.9-alpha.1 - Boeing 737-900ER
 
 - Add one 737-900ERW part with CFM56-7B27 engines, blended winglets, a revised lower tail profile, two mid exits and a 204-seat cabin.

@@ -177,7 +177,7 @@ public sealed partial class RVJet : ModuleCommand
         open=entryMask!=0;
         model = Airframe.Install(part,aircraft);
         if(model&&Airframe.Find(model,out var initial)){
-            if(initial.a319)RestoreRadios(initial);
+            if(initial.a319||initial.classic)RestoreRadios(initial);
             if(initial.er||initial.seven)initial.NGStandbyKHz=ngStandby;
             if(initial.er){
                 erSkidExtension=Mathf.Clamp01(erSkidExtension);
@@ -185,7 +185,7 @@ public sealed partial class RVJet : ModuleCommand
             }
             initial.acfCleanOne=cleanOne;
             initial.AirstairsSelected=UseAirstairs;
-            initial.SetEntries(doorL1,doorL2,doorR1,doorR2);
+            initial.SetEntries(doorL1,doorL2,doorR1,doorR2,entryMask);
         }
         SelectPaint(livery);
         if (!model) alert = "Airframe unavailable";
@@ -305,7 +305,7 @@ public sealed partial class RVJet : ModuleCommand
                 airframe.leverThrust=vessel.ctrlState.mainThrottle;
             }
             airframe.AirstairsSelected=UseAirstairs;
-            airframe.SetEntries(doorL1,doorL2,doorR1,doorR2);
+            airframe.SetEntries(doorL1,doorL2,doorR1,doorR2,entryMask);
             airframe.SetLights(landingLight,taxiLight,redBeacon,positionLight,gear);
             airframe.SyncCabinLight(cabinLight);
         }

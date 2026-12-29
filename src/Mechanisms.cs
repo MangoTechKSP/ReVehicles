@@ -182,8 +182,9 @@ internal sealed partial class Jet
     internal int FlapSelector=-1;
     readonly float[] entryTravel=new float[4];
     bool individualEntries;
-    internal void SetEntries(float l1,float l2,float r1,float r2)
+    internal void SetEntries(float l1,float l2,float r1,float r2,int requested=0)
     {
+        if(classic)commandedDoors=requested&15;
         individualEntries=true;
         entryTravel[0]=l1;entryTravel[1]=l2;entryTravel[2]=r1;entryTravel[3]=r2;
     }
@@ -194,9 +195,9 @@ internal sealed partial class Jet
             if(lowGear.gameObject.activeSelf!=(gear>.5f))lowGear.gameObject.SetActive(gear>.5f);
             return;
         }
-        if((a319||er)&&cabin&&cabin.gameObject.activeInHierarchy){
+        if((a319||er||classic)&&cabin&&cabin.gameObject.activeInHierarchy){
             StepShades(dt);
-            if(er)StepTrays(dt);
+            if(er||classic)StepTrays(dt);
         }
         if(neo&&cabin&&cabin.gameObject.activeInHierarchy)AirbusMotion(roll,pitch,leverThrust,spoiler,FlapSelector<0?flap:FlapSelector/4f,gear,dt);
         else if(yokes[0]&&yokes[0].gameObject.activeInHierarchy){
@@ -211,21 +212,21 @@ internal sealed partial class Jet
             flex[i].Turn((flex[i].sign<0?wings.left:wings.right)*(neo?BendProfile.airbus:seven?BendProfile.plain:BendProfile.slope)[i%7]);
         for(int i=0;i<slats.Count;i++){
             var a=slats[i];
-            float lead=acf?JetModel.AcfSlat(flap):neo?JetModel.NeoSlat(flap):JetModel.Leading(flap,i%7<2);
+            float lead=longBus?JetModel.AcfSlat(flap):neo?JetModel.NeoSlat(flap):JetModel.Leading(flap,i%7<2);
             float extension=neo?.171f:i%7<2?.078f:.155f;
             a.Turn((neo?27:i%7<2?32:21)*lead);
             a.pivot.localPosition=a.origin+V(0,-.085f,extension)*lead;
         }
         foreach(var a in ailerons)a.Turn(a.sign*JetModel.Aileron(roll,a.sign));
         float fowler=1-(1-flap)*(1-flap);
-        float deflection=ceo?JetModel.CeoTrailing(flap,acfCleanOne):acf?JetModel.AcfTrailing(flap,acfCleanOne):neo?JetModel.NeoTrailing(flap):JetModel.FlapPosition(flap,true);
+        float deflection=classic?JetModel.ClassicTrailing(flap,acfCleanOne):acf?JetModel.AcfTrailing(flap,acfCleanOne):ceo?JetModel.CeoTrailing(flap,acfCleanOne):neo?JetModel.NeoTrailing(flap):JetModel.FlapPosition(flap,true);
         float flapTravel=flap;
         if(acf||ceo){
             // Configuration 1 can be slats only. Extension and the aft slot
             // must disappear along with main flap deflection in this state.
             flapTravel*=1-Mathf.Clamp01(acfCleanOne)*Mathf.Clamp01(2-4*flap);
             fowler=1-(1-flapTravel)*(1-flapTravel);
-            float opening=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,34,deflection));
+            float opening=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,classic?25:34,deflection));
             foreach(var element in aftElements){
                 element.Turn(-12*opening);
                 element.pivot.localPosition=element.origin+V(0,-.038f,-.123f)*opening;

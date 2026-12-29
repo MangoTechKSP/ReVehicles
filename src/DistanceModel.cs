@@ -84,7 +84,8 @@ internal sealed partial class Jet
                 Panel(Glass,Skin(s,p-.13f,.156f,.028f),Skin(s,p+.13f,.156f,.028f),
                     Skin(s,p+.13f,.35f,.028f),Skin(s,p-.13f,.35f,.028f),true);
             }
-            if(a319)foreach(var station in A319Windows())Pane(station);
+            if(classic)foreach(var station in ClassicWindows())Pane(station);
+            else if(a319)foreach(var station in A319Windows())Pane(station);
             else if(acf)foreach(var station in AcfWindows())Pane(station);
             else for(int i=0;i<41;i++)Pane(14.61f-i*.544f);
             Grid(Glass,11,4,(u,v)=>Skin(s,18.136f+1.659f*u,.185f+.215f*v+.87f*u*u,.048f),s>0);

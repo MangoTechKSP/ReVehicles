@@ -87,7 +87,7 @@ internal sealed partial class Jet
         Vector3 P(float u,float y,float d)=>origin+lean*V(u,y-.328f,-d);
         Box(Steel,V(x,-.291f,z-.038f),V(.054f,.37f,.125f),Quaternion.Euler(-12,0,0));
         Box(Steel,V(x,-.452f,z),V(.069f,.049f,.405f));
-        bool erPassenger=er&&z<16;
+        bool erPassenger=(er||this.classic&&!premium)&&z<16;
         if(erPassenger)ErLeather(x,z,w);
         else{
             Upholstery(cloth,V(x,-.057f,z),Quaternion.Euler(-90,0,0),w,.46f,.102f,.065f,.006f);

@@ -160,11 +160,11 @@ internal sealed partial class Jet
         Box(0x68bba7,P(.354f,.811f,0),V(.006f,.022f,.146f));
     }
 
-    void AcfThirdStation(int s)
+    void AcfThirdStation(int s,float station=-4.985f)
     {
         // The short row gives up its two window seats to the aft-facing
         // foldaway positions. The pan stays outside the transverse escape path.
-        Vector3 P(float u,float y,float d)=>V((1.555f+u)*s,y,-4.985f-d);
+        Vector3 P(float u,float y,float d)=>V(((classic?1.535f-.051f*Mathf.Clamp01((y-.44f)/.39f):1.555f)+u)*s,y,station-d);
         Box(Tray,P(0,.104f,0),V(.428f,1.168f,.071f));
         Box(Tray,P(-.041f,.826f,0),V(.346f,.276f,.071f));
         Box(Steel,P(0,.148f,.05f),V(.413f,1.076f,.044f));

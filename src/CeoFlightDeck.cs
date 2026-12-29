@@ -1,10 +1,10 @@
 using UnityEngine;
 
-// The two CEO installations share a centre stack and ECAM control panel.
+// The CEO installations share a centre stack and ECAM control panel.
 internal sealed partial class Jet
 {
-    string CeoType=>a319?"A319-112":"A320-214";
-    string CeoEngineType=>a319?"CFM56-5B6":"CFM56-5B4";
+    string CeoType=>classic?"A321-231":a319?"A319-112":"A320-214";
+    string CeoEngineType=>classic?"V2533-A5":a319?"CFM56-5B6":"CFM56-5B4";
     const float CeoUpper=.221f,CeoLower=.053f,CeoDisplayZ=18.058f;
     static Vector3 CeoClock=>V(.167f,.178f,18.082f);
     static Vector3 CeoGear=>V(.144f,.083f,18.093f);
@@ -32,7 +32,8 @@ internal sealed partial class Jet
             Box(BusFrame,V(.162f*s,.135f,18.126f),V(.102f,.346f,.037f));
             for(int j=-1;j<=1;j+=2)Fastener(V(.204f*s,.132f+.162f*j,18.106f),.003f);
         }
-        if(a319)A319Standby();
+        if(classic)ClassicCentre();
+        else if(a319)A319Standby();
         else{
             // ISIS and its caged barometric selector. The fitted blank below it
             // is removable on airframes with optional standby navigation gear.
@@ -96,11 +97,12 @@ internal sealed partial class Jet
         }
         for(int j=-1;j<=1;j+=2){
             Rod(Plate,At(.069f*j,.061f,.032f),At(.069f*j,.061f,.037f),.012f,10);
-            Rod(Knob,At(.069f*j,.061f,.037f),At(.069f*j,.061f,.052f),.009f,10);
+            if(!classic)Rod(Knob,At(.069f*j,.061f,.037f),At(.069f*j,.061f,.052f),.009f,10);
             Legend(j<0?"UPPER":"LOWER",At(.069f*j,.078f,.033f),.0052f,Letter,BusTilt);
             Box(j<0?Guard:BusRed,At(.027f*j,.061f,.036f),V(.041f,.022f,.009f),q);
             Legend(j<0?"TO CONFIG":"EMER CANC",At(.027f*j,.061f,.0415f),.0046f,Letter,BusTilt);
         }
+        if(classic)ClassicEcp();
         string[] keyNames={"ENG","BLEED","PRESS","ELEC","HYD","FUEL",
                            "APU","COND","DOOR","WHEEL","F CTL","ALL"};
         for(int i=0;i<keyNames.Length;i++){

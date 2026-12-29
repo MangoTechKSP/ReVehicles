@@ -20,6 +20,8 @@ internal static class Airframe
         bool airbus=JetModel.IsAirbus(type),acf=type==Airliner.A321Acf;
         if(type==Airliner.B739){
             jet.ErHulls();
+        }else if(type==Airliner.A321Ceo){
+            jet.ClassicHulls();
         }else if(type==Airliner.A319){
             jet.A319FuselageHulls();
         }else if(airbus){
@@ -85,10 +87,10 @@ internal static class Airframe
         Jet j;
         if(!root||!live.TryGetValue(root,out j))return;
         var cam=FlightCamera.fetch?FlightCamera.fetch.mainCamera:Camera.main;
-        Vector3 midpoint=j.a319?root.TransformPoint(0,0,21.06f-JetModel.A319Length*.5f):j.seven?root.TransformPoint(0,0,JetModel.SevenTailShift*.5f):j.acf?root.TransformPoint(0,0,-1.195f):j.shortBoeing?root.TransformPoint(0,0,1.325f):root.position;
+        Vector3 midpoint=j.a319?root.TransformPoint(0,0,21.06f-JetModel.A319Length*.5f):j.seven?root.TransformPoint(0,0,JetModel.SevenTailShift*.5f):j.longBus?root.TransformPoint(0,0,-1.195f):j.shortBoeing?root.TransformPoint(0,0,1.325f):root.position;
         float range=cam?Vector3.Distance(cam.transform.position,midpoint):float.PositiveInfinity;
         float height=cam?(cam.orthographic?cam.orthographicSize:range*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f)):0;
-        float halfExtent=j.er?JetModel.ErLength*.5f:j.a319?JetModel.A319Span*.5f:j.seven?JetModel.SevenSpan*.5f:j.acf?22.255f:j.shortBoeing?19.735f:21.06f;
+        float halfExtent=j.er?JetModel.ErLength*.5f:j.a319?JetModel.A319Span*.5f:j.seven?JetModel.SevenSpan*.5f:j.longBus?22.255f:j.shortBoeing?19.735f:21.06f;
         float pixels=cam&&height>.001f?halfExtent*cam.pixelHeight/height:float.PositiveInfinity;
         j.Range(pixels,exploring);
         bool visible=exploring||range<25;

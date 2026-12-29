@@ -223,7 +223,7 @@ internal static class ModelTests
             Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
             Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
         }
-        Check(total==1486,"all nine cabin manifests");
+        Check(total==1671,"all ten cabin manifests");
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
         for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
         Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
@@ -245,7 +245,7 @@ internal static class ModelTests
             Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
             Near(sink,0,.001,"737-800W settled sink rate");
         }
-        Console.WriteLine("PASS nine typed variants, legacy configuration, 1486 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+        Console.WriteLine("PASS ten typed variants, legacy configuration, 1671 seat labels, 737-800W cabin, takeoff thrust and nine drops");
     }
     static void CheckSeven()
     {
@@ -423,6 +423,67 @@ internal static class ModelTests
         }
         Console.WriteLine("PASS 737-900ERW: 204 seats, "+trays+" trays, CFM56-7B27, nine drops, skid deployment, contact and recovery");
     }
+    static void CheckClassic()
+    {
+        const Airliner type=Airliner.A321Ceo;
+        Check(JetModel.IsAirbus(type)&&JetModel.LongBus(type)&&JetModel.IsCeo(type)&&JetModel.HasSlatsOnly(type)&&
+              !JetModel.LongBus(Airliner.A320Ceo)&&!JetModel.IsCeo(Airliner.A321Acf),"A321-231 family");
+        Check(JetModel.Title(type)=="A321-231"&&JetModel.Capacity(type)==187&&JetModel.PremiumRows(type)==4,"A321-231 cabin");
+        Near(JetModel.NoseStation(type)-JetModel.MainStation(type),16.90,.001,"A321-231 gear wheelbase");
+        Near(JetModel.Center(type),-.91+16.90/9,.0001,"A321-231 gear balance");
+        Near(JetModel.TakeoffThrust(type),281.12,.001,"V2533-A5 takeoff thrust");
+        Check(string.Join(",",JetModel.EntryNames(type))=="1L,4L,1R,4R","A321 four boarding leaves");
+        int trays=0;
+        for(int row=0;row<33;row++){
+            string labels=row<4?"CDAF":row==8?"CBEAF":row==21||row==22?"CDBE":"CDBEAF";
+            int first=ClassicSeats.First(row);
+            Check(ClassicSeats.First(row+1)-first==labels.Length,"A321-231 reduced rows");
+            for(int n=0;n<labels.Length;n++){
+                int i=first+n;
+                Check(JetModel.Seat(type,i,out float x,out float z)&&ClassicSeats.RowOf(i)==row,"A321-231 seat row");
+                Check(JetModel.SeatLabel(type,i)==(row+1).ToString()+labels[n],"A321-231 seat letter");
+                Check((labels[n]<='C')==(x<0)&&z>ClassicSeats.RearLav&&z<ClassicSeats.FrontPartition,"A321-231 seat bank");
+                Check(ClassicSeats.Eye(0,1,z+.13f)&&!ClassicSeats.Eye(x,.65f,z),"A321-231 seat barrier");
+                if(!ClassicSeats.HasTray(i))continue;
+                trays++;
+                Check(row>=4&&row!=7&&row!=21&&row!=32,"A321-231 tray outside exit path");
+                bool matched=false;
+                for(int next=ClassicSeats.First(row+1);next<ClassicSeats.First(row+2);next++)
+                    if(ClassicSeats.Letter(next)==ClassicSeats.Letter(i))matched=true;
+                Check(matched,"A321-231 tray aligns with a passenger behind");
+            }
+        }
+        Check(trays==151,"A321-231 tray coverage");
+        foreach(float side in new[]{-1f,1f}){
+            foreach(float door in new[]{ClassicSeats.FrontDoor,ClassicSeats.ForwardExit,ClassicSeats.RearDoor})
+                Check(ClassicSeats.Eye(side*1.3f,.85f,door)&&!ClassicSeats.Eye(side*1.5f,.85f,door),"A321-231 door stop");
+            Check(ClassicSeats.Eye(side*1.42f,.85f,ClassicSeats.AftExit)&&
+                  !ClassicSeats.Eye(side*.84f,.85f,ClassicSeats.AftExit),"A321-231 D3 offset passage");
+        }
+        Check(!ClassicSeats.Eye(-.60f,.50f,17.38f)&&ClassicSeats.Eye(0,.50f,17.38f),"A321-231 forward lavatory");
+        float[] degrees={0,10,14,21,25};
+        for(int i=0;i<=4;i++){
+            Near(JetModel.ClassicTrailing(i*.25f),degrees[i],.0001,"A321-231 flap schedule");
+            Near(JetModel.ClassicTrailing(i*.25f,1),i==1?0:degrees[i],.0001,"A321-231 clean 1");
+        }
+        Near(JetModel.HighLift(type,1,0),1,.0001,"A321-231 full high lift");
+        Near(JetModel.HighLift(type,.75f,0),.25*22/27+.75*21/25,.0001,"A321-231 CONF 3");
+        Near(JetModel.AcfTrailing(1),34,.0001,"A321neo FULL stays distinct");
+        float[] masses={48.5f,51,67.1045f,89.4f,93.9f};
+        float[] clearance={1.035f-.145f*48.5f/51,.89f,.89f-.105f*(67.1045f-51)/38.4f,.785f,.775f};
+        for(int j=0;j<masses.Length;j++)foreach(float dt in new[]{.01f,.02f,.04f}){
+            float sink=1.8f,stroke=0;
+            for(int i=0;i<8/dt;i++){
+                float support=stroke<0?0:JetModel.NormalForce(1,stroke,-sink,type);
+                sink+=(9.81f-support/masses[j])*dt;
+                stroke+=sink*dt;
+                Check(stroke<.45f&&support>=0,"A321-231 strut stroke");
+            }
+            Near(JetModel.ClassicClearance+.20f-stroke,clearance[j],.001,"V2500 cowl clearance versus mass");
+            Near(sink,0,.001,"A321-231 touchdown damping");
+        }
+        Console.WriteLine("PASS A321-231: 185 passengers, "+trays+" trays, V2533-A5, five flap settings and 15 drops");
+    }
     static void CheckA319()
     {
         const Airliner type=Airliner.A319;
@@ -508,6 +569,7 @@ internal static class ModelTests
         CheckSeven();
         CheckCeo();
         CheckA319();
+        CheckClassic();
         CheckEr();
         CheckAcf();
         var places=new System.Collections.Generic.HashSet<Tuple<float,float>>();

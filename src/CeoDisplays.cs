@@ -41,7 +41,7 @@ internal sealed partial class Jet
     {
         screen(V(0,CeoUpper,CeoDisplayZ),.16f,.132f,320,0,160,160,0);
         screen(V(0,CeoLower,CeoDisplayZ),.16f,.132f,480,0,160,160,0);
-        if(a319)A319Screens(screen);
+        if(twinRmp)A319Screens(screen);
         else screen(V(-.162f,.207f,18.073f),.068f,.07f,96,72,128,123,0);
         for(int j=-1;j<=1;j++)screen(CeoLamp(j),.021f,.015f,607,245,60,27,0);
         screen(CeoClock,.064f,.059f,1102,248,81,65,0);
@@ -54,11 +54,10 @@ internal sealed partial class Jet
         }
     }
 
-    void CeoReadouts(float n1,bool ap,string flap)
+    void CfmWarningDisplay(float n1,bool ap,string flap)
     {
         // The common engine model supplies one normalized fan speed. Keep
         // both indications coupled and avoid fictitious N2, EGT and fuel data.
-        Fill(320,0,320,160,Cb);
         Word(363,145,CeoEngineType,Cw,2);
         Word(392,109,"N1",Cc,2);
         for(int j=0;j<2;j++){
@@ -80,17 +79,24 @@ internal sealed partial class Jet
         else if(indicatedDoor>.01f)Word(327,29,"DOOR OPEN",Ca,2);
         else if(indicatedSpoilers>.03f)Word(327,29,"SPEED BRK",Ca,2);
         Word(327,10,parked?"PARK BRK":ap?"AP 1":"MANUAL",parked?Ca:Cw,2);
-
+    }
+    void CeoReadouts(float n1,bool ap,string flap)
+    {
+        Fill(320,0,320,160,Cb);
+        if(classic)ClassicWarningDisplay(n1,ap,flap);
+        else CfmWarningDisplay(n1,ap,flap);
         // The ECAM control panel's five live lenses share the common atlas.
         for(int i=0;i<5;i++)
             Fill(657+i*12,300,8,3,(int)ceoPage==(int)Command.EcamEng+i?Cg:0x232c33);
-        Fill(480,0,160,160,Cb);
         string title=ceoPage==Command.EcamDoor?"DOOR":ceoPage==Command.EcamWheel?"WHEEL":
             ceoPage==Command.EcamStatus?"STATUS":ceoPage==Command.EcamEng?"ENGINE":"F/CTL";
         Word(560-title.Length*4,143,title,Cw,2);
         Trace(526,136,593,136,Cw);
         string gear=indicatedGear>.999f?"DOWN":indicatedGear<.001f?"UP":"TRANS";
-        if(ceoPage==Command.EcamDoor){
+        if(classic&&ceoPage==Command.EcamDoor)ClassicDoors();
+        else if(classic&&ceoPage==Command.EcamWheel)ClassicWheels(gear);
+        else if(classic&&ceoPage==Command.EcamEng)ClassicEngine(n1);
+        else if(ceoPage==Command.EcamDoor){
             Trace(544,23,544,108,Cw);Trace(576,23,576,108,Cw);
             Arc(560,108,16,0,Mathf.PI,Cw);
             Trace(544,23,560,11,Cw);Trace(560,11,576,23,Cw);
@@ -135,9 +141,11 @@ internal sealed partial class Jet
         }else if(ceoPage==Command.EcamStatus){
             Word(492,110,CeoType,Cw,2);
             if(a319)Word(569,110,"124 PAX",Cc,2);
+            if(classic)Word(569,110,"185 PAX",Cc,2);
             Word(492,89,CeoEngineType,Cc,2);
             Word(492,66,lampsOn?"CABIN LIGHTS ON":"CABIN LIGHTS OFF",Cg,2);
-            Word(492,43,indicatedDoor>.01f?"DOOR OPEN":"DOORS CLOSED",indicatedDoor>.01f?Ca:Cg,2);
+            bool open=classic?ClassicOpen:indicatedDoor>.01f;
+            Word(492,43,open?"DOOR OPEN":"DOORS CLOSED",open?Ca:Cg,2);
             Word(492,20,parked?"PARK BRK":"BRK RELEASED",parked?Ca:Cw,2);
         }else{
             for(int s=-1;s<=1;s+=2){

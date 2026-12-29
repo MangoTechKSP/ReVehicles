@@ -46,7 +46,7 @@ internal sealed partial class Jet
         },s>0);
         if(dr==0&&b>-.4f)Grid(0xd8dce1,n,m,(u,v)=>Skin(s,Mathf.Lerp(z0,z1,u),Mathf.Lerp(a,b,v),-.055f),s<0);
     }
-    void Window(int s,float z,float a,float w,float h)
+    void Window(int s,float z,float a,float w,float h,bool frameBay=false)
     {
         // Concentric rolled lips, flattened sides and radiused corners.
         Vector3 Rim(float u,float scale,float depth)
@@ -55,7 +55,9 @@ internal sealed partial class Jet
             return Skin(s,z+w*scale*Mathf.Sign(x)*Mathf.Pow(Mathf.Abs(x),.72f),
                 a+h*scale*Mathf.Sign(y)*Mathf.Pow(Mathf.Abs(y),.72f),depth);
         }
-        bool passenger=w>.12f;
+        // A small exit pane can occupy the same frame bay as a normal window.
+        // Door leaves already supply their own panel and need only the glazing.
+        bool passenger=frameBay||w>.12f;
         // Increase radial sampling at each window without increasing the
         // size of the distant model. A multiple of eight preserves all four
         // corner rays shared with the rectangular skin patch.

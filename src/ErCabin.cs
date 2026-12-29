@@ -26,7 +26,7 @@ internal sealed partial class Jet
                     Armrest(x-s*.245f,z,false,n==0,false);
                     CabinSeat(x,station,.436f,false);
                     if(n==count-1)Armrest(x+s*.245f,z,false,false,count==3);
-                    if(ErSeats.HasTray(id))ErTrayMount(x,z);
+                    if(CabinHasTray(id))ErTrayMount(x,z);
                 }
             }
         }
@@ -57,7 +57,7 @@ internal sealed partial class Jet
         // between the two shortened banks, clear of the hatch glazing.
         Box(Tray,V(1.526f,.141f,-5.172f),V(.404f,1.236f,.053f));
         Box(Tray,V(1.488f,.837f,-5.172f),V(.326f,.157f,.053f));
-        Upholstery(ErBlue,V(1.524f,.411f,-5.243f),Quaternion.identity,.386f,.652f,.087f,.048f,0,.13f);
+        Upholstery(classic?ClassicHide:ErBlue,V(1.524f,.411f,-5.243f),Quaternion.identity,.386f,.652f,.087f,.048f,0,.13f);
         Upholstery(ErRed,V(1.49f,.823f,-5.238f),Quaternion.identity,.307f,.152f,.079f,.028f,0);
         Box(Dark,V(1.527f,-.102f,-5.296f),V(.394f,.387f,.074f));
         for(int j=-1;j<=1;j+=2)
@@ -92,15 +92,15 @@ internal sealed partial class Jet
         var q=Quaternion.Euler(-8,0,0);
         Vector3 P(float dx,float h,float d)=>V(x,.328f,z-.224f)+q*V(dx,h-.328f,d);
         var flat=Quaternion.Euler(-90,0,0);
-        Upholstery(ErBlue,V(x,-.059f,z),flat,w,.46f,.102f,.069f,.007f);
+        Upholstery(classic?ClassicHide:ErBlue,V(x,-.059f,z),flat,w,.46f,.102f,.069f,.007f);
         // Individual cushion crowns and recessed parallel panel seams.
         float seed=x*17.4f+z*4.33f;
         for(int s=-1;s<=1;s+=2){
-            Grid(ErBlue,5,5,(u,v)=>V(x+s*w*(.268f+.191f*u),
+            Grid(classic?ClassicHide:ErBlue,5,5,(u,v)=>V(x+s*w*(.268f+.191f*u),
                 -.006f+.013f*Mathf.Sin(u*Mathf.PI)*Mathf.Sin(v*Mathf.PI),z+.388f*(v-.5f)),s>0);
             Box(0x6c7682,V(x+s*w*.264f,-.003f,z),V(.002f,.002f,.341f));
         }
-        Upholstery(ErBlue,P(0,.239f,0),q,w,.627f,.098f,.062f,.006f,.041f);
+        Upholstery(classic?ClassicHide:ErBlue,P(0,.239f,0),q,w,.627f,.098f,.062f,.006f,.041f);
         // Curved side bolsters, lumbar pad and small diagonal gathers from
         // the stitched channels. Vary crease phase without per-seat materials.
         Vector3 Front(float u,float v){
@@ -112,11 +112,11 @@ internal sealed partial class Jet
             d+=.004f*Mathf.Cos(seed+22*u+6*v)*Mathf.Pow(v,5);
             return P(u*w*(.462f-.023f*v),.016f+.521f*v,d);
         }
-        Grid(ErBlue,14,12,(u,v)=>Front(2*u-1,v));
+        Grid(classic?ClassicHide:ErBlue,14,12,(u,v)=>Front(2*u-1,v));
         for(int s=-1;s<=1;s+=2){
-            Grid(ErBlue,2,12,(u,v)=>Vector3.Lerp(Front(s,v),
+            Grid(classic?ClassicHide:ErBlue,2,12,(u,v)=>Vector3.Lerp(Front(s,v),
                 P(s*w*(.478f-.022f*v),.016f+.521f*v,.019f),u),s<0);
-            Grid(0x667584,1,10,(u,v)=>Front(s*(.593f+.01f*u),v)+q*V(0,0,.003f),s<0);
+            Grid(classic?0xa24a3d:0x667584,1,10,(u,v)=>Front(s*(.593f+.01f*u),v)+q*V(0,0,.003f),s<0);
             // Visible puckering and stitched piping continue under the cap.
             Grid(0x28384a,1,7,(u,v)=>P(s*w*(.431f+.008f*u),.018f+.491f*v,-.039f),s>0);
         }
@@ -127,7 +127,7 @@ internal sealed partial class Jet
         Box(0xf2f0dd,P(-.047f,.132f,-.094f),V(.194f,.078f,.007f),q);
         Box(0xaa262e,P(-.047f,.159f,-.099f),V(.19f,.015f,.004f),q);
         Box(0x354761,P(0,.129f,-.103f),V(w*.875f,.023f,.012f),q);
-        Grid(ErBlue,8,3,(u,v)=>P((u-.5f)*w*.849f,.126f-.136f*v,
+        Grid(classic?ClassicHide:ErBlue,8,3,(u,v)=>P((u-.5f)*w*.849f,.126f-.136f*v,
             -.108f-.015f*Mathf.Sin(Mathf.PI*u)*Mathf.Sin(Mathf.PI*v)));
     }
 
@@ -166,26 +166,26 @@ internal sealed partial class Jet
         float Z(float u)=>erCapZ[Mathf.RoundToInt(4*u)];
         for(int side=-1;side<=1;side+=2){
             int first=vertices.Count;
-            Grid(ErRed,8,6,(u,v)=>Point(X(u),Y(v),side),side<0);
+            Grid(classic?ClassicCover:ErRed,8,6,(u,v)=>Point(X(u),Y(v),side),side<0);
             // Welt and saddle stitches reference the actual lower ring.
             // Interpolate on the adjacent quads so the seam stays attached.
             Vector3 Edge(int i,float t,float lift){
                 var p=vertices[first+9+i];
                 return offset+Vector3.Lerp(p,vertices[first+18+i],t)+q*V(0,0,side*lift);
             }
-            Grid(0x7d2028,8,1,(u,v)=>Edge(Mathf.RoundToInt(8*u),.10f*v,.00075f),side<0);
+            Grid(classic?0x983f36:0x7d2028,8,1,(u,v)=>Edge(Mathf.RoundToInt(8*u),.10f*v,.00075f),side<0);
             for(int k=1;k<7;k++){
                 var a=Edge(k,.168f,.00095f);var b=Edge(k+1,.168f,.00095f);
                 var dy=q*V(0,.00105f,0);
                 for(int j=0;j<3;j++){
                     var u=Vector3.Lerp(a,b,(j+.13f)/3);
                     var v=Vector3.Lerp(a,b,(j+.85f)/3);
-                    if(side>0)Panel(0xc66862,u,v,v+dy,u+dy);
-                    else Panel(0xc66862,v,u,u+dy,v+dy);
+                    if(side>0)Panel(classic?0xd3937b:0xc66862,u,v,v+dy,u+dy);
+                    else Panel(classic?0xd3937b:0xc66862,v,u,u+dy,v+dy);
                 }
             }
-            Grid(ErRed,4,6,(u,v)=>Point(side,Y(v),Z(u)),side>0);
-            Grid(ErRed,8,4,(u,v)=>Point(X(u),side,Z(v)),side>0);
+            Grid(classic?ClassicCover:ErRed,4,6,(u,v)=>Point(side,Y(v),Z(u)),side>0);
+            Grid(classic?ClassicCover:ErRed,8,4,(u,v)=>Point(X(u),side,Z(v)),side>0);
         }
     }
 
@@ -226,10 +226,11 @@ internal sealed partial class Jet
     int latchStart;
     bool traysMoving;
     internal int TrayCount{get;private set;}
-    internal float TrayPosition(int index)=>trayStates!=null&&ErSeats.HasTray(index)?trayStates[index].value:0;
+    bool CabinHasTray(int index)=>classic?ClassicSeats.HasTray(index):ErSeats.HasTray(index);
+    internal float TrayPosition(int index)=>trayStates!=null&&CabinHasTray(index)?trayStates[index].value:0;
     void BuildErTrays()
     {
-        var node=Begin("737-900ER folding tables",cabin,Vector3.zero);
+        var node=Begin(classic?"A321 classic folding tables":"737-900ER folding tables",cabin,Vector3.zero);
         // Local +Y runs from the hinge to the lip. +Z is the dining face.
         const int tray=0xd9d5c6,print=0x65717b,red=0xa93132;
         Upholstery(tray,V(0,.135f,0),Quaternion.identity,.371f,.267f,.018f,.023f,0);
@@ -267,9 +268,11 @@ internal sealed partial class Jet
         Upholstery(print,V(0,-.02f,0),Quaternion.identity,.031f,.065f,.011f,.012f,0);
         Box(tray,V(0,-.039f,-.007f),V(.019f,.012f,.006f));
         trayRest=vertices.ToArray();
-        trayStates=new ErTray[ErSeats.Capacity];
-        for(int id=2;id<ErSeats.Capacity;id++)if(ErSeats.HasTray(id)){
-            ErSeats.Seat(id,out float x,out float z);
+        trayStates=new ErTray[classic?ClassicSeats.Capacity:ErSeats.Capacity];
+        for(int id=2;id<trayStates.Length;id++)if(CabinHasTray(id)){
+            float x,z;
+            if(classic)ClassicSeats.Seat(id,out x,out z);
+            else ErSeats.Seat(id,out x,out z);
             trayStates[id].pivot=ErPivot(x,z);
             trayStates[id].start=TrayCount++*trayRest.Length;
         }
@@ -294,10 +297,10 @@ internal sealed partial class Jet
         tableNormals=trayMesh.normals;
         trayNormals=new Vector3[trayRest.Length];
         System.Array.Copy(tableNormals,trayNormals,trayRest.Length);
-        for(int id=2;id<ErSeats.Capacity;id++)if(ErSeats.HasTray(id))PoseErTray(id);
+        for(int id=2;id<trayStates.Length;id++)if(CabinHasTray(id))PoseErTray(id);
         trayMesh.vertices=tablePoints;
         trayMesh.normals=tableNormals;
-        trayMesh.bounds=new Bounds(V(0,.337f,1.55f),V(3.54f,.43f,26.8f));
+        trayMesh.bounds=classic?new Bounds(V(0,.337f,-1),V(3.7f,.43f,28f)):new Bounds(V(0,.337f,1.55f),V(3.54f,.43f,26.8f));
         node.gameObject.AddComponent<MeshFilter>().sharedMesh=trayMesh;
         node.gameObject.AddComponent<MeshRenderer>().sharedMaterials=coats;
     }
@@ -317,7 +320,7 @@ internal sealed partial class Jet
     }
     internal void ToggleTray(int index)
     {
-        if(trayStates==null||!ErSeats.HasTray(index))return;
+        if(trayStates==null||!CabinHasTray(index))return;
         trayStates[index].open=!trayStates[index].open;
         traysMoving=true;
     }
@@ -342,7 +345,7 @@ internal sealed partial class Jet
         if(trayStates==null)return false;
         var panel=new Bounds(V(0,.141f,0),V(.374f,.294f,.036f));
         for(int id=2;id<trayStates.Length;id++){
-            if(!ErSeats.HasTray(id))continue;
+            if(!CabinHasTray(id))continue;
             var t=trayStates[id];
             var rel=localRay.origin-t.pivot;
             if(rel.sqrMagnitude>(distance+.35f)*(distance+.35f))continue;

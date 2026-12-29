@@ -141,7 +141,7 @@ internal sealed partial class Jet
             }
             float left=i==0?2.065f:a+.008f,right=b-.008f;
             var pivot=Aft(left,0,0);
-            bool doubleSlot=acf&&!outboard;
+            bool doubleSlot=longBus&&!outboard;
             var flight=Begin(outboard?"Neo aileron":doubleSlot?"ACF main flap":"Neo single-slot flap",spar,pivot,origin);
             var partJoint=new Joint(flight,(Aft(right,0,0)-pivot)*s,outboard?s:1);
             (outboard?ailerons:flaps).Add(partJoint);
@@ -204,7 +204,8 @@ internal sealed partial class Jet
                 Ball(White,q,V(.114f,.118f,.47f),18);
             }
             if(i==1){
-                if(ceo)CeoEngine(s,spar,origin);
+                if(classic)IaeEngine(s,spar,origin);
+                else if(ceo)CeoEngine(s,spar,origin);
                 else NeoLeap(s,spar,origin);
             }
             parent=spar;last=origin;

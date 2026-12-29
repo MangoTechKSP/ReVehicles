@@ -7,7 +7,8 @@ internal sealed partial class Jet
         EcamEng, EcamDoor, EcamWheel, EcamFlight, EcamStatus, Chrono, TableLeft, TableRight,
         NgEng, NgSys, NgClockLeft, NgClockRight, NgSwap, NgTuneLeft, NgTuneRight,
         Rmp1Mhz, Rmp1Khz, Rmp1Swap, Rmp1Tx, Rmp2Mhz, Rmp2Khz, Rmp2Swap, Rmp2Tx,
-        WxPower, WxTilt, PanelDim, ErChecklistLeft, ErChecklistRight, ErVisorLeft, ErVisorRight }
+        WxPower, WxTilt, PanelDim, ErChecklistLeft, ErChecklistRight, ErVisorLeft, ErVisorRight,
+        EcamToConfig, EcamAll, EcamUpper, EcamLower }
     internal struct Switch
     {
         internal Command action;

@@ -1,6 +1,6 @@
 # ReVehicles
 
-Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W, Airbus A320-214, Boeing 737-700, Airbus A319-112 and Boeing 737-900ERW.
+Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W, Airbus A320-214, Boeing 737-700, Airbus A319-112, Boeing 737-900ERW and Airbus A321-231.
 
 **Engineering preview.** No in-game qualification yet. Do not rely on these builds for a career save. See [flight readiness](docs/validation.md) and the [fleet plan](docs/fleet.md).
 
@@ -9,6 +9,18 @@ Each aircraft has one PART and one controller derived from ModuleCommand. Its ri
 ## Warning sounds
 
 The part menu has a persistent **Aural warnings** switch. A stall or unsafe landing-gear indication plays a synthesized cue on the active aircraft. Boeing variants use a shaker-like rattle and a gear horn. Airbus variants use a pulsed warning and a chime. The sounds follow ship volume and are quieter outside. They are approximations without spoken callouts. Visual annunciations remain available with sound off.
+
+## Airbus A321-231 engineering preview
+
+![A321-231 in Unity](Pics/A321-231-apron.png)
+
+[Profile](Pics/A321-231-profile.png) | [V2500 inlet](Pics/A321-231-inlet.png) | [Exhaust](Pics/A321-231-nozzle.png) | [Wingtip fence](Pics/A321-231-fence.png) | [Door 2](Pics/A321-231-door2.png) | [Flight deck](Pics/A321-231-deck.png) | [Cabin](Pics/A321-231-cabin.png) | [Tables](Pics/A321-231-tables.png) | [Paints](Pics/A321-231-liveries.png)
+
+Choose **A321-231** for the V2533-A5 aircraft with wingtip fences, 16 first-class and 169 economy seats. In **Explore cabin**, select an empty seat, open the table in front or move an ordinary window shade. The forward and aft doors operate separately on each side. The two intermediate pairs are fixed emergency exits.
+
+On the centre console, use **ALL** to cycle the five implemented system pages. **T.O CONFIG** displays a limited check for ten seconds. It covers the doors, gear, flaps, speed brakes and parking brake. The engine display shows amber **XX** when pressure data is missing. The current flight model provides only an estimated N1 indication.
+
+Read the [configuration and sources](docs/A321-231.md) and [test record](docs/validation.md). Run `tools/Preview.ps1 -ClassicOnly` for A321-231 pictures or `-ClassicAndChecks` to include checks on the other nine aircraft.
 
 ## Boeing 737-900ER engineering preview
 
@@ -20,7 +32,7 @@ Choose **737-900ERW** for the blended-winglet aircraft with two CFM56-7B27 engin
 
 Click the checklist on either control wheel to bring up that pilot's CDU check page. Click the page to dismiss it. The two sun visors move independently. The standby display shows attitude, equivalent airspeed and altitude above mean sea level. **TAIL SKID** reports simulated contact. Stall and gear warnings take priority.
 
-See the [configuration and sources](docs/737-900ER.md) and [validation record](docs/validation.md). Run `tools/Preview.ps1 -ErOnly` for this aircraft, or `-ErAndChecks` to also check the other eight types.
+See the [configuration and sources](docs/737-900ER.md) and [validation record](docs/validation.md). Run `tools/Preview.ps1 -ErOnly` for this aircraft, or `-ErAndChecks` to also check the eight earlier types.
 
 ## Airbus A319-112 engineering preview
 
@@ -141,7 +153,7 @@ The two wings bend independently under lift and roll moment. The engine, flaps, 
 
 1. Supply local KSP 1.12.5 managed references. Build with `dotnet build ReVehicles.csproj -c Release -p:Managed="PATH_TO_KSP_x64_Data/Managed"` using the .NET Framework 4.7.2 targeting pack. Only the plugin is staged.
 2. Run `dotnet run --project tests/ModelTests.csproj -c Release`. Run `dotnet run --project tests/GuidanceTests.csproj -c Release` for the reduced-order autopilot trials. Run `dotnet run --project tests/LinkTests.csproj -c Release` for adapter contract checks. For screenshots run `tools/Preview.ps1 -Unity "PATH_TO_Unity.exe"` with Unity 2019.4.18f1. The editor uses the same geometry sources as the DLL.
-3. Run `python tools/package.py`. The install ZIP has one top-level directory, `GameData`. Its only child is `ReVehicles`, containing the plugin, nine part configurations and the unmodified license. Packaging checks the archive and extracts it into a temporary KSP root. Run `python tests/PackageTests.py` to exercise invalid install layouts. Source, notes and validation records are available from the matching tag. After publication, run `python tests/ReleaseAsset.py` on the publishing host with the original staged ZIP. It downloads the public asset without credentials, compares its bytes and extracts it into an empty directory.
+3. Run `python tools/package.py`. The install ZIP has one top-level directory, `GameData`. Its only child is `ReVehicles`, containing the plugin, ten part configurations and the unmodified license. Packaging checks the archive and extracts it into a temporary KSP root. Run `python tests/PackageTests.py` to exercise invalid install layouts. Source, notes and validation records are available from the matching tag. After publication, run `python tests/ReleaseAsset.py` on the publishing host with the original staged ZIP. It downloads the public asset without credentials, compares its bytes and extracts it into an empty directory.
 
 ### Intended sandbox test procedure
 
@@ -164,7 +176,7 @@ Select the aircraft icon in the stock flight launcher or use **Flight deck** on 
 
 - **Explore cabin** opens a separate camera. Select **Walk** to reserve WASD, Q/E and Shift for moving, changing height and accelerating. Drag with the middle or right mouse button to look. A right click on a selector is accepted on release if the pointer stayed on the same control. Release the keys and select **Flight controls** to resume manual flight. All camera controls have on-screen buttons. A numeric keypad is optional.
 - Select a nearby empty seat or use **Captain** and **First officer**. Use **Stand & walk** to return to the aisle. The first two seats are for pilots. Seat assignments survive gaps in the manifest. A missing character model leaves a visually empty seat that remains reserved for the assigned crew member. View selection does not transfer crew between parts.
-- Select an entry door while parked, with wheels loaded, engines off, throttle below 1%, indicated N1 below 2% and speed below 0.5 m/s. The prototype operates all four doors together.
+- Select an entry door while parked, with wheels loaded, engines off, throttle below 1%, indicated N1 below 2% and speed below 0.5 m/s. Each end door can be selected independently. The part menu also provides **Open / close all doors**.
 - **A/P HOLD CURRENT** or the rightmost **OFF / CMD** window captures heading, altitude and horizontal ground speed within the simulated envelope. The three center selectors change speed, heading and altitude. Left-click to increase and right-click to decrease. The panel uses metric units. The flight deck displays knots and feet. The engine indication is a modeled spool fraction. No certified avionics, route following or autoland are provided.
 - Opening the speed brakes, large manual attitude input, insufficient power, low clearance or a stall risk disconnects guidance. Check manual throttle before disconnecting. Refer to the guide for the other limits.
 

@@ -1,5 +1,37 @@
 # Flight readiness
 
+## 0.0.10-alpha.1 - Airbus A321-231
+
+The [configuration sheet](A321-231.md) identifies the V2533-A5 aircraft, cabin and sources. The 59 new [Unity views](../Pics/A321-231-apron.png) were made with the mod's geometry in the 2019.4.18f1c1 editor. All ten aircraft were included in the editor regression run.
+
+### Geometry, motion and contact
+
+- The measured span, height and length were 34.0991, 11.9050 and 44.5130 m. The engine check covered six nacelle sections, 22 fan sectors per side, 7.55 mm radial clearance and 34 mm minimum margin to the top wing skin at the sampled pylon vertices. The lowest casing detail was 0.833 m above the nominal ground plane on both sides.
+- The [second](../Pics/A321-231-door2.png) and [third](../Pics/A321-231-door3.png) exit windows initially left rectangular gaps through the outer skin. The final mesh fills the surrounding bay. All 24 projected samples hit painted triangles. Close views were checked again after the repair. The four moving doors passed 404 poses.
+- Fifteen convex hulls passed 14 contact rays. The landing footprint, four door stations and 57 strut and steering poses passed. The torque-link closure tolerance was 0.1 mm. The editor swept gear and high lift across 81 positions. The five extended configurations included 123 mm of secondary track travel. The longitudinal mount gap was at least 136.7 mm across 11,016 flap vertex checks.
+- Under the asymmetric test loads the spars rose 1.150 and 0.947 m. The corresponding end caps rose 1.236 and 1.018 m. This checks implementation consistency. Actual structural stiffness is uncalibrated. Contacts use the undeformed airframe.
+
+### Interior and controls
+
+The [deck](../Pics/A321-231-deck.png) registered 50 click targets. Editor checks covered EPR fallback, the two ECAM dimmers, ALL page cycling, the takeoff check and 327 mm independent pilot table travel. Review found that the warning could clear before the door interlock. The test now checks all four open commands at zero travel, residual travel of 0.005 on each leaf and the fully closed state. There is no live EPR feed. One exterior view with the interior enabled and disabled produced zero changed pixels above threshold out of 324,000.
+
+The [cabin](../Pics/A321-231-cabin.png) has 185 passenger positions. The [tables](../Pics/A321-231-tray.png) and [shades](../Pics/A321-231-shade.png) use two dynamic meshes for 151 and 98 independently operated items. Selection and motion checks ran without crew. The review covered exit access, narrow rows, seat labels and the forward cabin class designation. Native or replacement crew meshes and mouse input need an in-game check.
+
+| Unity configuration | Meshes | Triangles | Submeshes |
+| --- | ---: | ---: | ---: |
+| Exterior | 131 | 537,416 | 393 |
+| Forward interior view | 160 | 667,522 | 501 |
+| Complete cabin and exterior | 166 | 1,183,828 | 540 |
+| Distant | 2 | 4,404 | 12 |
+
+The twelve liveries kept a stable mesh count. These are geometry counts before actual game culling. They do not predict frame time, memory pressure or draw calls with a full passenger manifest.
+
+### Build and outstanding checks
+
+The .NET Framework 4.7.2 Release build completed without warnings or errors. CPU tests covered 1,671 passenger positions across ten types, 15 new landing drops, 236 reduced-order guidance trials, 18 envelope fault cases and adapter contracts. The worst final absolute errors were 0.901 m altitude, 0.079 m/s ground speed and 0.024 degrees heading. The installation test merged GameData into a temporary game root, preserved the stock marker and checked all 12 files. Both validators rejected ten malformed packages, including a second GameData directory and a duplicate mod directory.
+
+KSP was not launched. Loading and unloading, saved vessels, crew animation, camera input, ground handling, performance and flights with installed FAR, ReAtmo, ReCam and scenery providers remain unverified. Use an isolated save on a permitted game machine.
+
 ## 0.0.9-alpha.1 - Boeing 737-900ER
 
 The [reference sheet](737-900ER.md) covers the 204-seat aircraft, engine rating and geometry assumptions. All 51 [Unity views](../Pics/737-900ER-apron.png) were generated from the mod geometry. The editor has no game crew models.

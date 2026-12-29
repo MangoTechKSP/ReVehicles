@@ -185,6 +185,7 @@ internal sealed class CabinView
         if(aircraft==Airliner.B739)return ErSeats.Eye(x,y,z);
         if(aircraft==Airliner.B737)return SevenSeats.Eye(x,y,z);
         if(aircraft==Airliner.B738)return NGSeats.Eye(x,y,z);
+        if(aircraft==Airliner.A321Ceo)return ClassicSeats.Eye(x,y,z);
         if(aircraft==Airliner.A321Acf)return AcfSeats.Eye(x,y,z);
         if(aircraft==Airliner.A320Ceo)return JetModel.CeoEye(x,y,z);
         if(airbus)return JetModel.NeoEye(x,y,z);

@@ -8,7 +8,7 @@ internal sealed partial class Jet
     internal void BindA319Radio(bool tx2,int other,int firstStandby,int secondStandby,
         System.Action<bool,int,int,int> changed)
     {
-        if(!a319)return;
+        if(!twinRmp)return;
         transmitTwo=tx2;
         otherVhf=other;
         standbyOne=firstStandby;
@@ -21,7 +21,7 @@ internal sealed partial class Jet
 
     internal int A319Action(Command action,int active,int sign)
     {
-        if(!a319)return active;
+        if(!twinRmp)return active;
         int step=sign<0?-1:1;
         void Transfer(bool second,ref int standby)
         {
@@ -69,6 +69,10 @@ internal sealed partial class Jet
             for(int j=0;j<2;j++)
                 screen(AcpTx(s,j)+V(0,.0071f,.0046f),.012f,.0025f,4+20*j,307,12,4,90);
         }
+        if(classic){
+            screen(ClassicIsis,.068f,.07f,320,160,80,80,0);
+            return;
+        }
         screen(A319DialFace(0),.042f,.042f,320,160,80,80,0);
         screen(A319DialFace(1),.042f,.042f,400,160,80,80,0);
         screen(A319DialFace(2),.076f,.076f,560,160,80,80,0);
@@ -91,6 +95,29 @@ internal sealed partial class Jet
             Word(804,199,"WX NO DATA",Ca,2);
             Word(811,183,"TILT "+(wxTilt>0?"+":"")+wxTilt,Cc,2);
         }
+        if(classic)ClassicStandby(feet,pitch,sin,cos);
+        else A319StandbyReadouts(feet,heading,pitch,sin,cos);
+        // Keep ACP, RMP, lamp strips and standby instruments independent.
+        if(brightness<4)DimRegion(0,0,320,240,brightness);
+        if(brightness<4)DimRegion(640,0,W-640,240,brightness);
+        if(classic){
+            DimRegion(320,0,160,160,upperLight);
+            DimRegion(480,0,160,160,lowerLight);
+        }
+        DimRegion(320,0,320,160,brightness);
+    }
+    void DimRegion(int left,int bottom,int width,int height,int setting)
+    {
+        if(setting>=4)return;
+        int level=76+setting*45;
+        for(int y=bottom;y<bottom+height;y++)for(int x=left;x<left+width;x++){
+            int k=y*W+x;
+            Color32 p=ink[k];
+            ink[k]=new Color32((byte)(p.r*level>>8),(byte)(p.g*level>>8),(byte)(p.b*level>>8),255);
+        }
+    }
+    void A319StandbyReadouts(int feet,float heading,float pitch,float sin,float cos)
+    {
         // The mechanical attitude indicator has its own masked face. Its
         // horizon shares flight attitude but carries no PFD annunciations.
         for(int x=-37;x<=37;x++)for(int y=-37;y<=37;y++){
@@ -139,17 +166,6 @@ internal sealed partial class Jet
             Fill(cx-14,187,29,8,Cb);
             Word(cx-2*value.Length,189,value,Cw);
             Word(cx-6,210,i==0?"EAS":"FT",Cc);
-        }
-        // Dim the primary flight, navigation and ECAM images only. Preserve
-        // annunciators, radio readouts and separate standby illumination.
-        if(brightness<4){
-            int level=76+brightness*45;
-            for(int y=0;y<240;y++)for(int x=0;x<W;x++){
-                if(y>=160&&x>=320&&x<640)continue;
-                int k=y*W+x;
-                Color32 p=ink[k];
-                ink[k]=new Color32((byte)(p.r*level>>8),(byte)(p.g*level>>8),(byte)(p.b*level>>8),255);
-            }
         }
     }
 }

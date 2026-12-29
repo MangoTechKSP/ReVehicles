@@ -64,7 +64,11 @@ internal sealed partial class Jet
 
     internal void A319Hulls()
     {
-        if(!a319||contactMeshes.Count!=0)return;
+        if(a319)CeoContactHulls();
+    }
+    void CeoContactHulls()
+    {
+        if(contactMeshes.Count!=0)return;
         for(int s=-1;s<=1;s+=2){
             ContactHull("Wing hull "+s,NeoStations.Length+1,12,(r,i)=>{
                 float t=.5f-.5f*Mathf.Cos(Tau*i/12);
@@ -77,12 +81,15 @@ internal sealed partial class Jet
                 var p=FencePoint(s,u,i==0||i==3?.01f:.99f,0);
                 return p+V(i<2?.024f:-.024f,0,NeoWing);
             });
-            float[] z={-4.062f,-2.521f,-1.31f,-.426f,.516f,.821f};
-            float[] rad={.341f,.865f,1.033f,1.059f,1.027f,.943f};
-            float[] low={0,0,.073f,.11f,.059f,.014f};
-            var axis=V(s*5.75f,CeoAxis,8.95f+NeoWing);
-            ContactHull("Cowl hull "+s,z.Length,20,(r,i)=>
-                axis+CeoRing(Tau*i/20,z[r],rad[r],low[r],r==5?.099f:r==4?.055f:0));
+            if(classic)IaeHull(s);
+            else{
+                float[] z={-4.062f,-2.521f,-1.31f,-.426f,.516f,.821f};
+                float[] rad={.341f,.865f,1.033f,1.059f,1.027f,.943f};
+                float[] low={0,0,.073f,.11f,.059f,.014f};
+                var axis=V(s*5.75f,CeoAxis,8.95f+NeoWing);
+                ContactHull("Cowl hull "+s,z.Length,20,(r,i)=>
+                    axis+CeoRing(Tau*i/20,z[r],rad[r],low[r],r==5?.099f:r==4?.055f:0));
+            }
             ContactHull("Tailplane hull "+s,2,4,(r,i)=>{
                 bool front=i==0||i==3;
                 float y=(r==0?.886f:1.527f)+(i<2?1:-1)*(r==0?.154f:.047f);
@@ -91,7 +98,7 @@ internal sealed partial class Jet
         }
         ContactHull("Fin hull",2,4,(r,i)=>{
             bool front=i==0||i==3;
-            return V((i<2?-1:1)*(r==0?.23f:.046f),r==0?1.566f:7.931f,
+            return V((i<2?-1:1)*(r==0?.23f:.046f),r==0?1.566f:classic?8.076f:7.931f,
                 NeoAft+(r==0?(front?-7.69f:-16.31f):(front?-13.457f:-16.139f)));
         });
     }
