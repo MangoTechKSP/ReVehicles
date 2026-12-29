@@ -4,8 +4,8 @@ using UnityEngine;
 internal sealed partial class Jet
 {
     internal readonly bool max8;
-    float AftShift=>shortBoeing?2.65f:0;
-    float WingShift=>shortBoeing?3.27f:1.73f;
+    float AftShift=>seven?JetModel.SevenTailShift:shortBoeing?2.65f:0;
+    float WingShift=>seven?JetModel.SevenWingShift:shortBoeing?3.27f:1.73f;
     float MaxMainZ=>JetModel.MainStation(type);
     const float MaxNoseZ=JetModel.BoeingNose;
     Transform StationGroup(string name,float shift)
@@ -21,11 +21,11 @@ internal sealed partial class Jet
     // metres aft of the nose to local coordinates. D6-58325-7 Fig. 2.2.6
     // gives the same length and axle stations for the -800W. Preserve the nose loft
     // and tail profile, shortening only the constant-section pressure barrel.
-    static float[,] MaxSections(bool shortBody)
+    static float[,] MaxSections(float aftShift)
     {
-        if(!shortBody)return referenceLoft;
+        if(aftShift==0)return referenceLoft;
         var table=(float[,])referenceLoft.Clone();
-        for(int i=0;i<table.GetLength(0)&&table[i,0]<0;i++)table[i,0]+=2.65f;
+        for(int i=0;i<table.GetLength(0)&&table[i,0]<0;i++)table[i,0]+=aftShift;
         return table;
     }
 
@@ -55,13 +55,7 @@ internal sealed partial class Jet
         Band(s,cursor,end,.088f,.422f,SkinPaint);
         // The -800 and standard MAX 8 do not have the aft mid-cabin exit of the 8-200.
         foreach(float z in new[]{MaxEightSeats.ForwardExit,MaxEightSeats.AftExit}){
-            RoundedSeam(s,z,.222f,.319f,.278f,.073f,Steel);
-            var p=Skin(s,z,.432f,.018f);
-            var angle=Quaternion.Euler(0,0,25*s);
-            Box(Al,p,V(.012f,.086f,.219f),angle);
-            Box(Guard,p+angle*V(.007f*s,0,0),V(.006f,.041f,.152f),angle);
-            Rod(Al,p+angle*V(.014f*s,0,-.055f),p+angle*V(.014f*s,0,.055f),.009f,8);
-            RoundedSeam(s,z,.225f,.302f,.265f,.075f,0x8d9da5);
+            EscapeHatch(s,z);
         }
         if(s>0){
             FreightAccess(12.53f,.644f);
@@ -70,7 +64,21 @@ internal sealed partial class Jet
         var badge=Skin(s,-8.45f,.526f,.02f);
         Legend(ng?"737-800":"737-8",badge,.096f,Title,0,-s*90);
         // Two roof aerials with filleted mounting feet.
-        if(s<0)foreach(float z in new[]{-6.17f,9.1f}){
+        RoofBlades(s,-6.17f,9.1f);
+    }
+    void EscapeHatch(int s,float z)
+    {
+        RoundedSeam(s,z,.222f,.319f,.278f,.073f,Steel);
+        var p=Skin(s,z,.432f,.018f);
+        var angle=Quaternion.Euler(0,0,25*s);
+        Box(Al,p,V(.012f,.086f,.219f),angle);
+        Box(Guard,p+angle*V(.007f*s,0,0),V(.006f,.041f,.152f),angle);
+        Rod(Al,p+angle*V(.014f*s,0,-.055f),p+angle*V(.014f*s,0,.055f),.009f,8);
+        RoundedSeam(s,z,.225f,.302f,.265f,.075f,0x8d9da5);
+    }
+    void RoofBlades(int s,float aft,float fwd)
+    {
+        if(s<0)foreach(float z in new[]{aft,fwd}){
             Ball(White,V(0,1.94f,z),V(.057f,.018f,.168f),16);
             for(int side=-1;side<=1;side+=2){
                 Vector3 P(float f,float t)=>V(side*(.021f-.015f*f),1.949f+.203f*f,z-.093f*f+(.107f-.064f*f)*t);

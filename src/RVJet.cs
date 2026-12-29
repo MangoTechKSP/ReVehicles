@@ -280,7 +280,10 @@ public sealed partial class RVJet : ModuleCommand
         Vector3 v = vessel.srf_velocity;
         Vector3 f = model.forward, r = model.right, u = model.up;
         contact = grounded = false;
-        if(Airframe.Find(model,out var rig))rig.ResetContacts(dt);
+        if(Airframe.Find(model,out var rig)){
+            rig.ResetContacts(dt);
+            if(rig.seven)rig.leverThrust=c.mainThrottle;
+        }
         if (gear > .99f)
         {
             float main=JetModel.MainStation(aircraft),offset=airbus?3.795f:2.86f;
@@ -292,8 +295,9 @@ public sealed partial class RVJet : ModuleCommand
         AdvanceEntries(dt);
         gear = JetModel.Approach(gear, retract ? 0 : 1, dt, 8);
         float rho = (float)vessel.atmDensity;
-        if(JetModel.HasSlatsOnly(aircraft)){
+        if(JetModel.HasSlatsOnly(aircraft)||aircraft==Airliner.B737)
             equivalentKnots=JetModel.EquivalentKnots((v-ambientWind).magnitude,rho);
+        if(JetModel.HasSlatsOnly(aircraft)){
             slatsOnly=JetModel.AcfSlatsOnly(detent,lastLever,slatsOnly,equivalentKnots);
             // During retraction from slats only keep the trailing edge at zero.
             if(flap<=0)cleanOne=slatsOnly?1:0;

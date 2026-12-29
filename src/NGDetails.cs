@@ -10,11 +10,14 @@ internal sealed partial class Jet
         for(int s=-1;s<=1;s+=2){
             var p=V(.87f*s,.282f,18.126f);
             Box(Plate,p,V(.119f,.159f,.055f));
-            Rod(Trim,p+V(0,.008f,-.027f),p+V(0,.008f,-.033f),.053f,10);
-            Rod(Guard,p+V(0,.008f,-.033f),p+V(0,.008f,-.037f),.048f,16);
-            Legend("ET",p+V(0,.033f,-.038f),.0064f);
-            for(int a=-1;a<=1;a+=2)Dial(p.x+.034f*a,.225f,18.098f,.008f,Dark);
-            Legend("CHR     SET",p+V(0,-.041f,-.029f),.006f);
+            if(seven)SevenClock(s,p);
+            else{
+                Rod(Trim,p+V(0,.008f,-.027f),p+V(0,.008f,-.033f),.053f,10);
+                Rod(Guard,p+V(0,.008f,-.033f),p+V(0,.008f,-.037f),.048f,16);
+                Legend("ET",p+V(0,.033f,-.038f),.0064f);
+                for(int a=-1;a<=1;a+=2)Dial(p.x+.034f*a,.225f,18.098f,.008f,Dark);
+                Legend("CHR     SET",p+V(0,-.041f,-.029f),.006f);
+            }
             // Outboard display source and local brightness controls.
             var source=V(.871f*s,.135f,18.126f);
             Box(Plate,source,V(.12f,.116f,.055f));
@@ -22,6 +25,67 @@ internal sealed partial class Jet
             Dial(source.x,.135f,18.098f,.014f);
             Legend("AUTO",source+V(0,.024f,-.029f),.006f);
             Legend("ALL 1   ALL 2",source+V(0,-.034f,-.029f),.0064f);
+        }
+    }
+
+    void SevenClock(int s,Vector3 plate)
+    {
+        var dial=plate+V(0,.008f,-.038f);
+        Rod(Trim,dial+V(0,0,.011f),dial+V(0,0,.006f),.055f,12);
+        Rod(Bakelite,dial+V(0,0,.006f),dial,.051f,28);
+        for(int k=0;k<60;k++){
+            float a=k*Tau/60;
+            float length=k%5==0?.006f:.0024f;
+            Box(k%5==0?Knob:Trim,dial+V(.045f*Mathf.Sin(a),.045f*Mathf.Cos(a),-.0004f),
+                V(.0014f,length,.0006f),Quaternion.Euler(0,0,-6*k));
+        }
+        for(int a=-1;a<=1;a+=2)for(int b=-1;b<=1;b+=2)
+            Fastener(plate+V(.05f*a,.069f*b,-.0276f),.0033f);
+        var key=plate+V(-.031f,-.059f,-.029f);
+        Rod(Trim,key,key-V(0,0,.007f),.012f,16);
+        Rod(Knob,key-V(0,0,.007f),key-V(0,0,.016f),.009f,12);
+        Legend("CHR",key+V(.025f,0,-.001f),.008f);
+        Hot(s<0?Command.NgClockLeft:Command.NgClockRight,s<0?"Captain CHR | start / stop / reset":"F/O CHR | start / stop / reset",
+            key-V(0,0,.013f),V(.042f,.032f,.024f));
+        Dial(plate.x+.028f,.223f,18.098f,.0075f,Dark);
+    }
+
+    void SevenRadio()
+    {
+        // A single COM receiver feeds the tower bridge. The transfer key is
+        // the only operation on this panel that changes the active frequency.
+        var p=V(0,.119f,17.309f);
+        Box(Slate,p-V(0,.017f,0),V(.357f,.034f,.192f));
+        Box(Plate,p,V(.338f,.012f,.177f));
+        for(int s=-1;s<=1;s+=2){
+            Box(Guard,p+V(.09f*s,.01f,.041f),V(.125f,.01f,.034f));
+            Legend(s<0?"ACTIVE":"STANDBY",p+V(.09f*s,.007f,.071f),.008f,Letter,90);
+            for(int k=-1;k<=1;k+=2)Fastener(p+V(.16f*s,.0065f,.08f*k),.0045f,90);
+        }
+        var swap=p+V(0,.016f,.041f);
+        Box(Trim,swap-V(0,.007f,0),V(.045f,.011f,.036f));
+        Box(Guard,swap,V(.039f,.008f,.031f));
+        for(int k=-1;k<=1;k+=2){
+            var a=swap+V(.011f*k,.0047f,.004f*k);
+            Box(Knob,a-V(.011f*k,0,0),V(.024f,.001f,.0016f));
+            for(int t=-1;t<=1;t+=2)
+                Box(Knob,a+V(-.002f*k,0,.002f*t),V(.0065f,.001f,.0016f),Quaternion.Euler(0,45*k*t,0));
+            var knob=p+V(.102f+.034f*k,.007f,-.032f);
+            Rod(Guard,knob,knob+V(0,.012f,0),.026f,20);
+            Rod(Trim,knob+V(0,.012f,0),knob+V(0,.026f,0),.021f,14);
+            Rod(Knob,knob+V(0,.026f,0),knob+V(0,.034f,0),.016f,14);
+            Legend(k<0?"-":"+",knob+V(0,.0345f,0),.016f,Marker,90);
+            Hot(k<0?Command.NgTuneLeft:Command.NgTuneRight,k<0?"VHF 1 standby -25 kHz":"VHF 1 standby +25 kHz",
+                knob+V(0,.024f,0),V(.056f,.025f,.055f));
+        }
+        Hot(Command.NgSwap,"VHF 1 | transfer active / standby",swap,V(.047f,.023f,.041f));
+        Legend("VHF 1",p+V(-.086f,.007f,.005f),.009f,Letter,90);
+        Legend("25 KHZ",p+V(.101f,.007f,-.07f),.007f,Letter,90);
+        for(int i=0;i<3;i++){
+            var key=p+V(-.13f+.047f*i,.011f,-.03f);
+            Box(Guard,key,V(.039f,.013f,.033f));
+            Legend(i==0?"VHF 1":i==1?"VHF 2":"VHF 3",key+V(0,.007f,0),.0065f,Letter,90);
+            Box(i==0?Annun:Trim,key+V(0,.007f,.011f),V(.018f,.001f,.002f));
         }
     }
 

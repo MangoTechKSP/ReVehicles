@@ -50,7 +50,7 @@ internal sealed partial class Jet
         Box(Steel,V(x,.046f,z-.125f),V(.035f,.267f,.088f),Quaternion.Euler(-10,0,0));
         Box(Dark,V(x,.175f,z+.011f),V(w,.043f,.398f));
         // A rolled leading edge and a narrow exposed carrier rail.
-        Grid(ng?0x586775:max8?(premium?0x643943:0x4e4952):0x3b5269,6,1,(u,v)=>V(x+(v-.5f)*w,.194f+.025f*Mathf.Sin(u*Mathf.PI),
+        Grid(seven?0x455951:ng?0x586775:max8?(premium?0x643943:0x4e4952):0x3b5269,6,1,(u,v)=>V(x+(v-.5f)*w,.194f+.025f*Mathf.Sin(u*Mathf.PI),
             z+.012f+.201f*Mathf.Cos(u*Mathf.PI)),true);
         Box(Al,V(x,.156f,z+.022f),V(w*.83f,.012f,.312f));
         if(aisle)
@@ -77,6 +77,11 @@ internal sealed partial class Jet
             shell=0xc9c7bf;
             bolster=premium?0x595461:0x283d56;
         }
+        if(seven&&z<16){
+            cloth=premium?0x30443e:0x44645f;
+            shell=0xc9c9bc;
+            bolster=premium?0x3a514a:0x38504b;
+        }
         var lean=Quaternion.Euler(-8,0,0);
         Vector3 origin=V(x,.328f,z-.224f);
         Vector3 P(float u,float y,float d)=>origin+lean*V(u,y-.328f,-d);
@@ -84,7 +89,7 @@ internal sealed partial class Jet
         Box(Steel,V(x,-.452f,z),V(.069f,.049f,.405f));
         Upholstery(cloth,V(x,-.057f,z),Quaternion.Euler(-90,0,0),w,.46f,.102f,.065f,.006f);
         Upholstery(cloth,origin,lean,w,.81f,.101f,.086f,.016f,.066f);
-        Upholstery(classic?0x304657:eight?0x772e42:premium?0x735345:0x3b5269,P(0,.606f,-.081f),lean,w*.84f,.207f,.089f,.05f,.008f);
+        Upholstery(classic?(seven?0x30443e:0x304657):eight?0x772e42:premium?0x735345:0x3b5269,P(0,.606f,-.081f),lean,w*.84f,.207f,.089f,.05f,.008f);
         if(z>16)return;
         // Loose two-piece lap belt. Each webbing has a shallow crown and a
         // folded tail. Keep every vertex above the seat pan and between arms.
@@ -126,6 +131,7 @@ internal sealed partial class Jet
             }
             int cover=classic?(premium?0xe5e0ce:0x446d81):eight?0xebe0cc:neo?0x447690:0x946c51;
             if(ceo)cover=premium?0xe7d9b7:0xe4e4dd;
+            if(seven)cover=premium?0xeae4d6:0x66867c;
             Grid(cover,classic?5:8,classic?5:8,(u,v)=>Cloth(2*u-1,v));
             Grid(ceo?0xa48957:classic?0xbfa077:eight?0x772e42:neo?0x7ac4d9:0xd5b78c,8,1,(u,v)=>Cloth(2*u-1,.033f+.042f*v)+V(0,0,.001f));
         }

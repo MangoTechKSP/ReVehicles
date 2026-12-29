@@ -107,7 +107,7 @@ internal sealed partial class Jet
     internal void CabinLighting(bool on)
     {
         lastLight=lampsOn=on;
-        foreach(int id in new[]{max8?EightCove:Cove,max8?EightEdge:CoveEdge,max8?EightLens:Diffuser,Reading,CrownWhite}){
+        foreach(int id in new[]{max8?EightCove:Cove,max8?EightEdge:CoveEdge,max8||seven?EightLens:Diffuser,Reading,CrownWhite}){
             var material=Paint(id);
             float energy=id==CrownWhite?.25f:(id==CoveEdge||id==EightEdge)?.44f:(id==Cove||id==EightCove)?.55f:.89f;
             material.EnableKeyword("_EMISSION");

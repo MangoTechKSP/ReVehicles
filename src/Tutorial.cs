@@ -113,6 +113,12 @@ public sealed partial class RVJet
         if(acf && guideIndex==4)body.text+=guideChinese
             ? "\n\n第 26 排靠窗位置是折叠乘务员座椅。该排仅提供 B、C、D、E 四个客座。第 3 号门的横向过道可探索，门扇固定。"
             : "\n\nRow 26 has passenger seats B, C, D and E. Foldaway crew seats take the window positions. You can explore the cross aisle at door 3, but these exit panels are fixed.";
+        if(aircraft==Airliner.B737 && guideIndex==0)body.text=(guideChinese
+            ? "选择带原型低矮翼尖的 737-700 客机。驾驶舱 2 席，头等舱前 2 排共 8 席，经济舱后 20 排共 120 席。每侧有一个固定翼上出口。运营空重参考值 37.648 吨，可用燃油 20.897 吨。两台 CFM56-7B24 合计额定起飞推力 215.30 千牛。\n\n"
+            : "Select the 737-700 passenger aircraft with the original low-profile tips. There are two pilots, eight first-class seats in two rows and 120 economy seats in 20 rows. Each side has one fixed overwing exit. Reference operating empty mass is 37.648 t with up to 20.897 t of fuel. The two CFM56-7B24 engines have a combined takeoff rating of 215.30 kN.\n\n")+body.text;
+        if(aircraft==Airliner.B737 && guideIndex==4)body.text+=guideChinese
+            ? "\n\n左键点击 ENG 或 SYS 打开下部显示页，再点当前页键熄屏。两侧 CHR 分别控制各自的计时器，依次启动、停止、归零。中央无线电面板上，点 STANDBY 左侧减 25 kHz，右侧加 25 kHz。点中间的传递键交换 ACTIVE 和 STANDBY。塔台请求始终使用 ACTIVE。"
+            : "\n\nClick ENG or SYS to open a lower display page. Click the same key again to blank it. Each CHR button starts, stops and resets its own timer. Click left or right on the pedestal STANDBY control to subtract or add 25 kHz. The centre transfer key swaps ACTIVE and STANDBY. Tower requests always use ACTIVE.";
         if(aircraft==Airliner.B738 && guideIndex==0)body.text=(guideChinese
             ? "选择带融合式翼梢小翼的 737-800W。驾驶舱 2 席，头等舱 12 席，经济舱 148 席。第 13 排只设 B、C、D、E 座。飞机基准运营空重 41.412 吨，满油另加 20.897 吨。两台 CFM56-7B26 合计额定起飞推力 233.98 千牛。\n\n"
             : "Select the 737-800W with blended winglets. There are two pilot seats, 12 first-class seats and 148 economy seats. Row 13 has only B, C, D and E. Operating empty mass is 41.412 t, with up to 20.897 t of fuel. The two CFM56-7B26 engines have a combined takeoff rating of 233.98 kN.\n\n")+body.text;

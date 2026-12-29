@@ -10,56 +10,59 @@ internal sealed partial class Jet
         enginesOn=engine;lampsOn=cabinOn;parked=parking;caution=warning;
     }
     const int Plate=0x363e49,Guard=0x12171c,Chrome=0xabb6c1;
+    // A shallow glareshield leaves the P2 MFD keys visible from both seats.
+    float McpDepth=>seven?.104f:0;
+    Vector3 Mcp(float x,float y,float z)=>V(x,y,z+McpDepth);
     void ModePanel()
     {
-        Box(0x626975,V(0,.465f,17.999f),V(.765f,.128f,.052f));
+        Box(0x626975,Mcp(0,.465f,17.999f),V(.765f,.128f,.052f));
         string[] functions={"COURSE","SPEED","HEADING","ALTITUDE","A/P"};
         string[] keys={"MENU","C/O","SPD","SEL","HDG","HOLD","ALT","HOLD","CMD","DISC"};
         for(int i=-2;i<=2;i++){
             float x=i*.148f;
-            Box(Guard,V(x,.491f,17.973f),V(.091f,.032f,.012f));
-            Legend(functions[i+2],V(x,.517f,17.971f),.0083f);
+            Box(Guard,Mcp(x,.491f,17.973f),V(.091f,.032f,.012f));
+            Legend(functions[i+2],Mcp(x,.517f,17.971f),.0083f);
             if(i!=2){
-                Dial(x,.441f,17.971f,i==-2?.014f:.018f);
+                Dial(x,.441f,17.971f+McpDepth,i==-2?.014f:.018f);
                 for(int t=-4;t<=4;t++){
                     float a=t*.425f;
-                    Box(Letter,V(x+.024f*Mathf.Sin(a),.441f+.024f*Mathf.Cos(a),17.968f),
+                    Box(Letter,Mcp(x+.024f*Mathf.Sin(a),.441f+.024f*Mathf.Cos(a),17.968f),
                         V(.0013f,t==0?.005f:.0028f,.0012f),Quaternion.Euler(0,0,-a*Mathf.Rad2Deg));
                 }
             }else{
-                Box(Guard,V(x,.441f,17.963f),V(.036f,.033f,.021f));
-                Legend("CMD",V(x,.44f,17.9515f),.0085f);
+                Box(Guard,Mcp(x,.441f,17.963f),V(.036f,.033f,.021f));
+                Legend("CMD",Mcp(x,.44f,17.9515f),.0085f);
             }
             for(int j=-1;j<=1;j+=2){
                 float xx=x+j*.052f;
-                Box(Trim,V(xx,.44f,17.97f),V(.037f,.039f,.012f));
-                Box(0x171b21,V(xx,.44f,17.962f),V(.033f,.034f,.015f));
-                Legend(keys[2*(i+2)+(j>0?1:0)],V(xx,.437f,17.953f),.0073f);
-                Box(0x43505a,V(xx,.451f,17.953f),V(.021f,.0035f,.001f));
+                Box(Trim,Mcp(xx,.44f,17.97f),V(.037f,.039f,.012f));
+                Box(0x171b21,Mcp(xx,.44f,17.962f),V(.033f,.034f,.015f));
+                Legend(keys[2*(i+2)+(j>0?1:0)],Mcp(xx,.437f,17.953f),.0073f);
+                Box(0x43505a,Mcp(xx,.451f,17.953f),V(.021f,.0035f,.001f));
             }
-            if(i!=-2)Box(Plate,V(x-.074f,.463f,17.972f),V(.0011f,.123f,.001f));
+            if(i!=-2)Box(Plate,Mcp(x-.074f,.463f,17.972f),V(.0011f,.123f,.001f));
         }
         for(int s=-1;s<=1;s+=2){
-            for(int i=-1;i<=1;i+=2)Fastener(V(.372f*s,.466f+.052f*i,17.972f),.0044f);
+            for(int i=-1;i<=1;i+=2)Fastener(Mcp(.372f*s,.466f+.052f*i,17.972f),.0044f);
             for(int i=-1;i<=1;i++){
                 float x=.492f*s+i*.063f;
-                Legend(i<0?"MINS":i==0?"MAP":"BARO",V(x,.511f,17.975f),.008f);
-                Legend(i<0?"WXR":i==0?"STA":"ARPT",V(x-.014f,.434f,17.959f),.0054f);
-                Legend(i<0?"TFC":i==0?"WPT":"DATA",V(x+.013f,.434f,17.959f),.0054f);
+                Legend(i<0?"MINS":i==0?"MAP":"BARO",Mcp(x,.511f,17.975f),.008f);
+                Legend(i<0?"WXR":i==0?"STA":"ARPT",Mcp(x-.014f,.434f,17.959f),.0054f);
+                Legend(i<0?"TFC":i==0?"WPT":"DATA",Mcp(x+.013f,.434f,17.959f),.0054f);
             }
-            var warn=V(.684f*s,.466f,17.974f);
+            var warn=Mcp(.684f*s,.466f,17.974f);
             Legend("MASTER",warn+V(0,.006f,0),.0061f);
             Legend("CAUTION",warn-V(0,.006f,0),.0061f);
             Legend("FIRE",warn+V(s*.054f,.006f,0),.0072f);
             Legend("WARN",warn+V(s*.054f,-.006f,0),.0072f);
             // Six system annunciator windows at each end of the glareshield.
             for(int j=0;j<6;j++){
-                var p=V(s*(.796f+.043f*(j%3)),.45f+.024f*(j/3),18.011f);
+                var p=Mcp(s*(.796f+.043f*(j%3)),.45f+.024f*(j/3),18.011f);
                 Box(Guard,p,V(.04f,.021f,.011f));
                 Legend(new[]{"ELEC","FUEL","AIR","FLT","HYD","ENG"}[j],p-V(0,0,.0061f),.0048f,0xbca16b);
             }
         }
-        Hot(Command.Guide,"Aircraft tutorial",V(-.827f,.466f,18.006f),V(.141f,.082f,.035f));
+        Hot(Command.Guide,"Aircraft tutorial",Mcp(-.827f,.466f,18.006f),V(.141f,.082f,.035f));
     }
     void LowerPanel()
     {
@@ -121,6 +124,7 @@ internal sealed partial class Jet
                 Rod(i%2==0?Knob:Trim,p+V(0,.02f,0),p+V(0,.036f,0),.014f);
             }
         }
+        if(seven){SevenRadio();return;}
         for(int s=-1;s<=1;s+=2){
             var tray=V(.084f*s,.097f,17.309f);
             if(ng)Hot(s<0?Command.RadioDown:Command.RadioUp,s<0?"COM 1  -25 kHz":"COM 1  +25 kHz",

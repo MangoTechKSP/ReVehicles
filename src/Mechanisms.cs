@@ -1,7 +1,7 @@
 using UnityEngine;
 internal sealed partial class Jet
 {
-    float BoeingFinHeight=>ng?9.325f:9.07f;
+    float BoeingFinHeight=>seven?9.345f:ng?9.325f:9.07f;
     void Tail(int s)
     {
         Transform mount=StationGroup("Tail station "+s,AftShift);
@@ -157,7 +157,13 @@ internal sealed partial class Jet
     // so integrating the slopes over the spans recovers tip displacement.
     static class BendProfile
     {
-        internal static readonly float[] slope=BuildSlopes(spans),airbus=BuildSlopes(NeoStations);
+        internal static readonly float[] slope=BuildSlopes(spans),plain=BuildSlopes(PlainStations()),airbus=BuildSlopes(NeoStations);
+    }
+    static float[] PlainStations()
+    {
+        var stations=(float[])spans.Clone();
+        stations[7]=SevenTipRoot;
+        return stations;
     }
     static float[] BuildSlopes(float[] spans){
         float[] weights=new float[7];
@@ -197,7 +203,7 @@ internal sealed partial class Jet
         quadrant.localRotation=Quaternion.Euler(-31+63*spool,0,0);
         }
         for(int i=0;i<flex.Count;i++)
-            flex[i].Turn((flex[i].sign<0?wings.left:wings.right)*(neo?BendProfile.airbus:BendProfile.slope)[i%7]);
+            flex[i].Turn((flex[i].sign<0?wings.left:wings.right)*(neo?BendProfile.airbus:seven?BendProfile.plain:BendProfile.slope)[i%7]);
         for(int i=0;i<slats.Count;i++){
             var a=slats[i];
             float lead=acf?JetModel.AcfSlat(flap):neo?JetModel.NeoSlat(flap):JetModel.Leading(flap,i%7<2);

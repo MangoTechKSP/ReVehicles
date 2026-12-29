@@ -4,6 +4,7 @@ internal sealed partial class Jet
 {
     // D6-58325-7 Rev C, 2-14 and 2-19. The 61 inch circular fan sits
     // behind a rolled inlet and an outer shell with a broad, relieved keel.
+    float NgMountY=>NgEngineY-(seven?.025f:0);
     internal const float NgEngineX=4.83f,NgEngineY=-1.717f,NgEngineZ=2.96f;
     internal const float NgFanRadius=61f*.0254f*.5f;
     internal static Vector3 NgSection(float angle,float r,float z,float relief)
@@ -23,8 +24,8 @@ internal sealed partial class Jet
     }
     void Cfm56(Transform wing,Vector3 origin,int s)
     {
-        Vector3 c=V(s*NgEngineX,NgEngineY,NgEngineZ);
-        Begin("CFM56-7B26",wing,c,origin);
+        Vector3 c=V(s*NgEngineX,NgMountY,NgEngineZ);
+        Begin(seven?"CFM56-7B24":"CFM56-7B26",wing,c,origin);
         // The pylon spine is limited by the suction surface. Wing flex
         // carries the spinner, engine and fairings in the same frame.
         float[] rail={-3.02f,-2.54f,-2.11f,-1.65f,-1.14f,-.59f,-.18f,.18f,.47f,.71f};

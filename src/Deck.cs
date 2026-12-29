@@ -4,7 +4,8 @@ using System.Collections.Generic;
 internal sealed partial class Jet
 {
     internal enum Command { Gear, FlapDown, FlapUp, Spoilers, Engine, Door, RadioDown, RadioUp, Send, Panel, Lights, Brake, AP, Speed, Altitude, Heading, Guide, Disconnect, Landing, Taxi, Beacon, Navigation,
-        EcamEng, EcamDoor, EcamWheel, EcamFlight, EcamStatus, Chrono, TableLeft, TableRight }
+        EcamEng, EcamDoor, EcamWheel, EcamFlight, EcamStatus, Chrono, TableLeft, TableRight,
+        NgEng, NgSys, NgClockLeft, NgClockRight, NgSwap, NgTuneLeft, NgTuneRight }
     internal struct Switch
     {
         internal Command action;
@@ -34,24 +35,26 @@ internal sealed partial class Jet
         Box(0x393e46,V(0,-.51f,17.4f),V(2.55f,.06f,3.06f));
         Box(0x343a41,V(0,.095f,18.34f),V(2.26f,.76f,.32f));
         Box(Slate,V(0,.154f,18.194f),V(1.97f,.55f,.075f));
-        Box(Bakelite,V(0,.478f,18.255f),V(1.99f,.106f,.48f));
+        Box(Bakelite,V(0,.478f,18.255f+McpDepth*.5f),V(1.99f,.106f,.48f-McpDepth));
         // Anti-glare pad, fasteners, centre reference and side hand grips.
         for(int s=-1;s<=1;s+=2){
-            Rod(0x30353b,V(.008f*s,.552f,18.019f),V(.939f*s,.552f,18.019f),.014f,12);
-            for(int i=0;i<4;i++)Fastener(V((.146f+.22f*i)*s,.556f,18.108f),.007f,90);
+            Rod(0x30353b,Mcp(.008f*s,.552f,18.019f),Mcp(.939f*s,.552f,18.019f),.014f,12);
+            for(int i=0;i<4;i++)Fastener(Mcp((.146f+.22f*i)*s,.556f,18.108f),.007f,90);
             Rod(Guard,V(.795f*s,.562f,18.194f),V(.795f*s,.627f,18.194f),.01f);
             Rod(Guard,V(.795f*s,.627f,18.194f),V(.647f*s,.627f,18.194f),.011f);
             Rod(Guard,V(.647f*s,.627f,18.194f),V(.647f*s,.562f,18.194f),.01f);
         }
-        Box(0x14191d,V(0,.542f,18.225f),V(1.79f,.024f,.48f));
+        Box(0x14191d,V(0,.542f,18.225f+McpDepth*.5f),V(1.79f,.024f,.48f-McpDepth));
         // Mode control strip and twin EFIS panels.
         ModePanel();
-        Hot(Command.Heading,"Selected heading",V(0,.463f,17.948f),V(.13f,.115f,.055f));
-        Hot(Command.Speed,"Selected speed",V(-.148f,.463f,17.948f),V(.13f,.115f,.055f));
-        Hot(Command.Altitude,"Selected altitude",V(.148f,.463f,17.948f),V(.13f,.115f,.055f));
-        Hot(Command.AP,"CMD  |  Autopilot",V(.274f,.463f,17.948f),V(.092f,.115f,.055f));
-        Hot(Command.Disconnect,"CMD disconnect",V(.348f,.441f,17.95f),V(.043f,.047f,.036f));
-        Hot(Command.Panel,"Flight deck controls",V(-.296f,.463f,17.948f),V(.13f,.115f,.055f));
+        float mcp=17.948f+McpDepth;
+        var selection=V(.13f,.115f,.055f);
+        Hot(Command.Heading,"Selected heading",V(0,.463f,mcp),selection);
+        Hot(Command.Speed,"Selected speed",V(-.148f,.463f,mcp),selection);
+        Hot(Command.Altitude,"Selected altitude",V(.148f,.463f,mcp),selection);
+        Hot(Command.AP,"CMD  |  Autopilot",V(.274f,.463f,mcp),V(.092f,.115f,.055f));
+        Hot(Command.Disconnect,"CMD disconnect",V(.348f,.441f,17.95f+McpDepth),V(.043f,.047f,.036f));
+        Hot(Command.Panel,"Flight deck controls",V(-.296f,.463f,mcp),selection);
         if(!ng){
             Hot(Command.RadioDown,"COM 1  -25 kHz",V(-.49f,.475f,17.957f),V(.167f,.1f,.056f));
             Hot(Command.RadioUp,"COM 1  +25 kHz",V(.49f,.475f,17.957f),V(.167f,.1f,.056f));
@@ -59,14 +62,14 @@ internal sealed partial class Jet
         for(int s=-1;s<=1;s+=2){
             float x=s*.52f;
             CabinSeat(x,17.4f,.506f,true);
-            Box(Slate,V(.492f*s,.472f,18.013f),V(.208f,.113f,.07f));
+            Box(Slate,Mcp(.492f*s,.472f,18.013f),V(.208f,.113f,.07f));
             for(int j=-1;j<=1;j++){
-                Dial(.492f*s+j*.063f,.481f,17.976f,.015f);
-                for(int k=0;k<2;k++)Box(Dark,V(.492f*s+j*.063f+k*.027f-.014f,.434f,17.967f),V(.022f,.015f,.013f));
+                Dial(.492f*s+j*.063f,.481f,17.976f+McpDepth,.015f);
+                for(int k=0;k<2;k++)Box(Dark,Mcp(.492f*s+j*.063f+k*.027f-.014f,.434f,17.967f),V(.022f,.015f,.013f));
             }
             for(int j=0;j<2;j++){
                 if(!ng)MaxDisplay(s*(.268f+.416f*j));
-                var warn=V(s*(.684f+.054f*j),.466f,18.001f);
+                var warn=Mcp(s*(.684f+.054f*j),.466f,18.001f);
                 Box(Dark,warn,V(.053f,.05f,.033f));
                 Box(j==0?0xb03c18:0x8a1f23,warn-Vector3.forward*.019f,V(.043f,.036f,.014f));
             }
@@ -163,7 +166,7 @@ internal sealed partial class Jet
             Box(0x51555c,hub+V(0,.018f,-.053f),V(.08f,.052f,.009f));
             Box(0xdee0d9,hub+V(0,.051f,-.061f),V(.097f,.128f,.004f));
             Box(Guard,hub+V(0,.114f,-.065f),V(.069f,.015f,.007f));
-            Legend(ng?"737-800":max8?"737-8":"737-9",hub+V(0,.094f,-.064f),.009f,Marker);
+            Legend(seven?"737-700":ng?"737-800":max8?"737-8":"737-9",hub+V(0,.094f,-.064f),.009f,Marker);
             string[] checks={"FLAPS","GEAR","BRAKE","SPEED","TRIM","LIGHTS"};
             for(int k=0;k<checks.Length;k++){
                 Legend(checks[k],hub+V(-.018f,.075f-.013f*k,-.064f),.0066f,Marker);

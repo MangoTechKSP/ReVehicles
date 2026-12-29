@@ -46,9 +46,11 @@ internal sealed partial class Jet
     void NGCeiling()
     {
         upperCabin=Begin("737NG fixed shelves and lights",cabin,Vector3.zero);
-        const float front=NGSeats.FrontBulkhead,end=NGSeats.RearGalley-.463f;
-        const float step=(front-end)/19;
-        for(int n=0;n<19;n++){
+        const float front=NGSeats.FrontBulkhead;
+        float end=(seven?SevenSeats.RearGalley:NGSeats.RearGalley)-.463f;
+        int segments=seven?15:19;
+        float step=(front-end)/segments;
+        for(int n=0;n<segments;n++){
             float z=front-(n+.5f)*step;
             Grid(CrownWhite,16,1,(u,v)=>{
                 float x=(u-.5f)*1.028f;
@@ -58,7 +60,7 @@ internal sealed partial class Jet
                 var tilt=Quaternion.Euler(0,0,-s*23);
                 var rail=V(s*.561f,1.615f,z);
                 Box(0x92999d,rail,V(.122f,.029f,step-.006f),tilt);
-                Box(Diffuser,rail+tilt*V(0,-.018f,0),V(.087f,.012f,step-.042f),tilt);
+                Box(seven?EightLens:Diffuser,rail+tilt*V(0,-.018f,0),V(.087f,.012f,step-.042f),tilt);
                 Box(0xcac9c1,V(.635f*s,1.573f,z),V(.083f,.059f,step-.005f),tilt);
             }
         }
@@ -67,10 +69,21 @@ internal sealed partial class Jet
                 float length=(hi-lo)/bays;
                 for(int i=0;i<bays;i++)NGShelf(s,hi-length*(i+.5f),length-.008f);
             }
+            if(seven){
+                Run(14.673f,SevenSeats.Divider+.021f,1);
+                Run(SevenSeats.Divider-.021f,SevenSeats.RearLav+.027f,10);
+                for(int row=0;row<SevenSeats.Rows;row++)
+                    ServiceUnit(s,SevenSeats.Row(row),row<2,row+1);
+                continue;
+            }
             Run(14.465f,NGSeats.Divider+.021f,2);
             Run(NGSeats.Divider-.021f,-8.68f,13);
             for(int row=0;row<NGSeats.Rows;row++)
                 ServiceUnit(s,NGSeats.Row(row),NGSeats.Columns(row)==2,row+1);
+        }
+        if(seven){
+            SevenSigns();
+            return;
         }
         ExitSign(1,NGSeats.ForwardExit);
         ExitSign(-1,NGSeats.AftExit);
@@ -88,7 +101,7 @@ internal sealed partial class Jet
             return V(s*(.653f+.125f*u-.034f*Mathf.Sin(Mathf.PI*u)+bevel),
                      1.547f-.417f*u,z+(v-.5f)*length);
         }
-        Grid(0xe0dfd9,10,6,Side,s<0);
+        Grid(seven?0xeae4d6:0xe0dfd9,10,6,Side,s<0);
         for(int j=0;j<2;j++){
             var rim=Side(1,j);
             Panel(0xaaaead,Side(0,j),Side(.52f,j),rim,V(1.282f*s,1.196f,rim.z),true);
@@ -148,6 +161,11 @@ internal sealed partial class Jet
 
     void NGStowage()
     {
+        if(seven){
+            // The -700 closet and latches sit directly against the shifted
+            // forward galley. Move the complete assembly as a rigid group.
+            Begin("737-700 forward wardrobe",cabin,Vector3.zero,V(0,0,NGSeats.FrontGalley-SevenSeats.FrontGalley));
+        }
         // Two latched service lockers over the forward worktop.
         for(int n=0;n<2;n++){
             float x=.558f+.327f*n;

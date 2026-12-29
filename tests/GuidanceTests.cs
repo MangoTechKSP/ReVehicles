@@ -82,7 +82,8 @@ internal static class GuidanceTests
             float verticalLift = lift*(float)Math.Cos(s.Bank/Deg);
             s.RollRate -= dt*Deg*axial*JetModel.RollMoment(mix,-s.RollRate/Deg,rate)/(mass*14);
             // Scale the reference longitudinal inertia by length squared.
-            float pitchInertia=mass*80*(s.Type==Airliner.A321Acf?(44.51f/42.12f)*(44.51f/42.12f):1);
+            float scale=s.Type==Airliner.A321Acf?44.51f/42.12f:s.Type==Airliner.B737?JetModel.SevenLength/42.12f:1;
+            float pitchInertia=mass*80*(scale*scale);
             s.PitchRate -= dt*Deg*axial*JetModel.PitchMoment(surfacePitch,s.Alpha,-s.PitchRate/Deg,rate)/pitchInertia;
             s.Bank += s.RollRate*dt;
             s.Pitch += s.PitchRate*dt;
@@ -216,9 +217,12 @@ internal static class GuidanceTests
             Flight(tick,116,1.13f,60.248065f,turn,type:Airliner.A320Ceo);
             Flight(tick,146,.92f,78,turn,-9,18,1.4f,type:Airliner.A320Ceo);
             Flight(tick,191,.54f,53,turn,12,-24,-2,true,type:Airliner.A320Ceo);
+            Flight(tick,115,1.12f,58.545f,turn,type:Airliner.B737);
+            Flight(tick,144,.94f,70.080f,turn,-9,18,1.4f,type:Airliner.B737);
+            Flight(tick,187,.54f,50,turn,12,-24,-2,true,type:Airliner.B737);
         }
         Console.WriteLine("Worst absolute final error ALT {0:F3} m GS {1:F3} m/s HDG {2:F3} deg. Peak VS {3:F3} m/s bank {4:F3} deg",maxHeight,maxSpeed,maxHeading,maxRate,maxBank);
-        Console.WriteLine("PASS 36 MAX 9, 16 MAX 8, 16 A320neo, 24 A321neo, 24 737-800W and 24 A320-214 reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
+        Console.WriteLine("PASS 36 MAX 9, 16 MAX 8, 16 A320neo, 24 A321neo, 24 737-800W, 24 A320-214 and 24 737-700 reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
     }
 }
 #endif

@@ -10,9 +10,9 @@ internal sealed partial class Jet
     float NeoWing=>acf?JetModel.AcfWingShift:0;
     float NeoMain=>JetModel.MainStation(type);
     internal float FrontDoor=>neo?16.02f:shortBoeing?MaxEightSeats.ForwardLeft:15;
-    internal float RearDoor=>acf?AcfSeats.RearDoor:neo?-8.47f:shortBoeing?MaxEightSeats.RearDoor:-13;
+    internal float RearDoor=>seven?SevenSeats.RearDoor:acf?AcfSeats.RearDoor:neo?-8.47f:shortBoeing?MaxEightSeats.RearDoor:-13;
     internal Vector3 DeckOffset=>neo?V(0,-.34f,1.13f):Vector3.zero;
-    internal float DoorStation(int index)=>shortBoeing&&index==2?MaxEightSeats.ForwardRight:index%2==0?FrontDoor:RearDoor;
+    internal float DoorStation(int index)=>seven&&index==2?SevenSeats.ForwardRight:shortBoeing&&index==2?MaxEightSeats.ForwardRight:index%2==0?FrontDoor:RearDoor;
     static readonly float[,] neoTaper={
         {-16.51f,.116f,.128f,1.06f},{-16.18f,.258f,.224f,1.02f},
         {-15.45f,.564f,.5f,.951f},{-14.34f,.93f,.854f,.817f},

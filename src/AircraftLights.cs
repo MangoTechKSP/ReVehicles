@@ -63,7 +63,7 @@ internal sealed partial class Jet
         blink=Mathf.Repeat(blink+dt,1.22f);
         bool flash=beaconOn&&blink<.127f;
         if(flash!=beaconFlash){beaconFlash=flash;Luminous(BeaconLens,flash,2.2f);}
-        if(ceo){
+        if(ceo||seven){
             // Paired white flashes on the wingtip, independent of landing lamps.
             bool pulse=navigationOn&&(blink<.059f||(blink>.152f&&blink<.211f));
             if(wingFlash!=pulse){wingFlash=pulse;Luminous(WingStrobe,pulse,3.1f);}

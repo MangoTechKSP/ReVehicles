@@ -1,4 +1,4 @@
-param([string]$Unity='E:\unity\editor\2019.4.18f1\Editor\Unity.exe',[switch]$EightOnly,[switch]$AcfOnly,[switch]$NgOnly,[switch]$CeoOnly)
+param([string]$Unity='E:\unity\editor\2019.4.18f1\Editor\Unity.exe',[switch]$EightOnly,[switch]$AcfOnly,[switch]$NgOnly,[switch]$CeoOnly,[switch]$SevenOnly,[switch]$SevenAndChecks)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot\..").Path
 $studio="$root\.work\Studio"
@@ -12,7 +12,7 @@ function Invoke-RVStudio([string]$options,[string]$log) {
 if (!(Test-Path "$studio\Assets")) {Invoke-RVStudio "-createProject `"$studio`"" "unity-init"}
 $folder="$studio\Assets\Editor"
 New-Item -ItemType Directory -Force $folder | Out-Null
-foreach($file in 'Jet','CeoWing','CeoEngine','CeoSeats','CeoCabin','CeoFlightDeck','CeoDisplays','NGSeats','NGCabin','NgWinglet','NgEngine','NGDeck','NGDetails','NGAvionics','MaxFamily','MaxEightCabin','MaxEightSeats','AcfBody','AcfSeats','AcfCabin','AirbusBody','AirbusCabin','AirbusNose','AirbusWing','AirbusDeck','DeckFinish','AirbusDetails','MaxDetails','GearDetail','Interior','Shell','Wing','Mechanisms','Occupants','Nose','Deck','Avionics','DistanceModel','Livery','JetModel','Crown','Markings','CabinFurniture','PanelDetail','Overhead','AircraftLights') {Copy-Item "$root\src\$file.cs" "$folder\$file.cs" -Force}
+foreach($file in 'Jet','SevenCollision','SevenBody','SevenWing','SevenSeats','SevenCabin','CeoWing','CeoEngine','CeoSeats','CeoCabin','CeoFlightDeck','CeoDisplays','NGSeats','NGCabin','NgWinglet','NgEngine','NGDeck','NGDetails','NGAvionics','MaxFamily','MaxEightCabin','MaxEightSeats','AcfBody','AcfSeats','AcfCabin','AirbusBody','AirbusCabin','AirbusNose','AirbusWing','AirbusDeck','DeckFinish','AirbusDetails','MaxDetails','GearDetail','Interior','Shell','Wing','Mechanisms','Occupants','Nose','Deck','Avionics','DistanceModel','Livery','JetModel','Crown','Markings','CabinFurniture','PanelDetail','Overhead','AircraftLights') {Copy-Item "$root\src\$file.cs" "$folder\$file.cs" -Force}
 Copy-Item "$root\tools\Studio.cs" "$folder\Studio.cs" -Force
-$method=if($CeoOnly){'Studio.CeoOnly'}elseif($NgOnly){'Studio.NgOnly'}elseif($AcfOnly){'Studio.AcfOnly'}elseif($EightOnly){'Studio.EightOnly'}else{'Studio.Run'}
+$method=if($SevenAndChecks){'Studio.SevenAndChecks'}elseif($SevenOnly){'Studio.SevenOnly'}elseif($CeoOnly){'Studio.CeoOnly'}elseif($NgOnly){'Studio.NgOnly'}elseif($AcfOnly){'Studio.AcfOnly'}elseif($EightOnly){'Studio.EightOnly'}else{'Studio.Run'}
 Invoke-RVStudio "-projectPath `"$studio`" -executeMethod $method" 'render'

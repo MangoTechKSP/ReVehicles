@@ -1,5 +1,35 @@
 # Flight readiness
 
+## 0.0.7-alpha.1 - Boeing 737-700
+
+The [reference configuration](737-700.md) uses the short Next Generation fuselage, plain tips, CFM56-7B24 engines, separate round standby instruments and a 128-seat mixed-class interior. The [41 Unity views](../Pics/737-700-apron.png) use the procedural aircraft model, an empty cabin and studio lighting. See [exit row](../Pics/737-700-exit-row.png), [gear](../Pics/737-700-gear.png), [profile](../Pics/737-700-profile.png), [deck](../Pics/737-700-deck.png), [standby instruments](../Pics/737-700-standby.png) and [radio](../Pics/737-700-radio.png).
+
+### Measurements and review
+
+- Unity measured a 33.630 m length, 34.320 m span and 12.571 m height. Axle separation is 12.60 m. The inlet is 10.36 m aft of the nose. Each 24-blade fan clears its liner by at least 8.87 mm. The model gives 535 mm nominal ground clearance and 610 to 460 mm across the fitted 150 mm static suspension range.
+- All four door centres and opening dimensions passed. The independent door sweep covered 404 poses, nose retraction 81 positions and the folding stays 57 poses. The pressure shell has 35 windows per side including the hatch. The exit itself stays fixed.
+- The flap sweep sampled 9,720 vertices. The smallest longitudinal gap to the mount was 256.6 mm. The pylon stayed 32 mm below the upper skin. Under asymmetric test loads the end spars rose 1.318 and 1.079 m against commanded 1.326 and 1.085 m. The corresponding plain tip vertices rose 1.349 and 1.105 m. This checks animation consistency only.
+- Independent review found an uncovered outer wing and narrow engine contact boxes. The -700 now has seven convex hulls for the wings, cowls, tailplanes and fin. Nine Unity PhysX raycasts checked coverage, including at 17.10 m lateral offset. These hulls follow the neutral geometry. Flex, flaps and the rudder move visually. The pressure shell still uses coarse boxes.
+- Both NG system pages now show differential spoiler deployment under roll input. Separate checks from each pilot position reached all seven new controls. The cockpit registers 30 click targets. The revised lower screen support clears the standby stack. At an intermediate gear lever angle one of 154 upper display sample points was hidden from the right seat. The two chronometers and standby frequency reset when the model is rebuilt. The engine indications share one spool signal.
+- A failed lighting check exposed a shared lens and reading-light material. After separating them, three NG cabin materials responded to the lighting control. Twelve paint changes retained the mesh count. No replacement passenger figures are generated.
+
+| Unity view | Visible meshes | Triangles | Submeshes |
+| --- | ---: | ---: | ---: |
+| Exterior | 109 | 428,736 | 291 |
+| Distant | 2 | 2,908 | 12 |
+| Empty interior | 133 | 766,154 | 395 |
+| Forward view | 130 | 562,702 | 376 |
+
+### Test scope
+
+The Release build targets .NET Framework 4.7.2. Run the three CPU test projects in tests, then `tools/Preview.ps1 -SevenAndChecks`, `python tests/PackageTests.py` and, after upload, `python tests/ReleaseAsset.py`. The Unity command captures the new variant and runs the other six through the geometry, movement and paint checks without overwriting their galleries.
+
+CPU checks covered 1,158 passenger positions, the walk path, seat mapping, 9 landing drops for the -700, 164 reduced-order guidance trials and 18 fault cases. Worst final absolute errors were 0.901 m altitude, 0.079 m/s ground speed and 0.024 degrees heading. The NG wing area is 124.6 square metres. The span adjustment to induced drag, short-body drag decrement of 0.00166 and scaled pitch inertia are estimates. Adapter tests use substitutes for external providers.
+
+The ZIP has nine files under GameData/ReVehicles. Both the build and download validators reject ten malformed layouts or payloads. Installation tests check clean extraction and replacement of a stale DLL beside an existing stock directory.
+
+**Open verification.** KSP was not launched on the build machine. Actual SPH loading, full native crew and appearance replacers, aircraft mass and control authority, collision response, flight, saves, sound, frame time, memory, ReCam, ReCity or ReCivil, ReAtmo and FAR combinations still need an authorized game host. No performance inference is made from software rendering.
+
 ## 0.0.6-alpha.1 - Airbus A320-214
 
 ### Reference configuration

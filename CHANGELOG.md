@@ -1,5 +1,13 @@
 # Change log
 
+## 0.0.7-alpha.1 - Boeing 737-700
+
+- Add the plain-tip 737-700 with CFM56-7B24 engines, a 12.60 m wheelbase, distinct pressure probes and four independently moving passenger and service doors.
+- Fit two rows of first class and twenty rows of economy, a single overwing exit per side, fixed shelves, galley equipment and three closed lavatories.
+- Add separate standby instruments, two chronometers, ENG and SYS pages and a VHF 1 standby tuner with transfer. Show roll-assist spoiler movement on both NG flight control pages.
+- Add neutral convex contact surfaces for the short NG wings, nacelles, stabilizers and fin. Keep the distant representation at two visible meshes.
+- Exercise clean extraction and updates to an existing GameData tree. Reject ten invalid ZIP cases before release. The install archive contains only GameData/ReVehicles.
+
 ## 0.0.6-alpha.1 - Airbus A320-214
 
 - Add the 34.10 m wing with fences, CFM56-5B4 engines, six-degree inlet rake and matching distant geometry.

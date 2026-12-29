@@ -34,11 +34,13 @@ internal static class Airframe
             }
         }else{
             bool shortBody=JetModel.ShortBoeing(type);
-            float cut=shortBody?2.65f:0,wingShift=shortBody?3.27f:1.73f;
+            float cut=jet.seven?JetModel.SevenTailShift:shortBody?2.65f:0;
+            float wingShift=jet.seven?JetModel.SevenWingShift:shortBody?3.27f:1.73f;
             Hull(jet.root,new Vector3(0,0,1+cut*.5f),new Vector3(3.45f,3.52f,30-cut));
             Hull(jet.root,new Vector3(0,-.28f,17.8f),new Vector3(2.54f,2.36f,4.6f));
             Hull(jet.root,new Vector3(0,.76f,-16.7f+cut),new Vector3(1.92f,1.7f,5.4f));
-            for(int s=-1;s<=1;s+=2){
+            if(jet.seven)jet.SevenHulls();
+            else for(int s=-1;s<=1;s+=2){
                 if(type==Airliner.B738)
                     Hull(jet.root,new Vector3(Jet.NgEngineX*s,Jet.NgEngineY,Jet.NgEngineZ+wingShift),new Vector3(1.82f,1.82f,2.94f));
                 else Hull(jet.root,new Vector3(5.03f*s,-1.68f,3.24f+wingShift),new Vector3(1.76f,2.06f,3.16f));
@@ -79,10 +81,11 @@ internal static class Airframe
         Jet j;
         if(!root||!live.TryGetValue(root,out j))return;
         var cam=FlightCamera.fetch?FlightCamera.fetch.mainCamera:Camera.main;
-        Vector3 midpoint=j.acf?root.TransformPoint(0,0,-1.195f):j.shortBoeing?root.TransformPoint(0,0,1.325f):root.position;
+        Vector3 midpoint=j.seven?root.TransformPoint(0,0,JetModel.SevenTailShift*.5f):j.acf?root.TransformPoint(0,0,-1.195f):j.shortBoeing?root.TransformPoint(0,0,1.325f):root.position;
         float range=cam?Vector3.Distance(cam.transform.position,midpoint):float.PositiveInfinity;
         float height=cam?(cam.orthographic?cam.orthographicSize:range*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f)):0;
-        float pixels=cam&&height>.001f?(j.acf?22.255f:j.shortBoeing?19.735f:21.06f)*cam.pixelHeight/height:float.PositiveInfinity;
+        float halfExtent=j.seven?JetModel.SevenSpan*.5f:j.acf?22.255f:j.shortBoeing?19.735f:21.06f;
+        float pixels=cam&&height>.001f?halfExtent*cam.pixelHeight/height:float.PositiveInfinity;
         j.Range(pixels,exploring);
         bool visible=exploring||range<25;
         j.ShowCabin(visible);

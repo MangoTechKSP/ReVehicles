@@ -1,6 +1,6 @@
 # ReVehicles
 
-Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W and Airbus A320-214.
+Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W, Airbus A320-214 and Boeing 737-700.
 
 **Engineering preview.** No in-game qualification yet. Do not rely on these builds for a career save. See [flight readiness](docs/validation.md) and the [fleet plan](docs/fleet.md).
 
@@ -9,6 +9,18 @@ Each aircraft has one PART and one controller derived from ModuleCommand. Its ri
 ## Warning sounds
 
 The part menu has a persistent **Aural warnings** switch. A stall or unsafe landing-gear indication plays a synthesized cue on the active aircraft. Boeing variants use a shaker-like rattle and a gear horn. Airbus variants use a pulsed warning and a chime. The sounds follow ship volume and are quieter outside. They are approximations without spoken callouts. Visual annunciations remain available with sound off.
+
+## Boeing 737-700 engineering preview
+
+![737-700 in Unity](Pics/737-700-apron.png)
+
+[Plain tip](Pics/737-700-wingtip.png) | [Probes](Pics/737-700-probes.png) | [CFM56-7B24](Pics/737-700-inlet.png) | [Landing gear](Pics/737-700-main-gear.png) | [Flight deck](Pics/737-700-deck.png) | [Standby instruments](Pics/737-700-standby.png) | [Radio](Pics/737-700-radio.png) | [Cabin](Pics/737-700-cabin.png) | [Exit row](Pics/737-700-exit-row.png) | [Paints](Pics/737-700-liveries.png)
+
+Select **737-700** in the SPH for the 33.63 m short-body NG with plain tips, 8 first-class and 120 economy positions plus two pilots. Its four main doors open independently. Each side has a single fixed overwing exit. The three lavatory doors stay closed.
+
+On the centre panel, press **ENG** for engine indications or **SYS** for flight controls. Press the selected button again to clear the lower screen. The captain and first officer each have a start, hold and reset chronometer. On the pedestal, use **-** and **+** to tune VHF 1 standby in 25 kHz steps and the transfer key to exchange it with COM1. Rebuilding the cockpit resets both timers and the standby frequency. Both engine displays use one shared spool input.
+
+See [737-700 dimensions and sources](docs/737-700.md) and [test results](docs/validation.md). To render this variant and exercise the earlier aircraft without replacing their galleries, run `tools/Preview.ps1 -SevenAndChecks`.
 
 ## A320-214 engineering preview
 
@@ -105,11 +117,22 @@ The two wings bend independently under lift and roll moment. The engine, flaps, 
 
 1. Supply local KSP 1.12.5 managed references. Build with `dotnet build ReVehicles.csproj -c Release -p:Managed="PATH_TO_KSP_x64_Data/Managed"` using the .NET Framework 4.7.2 targeting pack. Only the plugin is staged.
 2. Run `dotnet run --project tests/ModelTests.csproj -c Release`. Run `dotnet run --project tests/GuidanceTests.csproj -c Release` for the reduced-order autopilot trials. Run `dotnet run --project tests/LinkTests.csproj -c Release` for adapter contract checks. For screenshots run `tools/Preview.ps1 -Unity "PATH_TO_Unity.exe"` with Unity 2019.4.18f1. The editor uses the same geometry sources as the DLL.
-3. Run `python tools/package.py`. The install ZIP has one top-level directory, `GameData`. Its only child is `ReVehicles`, containing the plugin, six part configurations and the unmodified license. Packaging checks the archive and extracts it into a temporary KSP root. Run `python tests/PackageTests.py` to exercise invalid install layouts. Source, notes and validation records are available from the matching tag. After publication, run `python tests/ReleaseAsset.py` on the publishing host with the original staged ZIP. It downloads the public asset without credentials, compares its bytes and extracts it into an empty directory.
+3. Run `python tools/package.py`. The install ZIP has one top-level directory, `GameData`. Its only child is `ReVehicles`, containing the plugin, seven part configurations and the unmodified license. Packaging checks the archive and extracts it into a temporary KSP root. Run `python tests/PackageTests.py` to exercise invalid install layouts. Source, notes and validation records are available from the matching tag. After publication, run `python tests/ReleaseAsset.py` on the publishing host with the original staged ZIP. It downloads the public asset without credentials, compares its bytes and extracts it into an empty directory.
 
 ### Intended sandbox test procedure
 
-Download the **ReVehicles-*.zip** release asset. Extract it into the **KSP installation root** beside KSP_x64.exe and merge the GameData directories. If you already opened your GameData directory, copy only the ReVehicles folder from inside the archive's GameData directory. Verify `GameData/ReVehicles/Plugins/ReVehicles.dll`. GitHub's automatic source archives are for developers. The part references a stock structural model during loading. The controller replaces its visuals and colliders at startup. The editor icon may show the stock model. Place one aircraft alone as the root in the SPH. Assign a qualified pilot. Zero minimum crew allows placement, but an uncrewed command source may lack CommNet control. Verify runway placement and command authority before engine start. Open **Flight deck** in the part menu. Use the panel for engines, high lift, speed brakes, doors and COM1. Gear is mapped to G. A tower provider can implement IRVTower.Transmit and call RVJet.Receive on the game thread.
+Download the **ReVehicles-*.zip** release asset. Its only top-level folder is `GameData`.
+
+```text
+GameData/
+    ReVehicles/
+        LICENSE
+        Parts/
+        Plugins/
+            ReVehicles.dll
+```
+
+Extract it into the **KSP installation root** beside KSP_x64.exe and merge the GameData directories. If you already opened your GameData directory, copy only the ReVehicles folder from inside the archive's GameData directory. Verify `GameData/ReVehicles/Plugins/ReVehicles.dll`. GitHub's automatic source archives are for developers. The part references a stock structural model during loading. The controller replaces its visuals and colliders at startup. The editor icon may show the stock model. Place one aircraft alone as the root in the SPH. Assign a qualified pilot. Zero minimum crew allows placement, but an uncrewed command source may lack CommNet control. Verify runway placement and command authority before engine start. Open **Flight deck** in the part menu. Use the panel for engines, high lift, speed brakes, doors and COM1. Gear is mapped to G. A tower provider can implement IRVTower.Transmit and call RVJet.Receive on the game thread.
 
 ### Aircraft controls
 

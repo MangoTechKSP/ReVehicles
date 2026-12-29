@@ -93,7 +93,8 @@ internal sealed partial class Jet
             Chin(s,WellStart+.06f,19.6f);
             Band(s,19.6f,21.06f,-Mathf.PI/2,-.25f,SkinPaint);
             Band(s,-21.06f+AftShift,17.36f,.85f,Mathf.PI/2,SkinPaint);
-            if(shortBoeing)EightBarrel(s);
+            if(seven)SevenBarrel(s);
+            else if(shortBoeing)EightBarrel(s);
             else{
                 float start=-21.06f;
                 foreach(float end in new[]{-13.47f,14.53f,17.36f}){
@@ -127,43 +128,41 @@ internal sealed partial class Jet
     }
     void Jamb(int s,float entry)
     {
+        float half=DoorHalf(s,entry),upper=DoorUpper(s,entry);
         foreach(int edge in new[]{-1,1}){
-            float k=entry+.47f*edge;
-            Grid(Al,22,1,(u,v)=>Skin(s,k,Mathf.Lerp(-.25f,.85f,u),-.145f*v),s*edge>0);
-            Grid(Al,22,1,(u,v)=>Skin(s,k,Mathf.Lerp(-.25f,.85f,u),-.145f*v),s*edge<0);
-            float angle=edge==1?.85f:-.25f;
-            Grid(Al,6,1,(u,v)=>Skin(s,entry+u*.94f-.47f,angle,-.15f*v),s*edge<0);
-            Grid(Al,6,1,(u,v)=>Skin(s,entry+u*.94f-.47f,angle,-.15f*v),s*edge>0);
+            float k=entry+half*edge;
+            Grid(Al,22,1,(u,v)=>Skin(s,k,Mathf.Lerp(-.25f,upper,u),-.145f*v),s*edge>0);
+            Grid(Al,22,1,(u,v)=>Skin(s,k,Mathf.Lerp(-.25f,upper,u),-.145f*v),s*edge<0);
+            float angle=edge==1?upper:-.25f;
+            Grid(Al,6,1,(u,v)=>Skin(s,entry+(2*u-1)*half,angle,-.15f*v),s*edge<0);
+            Grid(Al,6,1,(u,v)=>Skin(s,entry+(2*u-1)*half,angle,-.15f*v),s*edge>0);
         }
-        Box(Steel,V(s*(neo?1.80f:1.697f),-.491f,entry),V(.237f,.029f,.948f));
+        Box(Steel,V(s*(neo?1.80f:1.697f),-.491f,entry),V(.237f,.029f,2*half+.008f));
     }
     void EntryLeaves()
     {
         int d=0;
         foreach(int s in new[]{-1,1})foreach(float z in new[]{DoorStation(s<0?0:2),RearDoor}){
             doors[d++]=Begin("Entry "+s+" "+z,root,Skin(s,z,.24f));
-            for(int k=0;k<1;k++){
-                float dist=k==0?.47f:.431f;
-                for(int j=0;j<4;j++){
-                    float a=j*Tau/4;
-                    for(int v=0;v<5;v++){
-                        float t=a+v*Tau/20,t2=t+Tau/20;
-                        float zc=z+Mathf.Sign(Mathf.Cos(a+.7f))*(dist-.14f);
-                        float ac=.30f+Mathf.Sign(Mathf.Sin(a+.7f))*.47f;
-                        Rod(k==0?Steel:Al,Skin(s,zc+.14f*Mathf.Cos(t),ac+.068f*Mathf.Sin(t),.015f),Skin(s,zc+.14f*Mathf.Cos(t2),ac+.068f*Mathf.Sin(t2),.015f),.009f,6);
-                    }
-                }
+            float half=DoorHalf(s,z),upper=DoorUpper(s,z);
+            float middle=(upper-.25f)*.5f,rise=(upper+.25f)*.5f-.08f;
+            for(int j=0;j<4;j++){
+                float a=j*Tau/4;
+                float zc=z+Mathf.Sign(Mathf.Cos(a+.7f))*(half-.14f);
+                float ac=middle+Mathf.Sign(Mathf.Sin(a+.7f))*rise;
+                Vector3 Corner(float t)=>Skin(s,zc+.14f*Mathf.Cos(t),ac+.068f*Mathf.Sin(t),.015f);
+                for(int v=0;v<5;v++)
+                    Rod(Steel,Corner(a+v*Tau/20),Corner(a+(v+1)*Tau/20),.009f,6);
             }
-            Band(s,z-.47f,z+.47f,-.25f,.85f,SkinPaint);
+            Band(s,z-half,z+half,-.25f,upper,SkinPaint);
             foreach(int edge in new[]{-1,1}){
-                for(int n=0;n<15;n++){
-                    float a=-.17f+n*.062f;
-                    Rod(Steel,Skin(s,z+.47f*edge,a,.015f),Skin(s,z+.47f*edge,a+.062f,.015f),.009f,6);
-                }
-                Rod(Steel,Skin(s,z-.33f,.3f+edge*.538f,.016f),Skin(s,z+.33f,.3f+edge*.538f,.016f),.009f,6);
-                Grid(Al,18,1,(u,v)=>Skin(s,z+edge*.47f,-.25f+u*1.1f,-.12f*v),s*edge>0);
+                Vector3 Edge(float u)=>Skin(s,z+half*edge,middle+rise*(2*u-1),.015f);
+                for(int n=0;n<15;n++)Rod(Steel,Edge(n/15f),Edge((n+1)/15f),.009f,6);
+                float angle=middle+edge*(rise+.068f);
+                Rod(Steel,Skin(s,z-half+.14f,angle,.016f),Skin(s,z+half-.14f,angle,.016f),.009f,6);
+                Grid(Al,18,1,(u,v)=>Skin(s,z+edge*half,Mathf.Lerp(-.25f,upper,u),-.12f*v),s*edge>0);
             }
-            Band(s,z-.45f,z+.45f,-.24f,.838f,SkinPaint,.009f);
+            Band(s,z-half+.02f,z+half-.02f,-.24f,upper-.012f,SkinPaint,.009f);
             Window(s,z,.29f,.115f,.068f);
             Rod(Al,Skin(s,z-.23f,.11f,.03f),Skin(s,z+.05f,.11f,.03f),.022f);
             // Inner moulding, handle escutcheon, operating arc and a rotating
@@ -200,10 +199,10 @@ internal sealed partial class Jet
             Rod(0xc43829,hinge-V(s*.051f,0,0),hinge+V(-s*.051f,0,.247f),.021f);
             Rod(0xe7e8e9,hinge+V(-s*.052f,0,.091f),hinge+V(-s*.052f,0,.247f),.025f);
             Begin("Door frame",root,Vector3.zero);
-            var jamb=Skin(s,z+.435f,.204f,-.146f);
+            var jamb=Skin(s,z+half-.035f,.204f,-.146f);
             Box(0x56616b,jamb,V(.061f,.494f,.054f),Quaternion.Euler(0,0,s*11.5f));
             Box(0xc93629,jamb-V(s*.04f,0,0),V(.024f,.133f,.043f));
-            var exit=Skin(s,z,.866f,-.156f);
+            var exit=Skin(s,z,upper+.016f,-.156f);
             Box(0xf1f1ed,exit,V(.071f,.104f,.329f));
             Legend("EXIT",exit-V(s*.039f,0,0),.062f,0xc83128,0,s*90);
         }

@@ -2,6 +2,42 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
+    enum LowerPage { Blank, Engine, System }
+    LowerPage lowerPage=LowerPage.System;
+    int standbyVhf=118500;
+    struct NgTimer
+    {
+        int state;
+        float value;
+        internal void Push(float now)
+        {
+            value=state==0?now:state==1?Mathf.Max(0,now-value):0;
+            state=(state+1)%3;
+        }
+        internal int Seconds(float now)=>(int)(state==1?Mathf.Max(0,now-value):value);
+        internal string Label=>state==1?"RUN":state==2?"HLD":"CHR";
+    }
+    NgTimer captainClock,officerClock;
+    internal int NGAction(Command action,int active)
+    {
+        if(!seven)return active;
+        switch(action){
+            case Command.NgEng:lowerPage=lowerPage==LowerPage.Engine?LowerPage.Blank:LowerPage.Engine;break;
+            case Command.NgSys:lowerPage=lowerPage==LowerPage.System?LowerPage.Blank:LowerPage.System;break;
+            case Command.NgClockLeft:captainClock.Push(Time.time);break;
+            case Command.NgClockRight:officerClock.Push(Time.time);break;
+            case Command.NgTuneLeft:standbyVhf=Mathf.Max(118000,standbyVhf-25);break;
+            case Command.NgTuneRight:standbyVhf=Mathf.Min(136975,standbyVhf+25);break;
+            case Command.NgSwap:
+                int previous=active;
+                active=standbyVhf;
+                standbyVhf=previous;
+                break;
+            default:return active;
+        }
+        nextInstrument=0;
+        return active;
+    }
     // Both pilot stations use the same flight and navigation inputs. Reuse
     // the two atlas tiles and allocate the freed right PFD to the lower DU.
     void NGScreens(System.Action<Vector3,float,float,int,int,int,int,float> screen)
@@ -9,20 +45,30 @@ internal sealed partial class Jet
         for(int s=-1;s<=1;s+=2){
             screen(V(s*NGOut,NGRow,NGFace),.238f,.226f,0,0,320,240,0);
             screen(V(s*NGIn,NGRow,NGFace),.238f,.226f,640,0,320,240,0);
-            screen(V(.87f*s,.286f,18.087f),.071f,.026f,1183,248,94,36,0);
+            if(seven)screen(V(.87f*s,.29f,18.087f),.065f,.036f,s<0?3:109,276,96,42,0);
+            else screen(V(.87f*s,.286f,18.087f),.071f,.026f,1183,248,94,36,0);
         }
         screen(V(0,NGRow,NGFace),.238f,.206f,320,0,320,240,0);
         screen(NGLower(0,0,.043f),.21f,.191f,960,0,320,240,NGTilt);
-        screen(V(NGStandbyX,.261f,18.081f),.082f,.071f,96,72,128,123,0);
-        screen(V(NGStandbyX,.132f,18.084f),.066f,.066f,1110,248,64,64,0);
+        if(seven){
+            screen(SevenRound(0),.077f,.077f,99,75,123,123,0);
+            screen(SevenRound(1),.078f,.078f,1063,257,62,62,0);
+            screen(SevenRound(2),.078f,.078f,1136,257,62,62,0);
+            screen(SevenFlap,.062f,.062f,1209,257,62,62,0);
+            for(int i=0;i<2;i++)
+                screen(SevenMfd(i)+V(0,.007f,-.0016f),.015f,.0023f,220+i*11,280,8,3,0);
+        }else{
+            screen(V(NGStandbyX,.261f,18.081f),.082f,.071f,96,72,128,123,0);
+            screen(V(NGStandbyX,.132f,18.084f),.066f,.066f,1110,248,64,64,0);
+        }
         for(int i=-1;i<=1;i++)screen(NGGearLight(i),.024f,.014f,607,245,60,27,0);
     }
 
-    void NGInstruments(float n1,int knots,int feet,string hdg)
+    void NGInstruments(float n1,int knots,int feet,string hdg,float heading)
     {
         // Primary engine indications: the single simulated spool supplies
         // both engines. No assumed exhaust temperature or fuel quantity.
-        Word(331,218,"CFM56-7B",Cw,2);
+        Word(331,218,seven?"CFM56-7B24":"CFM56-7B26",Cw,2);
         Word(542,218,enginesOn?"ENG RUN":"CUTOFF",enginesOn?Cg:Ca,2);
         Word(472,177,"N1",Cw,2);
         for(int i=0;i<2;i++){
@@ -50,6 +96,11 @@ internal sealed partial class Jet
         if(caution=="STALL"||caution=="GEAR")Word(336,19,caution,caution=="STALL"?0xff3923:Ca,2);
         if(indicatedDoor>.01f)Word(495,19,"DOOR OPEN",Ca,2);
 
+        if(seven){
+            SevenDials(feet,heading);
+            if(lowerPage==LowerPage.Engine){SevenEnginePage(n1);return;}
+            if(lowerPage==LowerPage.Blank)return;
+        }
         // The SYS page tracks the existing animated 737 mechanisms. During
         // first assembly the display mesh precedes the control transforms.
         var attitude=yokes[0]?yokes[0].localEulerAngles:Vector3.zero;
@@ -64,7 +115,7 @@ internal sealed partial class Jet
             NGTravelScale(x,134,s*roll);
             Word(x-19,69,"SPLR",Cw,2);
             Fill(x-7,24,15,34,0x344457);
-            Fill(x-6,24,13,Mathf.RoundToInt(34*Mathf.Clamp01(indicatedSpoilers)),Cg);
+            Fill(x-6,24,13,Mathf.RoundToInt(34*JetModel.Spoiler(indicatedSpoilers,roll,s)),Cg);
             NGTravelScale(1120+s*25,134,pitch);
         }
         Word(1104,181,"ELEV",Cw,2);
@@ -75,6 +126,7 @@ internal sealed partial class Jet
         Trace(r,42,r-6,53,Cg);Trace(r,42,r+6,53,Cg);
         Word(1050,12,"GS "+knots,Cc,2);
         Word(1134,12,"FT "+feet,Cc,2);
+        if(seven)return;
 
         // Standby heading card and paired elapsed-time windows. Keep these
         // inside the unused upper-right strip of the common 1280x320 atlas.
@@ -88,6 +140,75 @@ internal sealed partial class Jet
         int seconds=(int)Time.timeSinceLevelLoad;
         Word(1195,259,(seconds/60%100).ToString("00")+" "+(seconds%60).ToString("00"),Cw,3);
         Fill(1221,262,3,3,Cw);Fill(1221,270,3,3,Cw);
+    }
+
+    void SevenEnginePage(float n1)
+    {
+        Word(1060,214,"CFM56-7B24",Cw,3);
+        Trace(992,203,1248,203,0x536273);
+        Word(1112,158,"N1",Cc,2);
+        Word(1093,93,"THR CMD",Cc,2);
+        Word(1104,38,"FUEL",Cc,2);
+        for(int i=0;i<2;i++){
+            int x=1024+i*192;
+            Word(x-19,181,i==0?"ENG 1":"ENG 2",Cw,2);
+            Word(x-27,153,(n1*100).ToString("F1",System.Globalization.CultureInfo.InvariantCulture),Cw,3);
+            Fill(x-44,132,88,6,0x344457);
+            Fill(x-44,132,Mathf.RoundToInt(88*Mathf.Clamp01(n1)),6,Cg);
+            Word(x-17,89,Mathf.RoundToInt(leverThrust*100).ToString("000"),Cw,3);
+            Fill(x-44,70,88,6,0x344457);
+            Fill(x-44,70,Mathf.RoundToInt(88*Mathf.Clamp01(leverThrust)),6,Cc);
+            Word(x-23,38,enginesOn?" IDLE":"CUTOFF",enginesOn?Cg:Ca,2);
+        }
+    }
+
+    void SevenDials(int feet,float heading)
+    {
+        Word(707,293,(standbyVhf/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Ca,4);
+        for(int i=0;i<2;i++){
+            var timer=i==0?captainClock:officerClock;
+            int sec=timer.Seconds(Time.time),x=i==0?3:109;
+            Word(x+36,304,timer.Label,Cw,2);
+            Word(x+19,281,(sec/60%100).ToString("00")+" "+(sec%60).ToString("00"),Ca,3);
+            Fill(x+46,283,3,3,Ca);Fill(x+46,291,3,3,Ca);
+            Fill(220+11*i,280,8,3,lowerPage==(i==0?LowerPage.Engine:LowerPage.System)?Cg:0x263436);
+        }
+        // The combined standby instrument uses equivalent airspeed. No
+        // simulated ADF or VOR signal is available to drive RMI pointers.
+        const int y=288;
+        for(int k=0;k<3;k++){
+            int cx=1094+73*k;
+            Arc(cx,y,29,0,Tau,Cw);
+            if(k==2)break;
+            for(int j=0;j<36;j++){
+                float a=(j*10-(k==0?0:heading))*Mathf.Deg2Rad;
+                float dx=Mathf.Sin(a),dy=Mathf.Cos(a),r=j%3==0?23:26;
+                Trace(cx+r*dx,y+r*dy,cx+28*dx,y+28*dy,Knob);
+                if(k==1&&j%3==0){
+                    string mark=j==0?"N":j==9?"E":j==18?"S":j==27?"W":j.ToString();
+                    Word(cx+Mathf.RoundToInt(19*dx)-mark.Length*2,y+Mathf.RoundToInt(19*dy)-2,mark,Cw);
+                }
+            }
+        }
+        Word(1075,295,Mathf.Clamp(feet,-9999,99999).ToString("00000"),Cw,2);
+        Word(1081,286,"ALT FT",Cc);
+        Word(1083,273,Mathf.Clamp(Mathf.RoundToInt(equivalentKnots),0,999).ToString("000"),Cw,2);
+        Word(1081,266,"EAS KT",Cc);
+        Fill(1166,310,3,7,Ca);
+        Word(1156,283,(Mathf.RoundToInt(heading)%360).ToString("000"),Cw,2);
+        // Indexed flap travel is nonlinear in degrees. Interpolate through
+        // actual detents, keeping both pointers coupled to one mechanism.
+        for(int i=0;i<=8;i++){
+            float angle=(i*36-144)*Mathf.Deg2Rad;
+            float dx=Mathf.Sin(angle),dy=Mathf.Cos(angle);
+            Trace(1240+24*dx,y+24*dy,1240+28*dx,y+28*dy,Cw);
+            var label=JetModel.Positions[i];
+            Word(1240+Mathf.RoundToInt(19*dx)-label.Length*2,y+Mathf.RoundToInt(19*dy)-2,label,Cw);
+        }
+        Word(1231,265,"FLAPS",Knob);
+        float aFlap=(JetModel.FlapPosition(indicatedFlaps,false)*288-144)*Mathf.Deg2Rad;
+        Trace(1240,y,1240+24*Mathf.Sin(aFlap),y+24*Mathf.Cos(aFlap),Ca);
+        Fill(1238,y-2,5,5,Cw);
     }
 
     void NGTravelScale(int x,int y,float input)

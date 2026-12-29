@@ -223,7 +223,7 @@ internal static class ModelTests
             Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
             Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
         }
-        Check(total==1030,"all six cabin manifests");
+        Check(total==1158,"all seven cabin manifests");
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
         for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
         Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
@@ -245,7 +245,57 @@ internal static class ModelTests
             Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
             Near(sink,0,.001,"737-800W settled sink rate");
         }
-        Console.WriteLine("PASS six typed variants, legacy configuration, 1030 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+        Console.WriteLine("PASS seven typed variants, legacy configuration, 1158 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+    }
+    static void CheckSeven()
+    {
+        const Airliner type=Airliner.B737;
+        Check(JetModel.Resolve("B737",false,false,false)==type&&JetModel.ShortBoeing(type)&&
+              JetModel.IsNg(type)&&!JetModel.IsAirbus(type)&&JetModel.Title(type)=="737-700","737-700 variant");
+        Check(JetModel.Capacity(type)==130&&JetModel.PremiumRows(type)==2,"737-700 manifest");
+        Check(JetModel.SeatLabel(type,2)=="1C"&&JetModel.SeatLabel(type,9)=="2F"&&
+              JetModel.SeatLabel(type,10)=="3C"&&JetModel.SeatLabel(type,129)=="22F","737-700 cabin labels");
+        for(int i=2;i<130;i++){
+            int row=SevenSeats.RowOf(i);
+            Check(row>=0&&row<22&&i>=SevenSeats.First(row)&&i<SevenSeats.First(row)+2*SevenSeats.Columns(row),"737-700 row and column");
+            Check(JetModel.Seat(type,i,out float x,out float z),"737-700 valid seat");
+            Check((i%2==0?x<0:x>0)&&Math.Abs(x)<1.6f&&z<SevenSeats.FrontLav&&z>SevenSeats.RearLav,"737-700 seat envelope");
+            Check(SevenSeats.Eye(0,1,z+.13f)&&!SevenSeats.Eye(x,.65f,z),"737-700 stand in aisle");
+        }
+        for(int row=1;row<22;row++){
+            float pitch=SevenSeats.Row(row-1)-SevenSeats.Row(row);
+            Near(pitch,row<=2?.9144:row==10?.9344:.8128,.0001,"737-700 mixed-class pitch");
+        }
+        for(int i=-545;i<=1782;i++)Check(SevenSeats.Eye(0,1,i*.01f),"737-700 continuous centreline");
+        Check(SevenSeats.Eye(-1.28f,.87f,16.03f)&&SevenSeats.Eye(1.28f,.87f,16.30f)&&
+              SevenSeats.Eye(-1.28f,.87f,-4.98f)&&SevenSeats.Eye(1.28f,.87f,-4.98f),"737-700 vestibules");
+        Check(!SevenSeats.Eye(-.7f,.87f,15)&&!SevenSeats.Eye(.7f,.87f,-3.9f)&&
+              !SevenSeats.Eye(.7f,.87f,16.98f)&&!SevenSeats.Eye(0,1,-5.47f),"737-700 walk stops");
+        var map=new SeatMap<string>();
+        map.Assign(new[]{"129","160","129b","0"},p=>int.Parse(p.TrimEnd('b')),JetModel.Capacity(type));
+        Check(map[129]=="129"&&map[160]==null&&map[0]=="0"&&map[1]=="160"&&map[2]=="129b","737-700 native roster remap");
+        Near(JetModel.NoseStation(type)-JetModel.MainStation(type),12.60,.0001,"737-700 wheelbase");
+        Near(JetModel.Center(type),5.77,.0001,"737-700 centre");
+        Near(JetModel.TakeoffThrust(type),215.3,.001,"CFM56-7B24 takeoff rating");
+        Near(JetModel.DynamicLoad(1.225f,100,type),763.175,.001,"737-700 reference area");
+        Near(JetModel.SevenWingShift+2.96+1.47,10.70,.0001,"737-700 inlet");
+        Near(JetModel.SevenTailShift-21.06,-12.57,.0001,"737-700 tail");
+        float clean=JetModel.Drag(0,0,0,0,0,type);
+        Near(JetModel.DragCredit(true,500,140,type),clean,.000001,"737-700 weather replacement cap");
+        Check(clean<JetModel.BodyDrag&&JetModel.Drag(1,0,0,0,0,type)-clean>.045,"737-700 plain-tip polar");
+        foreach(float mass in new[]{37.648f,58.545f,70.306f})foreach(float dt in new[]{.01f,.02f,.04f}){
+            float sink=1.8f,compression=0;
+            for(int i=0;i<8/dt;i++){
+                float support=compression<0?0:JetModel.NormalForce(1,compression,-sink,type);
+                sink+=(9.81f-support/mass)*dt;
+                compression+=sink*dt;
+                Check(compression<.45f&&support>=0,"737-700 compression and contact");
+            }
+            float clearance=JetModel.SevenClearance+.2f-compression;
+            Near(clearance,.61f-.15f*(mass-37.648f)/(70.306f-37.648f),.001,"737-700 engine clearance");
+            Near(sink,0,.001,"737-700 damped touchdown");
+        }
+        Console.WriteLine("PASS 737-700: 128 passenger seats, aisle, roster, 12.60 m wheelbase, CFM56-7B24, plain tips and nine drops");
     }
     static void CheckCeo()
     {
@@ -326,6 +376,7 @@ internal static class ModelTests
     {
         CheckAudio();
         CheckNg();
+        CheckSeven();
         CheckCeo();
         CheckAcf();
         var places=new System.Collections.Generic.HashSet<Tuple<float,float>>();

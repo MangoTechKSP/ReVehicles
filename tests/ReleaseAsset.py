@@ -41,6 +41,15 @@ def verify(root, payload):
         base = Path(tmp)
         if list(base.iterdir()) != [base / "GameData"] or list((base / "GameData").iterdir()) != [base / mod]:
             raise ValueError("Expected exactly one GameData directory containing only ReVehicles")
+        # Reinstall into a populated KSP root. Exercise the same merge that
+        # players perform when updating an existing mod alongside stock files.
+        stock = base / "GameData" / "Squad" / "sentinel"
+        stock.parent.mkdir()
+        stock.write_bytes(b"stock")
+        (base / mod / "Plugins/ReVehicles.dll").write_bytes(b"outdated")
+        archive.extractall(tmp)
+        if stock.read_bytes() != b"stock" or (base / "GameData" / "GameData").exists():
+            raise ValueError("GameData merge failed")
         for path, source in expected.items():
             if (base / path).read_bytes() != source.read_bytes():
                 raise ValueError("Mismatched file: " + path)

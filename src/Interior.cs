@@ -5,6 +5,7 @@ internal sealed partial class Jet
     // Local Y is up. Station Z increases toward the flight deck.
     void Interior()
     {
+        if(seven){SevenCabin();return;}
         if(ng){NGCabin();return;}
         if(max8){MaxEightCabin();return;}
         const int steel = 0x8a969f;

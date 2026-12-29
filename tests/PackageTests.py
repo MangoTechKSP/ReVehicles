@@ -7,6 +7,7 @@ import zipfile
 
 root = Path(__file__).resolve().parents[1]
 package = runpy.run_path(str(root / "tools" / "package.py"))
+public_verify = runpy.run_path(str(root / "tests" / "ReleaseAsset.py"))["verify"]
 good = {name: path.read_bytes() for name, path in package["files"].items()}
 
 
@@ -20,6 +21,12 @@ def check_rejection(mode):
                     name = "ReVehicles-version/" + name
                 if mode == "double":
                     name = "GameData/" + name
+                if mode == "nested-mod":
+                    name = name.replace("GameData/", "GameData/ReVehicles/GameData/")
+                if mode == "wrong-case":
+                    name = name.replace("GameData/", "gamedata/")
+                if mode == "second-mod":
+                    name = name.replace("ReVehicles/", "AnotherMod/")
                 if mode == "wrong-dll" and name.endswith(".dll"):
                     content = b"bad"
                 z.writestr(name, content)
@@ -31,13 +38,16 @@ def check_rejection(mode):
                 with warnings.catch_warnings():
                     warnings.simplefilter("ignore", UserWarning)
                     z.writestr("GameData/ReVehicles/LICENSE", "other")
-        try:
-            package["validate_archive"](archive)
-        except ValueError:
-            print("Rejected", mode)
-        else:
-            raise AssertionError("Accepted invalid package " + mode)
+        for validator in (lambda: package["validate_archive"](archive),
+                          lambda: public_verify(root, archive.getvalue())):
+            try:
+                validator()
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("Accepted invalid package " + mode)
+        print("Rejected by both install checks", mode)
 
 
-for case in ("double", "extra", "missing", "wrong-root", "traversal", "wrong-dll", "duplicate"):
+for case in ("double", "nested-mod", "wrong-case", "second-mod", "extra", "missing", "wrong-root", "traversal", "wrong-dll", "duplicate"):
     check_rejection(case)

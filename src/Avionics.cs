@@ -62,19 +62,20 @@ internal sealed partial class Jet
             if(ng)NGScreens(Screen);
             else for(int j=0;j<4;j++)
                 Screen(V((j<2?-1:1)*(j==0||j==3?.684f:.268f),.205f,18.098f),.376f,.281f,j*320,0,320,240);
-            for(int j=-2;j<=2;j++)Screen(V(j*.148f,.494f,17.966f),.08f,.026f,84*(j+2),243,84,30);
+            for(int j=-2;j<=2;j++)Screen(Mcp(j*.148f,.494f,17.966f),.08f,.026f,84*(j+2),243,84,30);
             if(!ng)Screen(V(0,.322f,18.064f),.088f,.082f,96,72,128,123);
             for(int s=-1;s<=1;s+=2)
                 Screen(V(.302f*s,-.04f,17.967f)+Quaternion.Euler(50,0,0)*V(0,.071f,-.043f),.149f,.11f,440,242,156,78,50);
             if(!ng)for(int i=-1;i<=1;i++)
                 Screen(V(i*.034f,.222f+(i==0?.03f:0),18.066f),.028f,.015f,607,245,60,27);
             for(int s=-1;s<=1;s+=2){
-                Screen(V(.084f*s,.127f,17.356f),.119f,.032f,679,244,165,36,90);
-                Screen(V(.684f*s,.466f,17.972f),.042f,.034f,862,244,89,60);
-                Screen(V(.738f*s,.466f,17.972f),.042f,.034f,962,244,89,60);
+                if(seven)Screen(V(.09f*s,.135f,17.35f),.115f,.028f,679,s<0?244:282,165,36,90);
+                else Screen(V(.084f*s,.127f,17.356f),.119f,.032f,679,244,165,36,90);
+                Screen(Mcp(.684f*s,.466f,17.972f),.042f,.034f,862,244,89,60);
+                Screen(Mcp(.738f*s,.466f,17.972f),.042f,.034f,962,244,89,60);
             }
             for(int i=-2;i<=2;i++)
-                Screen(V(i*.148f+.052f,.451f,17.952f),.019f,.0034f,1062,244,35,10);
+                Screen(Mcp(i*.148f+.052f,.451f,17.952f),.019f,.0034f,1062,244,35,10);
         }
         var t=new GameObject("Flight displays").transform;t.SetParent(parent,false);
         var mesh=new Mesh{name="Display atlas"};mesh.SetVertices(verts);mesh.SetUVs(0,uv);mesh.SetTriangles(indices,0);mesh.RecalculateNormals();
@@ -96,18 +97,19 @@ internal sealed partial class Jet
         int kt=Mathf.RoundToInt(speed*1.943844f),ft=Mathf.RoundToInt(alt*3.28084f),rate=Mathf.RoundToInt(vs*196.85f);
         int bug=Mathf.RoundToInt(selectedHeading)%360;
         string hdg=Mathf.RoundToInt(heading).ToString("000");
-        Word(12,249,hdg,Cw,3);Word(96,249,Mathf.RoundToInt(selectedSpeed*1.943844f).ToString("000"),Cw,3);
-        Word(181,249,bug.ToString("000"),Cw,3);Word(260,249,Mathf.RoundToInt(selectedAlt*3.28084f).ToString("00000"),Cw,3);
+        int digits=seven?Ca:Cw;
+        Word(12,249,hdg,digits,3);Word(96,249,Mathf.RoundToInt(selectedSpeed*1.943844f).ToString("000"),digits,3);
+        Word(181,249,bug.ToString("000"),digits,3);Word(260,249,Mathf.RoundToInt(selectedAlt*3.28084f).ToString("00000"),digits,3);
         Word(345,249,ap?"CMD":"OFF",ap?Cg:Ca,3);
         Word(444,306,"REVEHICLES     COM 1",Cw,2);
         Word(445,288,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Cc,2);
-        Word(445,271,ceo?"A320-214 CFM56-5B4":ng?"737-800    CFM56-7B":acf?"A321 NEO     LEAP 1A":neo?"A320 NEO     LEAP 1A":max8?"737-8        LEAP 1B":"737-9        LEAP 1B",Cg,2);Word(445,251,"ATC          REQUEST",Cw,2);
+        Word(445,271,ceo?"A320-214 CFM56-5B4":seven?"737-700 CFM56-7B24":ng?"737-800 CFM56-7B26":acf?"A321 NEO     LEAP 1A":neo?"A320 NEO     LEAP 1A":max8?"737-8        LEAP 1B":"737-9        LEAP 1B",Cg,2);Word(445,251,"ATC          REQUEST",Cw,2);
         bool transit=indicatedGear>.001f && indicatedGear<.999f;
         bool cautionOn=caution=="GEAR" || indicatedDoor>.01f || transit;
         bool warningOn=caution=="STALL";
         Fill(607,245,60,27,indicatedGear>=.999f?0x145b31:transit?0x981e16:0x101619);
         if(indicatedGear>.001f)Word(614,253,transit?"TRANS":"DOWN",transit?0xffd29a:Cg,2);
-        Word(685,255,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Ca,4);
+        Word(seven?707:685,255,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Ca,4);
         Fill(862,244,89,60,cautionOn?0xf8911f:0x553525);
         Fill(962,244,89,60,0x471d1a);
         Word(871,279,"MASTER",cautionOn?Cb:0xd59c70,3);
@@ -170,7 +172,7 @@ internal sealed partial class Jet
             Trace(x,41,x-6,23,Cw);Trace(x,41,x+6,23,Cw);Trace(x-6,23,x+6,23,Cw);
             Word(x-61,6,"GS "+kt,Cc,2);
         }
-        if(ng)NGInstruments(n1,kt,ft,hdg);
+        if(ng)NGInstruments(n1,kt,ft,hdg,heading);
         else{
             Word(507,191,"N1      N1",Cw,2);
             for(int i=0;i<2;i++){
