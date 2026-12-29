@@ -14,7 +14,7 @@ internal sealed partial class Jet
         for(int i=0;i<11;i++)yield return 9.02f+i*.534f;
     }
 
-    void A319Barrel(int s)
+    void ShortBarrel(int s)
     {
         float front=FrontDoor-DoorHalf(s,FrontDoor),aft=RearDoor+DoorHalf(s,RearDoor);
         Band(s,aft,front,-.25f,.088f,SkinPaint);
@@ -27,13 +27,13 @@ internal sealed partial class Jet
             Band(s,z-half,z+half,DoorUpper(s,z),.85f,SkinPaint);
         }
         float cursor=aft;
-        foreach(float z in A319Windows()){
+        foreach(float z in a318?A318Windows():A319Windows()){
             if(z-.267f>cursor+.0001f)Band(s,cursor,z-.267f,.088f,.422f,SkinPaint);
             Window(s,z,.255f,.132f,.098f);
             cursor=z+.267f;
         }
         Band(s,cursor,front,.088f,.422f,SkinPaint);
-        const float hatch=A319Seats.Exit;
+        float hatch=a318?A318Seats.Exit:A319Seats.Exit;
         RoundedSeam(s,hatch,.221f,.317f,.252f,.079f,Steel);
         RoundedSeam(s,hatch,.221f,.298f,.241f,.074f,0x8998a1);
         var q=Quaternion.Euler(0,0,s*25);
@@ -42,6 +42,7 @@ internal sealed partial class Jet
         Box(Guard,p+q*V(s*.009f,0,0),V(.006f,.056f,.166f),q);
         Rod(Steel,p+q*V(.014f*s,0,-.06f),p+q*V(.014f*s,0,.06f),.01f,10);
         if(s>0){
+            if(a318){A318Cargo();return;}
             // Forward and aft compartment doors from the A319 AC sheets.
             foreach(float z in new[]{12.90f,.50f}){
                 RoundedSeam(1,z,-.627f,.91f,.303f,.096f,Steel);
@@ -64,7 +65,7 @@ internal sealed partial class Jet
 
     internal void A319Hulls()
     {
-        if(a319)CeoContactHulls();
+        if(shortBus)CeoContactHulls();
     }
     void CeoContactHulls()
     {
@@ -90,12 +91,14 @@ internal sealed partial class Jet
                 ContactHull("Cowl hull "+s,z.Length,20,(r,i)=>
                     axis+CeoRing(Tau*i/20,z[r],rad[r],low[r],r==5?.099f:r==4?.055f:0));
             }
+            if(a318)continue;
             ContactHull("Tailplane hull "+s,2,4,(r,i)=>{
                 bool front=i==0||i==3;
                 float y=(r==0?.886f:1.527f)+(i<2?1:-1)*(r==0?.154f:.047f);
                 return V(s*(r==0?.38f:6.225f),y,NeoAft+(r==0?(front?-10.353f:-14.652f):(front?-14.01f:-15.799f)));
             });
         }
+        if(a318){A318TailHulls();return;}
         ContactHull("Fin hull",2,4,(r,i)=>{
             bool front=i==0||i==3;
             return V((i<2?-1:1)*(r==0?.23f:.046f),r==0?1.566f:classic?8.076f:7.931f,

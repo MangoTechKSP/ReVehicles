@@ -200,7 +200,7 @@ public sealed partial class RVJet
             PitchRate = -Vector3.Dot(omega, r), RollRate = -Vector3.Dot(omega, f), YawRate = Vector3.Dot(omega, u),
             Density = (float)vessel.atmDensity, Mach = vessel.speedOfSound > 0 ? trueSpeed / (float)vessel.speedOfSound : float.NaN,
             Weight = (float)(vessel.GetTotalMass() * gravity),
-            Type=aircraft, Gear = gear, Flap = EffectiveFlap, Spoilers = spoilers || spoiler > .05f,
+            Type=aircraft, Gear = gear, Flap = EffectiveFlap, Spoilers = spoilers || spoiler > .05f || (aircraft==Airliner.A318&&steep.InhibitsGuidance),
             Powered = engine && vessel.mainBody.atmosphereContainsOxygen,
             Ground = contact || vessel.LandedOrSplashed || part.GroundContact,
             Override = RVGuidance.OverrideInput(raw.pitch, raw.roll, raw.yaw, raw.mainThrottle)

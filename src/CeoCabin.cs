@@ -55,12 +55,12 @@ internal sealed partial class Jet
 
     void CeoCeiling()
     {
-        upperCabin=Begin(classic?"A321 classic ceiling":"A320-214 original cabin ceiling",cabin,Vector3.zero);
+        upperCabin=Begin(a318?"A318 ceiling":classic?"A321 classic ceiling":"A320-214 original cabin ceiling",cabin,Vector3.zero);
         // Separate ribbed ceiling panels, fluorescent coves and fixed
         // luggage shelves with hinged doors. All lenses use the light switch.
         const float front=17.204f;
-        float aft=classic?ClassicSeats.RearGalley-.463f:a319?-6.10f:CeoSeats.RearGalley-.463f;
-        int panels=classic?22:a319?15:18;
+        float aft=classic?ClassicSeats.RearGalley-.463f:a318?-3.70f:a319?-6.10f:CeoSeats.RearGalley-.463f;
+        int panels=classic?22:a318?14:a319?15:18;
         float step=(front-aft)/panels;
         for(int i=0;i<panels;i++){
             float z=front-step*(i+.5f);
@@ -83,6 +83,13 @@ internal sealed partial class Jet
                     CeoLocker(s,high-length*(i+.5f),length-.009f,i%4==1);
             }
             if(classic){ClassicLockers(s);continue;}
+            if(a318){
+                Run(15.202f,A318Seats.Divider+.028f,2);
+                Run(A318Seats.Divider-.028f,(s>0?A318Seats.RearLav:A318Seats.RearPartition)+.026f,10);
+                for(int row=0;row<A318Seats.Rows;row++)
+                    if(A318Seats.Columns(row,s)>0)ServiceUnit(s,A318Seats.Row(row),row<2,row+1);
+                continue;
+            }
             if(a319){
                 Run(15.202f,A319Seats.Divider+.028f,2);
                 Run(A319Seats.Divider-.028f,(s<0?A319Seats.RearLav:A319Seats.RearPartition)+.026f,11);
@@ -105,7 +112,7 @@ internal sealed partial class Jet
             }
             return;
         }
-        if(a319){A319Signs();return;}
+        if(shortBus){A319Signs();return;}
         foreach(float z in new[]{CeoSeats.FrontPartition,CeoSeats.ForwardExit,
                                   CeoSeats.AftExit,CeoSeats.RearPartition}){
             Box(0xd6d7d4,V(0,1.666f,z),V(.31f,.157f,.035f));
@@ -146,9 +153,9 @@ internal sealed partial class Jet
 
     void CeoBulkheads(int s)
     {
-        float z=classic?ClassicSeats.Divider:a319?A319Seats.Divider:CeoSeats.Divider;
+        float z=classic?ClassicSeats.Divider:a318?A318Seats.Divider:a319?A319Seats.Divider:CeoSeats.Divider;
         const float front=CeoSeats.FrontPartition;
-        int drape=classic?0x374853:a319?0x375669:0x555569;
+        int drape=classic?0x374853:a318?0x223451:a319?0x375669:0x555569;
         Box(0xdeddd5,V(s*1.019f,.206f,front),V(1.271f,1.372f,.035f));
         Box(0xdeddd5,V(s*.827f,1.113f,front),V(.887f,.442f,.035f));
         Box(drape,V(s*1.019f,.51f,front-.021f),V(1.266f,.035f,.009f));

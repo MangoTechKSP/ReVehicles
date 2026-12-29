@@ -55,7 +55,7 @@ internal sealed partial class Jet
     void CeoEngine(int s,Transform wing,Vector3 origin)
     {
         var c=V(s*5.75f,CeoAxis,8.95f);
-        Begin(a319?"CFM56-5B6":"CFM56-5B4",wing,c,origin);
+        Begin(a318?"CFM56-5B9/P":a319?"CFM56-5B6":"CFM56-5B4",wing,c,origin);
         CeoMount(s,c);
         Vector3 R(float a,float z,float r,float low=0,float rake=0)=>c+CeoRing(a,z,r,low,rake);
         void Shell(int key,float z0,float r0,float z1,float r1,float d0=0,float d1=0,float a0=0,float a1=0)

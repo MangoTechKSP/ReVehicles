@@ -223,7 +223,7 @@ internal static class ModelTests
             Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
             Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
         }
-        Check(total==2263,"all fifteen cabin manifests");
+        Check(total==2370,"all sixteen cabin manifests");
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
         for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
         Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
@@ -245,7 +245,7 @@ internal static class ModelTests
             Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
             Near(sink,0,.001,"737-800W settled sink rate");
         }
-        Console.WriteLine("PASS fifteen typed variants, legacy configuration, 2263 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+        Console.WriteLine("PASS sixteen typed variants, legacy configuration, 2370 seat labels, 737-800W cabin, takeoff thrust and nine drops");
     }
     static void CheckCl500()
     {
@@ -794,6 +794,95 @@ internal static class ModelTests
         }
         Console.WriteLine("PASS A321-231: 185 passengers, "+trays+" trays, V2533-A5, five flap settings and 15 drops");
     }
+    static void CheckA318()
+    {
+        const Airliner type=Airliner.A318;
+        Check(JetModel.Resolve("A318",false,false,false)==type&&JetModel.IsShortBus(type)&&
+            JetModel.IsShortBus(Airliner.A319)&&!JetModel.IsShortBus(Airliner.A320Ceo)&&
+            JetModel.IsCeo(type)&&JetModel.IsAirbus(type)&&JetModel.HasSlatsOnly(type)&&
+            JetModel.Title(type)=="A318-112"&&JetModel.Capacity(type)==109,"A318 family");
+        Check(!JetModel.CanSelectStairs(type,0,0)&&JetModel.FirstEconomy(type)==10,"A318 no integral stairs");
+        int trays=0;
+        for(int i=2;i<109;i++){
+            Check(JetModel.Seat(type,i,out float x,out float z)&&A318Seats.Eye(0,1,z+.13f)&&
+                !A318Seats.Eye(x,.65f,z),"A318 seat and walk envelope");
+            if(i>=106)Check(x<0&&JetModel.SeatLabel(type,i)=="19"+"CBA"[i-106],"A318 left short row");
+            if(A318Seats.HasTray(i))trays++;
+        }
+        Check(trays==87&&!A318Seats.Eye(-.60f,.5f,17.38f),"A318 trays and forward lavatory");
+        foreach(float z in new[]{16.02f,8.17f,-2.35f})foreach(int side in new[]{-1,1})
+            Check(A318Seats.Eye(side*1.35f,.9f,z)&&!A318Seats.Eye(side*1.5f,.9f,z),"A318 cross aisles");
+        Near(JetModel.NoseStation(type)-JetModel.MainStation(type),10.25,.0001,"A318 wheelbase");
+        Near(JetModel.Center(type),5.74+10.25/9,.0001,"A318 ground balance");
+        Near(JetModel.TakeoffThrust(type),207.28,.001,"paired CFM56-5B9/P");
+        Near(JetModel.DynamicLoad(1.225f,100,type),750.925,.01,"A318 reference area");
+        float[] stops={0,10,15,20,40};
+        for(int i=0;i<5;i++)Near(JetModel.A318Trailing(i*.25f),stops[i],.0001,"A318 flap schedule");
+        Near(JetModel.A318Trailing(.25f,1),0,.0001,"A318 slats only");
+        Near(JetModel.HighLift(type,1,0),1,.0001,"A318 FULL effectiveness");
+        foreach(float mass in new[]{38.818f,40,54.5f,57.5f,57.822065f,59.4f,64.4f,68,68.4f})
+        foreach(float dt in new[]{.01f,.02f,.04f}){
+            float sink=1.8f,stroke=0;
+            for(int i=0;i<8/dt;i++){
+                float normal=stroke<0?0:JetModel.NormalForce(1,stroke,-sink,type);
+                sink+=(9.81f-normal/mass)*dt;
+                stroke+=sink*dt;
+                Check(stroke<.45f&&normal>=0,"A318 strut displacement");
+            }
+            float clearance=mass<40?.82f-.16f*mass/40:mass<59.4f?.66f-.055f*(mass-40)/19.4f:.605f-.002f*(mass-59.4f);
+            Near(JetModel.A318Clearance+.2f-stroke,clearance,.001,"A318 CFM clearance");
+            Near(sink,0,.001,"A318 settled touchdown");
+        }
+        foreach(float dt in new[]{.01f,.02f,.04f,.08f}){
+            var sal=new JetModel.SteepApproach();
+            bool lever=true;
+            Check(sal.Step(dt,100,true,true,.3f,0,ref lever),"ordinary A318 brakes remain available");
+            sal.Select(true,ref lever);
+            Check(!lever&&sal.Selected&&!sal.Active,"A318 steep preselection");
+            lever=true;
+            Check(!sal.Step(dt,100,true,false,.3f,0,ref lever)&&!sal.Active,"no full dump with incomplete configuration");
+            for(int i=0;i<2/dt;i++)
+                Check(!sal.Step(dt,100,true,true,.3f,0,ref lever),"dedicated SAL panels only");
+            Near(sal.Extension,1,.0001,"30 degree spoiler pair");
+            foreach(int side in new[]{-1,1}){
+                Near(JetModel.A318Differential(0,side,sal.Extension,.49f*side),.64f*side,.00001,"SAL limited differential");
+                Near(JetModel.A318Differential(0,side,0,.49f*side),.49f*side,.00001,"clean differential");
+            }
+            float clean=JetModel.Lift(.05f,1,0),approach=JetModel.Lift(.05f,1,sal.AerodynamicFraction(0));
+            Check(approach<clean&&JetModel.Drag(approach,1,0,1,.05f,type)+sal.ExtraDrag(0)>
+                JetModel.Drag(clean,1,0,1,.05f,type),"A318 SAL lift reduction and net drag");
+            Near(sal.AerodynamicFraction(1),1,.00001,"no double ground dump");
+            foreach(int reason in new[]{0,1,2,3}){
+                var abort=sal;
+                bool handle=reason!=3;
+                Check(!abort.Step(dt,70,reason!=0,reason!=1,reason==2?1:0,0,ref handle)&&
+                    !abort.Selected&&!handle&&!abort.Active,"SAL engine, configuration, go-around and lever cancellation");
+                Check(abort.InhibitsGuidance,"no guidance engagement while SAL surfaces are retracting");
+                for(int i=0;i<2/dt;i++)abort.Step(dt,70,true,true,.3f,0,ref handle);
+                Check(!abort.InhibitsGuidance,"release guidance interlock after SAL retraction");
+            }
+            int standby=0,flare=0;
+            string previous="";
+            for(float height=42;height>1;height-=6*dt){
+                sal.Step(dt,height,true,true,.2f,0,ref lever);
+                if(sal.Cue!=previous){
+                    if(sal.Cue=="STANDBY")standby++;
+                    if(sal.Cue=="FLARE")flare++;
+                }
+                previous=sal.Cue;
+                if(height>26)Check(!sal.Flare,"stay at 30 above 85 ft");
+                if(height<20)Near(sal.Extension,8d/30,.001,"automatic 8 degree flare position");
+            }
+            Check(standby==2&&flare==1,"117/90/63 ft SAL cues");
+            Check(!sal.Step(dt,0,true,true,0,1,ref lever)&&sal.Active,"single wheel does not dump lift");
+            Check(sal.Step(dt,0,true,true,0,3,ref lever)&&sal.Ground&&!sal.Active,"touchdown transfers to ground spoilers");
+            Check(!sal.Step(dt,0,true,true,.4f,3,ref lever)&&!lever&&!sal.Ground,"release ground spoilers on power");
+            sal.Select(true,ref lever);
+            lever=true;
+            Check(!sal.Step(dt,18,true,true,.2f,0,ref lever)&&!sal.Active,"inhibit late first deployment");
+        }
+        Console.WriteLine("PASS A318-112: 107 seats, 87 trays, 27 drops, CFM56-5B9/P, 27/40 FULL, steep approach and go-around");
+    }
     static void CheckA319()
     {
         const Airliner type=Airliner.A319;
@@ -884,6 +973,7 @@ internal static class ModelTests
         CheckCl500();
         CheckCeo();
         CheckA319();
+        CheckA318();
         CheckClassic();
         CheckEr();
         CheckAcf();

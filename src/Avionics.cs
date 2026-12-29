@@ -133,7 +133,7 @@ internal sealed partial class Jet
             return;
         }
         for(int x=0;x<=(ng?0:960);x+=960){
-            int tape=six?Mathf.Clamp(Mathf.RoundToInt(equivalentKnots),0,999):kt;
+            int tape=six||a318?Mathf.Clamp(Mathf.RoundToInt(equivalentKnots),0,999):kt;
             Word(x+15,218,"GS "+kt,Cw,2);Word(x+111,218,ap?"CMD    HDG    ALT":"FLT DIR   MANUAL",Cg,2);
             for(int y=-65;y<=65;y++)for(int i=-73;i<=73;i++){
                 float horizon=y*cos-i*sin+pitch*2.8f;
@@ -159,7 +159,7 @@ internal sealed partial class Jet
                 }
             }
             int color=ap?Cm:0x667287;
-            Word(x+(six?15:27),202,(six?"GS ":"")+Mathf.RoundToInt(selectedSpeed*1.943844f).ToString("000"),color,2);
+            Word(x+(six||a318?15:27),202,(six||a318?"GS ":"")+Mathf.RoundToInt(selectedSpeed*1.943844f).ToString("000"),color,2);
             Word(x+243,202,Mathf.RoundToInt(selectedAlt*3.28084f).ToString("00000"),color,2);
             for(int j=-3;j<=3;j++){
                 float a=j*.174533f;
@@ -168,7 +168,7 @@ internal sealed partial class Jet
             }
             Fill(x+16,126,63,18,Cb);Word(x+25,128,tape.ToString("000"),Cg,3);
             Fill(x+241,126,69,18,Cb);Word(x+243,128,ft.ToString("00000"),Cg,3);
-            Word(x+21,44,six?"EAS KT":"GS KT",Cc,2);Word(x+233,44,"ALT FT",Cc,2);
+            Word(x+21,44,six||a318?"EAS KT":"GS KT",Cc,2);Word(x+233,44,"ALT FT",Cc,2);
             Word(x+228,21,"VS "+rate,Cg,2);
             Arc(x+160,-32,87,.63f,2.52f,Cw);Word(x+146,27,hdg,Cw,2);
         }

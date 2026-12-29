@@ -7,7 +7,7 @@ internal sealed partial class Jet
     const int BusBlue=0x627d97,BusFrame=0x405b74,BusTrim=0x92a7b9,BusLight=0xb7cbdb;
     const int BusAmber=0xf1b45e,BusRed=0xa73428,BusPad=0x435e73;
     const float BusTilt=62,BusMcdZ=17.935f,BusMcdY=-.044f;
-    bool twinRmp=>a319||classic;
+    bool twinRmp=>shortBus||classic;
     readonly Transform[] sideControllers=new Transform[2];
     Transform busThrust,busFlaps,busSpeedBrake,busGear,busParking,busMasters;
 
@@ -314,6 +314,7 @@ internal sealed partial class Jet
             int i=r*3+j+1;
             var p=RoofPoint(j*.256f,16.68f+r*.157f);
             float w=j==0?.311f:.193f;
+            if(a318&&i==14){A318EnginePanel(p);continue;}
             Box(BusBlue,p+V(0,.009f,0),V(w,.018f,.151f));
             Legend(systems[i],p-V(0,.001f,.058f),.009f,Letter,-90);
             for(int a=-1;a<=1;a+=2)

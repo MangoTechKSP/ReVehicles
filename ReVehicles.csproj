@@ -5,7 +5,7 @@
     <EnableDefaultItems>false</EnableDefaultItems>
     <Managed Condition="'$(Managed)' == ''">$(MSBuildProjectDirectory)\..\KSP_dlls</Managed>
     <NuGetAudit>false</NuGetAudit>
-    <Version>0.0.15-alpha.1</Version>
+    <Version>0.0.16-alpha.1</Version>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="src\**\*.cs"/>

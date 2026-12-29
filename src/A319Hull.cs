@@ -6,13 +6,13 @@ internal sealed partial class Jet
 
     internal void A319FuselageHulls()
     {
-        if(a319)CeoFuselageHulls();
+        if(shortBus)CeoFuselageHulls();
     }
     void CeoFuselageHulls()
     {
         if(ceoBodyBuilt)return;
         CeoContactHulls();
-        string id=classic?"A321":"A319";
+        string id=a318?"A318":classic?"A321":"A319";
         // Each convex section stays below 255 faces. Split at the changes
         // in keel slope so the tail can rotate without a phantom strike.
         void Shell(string name,params float[] z)

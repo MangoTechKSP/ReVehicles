@@ -31,7 +31,7 @@ public sealed partial class RVJet : ModuleCommand
     [KSPField(isPersistant=true,guiName="Cabin brightness",guiUnits="%",guiFormat="F0")]
     [UI_FloatRange(minValue=15f,maxValue=100f,stepIncrement=1f)]
     public float fourCabinLevel=100;
-    bool CabinDimmable=>JetModel.ClEis(aircraft)||aircraft==Airliner.B736||aircraft==Airliner.B732;
+    bool CabinDimmable=>aircraft==Airliner.A318||JetModel.ClEis(aircraft)||aircraft==Airliner.B736||aircraft==Airliner.B732;
     JetModel.OriginalReverse reverse;
     int loadedMains;
     float runwaySpeed;
@@ -112,6 +112,25 @@ public sealed partial class RVJet : ModuleCommand
     [KSPField(isPersistant=true)] public int entryMask=-1;
     [KSPField(isPersistant=true)] public float doorL1,doorL2,doorR1,doorR2;
     [KSPField(isPersistant=true)] public bool airstairs=true;
+    JetModel.SteepApproach steep;
+    // A saved SAL lever at FULL must never become an ordinary airborne
+    // speed brake on reload. Re-arm manually after loading a saved approach.
+    [KSPField(isPersistant=true)] public bool steepWasSelected;
+    [KSPField(guiName="STEEP APPR")] public string steepStatus="OFF";
+    [KSPEvent(guiActive=false,guiName="Toggle steep approach")]
+    public void ToggleSteep()
+    {
+        if(aircraft!=Airliner.A318||!vessel)return;
+        bool engage=!steep.Selected&&!steep.Ground;
+        if(engage&&(!OwnsActiveCommand()||vessel.packed||contact||!engine||spoilers||
+            spoiler>.01f||atmosphere.Conflict||vessel.radarAltitude<=30)){
+            ScreenMessages.PostScreenMessage("Arm airborne above 30 m with engines on, speed brakes stowed and aircraft control.",4);
+            return;
+        }
+        steep.Select(engage,ref spoilers);
+        steepWasSelected=engage;
+        steepStatus=steep.Status;
+    }
     bool UseAirstairs=>aircraft==Airliner.A319&&airstairs;
     bool StairsUnlocked=>JetModel.CanSelectStairs(aircraft,entryMask,doorL1);
     string StairsLabel=>airstairs?"1L stairs: selected":"1L stairs: off";
@@ -222,6 +241,13 @@ public sealed partial class RVJet : ModuleCommand
         if(HighLogic.LoadedSceneIsFlight)GameEvents.onGamePause.Add(SilenceWarnings);
         aircraft=JetModel.Resolve(variant,airbus,max8,acf);
         airbus=JetModel.IsAirbus(aircraft);
+        bool a318=aircraft==Airliner.A318;
+        Fields[nameof(steepStatus)].guiActive=a318;
+        Events[nameof(ToggleSteep)].guiActive=a318;
+        if(a318&&steepWasSelected){
+            spoilers=steepWasSelected=false;
+            spoiler=0;
+        }
         bool original=aircraft==Airliner.B732;
         Fields[nameof(reverseStatus)].guiActive=original;
         Events[nameof(ToggleReverse)].guiActive=original;
@@ -247,7 +273,7 @@ public sealed partial class RVJet : ModuleCommand
         open=entryMask!=0;
         model = Airframe.Install(part,aircraft);
         if(model&&Airframe.Find(model,out var initial)){
-            if(initial.a319||initial.classic)RestoreRadios(initial);
+            if(initial.shortBus||initial.classic)RestoreRadios(initial);
             if(initial.er||initial.plainNg||initial.vintage)initial.NGStandbyKHz=ngStandby;
             if(initial.cl400){
                 fourCrush=float.IsNaN(fourCrush)?0:Mathf.Clamp01(fourCrush);
@@ -335,7 +361,9 @@ public sealed partial class RVJet : ModuleCommand
             GUI.enabled=enabled;
         }
         if (GUILayout.Button("Gear " + gear.ToString("P0"))) Gear();
-        if (GUILayout.Button("Speed brakes " + spoiler.ToString("P0"))) SpeedBrakes();
+        if(aircraft==Airliner.A318&&GUILayout.Button("STEEP APPR | "+steepStatus))ToggleSteep();
+        string brakeSetting=steep.Selected?(spoilers?"FULL":"RETRACT"):spoiler.ToString("P0");
+        if (GUILayout.Button("Speed brakes " + brakeSetting)) SpeedBrakes();
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("-")) RetractFlaps();
         string setting=JetModel.HasSlatsOnly(aircraft)&&detent==1&&!slatsOnly?"1+F":(airbus?JetModel.AirbusPositions:JetModel.Positions)[detent];
@@ -391,6 +419,13 @@ public sealed partial class RVJet : ModuleCommand
                 airframe.originalReversePower=reverse.Power;
                 airframe.originalReverseExtension=reverse.Extension;
                 airframe.OriginalReversePose(reverse.Extension);
+            }
+            if(airframe.a318){
+                airframe.steepSelected=steep.Selected;
+                airframe.steepLever=steep.Selected&&spoilers;
+                airframe.steepActive=steep.Active;
+                airframe.steepExtension=steep.Extension;
+                airframe.steepCue=steep.Cue;
             }
             if(airframe.cl400)airframe.FourSkidPose(fourCompression);
             if(CabinDimmable)airframe.SetCabinLevel(fourCabinLevel*.01f);
@@ -465,7 +500,6 @@ public sealed partial class RVJet : ModuleCommand
             lastLever=detent;
         }
         flap = JetModel.Approach(flap, (airbus?detent*.25f:JetModel.FlapTarget(detent)), dt, 24);
-        spoiler = JetModel.Approach(spoiler, spoilers ? 1 : 0, dt, 1.4f);
         if (!vessel.mainBody.atmosphereContainsOxygen || rho < .02f) engine = false;
         float throttle=c.mainThrottle;
         if(aircraft==Airliner.B732){
@@ -474,12 +508,12 @@ public sealed partial class RVJet : ModuleCommand
         }
         spool = JetModel.Approach(spool, engine ? .18f + .82f * throttle : 0, dt, 6);
         float thrust = engine ? JetModel.TakeoffThrust(aircraft) * spool * spool * Mathf.Clamp01(rho / 1.225f) : 0;
-        if(rig!=null&&(rig.vintage||rig.six))rig.clFuelKgPerHour=0;
+        if(rig!=null&&(rig.vintage||rig.six||rig.a318))rig.clFuelKgPerHour=0;
         if (thrust > 0)
         {
             double demand = JetModel.FuelDemand(aircraft,thrust,dt);
             double supplied = part.RequestResource("LiquidFuel", demand);
-            if(rig!=null&&(rig.vintage||rig.six))rig.clFuelKgPerHour=JetModel.FuelPerEngine(supplied,dt);
+            if(rig!=null&&(rig.vintage||rig.six||rig.a318))rig.clFuelKgPerHour=JetModel.FuelPerEngine(supplied,dt);
             if(JetModel.ClEis(aircraft)){
                 fourFuelUsedKg+=JetModel.FuelUsedPerEngine(supplied);
                 if(rig!=null)rig.fourFuelUsedKg=fourFuelUsedKg;
@@ -493,6 +527,18 @@ public sealed partial class RVJet : ModuleCommand
             thrust=reverse.Axial(thrust);
             reverseStatus=reverse.Status;
         }
+        bool ordinary=spoilers;
+        if(aircraft==Airliner.A318){
+            // Approximate radio height using the reference gear-to-body
+            // offset. EAS stands in for IAS at low approach speeds.
+            float radio=Mathf.Max(0,(float)vessel.radarAltitude-3.8f);
+            bool configured=!retract&&gear>.999f&&detent==4&&flap>.999f&&equivalentKnots<=177;
+            ordinary=steep.Step(dt,radio,engine&&!atmosphere.Conflict&&!open&&door==0,
+                configured,throttle,loadedMains,ref spoilers);
+            steepWasSelected=steep.Selected||steep.Ground;
+            steepStatus=steep.Cue.Length==0?steep.Status:steep.Cue;
+        }
+        spoiler=JetModel.Approach(spoiler,ordinary?1:0,dt,steep.Ground?.55f:1.4f);
         // Wheels and door interlocks use planet-relative velocity. Only
         // aerodynamic forces and flow angles are relative to the airmass.
         v-=ambientWind;
@@ -516,8 +562,10 @@ public sealed partial class RVJet : ModuleCommand
         float starboard=JetModel.Spoiler(spoiler,surfaceRoll,1);
         float symmetric=(port+starboard)*.5f;
         float highLift=EffectiveFlap;
-        float cl = JetModel.Lift(alpha, highLift, symmetric);
+        float liftSpoiler=aircraft==Airliner.A318?steep.AerodynamicFraction(symmetric):symmetric;
+        float cl = JetModel.Lift(alpha, highLift, liftSpoiler);
         float drag = JetModel.Drag(cl, highLift, symmetric, gear, alpha,aircraft);
+        if(aircraft==Airliner.A318)drag+=steep.ExtraDrag(symmetric);
         float lift = axialLoad * cl;
         bool replacesBody=false;
         Vector3 weatherLoad=vessel.parts.Count==1
@@ -529,7 +577,10 @@ public sealed partial class RVJet : ModuleCommand
             - qS * (v.normalized * drag + r * (.34f * beta)));
         var w = rb.angularVelocity;
         float rate = 10 / Mathf.Max(30, speed);
-        float effectiveRoll=.8f*surfaceRoll+.2f*(starboard-port)/.49f;
+        float differential=starboard-port;
+        if(aircraft==Airliner.A318)
+            differential=JetModel.A318Differential(spoiler,surfaceRoll,steep.Extension,differential);
+        float effectiveRoll=.8f*surfaceRoll+.2f*differential/.49f;
         float rollMoment=JetModel.RollMoment(effectiveRoll,Vector3.Dot(w,f),rate);
         wings.Step(lift+Vector3.Dot(weatherLoad,u),axialLoad*rollMoment,dt,aircraft);
         rb.AddTorque(axialLoad * (f * rollMoment
@@ -657,7 +708,7 @@ public sealed partial class RVJet : ModuleCommand
         grounded |= !support || (deck && deck.vessel && deck.vessel.LandedOrSplashed);
         float angle = JetModel.Steering(steering, local.magnitude);
         Vector3 ahead = Vector3.ProjectOnPlane(Quaternion.AngleAxis(angle, hit.normal) * f, hit.normal).normalized;
-        if(aircraft==Airliner.B732&&x!=0){
+        if((aircraft==Airliner.B732||aircraft==Airliner.A318)&&x!=0){
             loadedMains|=x<0?1:2;
             runwaySpeed=Mathf.Min(runwaySpeed,Vector3.Dot(local,ahead));
         }

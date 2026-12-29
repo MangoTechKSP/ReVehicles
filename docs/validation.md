@@ -1,5 +1,25 @@
 # Flight readiness
 
+## 0.0.16-alpha.1 - Airbus A318-112
+
+The [aircraft notes](A318-112.md) identify the sources, geometry assumptions and hand-flown approach procedure. The 79 [Unity views](../Pics) were rendered with Unity 2019.4.18f1c1 on the Microsoft Basic Render Driver. Active mesh counts exclude passengers and do not predict frame time.
+
+| A318 view | Meshes | Triangles | Submeshes |
+| --- | ---: | ---: | ---: |
+| Outside | 113 | 488,308 | 372 |
+| Distant | 2 | 5,410 | 16 |
+| Interior with exterior | 146 | 861,246 | 513 |
+| Forward view | 140 | 618,936 | 472 |
+
+- The static model measured 31.453 m long, 34.099 m across and 12.790 m high. Inlet clearance was 0.619 m. The 36-blade fan measured 1.735 m across, with 10.2 mm radial clearance. The 11,016 flap samples left at least 136.7 mm longitudinal clearance to the engine mount. Thirteen PhysX rays probed the set of 15 convex collision hulls.
+- The first [gear sequence](../Pics/A318-112-gear-50.png) review exposed an uncut belly. The replacement bay initially put the stowed wheel 2.3 mm into the roof. After correcting the travel, 322 positions across both sides gave a minimum 109 mm between sampled keel door vertices and the wheel envelopes. Stowed wheel vertices cleared the roof by 25 mm and the fore and aft webs by 106 mm. These tests cover the main wheels and keel doors at zero suspension load. They do not prove clearance for every stay, brake line and auxiliary fitting. The shared checks covered 81 gear positions, 57 steering and suspension poses and 404 entry door poses.
+- The asymmetric wing load produced 1.101 m and 0.898 m of spar rise. Verified 40 degree landing flaps, 30 and 8 degree steep approach settings, 48 degree ground spoilers, 30 degree rudder travel, asymmetric elevator limits and two logo lights. Independent review found incorrect roll weighting, an early guidance unlock and a door warning delay. The panel display, geometry and roll calculation now share the same limiter. Tests exercise both roll signs, cancellation and door requests before motion.
+- The 107 passenger positions include the left-only last row. Checked 3,026 walk samples, 87 folding tables, 54 movable shades and two clear exit panes. The 47 registered cockpit controls include separate VHF channels and STEEP APPR. Each pilot can reach the local radio controls. The trim wheel obscures two duplicate right-side targets from the left seat. Verified the dual-radio save callback and restore path. All twelve paint schemes retained the same mesh count.
+- Offline tests covered 2,370 seat labels across sixteen aircraft, 27 A318 drops, four approach timesteps and the optional integration links. Across 380 reduced-order guidance trials the largest final errors were 0.901 m in altitude, 0.079 m/s in speed and 0.024 degrees in heading. Eighteen envelope fault tests passed. These are controller tests without the game physics loop.
+- Both install checks rejected ten malformed packages. Clean extraction and an upgrade preserved one GameData root, one ReVehicles child, 16 aircraft configs, one DLL and the unchanged license. A sentinel in a separate stock directory survived the upgrade.
+
+Live KSP loading, flight and ground handling, crew appearance, saved vessels, frame time and optional mods including FAR, ReAtmo and ReCam remain unverified. Use a separate test save.
+
 ## 0.0.15-alpha.1 - Boeing 737-200 Advanced
 
 See the [aircraft notes](737-200.md) and 72 Unity views in [Pics](../Pics). The Unity 2019.4.18f1c1 checks used the Microsoft Basic Render Driver. Counts describe active geometry without passengers. Submesh totals do not measure frame time.

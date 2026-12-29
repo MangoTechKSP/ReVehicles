@@ -6,11 +6,11 @@ internal sealed partial class Jet
     internal float acfCleanOne;
     // Extend only the constant pressure barrel. Keep the nose, fin, APU,
     // wing mounting and landing gear positions at their own stations.
-    float NeoAft=>a319?JetModel.A319Cut:longBus?-JetModel.AcfStretch:0;
-    float NeoWing=>a319?JetModel.A319WingShift:longBus?JetModel.AcfWingShift:0;
+    float NeoAft=>a318?JetModel.A318Cut:a319?JetModel.A319Cut:longBus?-JetModel.AcfStretch:0;
+    float NeoWing=>a318?JetModel.A318WingShift:a319?JetModel.A319WingShift:longBus?JetModel.AcfWingShift:0;
     float NeoMain=>JetModel.MainStation(type);
     internal float FrontDoor=>six||vintage?SevenSeats.ForwardLeft:classic?ClassicSeats.FrontDoor:er?ErSeats.ForwardLeft:neo?16.02f:shortBoeing?MaxEightSeats.ForwardLeft:15;
-    internal float RearDoor=>original?OriginalSeats.RearDoor:six?SixSeats.RearDoor:cl500?FiveSeats.RearDoor:cl400?FourSeats.RearDoor:classic?ClassicSeats.RearDoor:er?ErSeats.RearDoor:a319?A319Seats.RearDoor:(seven||clSeries)?SevenSeats.RearDoor:acf?AcfSeats.RearDoor:neo?-8.47f:shortBoeing?MaxEightSeats.RearDoor:-13;
+    internal float RearDoor=>original?OriginalSeats.RearDoor:six?SixSeats.RearDoor:cl500?FiveSeats.RearDoor:cl400?FourSeats.RearDoor:classic?ClassicSeats.RearDoor:er?ErSeats.RearDoor:a318?A318Seats.RearDoor:a319?A319Seats.RearDoor:(seven||clSeries)?SevenSeats.RearDoor:acf?AcfSeats.RearDoor:neo?-8.47f:shortBoeing?MaxEightSeats.RearDoor:-13;
     internal Vector3 DeckOffset=>neo?V(0,-.34f,1.13f):Vector3.zero;
     internal float DoorStation(int index)=>er&&index==2?ErSeats.ForwardRight:(plainNg||vintage)&&index==2?SevenSeats.ForwardRight:shortBoeing&&index==2?MaxEightSeats.ForwardRight:index%2==0?FrontDoor:RearDoor;
     static readonly float[,] neoTaper={
@@ -46,13 +46,16 @@ internal sealed partial class Jet
         for(int s=-1;s<=1;s+=2){
             if(a319&&s<0)StairOpening();
             else{
-                Band(s,-16.51f+NeoAft,WellStart,-Mathf.PI/2,-.47f,Belly);
+                if(a318){
+                    Band(s,-16.51f+NeoAft,NeoMain-BayHalf,-Mathf.PI/2,-.47f,Belly);
+                    Band(s,NeoMain+BayHalf,WellStart,-Mathf.PI/2,-.47f,Belly);
+                }else Band(s,-16.51f+NeoAft,WellStart,-Mathf.PI/2,-.47f,Belly);
                 Band(s,-16.51f+NeoAft,16.49f,-.47f,-.425f,StripePaint);
                 Band(s,-16.51f+NeoAft,16.49f,-.425f,-.25f,SkinPaint);
             }
             Band(s,-16.51f+NeoAft,16.49f,.85f,Mathf.PI/2,SkinPaint);
             Band(s,-16.51f+NeoAft,RearDoor-DoorHalf(s,RearDoor),-.25f,.85f,SkinPaint);
-            if(classic)ClassicBarrel(s);else if(a319)A319Barrel(s);else if(acf)AcfBarrel(s);else A320Barrel(s);
+            if(classic)ClassicBarrel(s);else if(shortBus)ShortBarrel(s);else if(acf)AcfBarrel(s);else A320Barrel(s);
             foreach(float station in new[]{FrontDoor,RearDoor})Jamb(s,station);
             AirbusNose(s);
             Titles(s);
@@ -64,15 +67,15 @@ internal sealed partial class Jet
                 },s<0);
             }
             var badge=Skin(s,-7.28f+NeoAft,.534f,.027f);
-            Legend(classic?"A321-231":a319?"A319-112":ceo?"A320-214":acf?"A321 NEO":"A320 NEO",badge,.088f,Title,0,-s*90);
+            Legend(classic?"A321-231":a318?"A318-112":a319?"A319-112":ceo?"A320-214":acf?"A321 NEO":"A320 NEO",badge,.088f,Title,0,-s*90);
         }
         Rod(Steel,V(0,1.06f,-16.51f+NeoAft),V(0,1.06f,-16.42f+NeoAft),.117f,32);
         Rod(Dark,V(0,1.06f,-16.513f+NeoAft),V(0,1.06f,-16.51f+NeoAft),.09f,32);
         Ball(SkinPaint,V(0,2.054f,.55f+NeoWing),V(.4f,.14f,.85f),24);
         Ball(0xee3434,V(0,2.071f,4.17f+NeoWing),V(.081f,.038f,.071f));
-        Ball(Belly,V(0,-1.65f,4.4f+NeoWing),V(1.968f,.566f,4.64f),46);
+        if(a318)A318Belly();else Ball(Belly,V(0,-1.65f,4.4f+NeoWing),V(1.968f,.566f,4.64f),46);
         for(int n=0;n<3;n++){
-            float z=12.73f-n*(a319?5.27f:longBus?9.51f:6.34f);
+            float z=12.73f-n*(a318?4.69f:a319?5.27f:longBus?9.51f:6.34f);
             Panel(White,V(-.026f,2.044f,z),V(-.019f,2.376f,z-.185f),
                 V(-.019f,2.376f,z-.24f),V(-.026f,2.044f,z-.32f),true);
         }

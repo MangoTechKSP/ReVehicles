@@ -1,5 +1,14 @@
 # Change log
 
+## 0.0.16-alpha.1 - Airbus A318-112
+
+- Add the short A318 passenger body, tall fin, swept stabilizers, working logo lights, CFM56-5B9/P engines and shaped main strut covers.
+- Cut the A318 wheel bays through the belly and lower wing. Sequence both keel doors with the two retracting legs and check door and tire clearances.
+- Fit 107 passenger positions, 87 folding tables, 54 shades, three lavatories, two galleys and 12 paints. Keep the last three seats on the left.
+- Add the STEEP APPR pushbutton, integrated standby instrument, heading indicator, ECAM indications and visual height cues. Animate spoilers 3 and 4 at 30 degrees for approach and 8 degrees in the flare. Keep roll authority and check ground deployment.
+- Use the same roll and speed brake limits for the A318 flight controls page, physical roll response and moving panels. Guard autopilot engagement during retraction and monitor door commands before the first animation frame.
+- Check the single GameData installation with sixteen part configurations, one plugin and the original license.
+
 ## 0.0.15-alpha.1 - Boeing 737-200 Advanced
 
 - Add a 30.53 m Original with a 28.35 m wing, swept tail, 12 convex contact proxies, four working entry doors and two JT8D-17s.

@@ -68,6 +68,7 @@ internal sealed partial class Jet
             bool pulse=navigationOn&&(blink<.059f||(blink>.152f&&blink<.211f));
             if(wingFlash!=pulse){wingFlash=pulse;Luminous(WingStrobe,pulse,3.1f);}
         }
+        if(a318)A318TailLights();
         if(!cabin||!cabin.gameObject.activeInHierarchy)return;
         Indicate(0,landingOn);Indicate(1,lampsOn);Indicate(2,taxiOn);
         Indicate(3,indicatedDoor>.001f);Indicate(4,beaconOn);

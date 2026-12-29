@@ -178,6 +178,7 @@ internal sealed partial class Jet
         for(int r=0;r<6;r++)for(int j=-1;j<=1;j++)
         {
             int i=r*3+j+1;
+            if(a318&&i==14)continue;
             var p=RoofPoint(j*.256f,16.68f+r*.157f);
             float w=j==0?.311f:.193f;
             string[] names=tags[i].Split(' ');

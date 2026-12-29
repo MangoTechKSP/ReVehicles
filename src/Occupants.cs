@@ -11,7 +11,8 @@ internal sealed partial class Jet
         if(rows==null){
             var left=cabin.Find("Seating -1");
             var right=cabin.Find("Seating 1");
-            rows=original?new[]{left,right,cabin.Find("737-200 folding tables"),cabin.Find("737-200 sliding shades"),
+            rows=a318?new[]{left,right,cabin.Find("A318 folding tables"),cabin.Find("A318 sliding shades"),
+                cabin.Find("A318 service modules")}:original?new[]{left,right,cabin.Find("737-200 folding tables"),cabin.Find("737-200 sliding shades"),
                 cabin.Find("737-200 service modules")}:six?new[]{left,right,cabin.Find("737-600 folding tables"),cabin.Find("737-600 sliding shades"),
                 cabin.Find("737-600 service modules")}:cl500?new[]{left,right,cabin.Find("737-500 folding tables"),cabin.Find("737-500 sliding shades"),
                 cabin.Find("737-500 service modules")}:cl400?new[]{left,right,cabin.Find("737-400 folding tables"),cabin.Find("737-400 sliding shades"),

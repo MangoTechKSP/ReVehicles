@@ -123,10 +123,11 @@ public sealed partial class RVJet
                 if(aircraft==Airliner.A321Ceo&&Airframe.Find(model,out var classicDeck))
                     classicDeck.ClassicAction(action,sign);
                 break;
+            case Jet.Command.SteepApproach:ToggleSteep();break;
             case Jet.Command.Rmp1Mhz:case Jet.Command.Rmp1Khz:case Jet.Command.Rmp1Swap:case Jet.Command.Rmp1Tx:
             case Jet.Command.Rmp2Mhz:case Jet.Command.Rmp2Khz:case Jet.Command.Rmp2Swap:case Jet.Command.Rmp2Tx:
             case Jet.Command.WxPower:case Jet.Command.WxTilt:case Jet.Command.PanelDim:
-                if((aircraft==Airliner.A319||aircraft==Airliner.A321Ceo)&&Airframe.Find(model,out var bus319))
+                if((JetModel.IsShortBus(aircraft)||aircraft==Airliner.A321Ceo)&&Airframe.Find(model,out var bus319))
                     frequency=bus319.A319Action(action,frequency,sign);
                 break;
             case Jet.Command.Speed:AdjustSpeed(5*sign);break;
@@ -273,6 +274,16 @@ public sealed partial class RVJet
                 // Tied-back class divider and the opaque outboard screen.
                 Block(new Vector3(.507f*s,.685f,11.42f),new Vector3(.21f,1.333f,.044f));
                 Block(new Vector3(1.261f*s,.717f,11.42f),new Vector3(1.014f,.57f,.033f));
+            }else if(aircraft==Airliner.A318){
+                Block(new Vector3(.99f*s,.46f,s<0?17.0885f:A318Seats.FrontGalley+.157f),new Vector3(1.24f,1.77f,s<0?.603f:.638f));
+                Block(new Vector3(1.019f*s,.44f,A318Seats.FrontPartition),new Vector3(1.271f,1.76f,.062f));
+                Block(new Vector3(.5495f*s,.6955f,A318Seats.Divider),new Vector3(.301f,1.341f,.048f));
+                Block(new Vector3(1.196f*s,.727f,A318Seats.Divider),new Vector3(.887f,.634f,.035f));
+                Block(new Vector3(.99f*s,.46f,s<0?-3.3275f:A318Seats.RearGalley-.15f),new Vector3(1.18f,1.77f,s<0?.729f:.65f));
+                // The short bank is on the left. The third lavatory is on the right.
+                if(s>0)Block(new Vector3(.99f,.44f,(A318Seats.RearPartition+A318Seats.RearLav)*.5f),
+                    new Vector3(1.24f,1.76f,A318Seats.RearLav-A318Seats.RearPartition));
+                else Block(new Vector3(-.99f,.44f,A318Seats.RearPartition-.076f),new Vector3(1.24f,1.76f,.196f));
             }else if(aircraft==Airliner.A319){
                 Block(new Vector3(.99f*s,.46f,s<0?17.0885f:A319Seats.FrontGalley+.157f),new Vector3(1.24f,1.77f,s<0?.603f:.638f));
                 Block(new Vector3(1.019f*s,.44f,A319Seats.FrontPartition),new Vector3(1.271f,1.76f,.062f));
@@ -333,7 +344,7 @@ public sealed partial class RVJet
         }
         // Seated passengers can reach shades and trays, but cannot reach
         // through an occupant or an intervening seatback.
-        if((aircraft==Airliner.A319||aircraft==Airliner.B736||JetModel.Vintage(aircraft)||aircraft==Airliner.B739||aircraft==Airliner.A321Ceo)&&walk.Seat>=2){
+        if((JetModel.IsShortBus(aircraft)||aircraft==Airliner.B736||JetModel.Vintage(aircraft)||aircraft==Airliner.B739||aircraft==Airliner.A321Ceo)&&walk.Seat>=2){
             int firstEconomy=JetModel.FirstEconomy(aircraft);
             for(int i=2;i<JetModel.Capacity(aircraft);i++){
                 if(!JetModel.Seat(aircraft,i,out float x,out float z)||
@@ -342,7 +353,7 @@ public sealed partial class RVJet
                 // occludes the latch and passengers behind them.
                 if(i!=walk.Seat&&walk.Occupied(i))
                     Block(new Vector3(x,.37f,z-.032f),new Vector3(i<firstEconomy?.53f:.42f,.94f,.47f));
-                else if(aircraft==Airliner.B736||JetModel.Vintage(aircraft)||aircraft==Airliner.B739||aircraft==Airliner.A321Ceo)
+                else if(aircraft==Airliner.A318||aircraft==Airliner.B736||JetModel.Vintage(aircraft)||aircraft==Airliner.B739||aircraft==Airliner.A321Ceo)
                     Block(new Vector3(x,.345f,z-.204f),new Vector3(i<firstEconomy?.53f:.414f,.64f,.092f));
             }
         }
@@ -389,7 +400,7 @@ public sealed partial class RVJet
             var crossing=ray.GetPoint(wall);
             int side=k<2?-1:1;
             float width=2*jet.DoorHalf(side,station);
-            float height=jet.vintage||jet.plainNg||jet.er||jet.a319||jet.classic?jet.OpeningHeight(side,station):1.86f;
+            float height=jet.vintage||jet.plainNg||jet.er||jet.shortBus||jet.classic?jet.OpeningHeight(side,station):1.86f;
             if(wall<=0||Mathf.Abs(crossing.z-station)>width*.5f||crossing.y<-.45f||crossing.y>height-.45f)continue;
             // The jamb remains reachable while the leaf is outboard.
             bool jamb=Requested(k) && Hit(new Vector3(Mathf.Sign(center.x)*(airbus?1.817f:1.72f),.41f,station+width*.5f-.092f),new Vector3(.15f,.51f,.174f));
@@ -399,7 +410,7 @@ public sealed partial class RVJet
             }
         }
         float forward=jet.original?15.30f:jet.six||jet.cl500?15.17f:jet.cl400?14.65f:jet.er?ErSeats.FrontLav:jet.seven||jet.cl300?SevenSeats.FrontLav:jet.ng?NGSeats.FrontLav:airbus?15.22f:max8?14.73f:14.22f;
-        float rear=jet.original?OriginalSeats.RearPartition:jet.six?SixSeats.RearLav:jet.cl500?FiveSeats.RearLav:jet.cl400?FourSeats.RearLav:jet.classic?ClassicSeats.RearLav:jet.er?ErSeats.RearLav:jet.a319?A319Seats.RearPartition:jet.seven||jet.cl300?SevenSeats.RearLav:jet.ng?NGSeats.RearLav:jet.ceo?CeoSeats.RearLav:acf?-14.65f:airbus?-7.60f:max8?-9.89f:-12.06f;
+        float rear=jet.original?OriginalSeats.RearPartition:jet.six?SixSeats.RearLav:jet.cl500?FiveSeats.RearLav:jet.cl400?FourSeats.RearLav:jet.classic?ClassicSeats.RearLav:jet.er?ErSeats.RearLav:jet.a318?A318Seats.RearPartition:jet.a319?A319Seats.RearPartition:jet.seven||jet.cl300?SevenSeats.RearLav:jet.ng?NGSeats.RearLav:jet.ceo?CeoSeats.RearLav:acf?-14.65f:airbus?-7.60f:max8?-9.89f:-12.06f;
         if(ray.origin.z<forward&&ray.origin.z>rear&&walk.Seat<0){
             int capacity=JetModel.Capacity(aircraft),firstEconomy=JetModel.FirstEconomy(aircraft);
             for(int i=2;i<capacity;i++){
@@ -412,10 +423,10 @@ public sealed partial class RVJet
             }
         }
         int shade=-1,tray=-1;
-        if((jet.six||jet.er||jet.classic||jet.vintage)&&jet.FindTray(ray,best,out int traySeat,out float trayDist)&&trayDist>0&&trayDist<best){
+        if((jet.a318||jet.six||jet.er||jet.classic||jet.vintage)&&jet.FindTray(ray,best,out int traySeat,out float trayDist)&&trayDist>0&&trayDist<best){
             best=trayDist;tray=traySeat;target=4000+tray;seat=-1;label="Tray table";
         }
-        if((jet.a319||jet.six||jet.er||jet.classic||jet.vintage)&&jet.FindShade(ray,best,out int hitShade,out float shadeDist)&&shadeDist>0&&shadeDist<best){
+        if((jet.shortBus||jet.six||jet.er||jet.classic||jet.vintage)&&jet.FindShade(ray,best,out int hitShade,out float shadeDist)&&shadeDist>0&&shadeDist<best){
             shade=hitShade;target=3000+shade;seat=-1;label="Window shade";
         }
         if(label==null){pressedButton=-1;return;}

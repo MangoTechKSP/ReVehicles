@@ -108,14 +108,28 @@ public sealed partial class RVJet
                 ? "\n\n座位图保留了第 9 排右侧乘务员位置和第 22、23 排通往出口的空间。点击附近的遮光板或前排座椅上的桌板。机翼前后的两对紧急出口固定，前后端共四扇舱门可操作。"
                 : "\n\nRow 9 leaves space for an attendant on the right. Rows 22 and 23 leave room for the exit path. Click nearby window shades or trays on the seat ahead. The two pairs of intermediate exits are fixed. The four end doors operate individually.";
         }
-        if(aircraft==Airliner.A319||classic){
-            if(!classic&&guideIndex==0)body.text=guideChinese
+        if(aircraft==Airliner.A318){
+            if(guideIndex==0)body.text=guideChinese
+                ? "在飞机库搜索 A318-112，单独放置飞机后从部件菜单打开 Flight deck。驾驶舱 2 席，头等舱 8 席，经济舱 99 席。两台 CFM56-5B9/P 合计额定起飞推力 207.28 千牛。参考运营空重 38.818 吨，满油另加 19.004 吨。WV005 参考最大着陆重量为 57.5 吨，满油时空机已略高于此值。"
+                : "Search for A318-112 and place it alone. Open Flight deck from the part menu. There are two pilot seats, eight first-class seats and 99 economy seats. The CFM56-5B9/P pair is rated at 207.28 kN. Reference operating empty mass is 38.818 t, plus 19.004 t of fuel when full. This exceeds the 57.5 t WV005 landing reference even before payload.";
+            if(guideIndex==2)body.text+=guideChinese
+                ? "\n\n1+F 时缝翼 18°、襟翼 10°。起飞加速到约 210 节等效空速后襟翼自动收回。FULL 时缝翼 27°、襟翼 40°。"
+                : "\n\n1+F gives 18° slats and 10° flaps. During acceleration the flaps retract at about 210 kt equivalent airspeed. FULL gives 27° slats and 40° flaps.";
+            if(guideIndex==4)body.text+=guideChinese
+                ? "\n\n最后一排仅有左侧 19A、19B、19C。第 7 和 8 排之间可横移至固定出口。点击窗框和前排椅背桌板操作，部件菜单可调客舱亮度。"
+                : "\n\nThe last row has only 19A, 19B and 19C on the left. Cross between rows 7 and 8 to reach the fixed exit. Click the shades and seatback trays to use them. Adjust cabin brightness in the part menu.";
+            if(guideIndex==5)body.text=guideChinese
+                ? "选装陡峭进近由玩家手飞，最大参考下滑角 5.5°，不会自动捕获下滑道或拉平。发动机运行，空中高于 30 米，先收减速板，在顶板或部件菜单开启 STEEP APPR。断开自动驾驶，放下起落架和 FULL 襟翼，等效空速不超过 177 节时选减速板 FULL，在最后进近前确认 ACTIVE。参考速度比常规进近增加 8 节。\n\n只有 3、4 号扰流板对称升至 30°。画面在约 117 和 90 英尺提示 STANDBY，85 英尺收至 8°，63 英尺提示 FLARE。收油门手动拉平，两侧主轮接地后自动展开地面扰流板。复飞时加大油门并确认收回减速板。读档后需重新预选。"
+                : "Fly manually. The optional steep approach aids slopes up to 5.5° without tracking a glide path or flaring automatically. Above 30 m with engines running and speed brakes stowed, select STEEP APPR overhead or in the part menu. Disconnect AP, lower gear and select FULL flaps. At or below 177 kt EAS set speed brakes FULL and confirm ACTIVE before final. Add 8 kt to the usual reference speed.\n\nPanels 3 and 4 extend to 30°. Visual STANDBY cues appear at 117 and 90 ft. At 85 ft the panels retract to 8°. FLARE appears at 63 ft. Idle and flare manually. Both mains loaded at idle deploy ground spoilers. For a go-around, advance thrust and confirm speed brakes retracted. Re-arm after reloading.";
+        }
+        if(JetModel.IsShortBus(aircraft)||classic){
+            if(aircraft==Airliner.A319&&guideIndex==0)body.text=guideChinese
                 ? "在飞机库搜索 A319-112，单独放置飞机并指派飞行员。通过右键菜单打开 Flight deck。CFM56-5B6 双发，参考运营空重 39.725 吨，标准油箱可装约 19.004 吨燃油。驾驶舱 2 席，前两排 8 席，经济舱 116 席。第 22 排只有右侧 22E 和 22F。"
                 : "Place the A319-112 alone in the SPH, assign a pilot and open Flight deck from the part menu. It has two CFM56-5B6 engines, a reference operating empty mass of 39.725 t and 19.004 t of usable fuel. There are two pilots, eight seats in the first two rows and 116 economy seats. Row 22 has only 22E and 22F on the right.";
             if(guideIndex==1)body.text+=guideChinese
                 ? "\n\n每台 RMP 的同轴旋钮左半调 1 MHz，右半调 25 kHz。左键增加，右键减少。双箭头交换工作和备用频率。任一音频台的前两颗话筒键选择塔台发送用的 VHF 1 或 2。INTEG 调显示亮度。SYS 启用雷达面板，TILT 调俯仰。WX NO DATA 表示没有模拟气象回波。"
                 : "\n\nOn either RMP, use the left half of the knob for 1 MHz steps or the right half for 25 kHz. Left-click to increase, right-click to decrease. Swap active and standby with the double arrow. Select VHF 1 or 2 for tower calls on either audio panel. INTEG dims the screens. SYS powers the radar panel and TILT sets its angle. WX NO DATA means weather returns are unavailable.";
-            if(!classic&&guideIndex==4)body.text+=guideChinese
+            if(aircraft==Airliner.A319&&guideIndex==4)body.text+=guideChinese
                 ? "\n\n左键点击客舱窗帘开关遮光板。1L 登机梯默认启用。完全关闭 1L 后，可在右键菜单或 Flight deck 切换 1L stairs。开门时先开门再展梯，关闭时先收梯再关门，全程约 12 秒。飞机移动时会加速收回。登机梯只供观看，不提供碰撞支撑。"
                 : "\n\nClick a cabin window to move its shade. The 1L stairs are selected by default. With 1L fully shut, change 1L stairs from the part menu or Flight deck. The door opens before the stairs deploy and closes after they retract. Allow 12 seconds each way. Unsafe motion triggers fast retraction. These stairs have no walkable surface.";
         }
@@ -126,7 +140,7 @@ public sealed partial class RVJet
             if(guideIndex==1)body.text+=guideChinese
                 ? "\n\n用中央面板上的 ENG、DOOR、WHEEL、F/CTL 和 STS 切换系统显示页。点击 CHRONO 操作计时器。左右驾驶位的桌板可分别收放。"
                 : "\n\nUse ENG, DOOR, WHEEL, F/CTL and STS on the centre panel to select a system page. Click CHRONO to operate the timer. Each pilot has a separate retractable table.";
-            if(!classic&&guideIndex==2)body.text+=guideChinese
+            if(!classic&&aircraft!=Airliner.A318&&guideIndex==2)body.text+=guideChinese
                 ? "\n\n低速选择 1 时，1+F 放出 18° 缝翼和 10° 襟翼。加速至约 210 节等效空速后，襟翼自动收回，缝翼保持伸出。FULL 时缝翼 27°，襟翼 35°。"
                 : "\n\nAt low speed, selecting 1 gives 1+F with 18° slats and 10° flaps. At about 210 kt equivalent airspeed, flaps retract automatically while the slats remain out. FULL gives 27° slats and 35° flaps.";
         }

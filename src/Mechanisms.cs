@@ -143,6 +143,7 @@ internal sealed partial class Jet
         var p=vintage?V(ClHalfTrack*s,nose?-1.06f:ClTrunnionY,nose?MaxNoseZ:MaxMainZ):
             neo?V(3.795f*s,nose?-1.582f:-.94f,nose?15.99f:NeoMain):V(2.86f*s,-1.02f,nose?MaxNoseZ:MaxMainZ);
         if(nose)NoseBay();else GearMount(s,p);
+        if(!nose&&a318)A318MainLeaf(s);
         var g=Begin(nose?"Nose gear":"Main gear",root,p);
         wheels.Add(new Joint(g,nose?Vector3.right:Vector3.forward,nose?-1:-s));
         float r=TyreRadius(nose);
@@ -189,7 +190,7 @@ internal sealed partial class Jet
     bool individualEntries;
     internal void SetEntries(float l1,float l2,float r1,float r2,int requested=0)
     {
-        if(classic)commandedDoors=requested&15;
+        if(classic||a318)commandedDoors=requested&15;
         individualEntries=true;
         entryTravel[0]=l1;entryTravel[1]=l2;entryTravel[2]=r1;entryTravel[3]=r2;
     }
@@ -201,11 +202,11 @@ internal sealed partial class Jet
             if(lowGear.gameObject.activeSelf!=(gear>.5f))lowGear.gameObject.SetActive(gear>.5f);
             return;
         }
-        if((a319||six||er||classic||vintage)&&cabin&&cabin.gameObject.activeInHierarchy){
+        if((shortBus||six||er||classic||vintage)&&cabin&&cabin.gameObject.activeInHierarchy){
             StepShades(dt);
-            if(six||er||classic||vintage)StepTrays(dt);
+            if(a318||six||er||classic||vintage)StepTrays(dt);
         }
-        if(neo&&cabin&&cabin.gameObject.activeInHierarchy)AirbusMotion(roll,pitch,leverThrust,spoiler,FlapSelector<0?flap:FlapSelector/4f,gear,dt);
+        if(neo&&cabin&&cabin.gameObject.activeInHierarchy)AirbusMotion(roll,pitch,leverThrust,a318&&(steepLever||steepActive)?1:spoiler,FlapSelector<0?flap:FlapSelector/4f,gear,dt);
         else if(yokes[0]&&yokes[0].gameObject.activeInHierarchy){
         if(er)ErShadeMotion(dt);
         foreach(var yoke in yokes)yoke.localRotation=Quaternion.Euler(pitch*10,0,-roll*76);
@@ -232,7 +233,7 @@ internal sealed partial class Jet
         }
         foreach(var a in ailerons)a.Turn(a.sign*JetModel.Aileron(roll,a.sign));
         float fowler=1-(1-flap)*(1-flap);
-        float deflection=classic?JetModel.ClassicTrailing(flap,acfCleanOne):acf?JetModel.AcfTrailing(flap,acfCleanOne):ceo?JetModel.CeoTrailing(flap,acfCleanOne):neo?JetModel.NeoTrailing(flap):JetModel.FlapPosition(flap,true);
+        float deflection=a318?JetModel.A318Trailing(flap,acfCleanOne):classic?JetModel.ClassicTrailing(flap,acfCleanOne):acf?JetModel.AcfTrailing(flap,acfCleanOne):ceo?JetModel.CeoTrailing(flap,acfCleanOne):neo?JetModel.NeoTrailing(flap):JetModel.FlapPosition(flap,true);
         float flapTravel=flap;
         if(acf||ceo){
             // Configuration 1 can be slats only. Extension and the aft slot
@@ -251,8 +252,15 @@ internal sealed partial class Jet
             a.pivot.localPosition=a.origin+V(0,-.126f*flapTravel,(vintage?-.353f:-.56f)*fowler);
         }
         if(vintage)ClTrackPose(flap,wings.left,wings.right);
-        foreach(var a in elevators)a.Turn(pitch*23);
-        foreach(var a in spoilers)a.Turn(48*JetModel.Spoiler(spoiler,roll,a.sign));
+        foreach(var a in elevators)a.Turn(pitch*(a318?(pitch>=0?30:15):23));
+        for(int i=0;i<spoilers.Count;i++){
+            var panel=spoilers[i];
+            // Five panels per A318 wing, numbered from the inboard end.
+            // Superimpose roll demand before applying the travel limits.
+            float demand=a318?JetModel.A318Panel(spoiler,roll,panel.sign,i%5,steepExtension):
+                JetModel.Spoiler(spoiler,roll,panel.sign);
+            panel.Turn(48*demand);
+        }
         foreach(var a in fans)a.pivot.Rotate(Vector3.forward,spool*dt*1630);
         float doorsOpen=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.32f,gear));
         float forwardOpen=doorsOpen*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.79f,1,gear)));
@@ -260,18 +268,19 @@ internal sealed partial class Jet
             bayDoors[i].localRotation=Quaternion.AngleAxis((i==0?-1:1)*doorsOpen*96,hingeAxes[i]);
             if(neo)forwardLeaves[i].localRotation=Quaternion.AngleAxis((i==0?-1:1)*forwardOpen*96,hingeAxes[i]);
         }
+        if(a318)A318DoorMotion(gear);
         foreach(var a in wheels){
             bool nose=a.axis.x>.9f;
-            float travel=Mathf.SmoothStep(0,1,Mathf.InverseLerp(nose?.19f:0,1,gear));
-            a.Turn((1-travel)*(nose?92:neo?94:vintage?90:six?SixGearAngle:88));
+            float travel=Mathf.SmoothStep(0,1,Mathf.InverseLerp(nose||a318?.19f:0,!nose&&a318?.81f:1,gear));
+            a.Turn((1-travel)*(nose?92:a318?81.75f:neo?94:vintage?90:six?SixGearAngle:88));
             if(!nose){
                 int side=a.origin.x<0?-1:1;
                 FoldStay(side<0?0:1,side);
             }else if(vintage)ClNoseBrace(a.pivot);
-            bool visible=gear>.001f||((vintage||six)&&!nose);
+            bool visible=gear>.001f||((vintage||six||a318)&&!nose);
             if(a.pivot.gameObject.activeSelf!=visible)a.pivot.gameObject.SetActive(visible);
         }
-        rudder.localRotation=Quaternion.AngleAxis(-yaw*26,original?OriginalRudderAxis:six?SixRudderAxis:clSeries?ClRudderAxis:neo?V(0,a319?6.365f:6.51f,-1.2f):V(0,BoeingFinHeight-1.35f,-1.71f));
+        rudder.localRotation=Quaternion.AngleAxis(-yaw*(a318?30:26),a318?A318RudderAxis:original?OriginalRudderAxis:six?SixRudderAxis:clSeries?ClRudderAxis:neo?V(0,a319?6.365f:6.51f,-1.2f):V(0,BoeingFinHeight-1.35f,-1.71f));
         for(int i=0;i<4;i++){
             int s=i<2?-1:1;
             float z=DoorStation(i);

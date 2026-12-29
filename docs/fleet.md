@@ -34,7 +34,7 @@ Each row is one aircraft. The order prioritizes the first pair, then common deri
 | 13 | P1 | [737-500](737-500.md) | 22-38 | Short Classic, four-seat exit row, thrust gates and pilot lighting. [Engineering preview](validation.md#0013-alpha1---boeing-737-500) |
 | 14 | P1 | [737-600](737-600.md) | 20-38 | Three-piece main doors, display source selection and short NG wing loading. [Engineering preview](validation.md#0014-alpha1---boeing-737-600) |
 | 15 | P1 | [737-200 Advanced](737-200.md) | 50-84 | JT8D-17s, linked target reversers, analog deck and asymmetric 102-seat cabin. [Engineering preview](validation.md#0015-alpha1---boeing-737-200-advanced) |
-| 16 | P1 | A318-100 | 28-46 | Short body, larger fin and low-speed handling |
+| 16 | P1 | [A318-112](A318-112.md) | 28-46 | 107 passengers, CFM56-5B9/P, taller fin and steep approach. [Engineering preview](validation.md#0016-alpha1---airbus-a318-112) |
 | 17 | P1 | A319neo | 24-40 | Engine clearance, cabin and climb performance |
 | 18 | P1 | A321XLR | 35-60 | Rear center tank, mass distribution and high lift |
 | 19 | P2 | 747-400 | 110-175 | Upper deck, body gear steering and four engines |

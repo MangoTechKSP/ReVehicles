@@ -3,8 +3,8 @@ using UnityEngine;
 // The CEO installations share a centre stack and ECAM control panel.
 internal sealed partial class Jet
 {
-    string CeoType=>classic?"A321-231":a319?"A319-112":"A320-214";
-    string CeoEngineType=>classic?"V2533-A5":a319?"CFM56-5B6":"CFM56-5B4";
+    string CeoType=>classic?"A321-231":a318?"A318-112":a319?"A319-112":"A320-214";
+    string CeoEngineType=>classic?"V2533-A5":a318?"CFM56-5B9/P":a319?"CFM56-5B6":"CFM56-5B4";
     const float CeoUpper=.221f,CeoLower=.053f,CeoDisplayZ=18.058f;
     static Vector3 CeoClock=>V(.167f,.178f,18.082f);
     static Vector3 CeoGear=>V(.144f,.083f,18.093f);
@@ -33,6 +33,7 @@ internal sealed partial class Jet
             for(int j=-1;j<=1;j+=2)Fastener(V(.204f*s,.132f+.162f*j,18.106f),.003f);
         }
         if(classic)ClassicCentre();
+        else if(a318)A318Centre();
         else if(a319)A319Standby();
         else{
             // ISIS and its caged barometric selector. The fitted blank below it

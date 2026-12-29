@@ -45,7 +45,35 @@ internal sealed partial class Jet
             // The moving slat caps the cutout. Back the slot with a curved, dark nose.
             foreach(int f in new[]{1,-1})
             {
-                Grid(0xc6cfd6,8,17,(u,v)=>{
+                if(a318&&i==0&&f<0){
+                    // Split the lower wing skin at the wheel bay. Hold the
+                    // cut at fixed fuselage stations across the swept chord.
+                    float Limit(float x,int sign){
+                        float z=NeoMain-NeoWing+sign*BayHalf;
+                        return Mathf.InverseLerp(P(x,0,0).z,P(x,1,0).z,z);
+                    }
+                    Grid(0x424e56,24,8,(u,v)=>{
+                        float x=Mathf.Lerp(a,4.109f,u);
+                        var p=P(x,Mathf.Lerp(Limit(x,1),Limit(x,-1),v),.93f);
+                        p.y=Mathf.Lerp(-.557f,p.y,Mathf.InverseLerp(2.12f,2.208f,x));
+                        return p;
+                    },s>0);
+                    foreach(int sign in new[]{-1,1})
+                        Grid(0xc6cfd6,8,sign>0?13:2,(u,v)=>{
+                            float x=Mathf.Lerp(a,4.109f,u),cut=Limit(x,sign);
+                            return P(x,sign>0?Mathf.Lerp(nose,cut,v):Mathf.Lerp(cut,Edge(x),v),f);
+                        },s*f<0);
+                    Grid(0xc6cfd6,2,17,(u,v)=>{
+                        float x=Mathf.Lerp(4.109f,b,u);
+                        return P(x,Mathf.Lerp(nose,Edge(x),v),f);
+                    },s*f<0);
+                    foreach(int sign in new[]{-1,1})
+                        Grid(0x485460,8,1,(u,v)=>{
+                            float x=Mathf.Lerp(a,4.109f,u);
+                            return P(x,Limit(x,sign),2*v-1);
+                        },s*sign>0);
+                    Grid(0x485460,4,1,(u,v)=>P(4.109f,Mathf.Lerp(Limit(4.109f,-1),Limit(4.109f,1),u),2*v-1),s<0);
+                }else Grid(0xc6cfd6,8,17,(u,v)=>{
                     float x=Mathf.Lerp(a,b,u);
                     return P(x,Mathf.Lerp(nose,Edge(x),v),f);
                 },s*f<0);
@@ -75,7 +103,7 @@ internal sealed partial class Jet
             }
             // Inspection covers and fuel panel seams below the wing. Lay
             // the outlines on the changing aerofoil instead of flat decals.
-            if(i<6){
+            if(i<6&&!(a318&&i==0)){
                 Grid(0x909da9,6,1,(u,v)=>P(Mathf.Lerp(a,b,u),.559f+.0026f*v,-1)-Vector3.up*.004f,s>0);
                 for(int panel=0;panel<3;panel++){
                     float mid=Mathf.Lerp(a,b,(panel+.5f)/3);
@@ -250,8 +278,19 @@ internal sealed partial class Jet
         // Cosine spacing resolves both the nose radius and the aft break.
         float T(float u)=>.5f-.5f*Mathf.Cos(u*Mathf.PI);
         Grid(SkinPaint,42,6,(u,v)=>Fair(T(u),.25f*v),s>0);
-        Grid(Belly,42,5,(u,v)=>Fair(T(u),.25f+.25f*v),s>0);
-        Grid(Belly,42,12,(u,v)=>Fair(T(u),.5f+.5f*v),s>0);
+        if(a318){
+            foreach(int sign in new[]{-1,1}){
+                Grid(Belly,32,17,(u,v)=>{
+                    float h=.25f+.75f*v;
+                    float limit=NeoMain-NeoWing+sign*BayHalf;
+                    float cut=Mathf.InverseLerp(Fair(0,h).z,Fair(1,h).z,limit);
+                    return Fair(sign>0?T(u)*cut:Mathf.Lerp(cut,1,T(u)),h);
+                },s>0);
+            }
+        }else{
+            Grid(Belly,42,5,(u,v)=>Fair(T(u),.25f+.25f*v),s>0);
+            Grid(Belly,42,12,(u,v)=>Fair(T(u),.5f+.5f*v),s>0);
+        }
         foreach(float t in new[]{0f,1f})
         {
             Grid(Belly,14,3,(u,v)=>{
