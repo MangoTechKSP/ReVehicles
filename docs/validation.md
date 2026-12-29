@@ -1,5 +1,33 @@
 # Flight readiness
 
+## 0.0.8-alpha.1 - Airbus A319-112
+
+The [model references and station table](A319-112.md) specify the early CFM56-5B6 variant and its 124-seat cabin. See [profile](../Pics/A319-112-profile.png), [steps](../Pics/A319-112-stairs.png), [flight deck](../Pics/A319-112-deck.png), [flight controls](../Pics/A319-112-ecamflight.png), [radio](../Pics/A319-112-rmp.png) and [asymmetric row](../Pics/A319-112-row22.png). All 52 views are original Unity previews.
+
+### Mechanical and visual checks
+
+- Measured length, span and height were 33.843, 34.099 and 11.760 m. Wheelbase was 11.04 m. The 36 fan blade roots and 1.735 m diameter passed on both engines. Minimum fan margin was 10.24 mm and the pylon roof stayed 28 mm below the wing skin. The inboard flaps passed 11,016 vertex checks with a 136.7 mm minimum longitudinal margin to the mount.
+- Checked 1, 1+F and FULL, 81 gear positions, 57 stay and steering poses, 404 independent door poses and asymmetric end-spar loading. The fifteen neutral contact hulls passed thirteen PhysX raycasts. An early nose ray targeted the upper slope. Moving it to the actual pole at y = -0.963 m verified the forward extent. The fin hull includes the neutral rudder after independent review.
+- A review of intermediate stair motion found that long rails could cross and folded treads could intersect the lid. The revised mechanism collapses the sleeves before folding. Over 241 sampled poses, the grip margin to the centre plane was 135.6 mm, the estimated tread margin was 36.6 mm and slot clearance was 76.5 mm. The foot tracked three nose-strut heights. The bridge setting opened 1L without deploying stairs. These checks cover the sampled geometry on level ground. There is no terrain contact solver or EVA support.
+- The shade test picked all 60 passenger shades and rejected both fixed escape hatches. It checked midpoint, full travel, reopening and isolation from the opposite side. One dynamic mesh with two materials updates only while moving. A seated camera now tests occupied seats before shade selection. A camera path near the front lavatory was corrected and checked at 1 mm increments.
+- The deck has 46 click targets. In independent geometry checks each pilot reached the 21 extended controls. Raised MCDU sightlines clear all 168 sampled key centres. From the left seat the throttle can hide part of the far transmitter key. The near panel offers both transmitters. An in-memory radio round trip exercised tuning, swaps, transmitter selection and matching frequencies. The weather panel has no data source and draws no artificial echoes.
+- The maximum measured exterior difference with the flight deck hidden at the nose inspection viewpoint was zero of 324,000 pixels. The stair is stowed for the measurements below. Triangle counts do not predict game frame time.
+
+| Unity view | Visible meshes | Triangles | Submeshes |
+| --- | ---: | ---: | ---: |
+| Exterior | 112 | 432,050 | 348 |
+| Distant | 2 | 3,964 | 12 |
+| Empty interior | 144 | 779,964 | 479 |
+| Forward view | 141 | 576,784 | 460 |
+
+### Regression and limits
+
+The Release build targets .NET Framework 4.7.2. CPU tests covered 1,282 passenger positions across eight types, 15 A319 landing drops, 188 reduced-order guidance trials, 18 fault categories and optional provider doubles. The worst absolute final errors were 0.901 m altitude, 0.079 m/s ground speed and 0.024 degrees heading. The A319 parasitic drag adjustment and pitch inertia are engineering estimates. Loaded clearance beyond 73.9 t is extrapolated.
+
+Use `tools/Preview.ps1 -A319AndChecks` to capture the A319 and repeat all earlier Unity checks. The ZIP has ten files under GameData/ReVehicles. Both validators reject ten invalid test cases. Run `python tests/ReleaseAsset.py` after uploading to verify the public bytes and extraction into clean and existing game trees.
+
+**Open verification.** KSP was not started on the build host. Game loading, save persistence, native crew replacements, live control handling, ground behaviour, flight, collisions, memory use, frame time, sound and actual ReCam, ReCity or ReCivil, ReAtmo and FAR combinations remain unqualified. The main flights and landings in the CPU tests use simplified models.
+
 ## 0.0.7-alpha.1 - Boeing 737-700
 
 The [reference configuration](737-700.md) uses the short Next Generation fuselage, plain tips, CFM56-7B24 engines, separate round standby instruments and a 128-seat mixed-class interior. The [41 Unity views](../Pics/737-700-apron.png) use the procedural aircraft model, an empty cabin and studio lighting. See [exit row](../Pics/737-700-exit-row.png), [gear](../Pics/737-700-gear.png), [profile](../Pics/737-700-profile.png), [deck](../Pics/737-700-deck.png), [standby instruments](../Pics/737-700-standby.png) and [radio](../Pics/737-700-radio.png).

@@ -223,7 +223,7 @@ internal static class ModelTests
             Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
             Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
         }
-        Check(total==1158,"all seven cabin manifests");
+        Check(total==1282,"all eight cabin manifests");
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
         for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
         Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
@@ -245,7 +245,7 @@ internal static class ModelTests
             Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
             Near(sink,0,.001,"737-800W settled sink rate");
         }
-        Console.WriteLine("PASS seven typed variants, legacy configuration, 1158 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+        Console.WriteLine("PASS eight typed variants, legacy configuration, 1282 seat labels, 737-800W cabin, takeoff thrust and nine drops");
     }
     static void CheckSeven()
     {
@@ -347,6 +347,59 @@ internal static class ModelTests
         }
         Console.WriteLine("PASS A320-214: 150 cabin seats, CFM56-5B4, five detents, slats-only lift, 9 touchdown drops and WV015 ground clearance");
     }
+    static void CheckA319()
+    {
+        const Airliner type=Airliner.A319;
+        Check(JetModel.IsCeo(type)&&JetModel.IsAirbus(type)&&JetModel.HasSlatsOnly(type)&&
+              JetModel.Title(type)=="A319-112"&&JetModel.Capacity(type)==126&&JetModel.PremiumRows(type)==2,"A319 configuration");
+        Near(JetModel.NoseStation(type)-JetModel.MainStation(type),11.04,.0001,"A319 wheelbase");
+        Near(JetModel.Center(type),6.176667,.0001,"A319 reference centre");
+        Near(JetModel.TakeoffThrust(type),209.06,.001,"CFM56-5B6 takeoff rating");
+        Near(JetModel.DynamicLoad(1.225f,100,type),750.925,.01,"A319 wing area");
+        Near(JetModel.HighLift(type,1,0),1,.0001,"A319 FULL");
+        Check(JetModel.HighLift(type,.25f,1)<JetModel.HighLift(type,.25f,0),"A319 CONF 1 and 1+F");
+        Check(JetModel.SeatLabel(type,9)=="2F"&&JetModel.SeatLabel(type,10)=="3C"&&
+              JetModel.SeatLabel(type,123)=="21F"&&JetModel.SeatLabel(type,124)=="22E"&&
+              JetModel.SeatLabel(type,125)=="22F","A319 seat labels");
+        for(int i=2;i<A319Seats.Capacity;i++){
+            Check(JetModel.Seat(type,i,out float x,out float z),"A319 assigned seat");
+            int row=A319Seats.RowOf(i);
+            Check(row>=0&&row<22&&A319Seats.First(row)<=i&&i<A319Seats.First(row+1),"A319 row ownership");
+            Check(A319Seats.Eye(0,1,z+.13f)&&!A319Seats.Eye(x,.65f,z),"A319 seat barrier");
+            Check(z<(row<2?A319Seats.FrontPartition:A319Seats.Divider)&&
+                  z>(x<0?A319Seats.RearLav:A319Seats.RearPartition),"A319 lavatory and aisle clearance");
+            if(i>=124)Near(x,i==124?1.054:1.554,.0001,"A319 last two seats on right");
+        }
+        foreach(float z in new[]{A319Seats.FrontDoor,A319Seats.RearDoor})foreach(float side in new[]{-1f,1f})
+            Check(A319Seats.Eye(1.36f*side,1,z)&&!A319Seats.Eye(1.55f*side,1,z),"A319 door crossings");
+        Check(!A319Seats.Eye(-.60f,.50f,17.38f)&&A319Seats.Eye(-.60f,.50f,17.46f),"A319 forward lavatory stop");
+        for(int k=16520;k<=17460;k++){
+            float z=k*.001f;
+            Check(A319Seats.Eye(0,JetModel.WalkHeight(1,16.52f,z),z),"A319 cockpit ramp traversal");
+        }
+        Check(!A319Seats.Eye(0,.8f,-5.4f)&&A319Seats.Eye(0,.8f,-5.12f),"A319 rear stop");
+        Check(JetModel.CanSelectStairs(type,14,0)&&!JetModel.CanSelectStairs(type,1,0)&&
+              !JetModel.CanSelectStairs(type,0,.001f)&&!JetModel.CanSelectStairs(Airliner.A320Ceo,0,0),"1L stairs selector guard");
+        Near(JetModel.LeafStep(0,1,0,5.4f,true),.45,.0001,"1L clearance before stairs");
+        Near(JetModel.LeafStep(0,1,0,12,true),1,.0001,"1L full deploy");
+        Near(JetModel.LeafStep(1,0,0,6.6f,true),.45,.0001,"1L stairs stow before door");
+        Near(JetModel.LeafStep(1,1,0,3,true,true),0,.0001,"unsafe speed forces stow");
+        for(int k=0;k<4;k++)Near(JetModel.LeafStep(0,15,k,5,k!=0),1,.0001,"standard leaf duration");
+        float[] masses={39.725f,58.729065f,64.4f,73.9f,75.9f};
+        float[] clearances={.668f,.668f-.0685f*19.004065f/24.675f,.5995f,.5765f,.5765f-.023f*2/9.5f};
+        for(int j=0;j<masses.Length;j++)foreach(float dt in new[]{.01f,.02f,.04f}){
+            float sink=1.8f,compression=0;
+            for(int i=0;i<8/dt;i++){
+                float support=compression<0?0:JetModel.NormalForce(1,compression,-sink,type);
+                sink+=(9.81f-support/masses[j])*dt;
+                compression+=sink*dt;
+                Check(compression<.45f&&support>=0,"A319 gear stroke and support");
+            }
+            Near(JetModel.A319Clearance+.2f-compression,clearances[j],.001,"A319 clearance versus mass");
+            Near(sink,0,.001,"A319 touchdown damping");
+        }
+        Console.WriteLine("PASS A319-112: 124 passengers, asymmetric 22E/F, CFM56-5B6, 1L stairs and 15 landing drops");
+    }
     static void CheckAudio()
     {
         foreach(bool bus in new[]{false,true}){
@@ -378,6 +431,7 @@ internal static class ModelTests
         CheckNg();
         CheckSeven();
         CheckCeo();
+        CheckA319();
         CheckAcf();
         var places=new System.Collections.Generic.HashSet<Tuple<float,float>>();
         int economy=0;

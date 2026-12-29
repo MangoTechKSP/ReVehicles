@@ -68,7 +68,7 @@ internal sealed partial class Jet
                 Grid(k==0?Belly:k==1?StripePaint:SkinPaint,slices,k==1?2:22,(u,v)=>{
                     float z=Mathf.Lerp(a,b,u);
                     float t=Mathf.SmoothStep(0,1,Mathf.InverseLerp(start,end,z));
-                    float lower=Mathf.Lerp(-.47f,-Mathf.PI/2,t);
+                    float lower=a319&&s<0&&row==0?-.80f:Mathf.Lerp(-.47f,-Mathf.PI/2,t);
                     float upper=Mathf.Lerp(-.425f,-Mathf.PI/2,t);
                     float baseAngle=row<2?WellAngle(z,.402f):-Mathf.PI/2;
                     float angle=Mathf.Lerp(k==0?baseAngle:k==1?lower:upper,
@@ -194,6 +194,7 @@ internal sealed partial class Jet
             if(lowGear.gameObject.activeSelf!=(gear>.5f))lowGear.gameObject.SetActive(gear>.5f);
             return;
         }
+        if(a319&&cabin&&cabin.gameObject.activeInHierarchy)StepShades(dt);
         if(neo&&cabin&&cabin.gameObject.activeInHierarchy)AirbusMotion(roll,pitch,leverThrust,spoiler,FlapSelector<0?flap:FlapSelector/4f,gear,dt);
         else if(yokes[0]&&yokes[0].gameObject.activeInHierarchy){
         foreach(var yoke in yokes)yoke.localRotation=Quaternion.Euler(pitch*10,0,-roll*76);
@@ -249,11 +250,15 @@ internal sealed partial class Jet
             }
             if(a.pivot.gameObject.activeSelf!=(gear>.001f))a.pivot.gameObject.SetActive(gear>.001f);
         }
-        rudder.localRotation=Quaternion.AngleAxis(-yaw*26,neo?V(0,6.51f,-1.2f):V(0,BoeingFinHeight-1.35f,-1.71f));
+        rudder.localRotation=Quaternion.AngleAxis(-yaw*26,neo?V(0,a319?6.365f:6.51f,-1.2f):V(0,BoeingFinHeight-1.35f,-1.71f));
         for(int i=0;i<4;i++){
             int s=i<2?-1:1;
             float z=DoorStation(i);
             float fraction=individualEntries?entryTravel[i]:door;
+            if(a319&&i==0){
+                StairPose(AirstairsSelected?Mathf.InverseLerp(.45f,1,fraction):0);
+                if(AirstairsSelected)fraction=Mathf.Clamp01(fraction/.45f);
+            }
             float unlock=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.14f,fraction));
             if(doorHandles[i])doorHandles[i].localRotation=Quaternion.Euler(-90*unlock,0,0);
             float travel=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.32f,1,fraction));

@@ -41,7 +41,8 @@ internal sealed partial class Jet
     {
         screen(V(0,CeoUpper,CeoDisplayZ),.16f,.132f,320,0,160,160,0);
         screen(V(0,CeoLower,CeoDisplayZ),.16f,.132f,480,0,160,160,0);
-        screen(V(-.162f,.207f,18.073f),.068f,.07f,96,72,128,123,0);
+        if(a319)A319Screens(screen);
+        else screen(V(-.162f,.207f,18.073f),.068f,.07f,96,72,128,123,0);
         for(int j=-1;j<=1;j++)screen(CeoLamp(j),.021f,.015f,607,245,60,27,0);
         screen(CeoClock,.064f,.059f,1102,248,81,65,0);
         screen(V(.186f,.081f,18.088f),.036f,.036f,1191,248,64,64,0);
@@ -58,7 +59,7 @@ internal sealed partial class Jet
         // The common engine model supplies one normalized fan speed. Keep
         // both indications coupled and avoid fictitious N2, EGT and fuel data.
         Fill(320,0,320,160,Cb);
-        Word(363,145,"CFM56-5B4",Cw,2);
+        Word(363,145,CeoEngineType,Cw,2);
         Word(392,109,"N1",Cc,2);
         for(int j=0;j<2;j++){
             int x=358+84*j;
@@ -102,6 +103,13 @@ internal sealed partial class Jet
                 Word(i<2?506:593,y+2,JetModel.EntryNames(type)[i],color,2);
             }
             Trace(544,74,516,57,Cw);Trace(576,74,604,57,Cw);
+            // The 124-seat A319 has one fixed overwing escape hatch per side.
+            // Outline it, without claiming the presence of a door sensor.
+            if(a319)for(int s=-1;s<=1;s+=2){
+                int p=560+16*s;
+                Fill(p-4,61,9,11,Cw);
+                Fill(p-2,63,5,7,Cb);
+            }
         }else if(ceoPage==Command.EcamWheel){
             bool transit=gear=="TRANS";
             int color=transit?Ca:gear=="DOWN"?Cg:Cw;
@@ -125,8 +133,9 @@ internal sealed partial class Jet
             Word(541,72,"THR",Cc,2);
             Word(541,53,Mathf.RoundToInt(100*leverThrust).ToString("00"),Cg,2);
         }else if(ceoPage==Command.EcamStatus){
-            Word(492,110,"A320-214",Cw,2);
-            Word(492,89,"CFM56-5B4",Cc,2);
+            Word(492,110,CeoType,Cw,2);
+            if(a319)Word(569,110,"124 PAX",Cc,2);
+            Word(492,89,CeoEngineType,Cc,2);
             Word(492,66,lampsOn?"CABIN LIGHTS ON":"CABIN LIGHTS OFF",Cg,2);
             Word(492,43,indicatedDoor>.01f?"DOOR OPEN":"DOORS CLOSED",indicatedDoor>.01f?Ca:Cg,2);
             Word(492,20,parked?"PARK BRK":"BRK RELEASED",parked?Ca:Cw,2);

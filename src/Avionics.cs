@@ -97,13 +97,13 @@ internal sealed partial class Jet
         int kt=Mathf.RoundToInt(speed*1.943844f),ft=Mathf.RoundToInt(alt*3.28084f),rate=Mathf.RoundToInt(vs*196.85f);
         int bug=Mathf.RoundToInt(selectedHeading)%360;
         string hdg=Mathf.RoundToInt(heading).ToString("000");
-        int digits=seven?Ca:Cw;
+        int digits=seven||a319?Ca:Cw;
         Word(12,249,hdg,digits,3);Word(96,249,Mathf.RoundToInt(selectedSpeed*1.943844f).ToString("000"),digits,3);
         Word(181,249,bug.ToString("000"),digits,3);Word(260,249,Mathf.RoundToInt(selectedAlt*3.28084f).ToString("00000"),digits,3);
         Word(345,249,ap?"CMD":"OFF",ap?Cg:Ca,3);
         Word(444,306,"REVEHICLES     COM 1",Cw,2);
         Word(445,288,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Cc,2);
-        Word(445,271,ceo?"A320-214 CFM56-5B4":seven?"737-700 CFM56-7B24":ng?"737-800 CFM56-7B26":acf?"A321 NEO     LEAP 1A":neo?"A320 NEO     LEAP 1A":max8?"737-8        LEAP 1B":"737-9        LEAP 1B",Cg,2);Word(445,251,"ATC          REQUEST",Cw,2);
+        Word(445,271,ceo?CeoType+" "+CeoEngineType:seven?"737-700 CFM56-7B24":ng?"737-800 CFM56-7B26":acf?"A321 NEO     LEAP 1A":neo?"A320 NEO     LEAP 1A":max8?"737-8        LEAP 1B":"737-9        LEAP 1B",Cg,2);Word(445,251,"ATC          REQUEST",Cw,2);
         bool transit=indicatedGear>.001f && indicatedGear<.999f;
         bool cautionOn=caution=="GEAR" || indicatedDoor>.01f || transit;
         bool warningOn=caution=="STALL";
@@ -187,6 +187,7 @@ internal sealed partial class Jet
             Word(499,28,parked?"PARK BRAKE":lampsOn?"CABIN ON":"CABIN OFF",parked?Ca:Cc,2);
             if(warningOn||cautionOn)Word(499,8,warningOn?"STALL":caution=="GEAR"?"GEAR":transit?"TRANSIT":"DOOR",warningOn?0xff3923:Ca,2);
             if(neo)AirbusInstruments(n1,ap,vs);
+            if(a319)A319Readouts(frequency,ft,heading,pitch,sin,cos);
         }
         atlas.SetPixels32(ink);atlas.Apply(false,false);
     }

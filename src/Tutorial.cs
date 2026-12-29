@@ -93,8 +93,19 @@ public sealed partial class RVJet
             (airbus&&guideIndex==0&&guideChinese?JetModel.Title(aircraft)+" 入门":pages[guideIndex,col]), guideTitle);
         float innerWidth = Mathf.Max(1, w-52);
         var body = new GUIContent(pages[guideIndex,col+1]);
-        if(aircraft==Airliner.A320Ceo){
+        if(aircraft==Airliner.A319){
             if(guideIndex==0)body.text=guideChinese
+                ? "在飞机库搜索 A319-112，单独放置飞机并指派飞行员。通过右键菜单打开 Flight deck。CFM56-5B6 双发，参考运营空重 39.725 吨，标准油箱可装约 19.004 吨燃油。驾驶舱 2 席，前两排 8 席，经济舱 116 席。第 22 排只有右侧 22E 和 22F。"
+                : "Place the A319-112 alone in the SPH, assign a pilot and open Flight deck from the part menu. It has two CFM56-5B6 engines, a reference operating empty mass of 39.725 t and 19.004 t of usable fuel. There are two pilots, eight seats in the first two rows and 116 economy seats. Row 22 has only 22E and 22F on the right.";
+            if(guideIndex==1)body.text+=guideChinese
+                ? "\n\n每台 RMP 的同轴旋钮左半调 1 MHz，右半调 25 kHz。左键增加，右键减少。双箭头交换工作和备用频率。任一音频台的前两颗话筒键选择塔台发送用的 VHF 1 或 2。INTEG 调显示亮度。SYS 启用雷达面板，TILT 调俯仰。WX NO DATA 表示没有模拟气象回波。"
+                : "\n\nOn either RMP, use the left half of the knob for 1 MHz steps or the right half for 25 kHz. Left-click to increase, right-click to decrease. Swap active and standby with the double arrow. Select VHF 1 or 2 for tower calls on either audio panel. INTEG dims the screens. SYS powers the radar panel and TILT sets its angle. WX NO DATA means weather returns are unavailable.";
+            if(guideIndex==4)body.text+=guideChinese
+                ? "\n\n左键点击客舱窗帘开关遮光板。1L 登机梯默认启用。完全关闭 1L 后，可在右键菜单或 Flight deck 切换 1L stairs。开门时先开门再展梯，关闭时先收梯再关门，全程约 12 秒。飞机移动时会加速收回。登机梯只供观看，不提供碰撞支撑。"
+                : "\n\nClick a cabin window to move its shade. The 1L stairs are selected by default. With 1L fully shut, change 1L stairs from the part menu or Flight deck. The door opens before the stairs deploy and closes after they retract. Allow 12 seconds each way. Unsafe motion triggers fast retraction. These stairs have no walkable surface.";
+        }
+        if(JetModel.IsCeo(aircraft)){
+            if(aircraft==Airliner.A320Ceo&&guideIndex==0)body.text=guideChinese
                 ? "在飞机库搜索 A320-214，单独放置带翼尖围板的 CFM56-5B4 机型，指派有控制权限的飞行员。通过右键菜单打开 Flight deck。驾驶舱 2 席，前 3 排 12 个客座，后 23 排 138 个客座。参考运营空重为 41.244 吨，标准油箱可装约 19.004 吨燃油。"
                 : "Search the SPH for A320-214 with wingtip fences and CFM56-5B4 engines. Place it alone, assign a pilot and select Flight deck from the part menu. There are two pilot seats, 12 passenger seats in three forward rows and 138 in the next 23 rows. Reference operating empty mass is 41.244 t with room for 19.004 t of fuel.";
             if(guideIndex==1)body.text+=guideChinese

@@ -21,11 +21,47 @@ public sealed partial class RVJet : ModuleCommand
     float EffectiveFlap=>JetModel.HighLift(aircraft,flap,cleanOne);
     public static IRVTower Tower { get; set; }
     [KSPField(isPersistant = true)] public int frequency = 118000;
+    [KSPField(isPersistant=true)] public bool a319Tx2;
+    [KSPField(isPersistant=true)] public int a319OtherVhf;
+    [KSPField(isPersistant=true)] public int a319Standby1=118500,a319Standby2=124000;
+
+    void RememberRadios(bool tx2,int other,int firstStandby,int secondStandby)
+    {
+        a319Tx2=tx2;
+        a319OtherVhf=other;
+        a319Standby1=firstStandby;
+        a319Standby2=secondStandby;
+    }
+    void RestoreRadios(Jet jet)
+    {
+        // A pre-radio save has only an active frequency. Recognize the
+        // factory VHF 2 channel without changing intentionally equal channels
+        // in saves that already contain the second active frequency.
+        if(a319OtherVhf==0){
+            a319Tx2=frequency==123450;
+            a319OtherVhf=a319Tx2?118000:123450;
+        }
+        jet.BindA319Radio(a319Tx2,a319OtherVhf,a319Standby1,a319Standby2,RememberRadios);
+    }
     [KSPField(isPersistant = true)] public bool engine, open, spoilers, retract;
     [KSPField(isPersistant = true)] public int detent;
     [KSPField(isPersistant=true)] public bool namedFlaps;
     [KSPField(isPersistant=true)] public int entryMask=-1;
     [KSPField(isPersistant=true)] public float doorL1,doorL2,doorR1,doorR2;
+    [KSPField(isPersistant=true)] public bool airstairs=true;
+    bool UseAirstairs=>aircraft==Airliner.A319&&airstairs;
+    bool StairsUnlocked=>JetModel.CanSelectStairs(aircraft,entryMask,doorL1);
+    string StairsLabel=>airstairs?"1L stairs: selected":"1L stairs: off";
+    [KSPEvent(guiActive=false,guiName="1L stairs")]
+    public void ToggleAirstairs()
+    {
+        if(!StairsUnlocked){
+            if(aircraft==Airliner.A319)ScreenMessages.PostScreenMessage("Close 1L fully before changing the stairs selection.",3);
+            return;
+        }
+        airstairs=!airstairs;
+        Events[nameof(ToggleAirstairs)].guiName=StairsLabel;
+    }
     string[] entryNames=>JetModel.EntryNames(aircraft);
     bool Requested(int index)=>(entryMask&(1<<index))!=0;
     void ToggleEntry(int index)
@@ -37,9 +73,10 @@ public sealed partial class RVJet : ModuleCommand
     }
     void AdvanceEntries(float dt)
     {
-        if(!CanOpen()||engine)entryMask=0;
+        bool unsafeToOpen=!CanOpen()||engine;
+        if(unsafeToOpen)entryMask=0;
         open=entryMask!=0;
-        doorL1=JetModel.LeafStep(doorL1,entryMask,0,dt);
+        doorL1=JetModel.LeafStep(doorL1,entryMask,0,dt,UseAirstairs,unsafeToOpen);
         doorL2=JetModel.LeafStep(doorL2,entryMask,1,dt);
         doorR1=JetModel.LeafStep(doorR1,entryMask,2,dt);
         doorR2=JetModel.LeafStep(doorR2,entryMask,3,dt);
@@ -47,7 +84,7 @@ public sealed partial class RVJet : ModuleCommand
     }
     [KSPField(isPersistant = true)] public float door, gear = 1, spool, flap, spoiler;
     [KSPField(guiActive = true, guiName = "Annunciator")] public string alert = "Standby";
-    [KSPField(guiActive = true, guiName = "COM 1")] public string reply = "No clearance";
+    [KSPField(guiActive = true, guiName = "ATC")] public string reply = "No clearance";
     readonly AeroLink atmosphere=new AeroLink();
     Vector3 ambientWind;
     [KSPField(isPersistant=true,guiActive=true,guiName="ReAtmo wind with FAR")]
@@ -121,6 +158,9 @@ public sealed partial class RVJet : ModuleCommand
         if(HighLogic.LoadedSceneIsFlight)GameEvents.onGamePause.Add(SilenceWarnings);
         aircraft=JetModel.Resolve(variant,airbus,max8,acf);
         airbus=JetModel.IsAirbus(aircraft);
+        var stairEvent=Events[nameof(ToggleAirstairs)];
+        stairEvent.guiActive=aircraft==Airliner.A319;
+        stairEvent.guiName=StairsLabel;
         acf=aircraft==Airliner.A321Acf;
         max8=aircraft==Airliner.Max8;
         detent=airbus?Mathf.Clamp(detent,0,4):JetModel.RestoreFlaps(detent,namedFlaps);
@@ -132,7 +172,9 @@ public sealed partial class RVJet : ModuleCommand
         open=entryMask!=0;
         model = Airframe.Install(part,aircraft);
         if(model&&Airframe.Find(model,out var initial)){
+            if(initial.a319)RestoreRadios(initial);
             initial.acfCleanOne=cleanOne;
+            initial.AirstairsSelected=UseAirstairs;
             initial.SetEntries(doorL1,doorL2,doorR1,doorR2);
         }
         SelectPaint(livery);
@@ -189,6 +231,12 @@ public sealed partial class RVJet : ModuleCommand
         for(int k=0;k<4;k++)
             if(GUILayout.Button(entryNames[k]+(Requested(k)?" -":" +")))ToggleEntry(k);
         GUILayout.EndHorizontal();
+        if(aircraft==Airliner.A319){
+            bool enabled=GUI.enabled;
+            GUI.enabled=enabled&&StairsUnlocked;
+            if(GUILayout.Button(StairsLabel))ToggleAirstairs();
+            GUI.enabled=enabled;
+        }
         if (GUILayout.Button("Gear " + gear.ToString("P0"))) Gear();
         if (GUILayout.Button("Speed brakes " + spoiler.ToString("P0"))) SpeedBrakes();
         GUILayout.BeginHorizontal();
@@ -245,6 +293,7 @@ public sealed partial class RVJet : ModuleCommand
                 airframe.AirbusPilotSide=walk.Seat==1?1:0;
                 airframe.leverThrust=vessel.ctrlState.mainThrottle;
             }
+            airframe.AirstairsSelected=UseAirstairs;
             airframe.SetEntries(doorL1,doorL2,doorR1,doorR2);
             airframe.SetLights(landingLight,taxiLight,redBeacon,positionLight,gear);
             airframe.SyncCabinLight(cabinLight);

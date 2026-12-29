@@ -5,7 +5,9 @@ internal sealed partial class Jet
 {
     internal enum Command { Gear, FlapDown, FlapUp, Spoilers, Engine, Door, RadioDown, RadioUp, Send, Panel, Lights, Brake, AP, Speed, Altitude, Heading, Guide, Disconnect, Landing, Taxi, Beacon, Navigation,
         EcamEng, EcamDoor, EcamWheel, EcamFlight, EcamStatus, Chrono, TableLeft, TableRight,
-        NgEng, NgSys, NgClockLeft, NgClockRight, NgSwap, NgTuneLeft, NgTuneRight }
+        NgEng, NgSys, NgClockLeft, NgClockRight, NgSwap, NgTuneLeft, NgTuneRight,
+        Rmp1Mhz, Rmp1Khz, Rmp1Swap, Rmp1Tx, Rmp2Mhz, Rmp2Khz, Rmp2Swap, Rmp2Tx,
+        WxPower, WxTilt, PanelDim }
     internal struct Switch
     {
         internal Command action;

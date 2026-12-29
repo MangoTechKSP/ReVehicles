@@ -12,7 +12,7 @@ internal sealed partial class Jet
 
     void AirbusDeck()
     {
-        Begin(ceo?"A320-214 flight deck":acf?"A321 instrument panel":"A320 instrument panel",cabin,Vector3.zero);
+        Begin(ceo?CeoType+" flight deck":acf?"A321 instrument panel":"A320 instrument panel",cabin,Vector3.zero);
         Box(0x34424d,V(0,-.51f,17.33f),V(1.974f,.06f,2.258f));
         Box(BusFrame,V(0,.036f,18.196f),V(1.846f,.751f,.075f));
         Box(BusBlue,V(0,.113f,18.161f),V(1.91f,.556f,.051f));
@@ -139,8 +139,16 @@ internal sealed partial class Jet
         {
             Box(Bakelite,V(x+a*.117f,.614f,17.194f),V(.068f,.028f,.032f));
             Box(Steel,V(x+a*.25f,.111f,17.24f),V(.033f,.255f,.061f));
-            Box(BusFrame,V(x+a*.251f,.208f,17.387f),V(.063f,.055f,.367f));
-            Upholstery(BusPad,V(x+a*.251f,.243f,17.387f),Quaternion.Euler(-90,0,0),.075f,.373f,.036f,.024f,.002f);
+            // Stow the inner armrest clear of the A319's aft radar panel.
+            var arm=V(x+a*.251f,.208f,17.215f);
+            var fold=Quaternion.Euler(a319&&a==-s?-78:0,0,0);
+            Box(BusFrame,arm+fold*V(0,0,.172f),V(.063f,.055f,.367f),fold);
+            Upholstery(BusPad,arm+fold*V(0,.035f,.172f),fold*Quaternion.Euler(-90,0,0),.075f,.373f,.036f,.024f,.002f);
+            if(a319){
+                Rod(Trim,arm-V(.035f,0,0),arm+V(.035f,0,0),.023f,16);
+                Rod(Guard,arm+V(.035f*a,0,0),arm+V(.038f*a,0,0),.017f,14);
+                Rod(Chrome,arm+V(.038f*a,0,0),arm+V(.04f*a,0,0),.006f,8);
+            }
         }
     }
 
@@ -193,11 +201,13 @@ internal sealed partial class Jet
             Hot(Command.Guide,"Aircraft tutorial",menu,V(.106f,.076f,.062f));
         }
         Legend("LOC     APPR",BusFCUPoint(0,.424f,17.96f),.007f);
-        Legend(ceo?"A320-214":acf?"A321NEO":"A320NEO",BusFCUPoint(0,.51f,17.96f),.009f);
+        Legend(ceo?CeoType:acf?"A321NEO":"A320NEO",BusFCUPoint(0,.51f,17.96f),.009f);
     }
 
+    // Set the early MCDUs slightly forward of the middle ECAM keypad.
+    // Their bottom key row must clear the raised twin RMP housings.
     Vector3 BusFms(int s,float x,float y,float d)=>
-        V(.204f*s,ceo?-.122f:BusMcdY,BusMcdZ)+Quaternion.Euler(BusTilt,0,0)*V(x,y,-d);
+        V(.204f*s,ceo?-.122f:BusMcdY,a319&&s!=0?17.98f:BusMcdZ)+Quaternion.Euler(BusTilt,0,0)*V(x,y,-d);
     void BusMCDU(int s)
     {
         var tilt=Quaternion.Euler(BusTilt,0,0);
@@ -214,12 +224,12 @@ internal sealed partial class Jet
         }
         string alphabetKeys="ABCDEFGHIJKLMNOPQRSTUVWXYZ /.-";
         for(int j=0;j<6;j++)for(int k=0;k<5;k++){
-            float x=.006f+.02f*k,y=-.039f-.021f*j;
-            Box(Guard,At(x,y,.033f),V(.017f,.017f,.014f),tilt);
+            float x=.006f+.02f*k,y=a319?-.033f-.018f*j:-.039f-.021f*j;
+            Box(Guard,At(x,y,.033f),V(.017f,a319?.015f:.017f,.014f),tilt);
             Legend(alphabetKeys[j*5+k].ToString(),At(x,y,.041f),.0085f,Letter,BusTilt);
         }
         for(int i=0;i<12;i++){
-            float x=-.086f+.024f*(i%3),y=-.064f-.026f*(i/3);
+            float x=-.086f+.024f*(i%3),y=a319?-.055f-.023f*(i/3):-.064f-.026f*(i/3);
             Rod(Bakelite,At(x,y,.028f),At(x,y,.04f),.0107f,10);
             Legend("123456789.0+"[i].ToString(),At(x,y,.041f),.008f,Letter,BusTilt);
         }
@@ -233,12 +243,12 @@ internal sealed partial class Jet
     void BusPedestal()
     {
         Box(BusFrame,V(0,-.291f,17.52f),V(.49f,.366f,.571f));
-        Box(BusBlue,V(0,-.036f,17.403f),V(.495f,.158f,.797f));
+        Box(BusBlue,V(0,-.036f,a319?17.392f:17.403f),V(.495f,.158f,a319?.775f:.797f));
         Box(BusFrame,V(0,.044f,BusThrustZ),V(.217f,.014f,.257f));
         Box(BusFrame,V(0,.046f,BusMasterZ),V(.201f,.011f,.143f));
         for(int s=-1;s<=1;s+=2){
             BusQuadrant(s);
-            BusRadioPanel(s);
+            if(a319)A319RadioPanel(s);else BusRadioPanel(s);
             var master=V(.059f*s,.052f,BusMasterZ);
             Rod(Chrome,master,master+V(0,.003f,0),.021f,12);
             Rod(Guard,master+V(0,.003f,0),master+V(0,.009f,0),.017f,12);
@@ -272,8 +282,10 @@ internal sealed partial class Jet
         Box(Guard,V(0,.046f,17.249f),V(.136f,.015f,.135f));
         Legend("PARK BRK",V(0,.055f,17.295f),.009f,Letter,90);
         Hot(Command.Brake,"Parking brake",V(0,.096f,17.248f),V(.116f,.084f,.09f));
+        if(a319)A319AftConsole();
         for(int j=-1;j<=1;j+=2){
             Legend(j<0?"OFF":"ON",V(j*.048f,.056f,17.202f),.008f,Letter,90);
+            if(a319)continue;
             Box(BusFrame,V(j*.119f,.046f,17.09f),V(.213f,.013f,.134f));
             for(int i=-2;i<=2;i++){
                 var a=V(j*.119f+i*.037f,.055f,17.109f);
@@ -341,6 +353,7 @@ internal sealed partial class Jet
     void BusMovingParts()
     {
         OverheadMotion(cabin);
+        if(a319)A319Dials();
         for(int s=-1;s<=1;s+=2)
         {
             if(ceo)CeoSideMechanisms(s);
@@ -458,7 +471,7 @@ internal sealed partial class Jet
             screen(V(s*.662f,.161f,18.085f),.249f,.211f,s<0?0:960,0,320,240,0);
             screen(V(s*.363f,.161f,18.085f),.249f,.211f,640,0,320,240,0);
             screen(BusFms(s,0,.086f,.036f),.141f,.102f,440,242,156,78,BusTilt);
-            screen(BusRadioCenter(s)+V(0,.014f,.076f),.102f,.031f,679,244,165,36,90);
+            if(!a319)screen(BusRadioCenter(s)+V(0,.014f,.076f),.102f,.031f,679,244,165,36,90);
             screen(BusFCUPoint(.63f*s,.465f,17.966f),.047f,.036f,862,244,89,60,0);
             screen(BusFCUPoint(.684f*s,.465f,17.966f),.047f,.036f,962,244,89,60,0);
         }
@@ -480,10 +493,10 @@ internal sealed partial class Jet
     {
         Fill(320,0,320,240,Cb);
         Fill(440,242,156,78,Cb);
-        Word(447,305,ceo?"A320-214   ATC":acf?"A321NEO    ATC":"A320NEO    ATC",Cw,2);
+        Word(447,305,ceo?CeoType+"   ATC":acf?"A321NEO    ATC":"A320NEO    ATC",Cw,2);
         // Preserve the actual tuned frequency in the radio region and copy
         // its numeric field to the MCDUs in the shared raster.
-        Word(447,283,"VHF 1",Cc,2);
+        Word(447,283,a319&&transmitTwo?"VHF 2":"VHF 1",Cc,2);
         for(int j=0;j<10;j++)for(int i=0;i<66;i++)
             ink[(j+283)*W+501+i]=ink[(j*2+255)*W+685+2*i];
         Word(447,264,"REQUEST",Cg,2);

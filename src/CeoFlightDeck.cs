@@ -1,9 +1,10 @@
 using UnityEngine;
 
-// A late-build A320-214 installation: paired centre DUs, ISIS, conventional
-// radio panels and the six-column ECAM control panel between the MCDUs.
+// The two CEO installations share a centre stack and ECAM control panel.
 internal sealed partial class Jet
 {
+    string CeoType=>a319?"A319-112":"A320-214";
+    string CeoEngineType=>a319?"CFM56-5B6":"CFM56-5B4";
     const float CeoUpper=.221f,CeoLower=.053f,CeoDisplayZ=18.058f;
     static Vector3 CeoClock=>V(.167f,.178f,18.082f);
     static Vector3 CeoGear=>V(.144f,.083f,18.093f);
@@ -31,19 +32,22 @@ internal sealed partial class Jet
             Box(BusFrame,V(.162f*s,.135f,18.126f),V(.102f,.346f,.037f));
             for(int j=-1;j<=1;j+=2)Fastener(V(.204f*s,.132f+.162f*j,18.106f),.003f);
         }
-        // ISIS and its caged barometric selector. The fitted blank below it
-        // is removable on airframes with optional standby navigation gear.
-        Box(Plate,V(-.162f,.206f,18.095f),V(.092f,.109f,.032f));
-        Box(Guard,V(-.162f,.207f,18.078f),V(.08f,.083f,.007f));
-        for(int i=0;i<3;i++)
-            Box(Trim,V(-.204f,.183f+.023f*i,18.074f),V(.007f,.014f,.011f));
-        Dial(-.131f,.164f,18.077f,.007f,Knob);
-        Legend("STD",V(-.17f,.161f,18.077f),.0058f);
-        Box(BusBlue,V(-.162f,.079f,18.101f),V(.085f,.107f,.016f));
-        for(int i=-1;i<=1;i+=2)Fastener(V(-.162f+.035f*i,.079f+.045f*i,18.092f),.003f);
-        Box(Bakelite,V(-.162f,.284f,18.103f),V(.092f,.037f,.008f));
-        Legend("A320-214",V(-.162f,.291f,18.098f),.0095f);
-        Legend("CFM56-5B4",V(-.162f,.276f,18.098f),.0074f);
+        if(a319)A319Standby();
+        else{
+            // ISIS and its caged barometric selector. The fitted blank below it
+            // is removable on airframes with optional standby navigation gear.
+            Box(Plate,V(-.162f,.206f,18.095f),V(.092f,.109f,.032f));
+            Box(Guard,V(-.162f,.207f,18.078f),V(.08f,.083f,.007f));
+            for(int i=0;i<3;i++)
+                Box(Trim,V(-.204f,.183f+.023f*i,18.074f),V(.007f,.014f,.011f));
+            Dial(-.131f,.164f,18.077f,.007f,Knob);
+            Legend("STD",V(-.17f,.161f,18.077f),.0058f);
+            Box(BusBlue,V(-.162f,.079f,18.101f),V(.085f,.107f,.016f));
+            for(int i=-1;i<=1;i+=2)Fastener(V(-.162f+.035f*i,.079f+.045f*i,18.092f),.003f);
+            Box(Bakelite,V(-.162f,.284f,18.103f),V(.092f,.037f,.008f));
+            Legend(CeoType,V(-.162f,.291f,18.098f),.0095f);
+            Legend(CeoEngineType,V(-.162f,.276f,18.098f),.0074f);
+        }
 
         // Gear lights in one row, the auto-brake keys, and the elapsed-time
         // display. The lower lever and its live hit target share CeoGear.
@@ -118,7 +122,7 @@ internal sealed partial class Jet
         for(int j=-1;j<=1;j+=2)for(int i=-1;i<=1;i+=2)
             Fastener(At(.084f*j,.02f+.11f*i,.032f),.0031f,BusTilt);
         Box(Guard,At(0,-.125f,.029f),V(.148f,.036f,.005f),q);
-        Legend("A320-214   CFM56-5B4",At(0,-.125f,.0325f),.0067f,Letter,BusTilt);
+        Legend(CeoType+"   "+CeoEngineType,At(0,-.125f,.0325f),.0067f,Letter,BusTilt);
     }
 
     readonly Transform[] ceoTables=new Transform[2],ceoTillers=new Transform[2];

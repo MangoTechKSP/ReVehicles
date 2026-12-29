@@ -1,5 +1,14 @@
 # Change log
 
+## 0.0.8-alpha.1 - Airbus A319-112
+
+- Add the short-body A319 with CFM56-5B6 engines, wingtip fences and a 124-seat cabin. The last row has only 22E and 22F.
+- Fit 60 individual window shades to one dynamic mesh. Keep the two escape hatch windows clear and block clicks through occupied seats.
+- Add optional visual airstairs to door 1L, with folding flights, telescopic handrails, suspension tracking and a boarding bridge setting.
+- Add separate standby instruments, dual VHF active and standby channels, transmitter selection, weather panel controls and five brightness settings. Save the radio state with the aircraft.
+- Fit 15 convex contact hulls and check the stepped boarding geometry, suspension, door order, high lift, gear, guidance and the seven previous aircraft.
+- Keep one GameData/ReVehicles tree in the install ZIP. Check direct public downloads if the anonymous GitHub metadata quota is exhausted.
+
 ## 0.0.7-alpha.1 - Boeing 737-700
 
 - Add the plain-tip 737-700 with CFM56-7B24 engines, a 12.60 m wheelbase, distinct pressure probes and four independently moving passenger and service doors.

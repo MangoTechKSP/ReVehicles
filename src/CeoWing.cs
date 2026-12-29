@@ -65,12 +65,12 @@ internal sealed partial class Jet
     void LowCeo(int s)
     {
         foreach(int face in new[]{-1,1})
-            Grid(Al,3,4,(u,v)=>CeoCap(s,u,v,face),s*face<0);
+            Grid(Al,3,4,(u,v)=>CeoCap(s,u,v,face)+Vector3.forward*NeoWing,s*face<0);
         for(int j=0;j<13;j++){
-            Vector3 P(int i,float t)=>FencePoint(s,i/13f,t,0);
+            Vector3 P(int i,float t)=>FencePoint(s,i/13f,t,0)+Vector3.forward*NeoWing;
             Panel(Tip,P(j,0),P(j,1),P(j+1,1),P(j+1,0),true);
         }
-        var axis=V(s*5.75f,CeoAxis,8.95f);
+        var axis=V(s*5.75f,CeoAxis,8.95f+NeoWing);
         Grid(Cowl,24,4,(u,v)=>axis+CeoRing(u*Tau,-2.59f+3.16f*v,.90f+.155f*Mathf.Sin(2.21f*v),.039f,.022f));
         Grid(InletMetal,24,1,(u,v)=>axis+CeoRing(u*Tau,.57f+.24f*v,1.024f-.082f*v,.03f,.084f*v));
         Grid(InletMetal,24,1,(u,v)=>axis+CeoRing(u*Tau,.81f-.15f*v,.942f-.068f*v,.03f*(1-v),.084f*(1-v)));

@@ -6,6 +6,7 @@ internal sealed partial class Jet
     // following seats aft. The same coordinates drive the camera and manifest.
     void AirbusCabin()
     {
+        if(a319){A319Cabin();return;}
         if(ceo){CeoCabin();return;}
         Box(0x373849,V(0,-.505f,3.495f),V(3.66f,.05f,26.09f));
         Box(0x232937,V(0,-.477f,3.87f),V(.574f,.006f,25.29f));

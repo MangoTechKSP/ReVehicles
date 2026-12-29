@@ -58,9 +58,11 @@ internal sealed partial class Jet
         upperCabin=Begin("A320-214 original cabin ceiling",cabin,Vector3.zero);
         // Separate ribbed ceiling panels, fluorescent coves and fixed
         // luggage shelves with hinged doors. All lenses use the light switch.
-        const float front=17.204f,aft=CeoSeats.RearGalley-.463f;
-        const float step=(front-aft)/18;
-        for(int i=0;i<18;i++){
+        const float front=17.204f;
+        float aft=a319?-6.10f:CeoSeats.RearGalley-.463f;
+        int panels=a319?15:18;
+        float step=(front-aft)/panels;
+        for(int i=0;i<panels;i++){
             float z=front-step*(i+.5f);
             Grid(CrownWhite,18,1,(u,v)=>{
                 float x=(u-.5f)*1.114f;
@@ -70,7 +72,7 @@ internal sealed partial class Jet
                 var q=Quaternion.Euler(0,0,-s*21);
                 var p=V(s*.609f,1.628f,z);
                 Box(0xa2a8ab,p,V(.13f,.021f,step-.006f),q);
-                Box(Diffuser,p-q*V(0,.016f,0),V(.095f,.013f,step-.039f),q);
+                Box(a319?Reading:Diffuser,p-q*V(0,.016f,0),V(.095f,.013f,step-.039f),q);
                 Box(0xe1dfd6,V(s*.699f,1.595f,z),V(.079f,.034f,step-.009f),q);
             }
         }
@@ -80,11 +82,21 @@ internal sealed partial class Jet
                 for(int i=0;i<count;i++)
                     CeoLocker(s,high-length*(i+.5f),length-.009f,i%4==1);
             }
+            if(a319){
+                Run(15.202f,A319Seats.Divider+.028f,2);
+                Run(A319Seats.Divider-.028f,(s<0?A319Seats.RearLav:A319Seats.RearPartition)+.026f,11);
+                for(int row=0;row<A319Seats.Rows;row++){
+                    int count=A319Seats.Columns(row,s);
+                    if(count>0)ServiceUnit(s,A319Seats.Row(row),count==2,row+1);
+                }
+                continue;
+            }
             Run(15.202f,CeoSeats.Divider+.028f,2);
             Run(CeoSeats.Divider-.028f,-7.098f,12);
             for(int row=0;row<CeoSeats.Rows;row++)
                 ServiceUnit(s,CeoSeats.Row(row),row<3,row+1);
         }
+        if(a319){A319Signs();return;}
         foreach(float z in new[]{CeoSeats.FrontPartition,CeoSeats.ForwardExit,
                                   CeoSeats.AftExit,CeoSeats.RearPartition}){
             Box(0xd6d7d4,V(0,1.666f,z),V(.31f,.157f,.035f));
@@ -99,7 +111,7 @@ internal sealed partial class Jet
             float edge=.009f*Mathf.Pow(Mathf.Abs(2*v-1),12);
             return V(s*(.701f+.206f*u*u+edge),1.582f-.48f*u+.025f*u*u,z+(v-.5f)*length);
         }
-        Grid(0xe4e2dc,12,6,Leaf,s<0);
+        Grid(a319?0xe6e3db:0xe4e2dc,12,6,Leaf,s<0);
         for(int j=0;j<2;j++){
             var a=Leaf(0,j);var b=Leaf(1,j);
             Panel(0xaab1b6,a,Leaf(.59f,j),b,V(s*1.25f,1.278f,b.z),true);
@@ -125,16 +137,18 @@ internal sealed partial class Jet
 
     void CeoBulkheads(int s)
     {
-        const float z=CeoSeats.Divider,front=CeoSeats.FrontPartition;
+        float z=a319?A319Seats.Divider:CeoSeats.Divider;
+        const float front=CeoSeats.FrontPartition;
+        int drape=a319?0x375669:0x555569;
         Box(0xdeddd5,V(s*1.019f,.206f,front),V(1.271f,1.372f,.035f));
         Box(0xdeddd5,V(s*.827f,1.113f,front),V(.887f,.442f,.035f));
-        Box(0x555569,V(s*1.019f,.51f,front-.021f),V(1.266f,.035f,.009f));
+        Box(drape,V(s*1.019f,.51f,front-.021f),V(1.266f,.035f,.009f));
         Box(0xb39768,V(s*.391f,.425f,front),V(.019f,1.811f,.045f));
         Box(0x595461,V(s*.789f,.793f,front-.022f),V(.578f,.108f,.012f));
         Legend("FIRST",V(s*.789f,.793f,front-.031f),.048f,0xe7d9b7);
         // Rigid class divider with a gathered fabric curtain on a ceiling rail.
         Box(0xdeddd5,V(s*1.196f,.727f,z),V(.887f,.634f,.035f));
-        Box(0x555569,V(s*1.196f,.452f,z-.021f),V(.886f,.046f,.01f));
+        Box(drape,V(s*1.196f,.452f,z-.021f),V(.886f,.046f,.01f));
         Box(0xb39768,V(s*.754f,.726f,z),V(.019f,.642f,.042f));
         Rod(Al,V(s*.402f,1.372f,z),V(s*.804f,1.372f,z),.013f,8);
         Rod(Al,V(s*.418f,1.374f,z),V(s*.418f,1.696f,z),.012f,8);
@@ -143,8 +157,8 @@ internal sealed partial class Jet
             return V(s*(.399f+.301f*u+.206f*waist*(1-u)),.025f+1.341f*v,
                      z+.024f*Mathf.Sin(Tau*6*u)*(1-.64f*waist));
         }
-        Grid(0x555569,24,16,Fold);
-        Grid(0x555569,24,16,Fold,true);
+        Grid(drape,24,16,Fold);
+        Grid(drape,24,16,Fold,true);
         Box(0xb39768,V(s*.652f,.56f,z),V(.113f,.067f,.032f));
     }
 

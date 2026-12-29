@@ -6,11 +6,11 @@ internal sealed partial class Jet
     internal float acfCleanOne;
     // Extend only the constant pressure barrel. Keep the nose, fin, APU,
     // wing mounting and landing gear positions at their own stations.
-    float NeoAft=>acf?-JetModel.AcfStretch:0;
-    float NeoWing=>acf?JetModel.AcfWingShift:0;
+    float NeoAft=>a319?JetModel.A319Cut:acf?-JetModel.AcfStretch:0;
+    float NeoWing=>a319?JetModel.A319WingShift:acf?JetModel.AcfWingShift:0;
     float NeoMain=>JetModel.MainStation(type);
     internal float FrontDoor=>neo?16.02f:shortBoeing?MaxEightSeats.ForwardLeft:15;
-    internal float RearDoor=>seven?SevenSeats.RearDoor:acf?AcfSeats.RearDoor:neo?-8.47f:shortBoeing?MaxEightSeats.RearDoor:-13;
+    internal float RearDoor=>a319?A319Seats.RearDoor:seven?SevenSeats.RearDoor:acf?AcfSeats.RearDoor:neo?-8.47f:shortBoeing?MaxEightSeats.RearDoor:-13;
     internal Vector3 DeckOffset=>neo?V(0,-.34f,1.13f):Vector3.zero;
     internal float DoorStation(int index)=>seven&&index==2?SevenSeats.ForwardRight:shortBoeing&&index==2?MaxEightSeats.ForwardRight:index%2==0?FrontDoor:RearDoor;
     static readonly float[,] neoTaper={
@@ -23,7 +23,7 @@ internal sealed partial class Jet
     {
         if(z>16.49f)return AirbusForwardSkin(side,z,a,dr);
         float worldZ=z;
-        if(z< -8.94f)z-=NeoAft;
+        if(z< -8.94f+Mathf.Max(0,NeoAft))z-=NeoAft;
         float x=1.975f,h=2.07f,y=0;
         if(z< -8.94f){
             int j=1;
@@ -44,12 +44,15 @@ internal sealed partial class Jet
     void AirbusBody()
     {
         for(int s=-1;s<=1;s+=2){
-            Band(s,-16.51f+NeoAft,WellStart,-Mathf.PI/2,-.47f,Belly);
-            Band(s,-16.51f+NeoAft,16.49f,-.47f,-.425f,StripePaint);
-            Band(s,-16.51f+NeoAft,16.49f,-.425f,-.25f,SkinPaint);
+            if(a319&&s<0)StairOpening();
+            else{
+                Band(s,-16.51f+NeoAft,WellStart,-Mathf.PI/2,-.47f,Belly);
+                Band(s,-16.51f+NeoAft,16.49f,-.47f,-.425f,StripePaint);
+                Band(s,-16.51f+NeoAft,16.49f,-.425f,-.25f,SkinPaint);
+            }
             Band(s,-16.51f+NeoAft,16.49f,.85f,Mathf.PI/2,SkinPaint);
-            Band(s,-16.51f+NeoAft,RearDoor-.47f,-.25f,.85f,SkinPaint);
-            if(acf)AcfBarrel(s);else A320Barrel(s);
+            Band(s,-16.51f+NeoAft,RearDoor-DoorHalf(s,RearDoor),-.25f,.85f,SkinPaint);
+            if(a319)A319Barrel(s);else if(acf)AcfBarrel(s);else A320Barrel(s);
             foreach(float station in new[]{FrontDoor,RearDoor})Jamb(s,station);
             AirbusNose(s);
             Titles(s);
@@ -61,7 +64,7 @@ internal sealed partial class Jet
                 },s<0);
             }
             var badge=Skin(s,-7.28f+NeoAft,.534f,.027f);
-            Legend(ceo?"A320-214":acf?"A321 NEO":"A320 NEO",badge,.088f,Title,0,-s*90);
+            Legend(a319?"A319-112":ceo?"A320-214":acf?"A321 NEO":"A320 NEO",badge,.088f,Title,0,-s*90);
         }
         Rod(Steel,V(0,1.06f,-16.51f+NeoAft),V(0,1.06f,-16.42f+NeoAft),.117f,32);
         Rod(Dark,V(0,1.06f,-16.513f+NeoAft),V(0,1.06f,-16.51f+NeoAft),.09f,32);
@@ -69,11 +72,12 @@ internal sealed partial class Jet
         Ball(0xee3434,V(0,2.071f,4.17f+NeoWing),V(.081f,.038f,.071f));
         Ball(Belly,V(0,-1.65f,4.4f+NeoWing),V(1.968f,.566f,4.64f),46);
         for(int n=0;n<3;n++){
-            float z=12.73f-n*(acf?9.51f:6.34f);
+            float z=12.73f-n*(a319?5.27f:acf?9.51f:6.34f);
             Panel(White,V(-.026f,2.044f,z),V(-.019f,2.376f,z-.185f),
                 V(-.019f,2.376f,z-.24f),V(-.026f,2.044f,z-.32f),true);
         }
         EntryLeaves();
+        if(a319)Airstairs();
     }
     void A320Barrel(int s)
     {
@@ -128,9 +132,10 @@ internal sealed partial class Jet
     {
         var mount=StationGroup("Airbus tail "+s,NeoAft);
         Begin("A320 stabilizers",mount,Vector3.zero);
+        float finRise=a319?6.365f:6.51f;
         Vector3 FinPoint(float u,float v){
             float z=Mathf.Lerp(Mathf.Lerp(-7.69f,-13.457f,u),Mathf.Lerp(-14.16f,-15.36f,u),v);
-            return V(s*(Mathf.Lerp(.112f,.035f,u)+Mathf.Sin(v*Mathf.PI)*Mathf.Lerp(.205f,.043f,u)),1.566f+6.51f*u,z);
+            return V(s*(Mathf.Lerp(.112f,.035f,u)+Mathf.Sin(v*Mathf.PI)*Mathf.Lerp(.205f,.043f,u)),1.566f+finRise*u,z);
         }
         Grid(Fin,26,16,(u,v)=>FinPoint(u,v),s>0);
         Grid(StripePaint,18,3,(u,v)=>FinPoint(.325f+.477f*u+.029f*v,.035f+.965f*u)+V(s*.012f,0,0),s<0);
@@ -138,11 +143,11 @@ internal sealed partial class Jet
             var a=FinPoint(i/26f,0);var b=FinPoint((i+1)/26f,0);
             Panel(Al,a,b,V(0,b.y,b.z+.03f),V(0,a.y,a.z+.03f),true);
         }
-        Panel(Fin,FinPoint(1,0),FinPoint(1,1),V(0,8.076f,-15.36f),V(0,8.076f,-13.457f),true);
+        Panel(Fin,FinPoint(1,0),FinPoint(1,1),V(0,1.566f+finRise,-15.36f),V(0,1.566f+finRise,-13.457f),true);
         if(s<0){
             rudder=Begin("A320 rudder",mount,V(0,1.566f,-14.16f));
-            Panel(Fin,V(0,1.566f,-14.16f),V(0,8.076f,-15.36f),V(0,8.076f,-16.139f),V(0,1.566f,-16.31f),true);
-            Ball(White,V(0,8.058f,-15.89f),V(.057f,.047f,.078f));
+            Panel(Fin,V(0,1.566f,-14.16f),V(0,1.566f+finRise,-15.36f),V(0,1.566f+finRise,-16.139f),V(0,1.566f,-16.31f),true);
+            Ball(White,V(0,1.548f+finRise,-15.89f),V(.057f,.047f,.078f));
         }
         var h=V(s*.38f,.886f,-13.52f);var k=V(s*6.225f,1.527f,-15.263f);
         var lead=V(s*.38f,.886f,-10.353f);var tip=V(s*6.225f,1.527f,-14.01f);

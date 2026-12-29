@@ -19,7 +19,8 @@ internal sealed partial class Jet
     Transform current;
     Vector3 offset;
     internal readonly Airliner type;
-    internal bool ceo=>type==Airliner.A320Ceo;
+    internal bool a319=>type==Airliner.A319;
+    internal bool ceo=>a319||type==Airliner.A320Ceo;
     internal bool seven=>type==Airliner.B737;
     internal bool ng=>JetModel.IsNg(type);
     internal bool shortBoeing=>JetModel.ShortBoeing(type);
@@ -31,7 +32,7 @@ internal sealed partial class Jet
         neo=JetModel.IsAirbus(type);
         max8=type==Airliner.Max8;
         loft=MaxSections(AftShift);
-        root=new GameObject(seven?"737-700":ceo?"A320-214":acf?"A321neo":neo?"A320neo":ng?"737-800":max8?"737-8":"737-9").transform;
+        root=new GameObject(a319?"A319-112":seven?"737-700":ceo?"A320-214":acf?"A321neo":neo?"A320neo":ng?"737-800":max8?"737-8":"737-9").transform;
         root.SetParent(parent,false);
         Begin("Pressure vessel",root,Vector3.zero);
         if(neo)AirbusBody();else Shell();
@@ -50,11 +51,11 @@ internal sealed partial class Jet
         if(cabin)return;
         cabin=Begin("Cabin",root,Vector3.zero);
         if(acf)AcfCabin();else if(neo)AirbusCabin();else Interior();
-        int lightCount=seven?8:acf?12:10;
+        int lightCount=a319?8:seven?8:acf?12:10;
         for(int i=0;i<lightCount;i++){
             var lamp=new GameObject("Indirect light").AddComponent<Light>();
             lamp.transform.SetParent(cabin,false);
-            lamp.transform.localPosition=V(0,i==lightCount-1?.9f:1.41f,seven?-4.42f+i*3.12f:acf?-15.13f+i*3.06f:neo?-8.64f+i*2.99f:shortBoeing?-10.11f+i*3.06f:-11.7f+i*3.25f);
+            lamp.transform.localPosition=V(0,i==lightCount-1?.9f:1.41f,a319?-4.53f+i*3.15f:seven?-4.42f+i*3.12f:acf?-15.13f+i*3.06f:neo?-8.64f+i*2.99f:shortBoeing?-10.11f+i*3.06f:-11.7f+i*3.25f);
             lamp.range=4.8f;lamp.intensity=1.34f;lamp.color=new Color(.75f,.855f,1);
             lamp.renderMode=LightRenderMode.ForceVertex;
         }
