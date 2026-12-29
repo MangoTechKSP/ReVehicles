@@ -1,10 +1,18 @@
 # ReVehicles
 
-Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8 and Airbus A321neo (A321-251NX ACF).
+Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF) and Boeing 737-800W.
 
 **Engineering preview.** No in-game qualification yet. Do not rely on these builds for a career save. See [flight readiness](docs/validation.md) and the [fleet plan](docs/fleet.md).
 
 Each aircraft has one PART and one controller derived from ModuleCommand. Its rigid body carries the loads. Separate visual transforms animate the doors, controls and elastic response. The project does not distribute KSP or Unity assemblies.
+
+## Boeing 737-800W engineering preview
+
+![737-800W with blended winglets](Pics/737-800-apron.png)
+
+[Fan](Pics/737-800-inlet.png) | [Lower cowl](Pics/737-800-lower-cowl.png) | [Winglet](Pics/737-800-winglet.png) | [Flight deck](Pics/737-800-deck.png) | [Engine display](Pics/737-800-transit.png) | [Lower display](Pics/737-800-lower-du.png) | [Pedestal](Pics/737-800-pedestal.png) | [Cabin](Pics/737-800-cabin.png) | [Exit row](Pics/737-800-short-row.png) | [Paints](Pics/737-800-liveries.png)
+
+Select **737-800W** in the SPH for a 737 Next Generation with upward-only blended winglets, two CFM56-7B26 engines, 160 passenger seats and two pilot positions. Its earlier-style interior includes fixed overhead shelves, a 12-seat forward cabin and a four-seat row between the wing exits. The three lavatories are closed. Use the pedestal VHF 1 minus and plus controls to tune COM1 in 25 kHz steps. The upper center display shows engine and gear status. The tilted lower display shows flight controls.
 
 ## A321neo engineering preview
 
@@ -81,7 +89,7 @@ The two wings bend independently under lift and roll moment. The engine, flaps, 
 
 1. Supply local KSP 1.12.5 managed references. Build with `dotnet build ReVehicles.csproj -c Release -p:Managed="PATH_TO_KSP_x64_Data/Managed"` using the .NET Framework 4.7.2 targeting pack. Only the plugin is staged.
 2. Run `dotnet run --project tests/ModelTests.csproj -c Release`. Run `dotnet run --project tests/GuidanceTests.csproj -c Release` for the reduced-order autopilot trials. Run `dotnet run --project tests/LinkTests.csproj -c Release` for adapter contract checks. For screenshots run `tools/Preview.ps1 -Unity "PATH_TO_Unity.exe"` with Unity 2019.4.18f1. The editor uses the same geometry sources as the DLL.
-3. Run `python tools/package.py`. The install ZIP has one top-level directory, `GameData`. Its only child is `ReVehicles`, containing the plugin, four part configurations and the unmodified license. Packaging checks the archive and extracts it into a temporary KSP root. Run `python tests/PackageTests.py` to exercise invalid install layouts. Source, notes and validation records are available from the matching tag.
+3. Run `python tools/package.py`. The install ZIP has one top-level directory, `GameData`. Its only child is `ReVehicles`, containing the plugin, five part configurations and the unmodified license. Packaging checks the archive and extracts it into a temporary KSP root. Run `python tests/PackageTests.py` to exercise invalid install layouts. Source, notes and validation records are available from the matching tag.
 
 ### Intended sandbox test procedure
 

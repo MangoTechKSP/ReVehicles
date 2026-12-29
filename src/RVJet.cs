@@ -9,6 +9,8 @@ public interface IRVTower
 
 public sealed partial class RVJet : ModuleCommand
 {
+    [KSPField] public string variant="";
+    Airliner aircraft;
     [KSPField] public bool airbus;
     [KSPField] public bool max8;
     [KSPField] public bool acf;
@@ -114,8 +116,10 @@ public sealed partial class RVJet : ModuleCommand
     public override void OnStart(StartState state)
     {
         base.OnStart(state);
-        if(acf)airbus=true;
-        if(airbus)max8=false;
+        aircraft=JetModel.Resolve(variant,airbus,max8,acf);
+        airbus=JetModel.IsAirbus(aircraft);
+        acf=aircraft==Airliner.A321Acf;
+        max8=aircraft==Airliner.Max8;
         detent=airbus?Mathf.Clamp(detent,0,4):JetModel.RestoreFlaps(detent,namedFlaps);
         lastLever=detent;
         cleanOne=acf?Mathf.Clamp01(cleanOne):0;
@@ -123,7 +127,7 @@ public sealed partial class RVJet : ModuleCommand
         if(entryMask<0)doorL1=doorL2=doorR1=doorR2=door;
         entryMask=JetModel.EntryMask(entryMask,open);
         open=entryMask!=0;
-        model = Airframe.Install(part,airbus,max8,acf);
+        model = Airframe.Install(part,aircraft);
         if(model&&Airframe.Find(model,out var initial)){
             initial.acfCleanOne=cleanOne;
             initial.SetEntries(doorL1,doorL2,doorR1,doorR2);
@@ -170,7 +174,7 @@ public sealed partial class RVJet : ModuleCommand
         walk.Draw();
         CockpitGUI();
         if (panel && HighLogic.LoadedSceneIsFlight && vessel == FlightGlobals.ActiveVessel)
-            window = GUILayout.Window(GetInstanceID(), window, Draw, acf?"ReVehicles | A321neo":airbus?"ReVehicles | A320neo":max8?"ReVehicles | 737-8":"ReVehicles | 737-9");
+            window = GUILayout.Window(GetInstanceID(), window, Draw, "ReVehicles | "+JetModel.Title(aircraft));
     }
     void Draw(int id)
     {
@@ -275,8 +279,8 @@ public sealed partial class RVJet : ModuleCommand
         if(Airframe.Find(model,out var rig))rig.ResetContacts(dt);
         if (gear > .99f)
         {
-            float main=JetModel.MainStation(airbus,max8,acf),offset=airbus?3.795f:2.86f;
-            Wheel(rb, v, f, u, 0, JetModel.NoseStation(airbus), 1f/9, c.yaw);
+            float main=JetModel.MainStation(aircraft),offset=airbus?3.795f:2.86f;
+            Wheel(rb, v, f, u, 0, JetModel.NoseStation(aircraft), 1f/9, c.yaw);
             Wheel(rb, v, f, u, -offset, main, 4f/9, 0);
             Wheel(rb, v, f, u, offset, main, 4f/9, 0);
         }
@@ -296,7 +300,7 @@ public sealed partial class RVJet : ModuleCommand
         spoiler = JetModel.Approach(spoiler, spoilers ? 1 : 0, dt, 1.4f);
         if (!vessel.mainBody.atmosphereContainsOxygen || rho < .02f) engine = false;
         spool = JetModel.Approach(spool, engine ? .18f + .82f * c.mainThrottle : 0, dt, 6);
-        float thrust = engine ? JetModel.TakeoffThrust(airbus,max8,acf) * spool * spool * Mathf.Clamp01(rho / 1.225f) : 0;
+        float thrust = engine ? JetModel.TakeoffThrust(aircraft) * spool * spool * Mathf.Clamp01(rho / 1.225f) : 0;
         if (thrust > 0)
         {
             double demand = thrust * JetModel.FuelKgPerKnSecond * dt / 5;
@@ -319,8 +323,8 @@ public sealed partial class RVJet : ModuleCommand
         float forward = Vector3.Dot(f, v);
         float alpha = Mathf.Atan2(-Vector3.Dot(v, u), Mathf.Max(.1f, forward));
         float beta = Mathf.Asin(Mathf.Clamp(Vector3.Dot(v, r) / Mathf.Max(.1f, speed), -1, 1));
-        float qS = JetModel.DynamicLoad(rho, speed,airbus);
-        float axialLoad = JetModel.DynamicLoad(rho, Mathf.Max(0, forward),airbus);
+        float qS = JetModel.DynamicLoad(rho, speed,aircraft);
+        float axialLoad = JetModel.DynamicLoad(rho, Mathf.Max(0, forward),aircraft);
         surfaceRoll=JetModel.Approach(surfaceRoll,Mathf.Clamp(c.roll,-1,1),dt,.22f);
         surfacePitch=JetModel.Approach(surfacePitch,Mathf.Clamp(c.pitch,-1,1),dt,.21f);
         surfaceYaw=JetModel.Approach(surfaceYaw,Mathf.Clamp(c.yaw,-1,1),dt,.29f);
@@ -329,14 +333,14 @@ public sealed partial class RVJet : ModuleCommand
         float symmetric=(port+starboard)*.5f;
         float highLift=EffectiveFlap;
         float cl = JetModel.Lift(alpha, highLift, symmetric);
-        float drag = JetModel.Drag(cl, highLift, symmetric, gear, alpha,acf);
+        float drag = JetModel.Drag(cl, highLift, symmetric, gear, alpha,aircraft);
         float lift = axialLoad * cl;
         bool replacesBody=false;
         Vector3 weatherLoad=vessel.parts.Count==1
             ? atmosphere.Weather(vessel,out replacesBody) : Vector3.zero;
         // Replacement modes already supply body drag. Keep induced, device
         // and gear drag plus lift and control moments on the modeled wing.
-        drag-=JetModel.DragCredit(replacesBody,qS,-Vector3.Dot(weatherLoad,v.normalized),acf);
+        drag-=JetModel.DragCredit(replacesBody,qS,-Vector3.Dot(weatherLoad,v.normalized),aircraft);
         rb.AddForce(f * thrust + Vector3.Cross(v, r).normalized * lift
             - qS * (v.normalized * drag + r * (.34f * beta)));
         var w = rb.angularVelocity;
@@ -412,7 +416,7 @@ public sealed partial class RVJet : ModuleCommand
             ? rb.GetPointVelocity(hit.point) - support.GetPointVelocity(hit.point)
             : velocity + Vector3.Cross(rb.angularVelocity, hit.point - rb.worldCenterOfMass);
         // At design mass, 0.20 m of compression puts the axle at the authored pose.
-        float normal = JetModel.NormalForce(share, 1.7f - d / scale, Vector3.Dot(local, hit.normal));
+        float normal = JetModel.NormalForce(share, 1.7f - d / scale, Vector3.Dot(local, hit.normal),aircraft);
         if (normal <= 0) return;
         contact = true;
         var deck = support ? support.GetComponentInParent<Part>() : null;

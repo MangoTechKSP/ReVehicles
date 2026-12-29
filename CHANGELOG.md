@@ -1,5 +1,13 @@
 # Change log
 
+## 0.0.5-alpha.1 - Boeing 737-800W
+
+- Add a separate 737-800W with a 35.79 m span, blended winglets, revised vertical fin and CFM56-7B26 nacelles with 24-blade fans and continuous exhaust lips.
+- Fit five forward displays, one lower display, standby instruments, a dedicated NG overhead and pedestal COM1 controls.
+- Fit 12 first-class and 148 economy seats, a four-seat exit row, fixed overhead shelves, three closed lavatories and revised galley stations.
+- Use one aircraft identifier for model selection, flight loads, guidance and crew placement. Read earlier saved configurations through the compatibility path.
+- Test all five aircraft together and package them under a single GameData/ReVehicles directory.
+
 ## 0.0.4-alpha.1 - Airbus A321-251NX Cabin Flex
 
 - Add the 44.51 m A321neo as an independent part with its own landing footprint, wing and engine locations, tail, double-slotted flaps and LEAP-1A32 rating.

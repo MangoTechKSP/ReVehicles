@@ -1,5 +1,38 @@
 # Flight readiness
 
+## 0.0.5-alpha.1 - 737-800W
+
+### Variant and photo references
+
+This release models the 737 Next Generation with blended winglets and CFM56-7B26 engines. [Boeing D6-58325-7 Rev C](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/737NG_REV_C.pdf) gives mass and fuel in 2-4, general dimensions in 2-14, clearances in 2-19 and cabin arrangements in 2-24. The modeled top of the fin and pressure shell are distinct surfaces. The winglet shape follows the [Boeing blended tip description](https://boeing.mediaroom.com/2000-02-18-New-Winglets-Boost-Boeing-Next-Generation-737-Performance). The winglet root follows the deflecting end spar.
+
+| Parameter | 737-800W |
+| --- | ---: |
+| Target length / width / height | 39.47 / 35.79 / 12.55 m |
+| Nose gear / wheelbase / track | 4.09 / 15.60 / 5.72 m |
+| Inlet aft of nose / off centerline | 13.36 / 4.83 m |
+| Fan diameter | 1.5494 m |
+| Empty operating mass / usable fuel | 41.412 / 20.897 t |
+| Simulation thrust / reference area | 233.98 kN / 124.6 square metres |
+| Pilot / first / economy positions | 2 / 12 / 148 |
+| First / economy seat pitch | 36 / 32 in |
+
+[CFM's product sheet](https://www.cfmaeroengines.com/wp-content/uploads/2017/08/FICHES_CFM56_170x260H-v8.pdf#page=4) gives fan diameter. [NTSB DCA16FA217](https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateFinalReport/93897/pdf#page=6) describes the 24 fan blades. The thrust reference is [EASA E.004, section 6](https://www.easa.europa.eu/en/downloads/7795/en#page=14). Compare the rolled lip, outer keel and spinner to the [JAL ramp visit](https://note.com/rabiponkichi/n/neacec768bb4e) and [engine close-up](https://imotorium.com/2016/01/12/cara-mudah-membedakan-airbus-a320-winglet-dengan-boeing-737-ng/). Access panels, the exact contour between stations and running clearances are original approximations.
+
+The 28-row layout follows the mixed-class drawing, with two omitted window seats at row 13. The forward lavatory has been placed behind the left entry for clearance. The three lavatory modules are exterior fixtures only. A pair of 737NG flight deck references informed the instrument spacing and overhead layout, including [GOL's 737-800](https://noticias.r7.com/economia/fotos/gol-recebe-novo-aviao-para-pistas-curtas-e-muda-identidade-visual-apos-14-anos-de-operacao-16072015/) and [cockpit photography](https://www.scanavphoto.no/cockpit/cockpit_01.html). The six main units share a raster atlas. The two VHF 1 controls operate one simulated channel.
+
+### Checks and open issues
+
+Unity 2019.4 measured 39.470 x 35.790 x 12.551 m. The two CFM fan meshes have 24 root stations each and at least 8.87 mm of modeled radial clearance to the polygonal inner liner. The geometric test at the modeled empty and maximum taxi compression offsets gives 0.64 m and 0.48 m of clearance. The force model was checked separately with nine drop cases. This does not constitute a landing or a rotation test.
+
+The outside scene contains 450,316 triangles, full scene 831,060, forward view 579,068 and distant view 2,996. The distant model uses two mesh renderers. Twenty-five interactive regions are registered. Approximate close-up geometric sight lines clear the primary and navigation displays. From the right seat the moving gear handle can obscure the lower outside corner of the central engine display. Thrust levers can cover part of the lower display when viewed directly from the centerline.
+
+Five-aircraft checks include 880 passenger seat labels, legacy configuration selection, 116 reduced-order guidance runs, 18 fault cases and optional provider doubles. The maximum absolute final guidance errors were 0.901 m in altitude, 0.079 m/s in speed and 0.024 degrees in heading. No KSP launch, GPU benchmark, native crew or live add-on verification was performed. Flight loads, fuel burn, cockpit logic and thrust remain engineering approximations. Warning audio is absent.
+
+The four doors were sampled at 404 poses, gear at 81 positions and struts and steering at 57 poses. The 9,720 flap vertex checks returned a minimum longitudinal mount separation of 0.257 m. The smallest pylon penetration margin at the upper wing skin was 32 mm. With asymmetric test loads the two end spars rose 1.318 and 1.079 m. The rotating winglet tips rose 1.383 and 1.135 m. These are model outputs, not measured aircraft deflections. All 12 liveries retained a stable mesh count.
+
+The install archive contains five part definitions, one plugin and the license under GameData/ReVehicles. Extraction into a clean directory checks both parent directories and compares file bytes to the build inputs.
+
 ## 0.0.4-alpha.1 - A321-251NX Cabin Flex
 
 ### References and model decisions

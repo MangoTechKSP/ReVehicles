@@ -51,8 +51,10 @@ internal sealed partial class Jet
         Hot(Command.AP,"CMD  |  Autopilot",V(.274f,.463f,17.948f),V(.092f,.115f,.055f));
         Hot(Command.Disconnect,"CMD disconnect",V(.348f,.441f,17.95f),V(.043f,.047f,.036f));
         Hot(Command.Panel,"Flight deck controls",V(-.296f,.463f,17.948f),V(.13f,.115f,.055f));
-        Hot(Command.RadioDown,"COM 1  -25 kHz",V(-.49f,.475f,17.957f),V(.167f,.1f,.056f));
-        Hot(Command.RadioUp,"COM 1  +25 kHz",V(.49f,.475f,17.957f),V(.167f,.1f,.056f));
+        if(!ng){
+            Hot(Command.RadioDown,"COM 1  -25 kHz",V(-.49f,.475f,17.957f),V(.167f,.1f,.056f));
+            Hot(Command.RadioUp,"COM 1  +25 kHz",V(.49f,.475f,17.957f),V(.167f,.1f,.056f));
+        }
         for(int s=-1;s<=1;s+=2){
             float x=s*.52f;
             CabinSeat(x,17.4f,.506f,true);
@@ -62,12 +64,7 @@ internal sealed partial class Jet
                 for(int k=0;k<2;k++)Box(Dark,V(.492f*s+j*.063f+k*.027f-.014f,.434f,17.967f),V(.022f,.015f,.013f));
             }
             for(int j=0;j<2;j++){
-                float xc=s*(.268f+.416f*j);
-                Box(0x606974,V(xc,.205f,18.14f),V(.413f,.348f,.061f));
-                Box(0x14191d,V(xc,.205f,18.106f),V(.392f,.301f,.012f));
-                for(int a=-1;a<=1;a+=2)for(int b=-1;b<=1;b+=2)
-                    Rod(Dark,V(xc+.19f*a,.205f+.161f*b,18.11f),V(xc+.19f*a,.205f+.161f*b,18.104f),.004f,8);
-                Dial(xc-.148f,.045f,18.105f,.008f,Dark);
+                if(!ng)MaxDisplay(s*(.268f+.416f*j));
                 var warn=V(s*(.684f+.054f*j),.466f,18.001f);
                 Box(Dark,warn,V(.053f,.05f,.033f));
                 Box(j==0?0xb03c18:0x8a1f23,warn-Vector3.forward*.019f,V(.043f,.036f,.014f));
@@ -80,22 +77,14 @@ internal sealed partial class Jet
                 for(int k=0;k<5;k++)Box(Steel,V(x+j*.106f,-.34f+.019f*k,17.982f+.007f*k),V(.131f,.005f,.01f));
             }
         }
-        // Standby stack, gear annunciators and braking selector.
-        Box(Slate,V(0,.196f,18.104f),V(.115f,.347f,.041f));
-        Box(Bakelite,V(0,.322f,18.079f),V(.1f,.098f,.026f));
-        for(int j=-1;j<=1;j++){
-            float y=.222f+(j==0?.03f:0);
-            Box(Bakelite,V(j*.034f,y,18.075f),V(.031f,.023f,.014f));
-            Legend(j==0?"NOSE":j<0?"LEFT":"RIGHT",V(j*.034f,y-.0156f,18.066f),.0056f);
-        }
-        Legend("LANDING GEAR",V(0,.190f,18.066f),.0075f);
-        Legend("UP",V(.044f,.176f,18.066f),.008f);
-        Legend("DN",V(.044f,.096f,18.066f),.008f);
-        Box(Bakelite,V(.018f,.128f,18.07f),V(.028f,.119f,.024f));
-        Dial(-.027f,.148f,18.079f,.014f);
+        if(ng)NGMainPanel();
+        else MaxStandbyPanel();
         // Angled control display units flank the thrust pedestal.
-        Box(0x343942,V(0,-.195f,17.576f),V(.416f,.57f,1.25f));
-        Box(Slate,V(0,.061f,17.548f),V(.433f,.105f,.64f));
+        if(ng)NGLowerDisplay();
+        else{
+            Box(0x343942,V(0,-.195f,17.576f),V(.416f,.57f,1.25f));
+            Box(Slate,V(0,.061f,17.548f),V(.433f,.105f,.64f));
+        }
         for(int s=-1;s<=1;s+=2){
             float x=.302f*s;
             var tilt=Quaternion.Euler(50,0,0);
@@ -125,6 +114,30 @@ internal sealed partial class Jet
         LowerPanel();
         AddScreens(shell);
     }
+    void MaxDisplay(float xc)
+    {
+        Box(0x606974,V(xc,.205f,18.14f),V(.413f,.348f,.061f));
+        Box(0x14191d,V(xc,.205f,18.106f),V(.392f,.301f,.012f));
+        for(int a=-1;a<=1;a+=2)for(int b=-1;b<=1;b+=2)
+            Rod(Dark,V(xc+.19f*a,.205f+.161f*b,18.11f),V(xc+.19f*a,.205f+.161f*b,18.104f),.004f,8);
+        Dial(xc-.148f,.045f,18.105f,.008f,Dark);
+    }
+    void MaxStandbyPanel()
+    {
+        // Standby stack, gear annunciators and braking selector.
+        Box(Slate,V(0,.196f,18.104f),V(.115f,.347f,.041f));
+        Box(Bakelite,V(0,.322f,18.079f),V(.1f,.098f,.026f));
+        for(int j=-1;j<=1;j++){
+            float y=.222f+(j==0?.03f:0);
+            Box(Bakelite,V(j*.034f,y,18.075f),V(.031f,.023f,.014f));
+            Legend(j==0?"NOSE":j<0?"LEFT":"RIGHT",V(j*.034f,y-.0156f,18.066f),.0056f);
+        }
+        Legend("LANDING GEAR",V(0,.190f,18.066f),.0075f);
+        Legend("UP",V(.044f,.176f,18.066f),.008f);
+        Legend("DN",V(.044f,.096f,18.066f),.008f);
+        Box(Bakelite,V(.018f,.128f,18.07f),V(.028f,.119f,.024f));
+        Dial(-.027f,.148f,18.079f,.014f);
+    }
     void DeckMotion()
     {
         Transform shell=root.Find("Cabin");
@@ -149,7 +162,7 @@ internal sealed partial class Jet
             Box(0x51555c,hub+V(0,.018f,-.053f),V(.08f,.052f,.009f));
             Box(0xdee0d9,hub+V(0,.051f,-.061f),V(.097f,.128f,.004f));
             Box(Guard,hub+V(0,.114f,-.065f),V(.069f,.015f,.007f));
-            Legend(max8?"737-8":"737-9",hub+V(0,.094f,-.064f),.009f,Marker);
+            Legend(ng?"737-800":max8?"737-8":"737-9",hub+V(0,.094f,-.064f),.009f,Marker);
             string[] checks={"FLAPS","GEAR","BRAKE","SPEED","TRIM","LIGHTS"};
             for(int k=0;k<checks.Length;k++){
                 Legend(checks[k],hub+V(-.018f,.075f-.013f*k,-.064f),.0066f,Marker);
@@ -183,10 +196,15 @@ internal sealed partial class Jet
         brakeLever=Begin("Speedbrake",shell,pivot-V(.115f,0,0));
         Rod(Al,pivot-V(.115f,0,0),pivot+V(-.115f,.145f,0),.008f);
         Box(Knob,pivot+V(-.115f,.145f,0),V(.044f,.049f,.028f));
-        gearLever=Begin("Undercarriage selector",shell,V(.018f,.154f,18.07f));
-        Rod(Al,V(.018f,.154f,18.07f),V(.018f,.154f,18.003f),.009f);
-        Rod(Dark,V(-.004f,.154f,18.003f),V(.04f,.154f,18.003f),.023f,16);
-        Hot(Command.Gear,"Landing gear",V(.017f,.154f,18.02f),V(.075f,.15f,.083f));
+        var gearAxis=ng?NGGearAxis:V(.018f,.154f,18.07f);
+        gearLever=Begin("Undercarriage selector",shell,gearAxis);
+        Rod(Al,gearAxis,gearAxis-V(0,0,.067f),.009f);
+        Rod(Dark,gearAxis+V(-.022f,0,-.067f),gearAxis+V(.022f,0,-.067f),.023f,16);
+        if(ng){
+            for(int side=-1;side<=1;side+=2)
+                Rod(Chrome,gearAxis+V(.022f*side,0,-.067f),gearAxis+V(.025f*side,0,-.067f),.012f,10);
+            Hot(Command.Gear,"Landing gear",gearAxis-V(0,0,.067f),V(.078f,.073f,.064f),gearLever);
+        }else Hot(Command.Gear,"Landing gear",V(.017f,.154f,18.02f),V(.075f,.15f,.083f));
         Hot(Command.Spoilers,"Speedbrake",pivot+V(-.117f,.099f,0),V(.065f,.19f,.27f));
         Hot(Command.FlapDown,"Extend flaps",pivot+V(.117f,.098f,-.076f),V(.081f,.19f,.15f));
         Hot(Command.FlapUp,"Retract flaps",pivot+V(.117f,.098f,.076f),V(.081f,.19f,.15f));

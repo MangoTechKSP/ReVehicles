@@ -1,12 +1,44 @@
 using System;
 
+internal enum Airliner { Max9, Max8, A320Neo, A321Acf, B738 }
+
 internal static class JetModel
 {
+    // The legacy flags are read only at the configuration boundary. Unknown
+    // names fall back to those fields so pre-variant craft retain their model.
+    internal static Airliner Resolve(string variant,bool airbus,bool max8,bool acf)
+    {
+        switch(variant){
+            case nameof(Airliner.Max9):return Airliner.Max9;
+            case nameof(Airliner.Max8):return Airliner.Max8;
+            case nameof(Airliner.A320Neo):return Airliner.A320Neo;
+            case nameof(Airliner.A321Acf):return Airliner.A321Acf;
+            case nameof(Airliner.B738):return Airliner.B738;
+            default:return acf?Airliner.A321Acf:airbus?Airliner.A320Neo:max8?Airliner.Max8:Airliner.Max9;
+        }
+    }
+    internal static bool IsAirbus(Airliner type)=>type==Airliner.A320Neo||type==Airliner.A321Acf;
+    internal static bool ShortBoeing(Airliner type)=>type==Airliner.Max8||type==Airliner.B738;
+    internal static string Title(Airliner type)
+    {
+        switch(type){
+            case Airliner.Max8:return "737 MAX 8";
+            case Airliner.A320Neo:return "A320neo";
+            case Airliner.A321Acf:return "A321neo";
+            case Airliner.B738:return "737-800W";
+            default:return "737 MAX 9";
+        }
+    }
     // Engineering estimates for the prototype, not certified flight data.
     internal const float Area = 127f;
+    // 737-800 wing planform, m². EASA E.004 issue 07 p. 14: two CFM56-7B26
+    // engines at 11,699 daN each, standard static takeoff rating.
+    internal const float NgArea=124.6f, NgThrust=233.98f;
+    internal static float DynamicLoad(float density,float speed,Airliner type)=>
+        .0005f*Math.Max(0,density)*(type==Airliner.B738?NgArea:IsAirbus(type)?NeoArea:Area)*speed*speed;
     // SI surface-relative velocity, metric tonnes, kN and kN m throughout.
     internal static float DynamicLoad(float density, float speed,bool neo=false) =>
-        .0005f * Math.Max(0, density) * (neo?NeoArea:Area) * speed * speed;
+        DynamicLoad(density,speed,neo?Airliner.A320Neo:Airliner.Max9);
 
     internal static float PitchDegrees(float forwardUp) =>
         (float)(Math.Asin(Math.Max(-1, Math.Min(1, forwardUp))) * 180 / Math.PI);
@@ -63,6 +95,16 @@ internal static class JetModel
         command * (3 + 37 / (1 + .014f * speed * speed));
     internal static float NormalForce(float share, float compression, float outwardSpeed) =>
         share * Math.Max(0, Math.Min(3200, 3532 * compression - 780 * outwardSpeed));
+    internal static float NormalForce(float share,float compression,float outwardSpeed,Airliner type)
+    {
+        if(type!=Airliner.B738)return NormalForce(share,compression,outwardSpeed);
+        // Boeing D6-58325-7 rev C 2.3.3: 0.64 m engine clearance at OEW,
+        // 0.48 m at max taxi mass. Interpolate, then stiffen near bottom-out.
+        const float empty=41.412f*9.81f,slope=(79.242f-41.412f)*9.81f/.16f;
+        float spring=compression<.12f?empty*compression/.12f:empty+slope*(compression-.12f);
+        spring+=Math.Max(0,compression-.28f)*5400;
+        return share*Math.Max(0,Math.Min(3200,spring-710*outwardSpeed));
+    }
 
     // Engineering assumptions for two LEAP-class engines. Only a small part
     // of fuel power reaches the airframe. KSP integrates kW over the step.
@@ -87,12 +129,36 @@ internal static class JetModel
     internal const float Max9Center=Max9Main+(BoeingNose-Max9Main)/9;
     // Two LEAP-1B27 engines, EASA E.115 p. 7, 12,471 daN each at takeoff.
     internal const float Max8Thrust=249.42f;
-    internal static float Center(bool airbus,bool max8,bool acf=false)=>acf?AcfCenter:airbus?NeoCenter:max8?Max8Center:Max9Center;
-    internal static float NoseStation(bool airbus)=>airbus?15.99f:BoeingNose;
-    internal static float MainStation(bool airbus,bool max8,bool acf=false)=>acf?AcfMain:airbus?3.35f:max8?Max8Main:Max9Main;
-    internal static float TakeoffThrust(bool airbus,bool max8,bool acf=false)=>acf?AcfThrust:airbus?NeoThrust:max8?Max8Thrust:260f;
-    internal static int Capacity(bool airbus,bool max8,bool acf=false)=>acf?AcfSeats.Capacity:airbus?176:max8?MaxEightSeats.Capacity:180;
-    internal static int PremiumRows(bool airbus,bool max8,bool acf=false)=>acf?4:airbus?0:max8?(MaxEightSeats.FirstEconomy-2)/4:4;
+    internal static float Center(Airliner type)=>type==Airliner.A321Acf?AcfCenter:type==Airliner.A320Neo?NeoCenter:ShortBoeing(type)?Max8Center:Max9Center;
+    internal static float NoseStation(Airliner type)=>IsAirbus(type)?15.99f:BoeingNose;
+    internal static float MainStation(Airliner type)=>type==Airliner.A321Acf?AcfMain:type==Airliner.A320Neo?3.35f:ShortBoeing(type)?Max8Main:Max9Main;
+    internal static float TakeoffThrust(Airliner type)
+    {
+        switch(type){
+            case Airliner.Max8:return Max8Thrust;
+            case Airliner.A320Neo:return NeoThrust;
+            case Airliner.A321Acf:return AcfThrust;
+            case Airliner.B738:return NgThrust;
+            default:return 260;
+        }
+    }
+    internal static int Capacity(Airliner type)
+    {
+        switch(type){
+            case Airliner.Max8:return MaxEightSeats.Capacity;
+            case Airliner.A320Neo:return 176;
+            case Airliner.A321Acf:return AcfSeats.Capacity;
+            case Airliner.B738:return NGSeats.Capacity;
+            default:return 180;
+        }
+    }
+    internal static int PremiumRows(Airliner type)=>type==Airliner.A320Neo?0:ShortBoeing(type)?3:4;
+    internal static float Center(bool airbus,bool max8,bool acf=false)=>Center(Resolve(null,airbus,max8,acf));
+    internal static float NoseStation(bool airbus)=>NoseStation(airbus?Airliner.A320Neo:Airliner.Max9);
+    internal static float MainStation(bool airbus,bool max8,bool acf=false)=>MainStation(Resolve(null,airbus,max8,acf));
+    internal static float TakeoffThrust(bool airbus,bool max8,bool acf=false)=>TakeoffThrust(Resolve(null,airbus,max8,acf));
+    internal static int Capacity(bool airbus,bool max8,bool acf=false)=>Capacity(Resolve(null,airbus,max8,acf));
+    internal static int PremiumRows(bool airbus,bool max8,bool acf=false)=>PremiumRows(Resolve(null,airbus,max8,acf));
     internal static readonly string[] AirbusPositions={"0","1","2","3","FULL"};
     internal static float NeoRow(int row)=>14.543f-row*.751f-(row>=11?.132f:0)-(row>=12?.106f:0);
     internal static float NeoSlat(float travel)
@@ -152,16 +218,27 @@ internal static class JetModel
         return x<.202f;
     }
     internal static bool Seat(bool airbus,bool max8,int index,out float x,out float z,bool acf=false)=>
-        acf?AcfSeats.Seat(index,out x,out z):!airbus&&max8?MaxEightSeats.Seat(index,out x,out z):Seat(airbus,index,out x,out z);
-    internal static string SeatLabel(bool airbus,bool max8,int index,bool acf=false)
+        Seat(Resolve(null,airbus,max8,acf),index,out x,out z);
+    internal static bool Seat(Airliner type,int index,out float x,out float z)
     {
-        if(index<2||index>=Capacity(airbus,max8,acf))return "";
-        int premium=PremiumRows(airbus,max8,acf);
+        switch(type){
+            case Airliner.B738:return NGSeats.Seat(index,out x,out z);
+            case Airliner.A321Acf:return AcfSeats.Seat(index,out x,out z);
+            case Airliner.Max8:return MaxEightSeats.Seat(index,out x,out z);
+            default:return Seat(type==Airliner.A320Neo,index,out x,out z);
+        }
+    }
+    internal static string SeatLabel(bool airbus,bool max8,int index,bool acf=false)=>
+        SeatLabel(Resolve(null,airbus,max8,acf),index);
+    internal static string SeatLabel(Airliner type,int index)
+    {
+        if(index<2||index>=Capacity(type))return "";
+        int premium=PremiumRows(type);
         bool front=index<2+premium*4;
         int n=index-2-(front?0:premium*4),cols=front?2:3;
-        int row=acf?AcfSeats.RowOf(index):(front?0:premium)+n/(2*cols);
+        int row=type==Airliner.B738?NGSeats.RowOf(index):type==Airliner.A321Acf?AcfSeats.RowOf(index):(front?0:premium)+n/(2*cols);
         // Economy seats keep their original letters in a reduced-width row.
-        int pos=acf?index-AcfSeats.First(row):n%(2*cols);
+        int pos=type==Airliner.B738?index-NGSeats.First(row):type==Airliner.A321Acf?index-AcfSeats.First(row):n%(2*cols);
         int col=pos/2;
         return (row+1).ToString()+(front?"ACDF":"ABCDEF")[pos%2==0?cols-1-col:cols+col];
     }
@@ -267,11 +344,15 @@ internal static class JetModel
     internal const float BodyDrag=.021f;
     // Increment from 6.94 m of additional barrel, pi*D*L*Cf/S with Cf ~0.003.
     static float Parasite(bool acf)=>acf?BodyDrag+.0021f:BodyDrag;
+    internal static float DragCredit(bool replaced,float load,float opposingKn,Airliner type)=>
+        DragCredit(replaced,load,opposingKn,type==Airliner.A321Acf);
     internal static float DragCredit(bool replaced,float load,float opposingKn,bool acf=false)
     {
         if(!replaced || !(load>1e-5f) || !(opposingKn>0) || float.IsInfinity(opposingKn))return 0;
         return Math.Min(Parasite(acf),opposingKn/load);
     }
+    internal static float Drag(float cl,float flap,float spoiler,float gear,float alpha,Airliner type)=>
+        Drag(cl,flap,spoiler,gear,alpha,type==Airliner.A321Acf);
     internal static float Drag(float cl, float flap, float spoiler, float gear, float alpha,bool acf=false) =>
         Parasite(acf) + 0.045f * cl * cl + 0.095f * flap * flap + 0.11f * spoiler
         + 0.019f * gear + 0.52f * (float)Math.Pow(Math.Sin(alpha), 2);

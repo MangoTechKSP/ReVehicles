@@ -50,7 +50,7 @@ internal sealed partial class Jet
         Box(Steel,V(x,.046f,z-.125f),V(.035f,.267f,.088f),Quaternion.Euler(-10,0,0));
         Box(Dark,V(x,.175f,z+.011f),V(w,.043f,.398f));
         // A rolled leading edge and a narrow exposed carrier rail.
-        Grid(max8?(premium?0x643943:0x4e4952):0x3b5269,6,1,(u,v)=>V(x+(v-.5f)*w,.194f+.025f*Mathf.Sin(u*Mathf.PI),
+        Grid(ng?0x586775:max8?(premium?0x643943:0x4e4952):0x3b5269,6,1,(u,v)=>V(x+(v-.5f)*w,.194f+.025f*Mathf.Sin(u*Mathf.PI),
             z+.012f+.201f*Mathf.Cos(u*Mathf.PI)),true);
         Box(Al,V(x,.156f,z+.022f),V(w*.83f,.012f,.312f));
         if(aisle)
@@ -68,10 +68,10 @@ internal sealed partial class Jet
 
     void CabinSeat(float x,float z,float w,bool premium)
     {
-        bool eight=max8&&z<16;
-        int cloth=eight?(premium?0x502638:0x35323c):0x203248;
-        int shell=eight?0xbdbbb7:0xc8d4da;
-        int bolster=eight?(premium?0x643943:0x4e4952):0x324761;
+        bool eight=max8&&z<16,classic=ng&&z<16;
+        int cloth=classic?(premium?0x20384c:0x31566d):eight?(premium?0x502638:0x35323c):0x203248;
+        int shell=classic?0xcac9c1:eight?0xbdbbb7:0xc8d4da;
+        int bolster=classic?(premium?0x345267:0x29485d):eight?(premium?0x643943:0x4e4952):0x324761;
         var lean=Quaternion.Euler(-8,0,0);
         Vector3 origin=V(x,.328f,z-.224f);
         Vector3 P(float u,float y,float d)=>origin+lean*V(u,y-.328f,-d);
@@ -79,7 +79,7 @@ internal sealed partial class Jet
         Box(Steel,V(x,-.452f,z),V(.069f,.049f,.405f));
         Upholstery(cloth,V(x,-.057f,z),Quaternion.Euler(-90,0,0),w,.46f,.102f,.065f,.006f);
         Upholstery(cloth,origin,lean,w,.81f,.101f,.086f,.016f,.066f);
-        Upholstery(eight?0x772e42:premium?0x735345:0x3b5269,P(0,.606f,-.081f),lean,w*.84f,.207f,.089f,.05f,.008f);
+        Upholstery(classic?0x304657:eight?0x772e42:premium?0x735345:0x3b5269,P(0,.606f,-.081f),lean,w*.84f,.207f,.089f,.05f,.008f);
         if(z>16)return;
         // Loose two-piece lap belt. Each webbing has a shallow crown and a
         // folded tail. Keep every vertex above the seat pan and between arms.
@@ -109,23 +109,31 @@ internal sealed partial class Jet
                 return P(s*w*(.286f+.194f*u)*taper,.061f+.452f*v,
                     -.049f-.021f*Mathf.Sin(u*Mathf.PI)*Mathf.Sin(v*Mathf.PI)-.01f*(1-u));
             },s<0);
-            Grid(eight?0xb98d71:0x617487,1,6,(u,v)=>P(s*w*(.285f+.007f*u)*(1-.24f*v),.061f+.452f*v,-.061f),s<0);
+            Grid(classic?0x95abba:eight?0xb98d71:0x617487,1,6,(u,v)=>P(s*w*(.285f+.007f*u)*(1-.24f*v),.061f+.452f*v,-.061f),s<0);
         }
         // Sewn cover draped over the crown and onto the front of the pad.
-        if(neo||premium){
+        if(neo||premium||classic){
             Vector3 Cloth(float u,float v){
                 float angle=Mathf.Min(1,v*1.85f)*Mathf.PI*.5f;
                 float h=.669f+.052f*Mathf.Sin(angle)-.01f*u*u;
                 float d=-.075f-.063f*Mathf.Cos(angle)+Mathf.Max(0,v-.54f)*.253f;
                 return P(u*w*.322f,h,d);
             }
-            Grid(eight?0xebe0cc:neo?0x447690:0x946c51,8,8,(u,v)=>Cloth(2*u-1,v));
-            Grid(eight?0x772e42:neo?0x7ac4d9:0xd5b78c,8,1,(u,v)=>Cloth(2*u-1,.033f+.042f*v)+V(0,0,.001f));
+            int cover=classic?(premium?0xe5e0ce:0x446d81):eight?0xebe0cc:neo?0x447690:0x946c51;
+            Grid(cover,classic?5:8,classic?5:8,(u,v)=>Cloth(2*u-1,v));
+            Grid(classic?0xbfa077:eight?0x772e42:neo?0x7ac4d9:0xd5b78c,8,1,(u,v)=>Cloth(2*u-1,.033f+.042f*v)+V(0,0,.001f));
         }
 
         // Outer shell, headrest, pouch and tray all share the recline pivot.
-        Upholstery(premium?(eight?bolster:0x3b5269):shell,P(0,.324f,.051f),lean,w*.977f,.69f,.024f,.059f,0,.046f);
-        if(eight){
+        Upholstery(premium?(eight||classic?bolster:0x3b5269):shell,P(0,.324f,.051f),lean,w*.977f,.69f,.024f,.059f,0,.046f);
+        if(classic){
+            // Ribbed handhold and a recessed safety placard, before tablet ledges.
+            Box(0x586775,P(0,.608f,.067f),V(w*.72f,.039f,.013f),lean);
+            Box(Al,P(0,.612f,.076f),V(w*.641f,.015f,.008f),lean);
+            Box(0xe5e0ce,P(0,.553f,.065f),V(.151f,.042f,.005f),lean);
+            for(int j=0;j<3;j++)
+                Box(j==0?0xa72824:Marker,P(0,.562f-.009f*j,.068f),V(.132f-.015f*j,.003f,.002f),lean);
+        }else if(eight){
             // Stowed device ledge, rubber insert and two recessed hinge pins.
             Box(Dark,P(0,.589f,.066f),V(w*.67f,.111f,.012f),lean);
             Box(bolster,P(0,.595f,.074f),V(w*.60f,.075f,.008f),lean);
@@ -140,7 +148,7 @@ internal sealed partial class Jet
         {
             // Recessed lip, stowed table, latch spindle and twin folding links.
             Upholstery(Steel,P(0,.342f,.065f),lean,w*.904f,.302f,.013f,.027f,0);
-            Upholstery(0xe1e5e6,P(0,.34f,.076f),lean,w*.86f,.274f,.018f,.023f,0);
+            Upholstery(classic?0xe5e0ce:0xe1e5e6,P(0,.34f,.076f),lean,w*.86f,.274f,.018f,.023f,0);
             Box(Dark,P(0,.493f,.082f),V(.071f,.046f,.017f),lean);
             Rod(Al,P(0,.494f,.09f),P(0,.494f,.102f),.016f,8);
             Box(Steel,P(0,.471f,.103f),V(.028f,.052f,.009f),lean);

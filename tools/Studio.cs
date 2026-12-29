@@ -72,10 +72,12 @@ public static class Studio
     }
     public static void Run()
     {
-        MaxStudio(true);
-        MaxStudio(false);
+        NgOnly();
+        EightOnly();
+        BoeingStudio(Airliner.Max9);
     }
-    public static void EightOnly()=>MaxStudio(true);
+    public static void EightOnly()=>BoeingStudio(Airliner.Max8);
+    public static void NgOnly()=>BoeingStudio(Airliner.B738);
     public static void AcfOnly()
     {
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
@@ -117,13 +119,14 @@ public static class Studio
         }
         Debug.Log("RVTEST four independent doors at 404 poses");
     }
-    static void MaxStudio(bool eight)
+    static void BoeingStudio(Airliner type)
     {
-        prefix=eight?"737-8-":"737-9-";
+        bool ng=type==Airliner.B738,eight=JetModel.ShortBoeing(type);
+        prefix=ng?"737-800-":eight?"737-8-":"737-9-";
         Debug.Log("RVTEST begin "+prefix);
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
         var aircraft=new GameObject("Preview host").transform;
-        var jet=new Jet(aircraft,false,eight);
+        var jet=new Jet(aircraft,type);
         float wing=eight?3.27f:1.73f,main=eight?1.37f:-.2f;
         float aft=eight?2.18f:0;
         var shift=Vector3.forward*wing;
@@ -136,12 +139,14 @@ public static class Studio
         var shoulder=Jet.CowlPoint(1.5f*Mathf.PI+.38f,1.135f,.95f,.119f);
         if(Mathf.Abs(Jet.FanRadius-.8763f)>.0001f || Mathf.Abs(bottom.y+1.016f)>.001f ||
             shoulder.y<bottom.y || shoulder.y-bottom.y>.036f)throw new System.Exception("Nacelle profile");
-        var nacelles=jet.root.GetComponentsInChildren<MeshFilter>().Where(m=>m.name=="LEAP-1B").ToArray();
+        string engine=ng?"CFM56-7B26":"LEAP-1B";
+        var nacelles=jet.root.GetComponentsInChildren<MeshFilter>().Where(m=>m.name==engine).ToArray();
+        if(ng)VerifyCfm(jet,nacelles);
         if(nacelles.Length!=2)throw new System.Exception("Twin nacelles");
         foreach(var m in nacelles){
-            var floor=m.sharedMesh.vertices.Min(p=>m.transform.TransformPoint(p).y)+3.21f;
-            if(floor<.46f||floor>.55f)throw new System.Exception("Nacelle ground margin");
-            Debug.Log("RVTEST nacelle clearance "+floor+" fan diameter "+(2*Jet.FanRadius));
+            var floor=m.sharedMesh.vertices.Min(p=>m.transform.TransformPoint(p).y)+(ng?3.2f:3.21f);
+            if(floor<.46f||floor>(ng?.64f:.55f))throw new System.Exception("Nacelle ground margin");
+            Debug.Log("RVTEST nacelle clearance "+floor+" fan diameter "+(2*(ng?Jet.NgFanRadius:Jet.FanRadius)));
         }
         jet.Range(120,false);
         Inventory("distant");
@@ -158,12 +163,13 @@ public static class Studio
             var before=materials.Select(m=>m.HasProperty("_EmissionColor")?m.GetColor("_EmissionColor"):Color.black).ToArray();
             jet.CabinLighting(false);
             int changed=materials.Where((m,i)=>m.HasProperty("_EmissionColor")&&m.GetColor("_EmissionColor")!=before[i]).Count();
-            if(changed<4)throw new System.Exception("Cabin light controls merged into static palette");
-            Debug.Log("RVTEST dynamic MAX 8 light materials "+changed);
+            if(changed<(ng?3:4))throw new System.Exception("Cabin light controls merged into static palette");
+            Debug.Log("RVTEST "+prefix+"dynamic light materials "+changed);
             jet.CabinLighting(true);
         }
         if(jet.switches.Count<15)throw new System.Exception("Not enough interactive controls");
         Inventory("empty cabin");
+        Debug.Log("RVTEST "+prefix+"registered controls "+jet.switches.Count);
         jet.ConfigureView(true);
         Inventory("forward view");
         jet.ConfigureView(false);
@@ -188,11 +194,12 @@ public static class Studio
             float expected=leg.name=="Oleo 0"?16.97f:main;
             if(Mathf.Abs(leg.position.z-expected)>.001f)throw new System.Exception("Axle station mismatch");
         }
-        if(Mathf.Abs(bounds.size.z-(eight?39.47f:42.11f))>.02f||Mathf.Abs(bounds.size.x-35.92f)>.085f)
+        if(ng&&Mathf.Abs(bounds.size.y-12.55f)>.016f)throw new System.Exception("NG fin height");
+        if(Mathf.Abs(bounds.size.z-(eight?39.47f:42.11f))>.02f||Mathf.Abs(bounds.size.x-(ng?35.79f:35.92f))>(ng?.02f:.085f))
             throw new System.Exception("Boeing envelope mismatch");
         foreach(var n in nacelles){
             float lip=n.sharedMesh.vertices.Max(v=>n.transform.TransformPoint(v).z);
-            if(Mathf.Abs(21.06f-lip-(eight?13:14.58f))>.14f)throw new System.Exception("Intake station "+lip);
+            if(Mathf.Abs(21.06f-lip-(ng?13.36f:eight?13:14.58f))>(ng?.01f:.14f))throw new System.Exception("Intake station "+lip);
         }
         for(int k=0;k<4;k++){
             float expected=k%2==1?(eight?-10.82f:-13):eight?(k==0?16.03f:16.39f):15;
@@ -231,8 +238,15 @@ public static class Studio
         }
         else Shot("galley",new Vector3(0,.77f,14.36f),new Vector3(0,.44f,15.73f),72);
         Shot("aft",new Vector3(0,.79f,-12.22f+aft),new Vector3(0,.4f,-13.68f+aft),72);
-        Shot("inlet",new Vector3(-5.03f,-1.68f,8.48f)+shift,new Vector3(-5.03f,-1.68f,3.24f)+shift,39);
-        Shot("exhaust",new Vector3(-8.99f,-1.44f,-3.73f)+shift,new Vector3(-5.03f,-1.67f,2)+shift,32);
+        if(ng){
+            Shot("winglet",new Vector3(-22.15f,2.72f,2.12f),new Vector3(-17.44f,1.92f,-1.99f),38);
+            Shot("inlet",new Vector3(-4.83f,-1.73f,10.55f),new Vector3(-4.83f,-1.73f,6.23f),39);
+            Shot("fan",new Vector3(-4.946f,-1.65f,8.794f),new Vector3(-4.83f,-1.73f,6.854f),48);
+            Shot("lower-cowl",new Vector3(-6.7f,-3.141f,9.41f),new Vector3(-4.85f,-2.29f,6.55f),42);
+            Shot("short-row",new Vector3(-.05f,.824f,3.68f),new Vector3(-1.62f,.373f,3.868f),77);
+        }else Shot("inlet",new Vector3(-5.03f,-1.68f,8.48f)+shift,new Vector3(-5.03f,-1.68f,3.24f)+shift,39);
+        if(ng)Shot("exhaust",new Vector3(-7.17f,-1.51f,.937f),new Vector3(-4.83f,-1.73f,4.86f),38);
+        else Shot("exhaust",new Vector3(-8.99f,-1.44f,-3.73f)+shift,new Vector3(-5.03f,-1.67f,2)+shift,32);
         Shot("engine",new Vector3(-9,-.2f,10)+shift,new Vector3(-5,-1.6f,3)+shift,35);
         Shot("cabin",new Vector3(0,1.015f,-10.9f+aft),new Vector3(0,.66f,8),68);
         Shot("bin",new Vector3(.03f,.861f,7.988f),new Vector3(-1.088f,1.284f,7.649f),55);
@@ -251,6 +265,10 @@ public static class Studio
         Shot("transit",new Vector3(-.19f,.425f,17.61f),new Vector3(0,.256f,18.08f),38);
         jet.PanelState(0,.25f,0,0,true,true,false,"RUN");
         jet.DrawInstruments(112,1524,3.8f,4,6,251,115,2000,267,true,.68f,118250);
+        if(ng){
+            Shot("lower-du",new Vector3(-.129f,.363f,17.763f),new Vector3(0,.016f,17.983f),47);
+            Shot("radio",new Vector3(-.014f,.598f,17.108f),new Vector3(.002f,.018f,17.336f),52);
+        }
         Shot("mcp",new Vector3(-.109f,.575f,17.533f),new Vector3(-.012f,.408f,18.038f),52);
         Shot("deck",new Vector3(0,.76f,17.19f),new Vector3(0,.245f,18.17f),73);
         jet.ConfigureView(false);
@@ -267,13 +285,16 @@ public static class Studio
         jet.Pose(0,0,0,0,0,0,1,0,wings,0);
         if(eight)Shot("vestibule",new Vector3(.104f,.624f,16.22f),new Vector3(-1.6f,.48f,16.03f),69);
         else Shot("vestibule",new Vector3(.14f,.58f,14.81f),new Vector3(-1.59f,.46f,15),69);
-        var tips=jet.root.GetComponentsInChildren<Transform>().Where(t=>t.name=="Advanced technology tip").OrderBy(t=>t.position.x).ToArray();
+        var tips=jet.root.GetComponentsInChildren<Transform>().Where(t=>t.name==(ng?"Blended winglet":"Advanced technology tip")).OrderBy(t=>t.position.x).ToArray();
         if(tips.Length!=2)throw new System.Exception("Wingtip count");
-        Vector3 Tip(int index){
+        // The reduced-order model predicts deflection at the spar end.
+        // A canted winglet adds lateral reach and rotates about this point.
+        Vector3 Tip(int index,int vertex=0){
             var tf=tips[index];var mesh=tf.GetComponent<MeshFilter>().sharedMesh;
-            return tf.TransformPoint(mesh.vertices[0]);
+            return tf.TransformPoint(mesh.vertices[vertex]);
         }
         var port=Tip(0);var starboard=Tip(1);
+        var tipOffsets=ng?new[]{Tip(0,32)-port,Tip(1,32)-starboard}:null;
         float lastZ=oleo.position.z;
         for(int i=0;i<=80;i++){
             float extension=1-i/80f;
@@ -294,6 +315,15 @@ public static class Studio
         Debug.Log("RVTEST measured wingtip rise "+portRise+" / "+starboardRise);
         if(Mathf.Abs(portRise-wings.left)>.04f || Mathf.Abs(starboardRise-wings.right)>.04f)
             throw new System.Exception("Visual bend diverges from wing load");
+        if(ng){
+            for(int i=0;i<2;i++){
+                Vector3 predicted=tips[i].rotation*tipOffsets[i];
+                Vector3 measured=Tip(i,32)-Tip(i);
+                if(Vector3.Distance(predicted,measured)>.0001f)
+                    throw new System.Exception("Blended tip separated from end spar");
+                Debug.Log("RVTEST NG fin rise "+(Tip(i,32).y-(i==0?port:starboard).y-tipOffsets[i].y));
+            }
+        }
         Debug.Log("RVTEST tip response "+wings.left+" / "+wings.right);
         if(Mathf.Abs(jet.DoorPosition(0).z-jet.DoorStation(0))>.001f)throw new System.Exception("Door did not return");
         jet.ShowCabin(false);
@@ -309,6 +339,37 @@ public static class Studio
     }
     // At this exterior angle a closed flight deck must not break through
     // the pressure shell. Check the same framebuffer with and without it.
+    static void VerifyCfm(Jet jet,MeshFilter[] nacelles)
+    {
+        var fans=jet.root.GetComponentsInChildren<MeshFilter>().Where(m=>m.name=="CFM fan").ToArray();
+        if(fans.Length!=2||nacelles.Length!=2)throw new System.Exception("CFM count");
+        var shape=Jet.NgSection(1.5f*Mathf.PI,1.08f,.991f,.171f);
+        var cheek=Jet.NgSection(1.5f*Mathf.PI+.46f,1.08f,.991f,.171f);
+        if(Mathf.Abs(shape.y+.909f)>.0001f||cheek.y-shape.y>.04f||cheek.y<=shape.y)
+            throw new System.Exception("CFM flattened keel");
+        foreach(var core in nacelles){
+            Vector3 pos=core.transform.position;
+            if(Mathf.Abs(Mathf.Abs(pos.x)-4.83f)>.001f||Mathf.Abs(pos.z-6.23f)>.001f)
+                throw new System.Exception("CFM station");
+            float bottom=core.sharedMesh.vertices.Min(p=>p.y)+pos.y+3.2f;
+            if(Mathf.Abs(bottom+.08f-.64f)>.002f||Mathf.Abs(bottom-.08f-.48f)>.002f)
+                throw new System.Exception("737-800W landing envelope "+bottom);
+        }
+        foreach(var fan in fans){
+            var vertices=fan.sharedMesh.vertices;
+            float radius=vertices.Max(v=>new Vector2(v.x,v.y).magnitude);
+            float inner=.784f*Mathf.Cos(Mathf.PI/96);
+            // Check equal azimuths of the actual 24 blade roots.
+            int stride=2*7*19+3*19+2*19+7*2;
+            for(int i=0;i<24;i++){
+                var at=Jet.NgBlade(i*Mathf.PI*2/24,0,0,-1);
+                if(Vector3.Distance(vertices[i*stride],at)>.0001f)throw new System.Exception("CFM blade pitch");
+            }
+            if(Mathf.Abs(2*radius-1.5494f)>.0001f||inner-radius<.008f)
+                throw new System.Exception("CFM fan envelope");
+            Debug.Log("RVTEST 24 blades per fan, minimum radial liner margin "+(inner-radius));
+        }
+    }
     static void SweepHighLift(Jet jet)
     {
         string label=jet.acf?"ACF main flap":jet.neo?"Neo single-slot flap":"Fowler flap";
@@ -316,7 +377,7 @@ public static class Studio
             .Where(m=>m.name==label&&Mathf.Abs(m.transform.position.x)<2.3f)
             .Select(m=>new {pivot=m.transform,points=m.sharedMesh.vertices}).ToArray();
         if(samples.Length!=2)throw new System.Exception("Inboard flap pair");
-        float station=JetModel.MainStation(jet.neo,jet.max8,jet.acf);
+        float station=JetModel.MainStation(jet.type);
         float span=jet.neo?3.795f:2.86f;
         float gap=10;
         var response=new JetModel.WingResponse();
@@ -337,20 +398,21 @@ public static class Studio
         Debug.Log("RVTEST "+prefix+"flap vertex checks "+count+" minimum longitudinal gap to mount "+gap);
         if(count<1000||gap<.005f)throw new System.Exception("Flap trunnion clearance");
         if(jet.neo)return;
-        var pylons=jet.root.GetComponentsInChildren<MeshFilter>().Where(m=>m.name=="LEAP-1B").ToArray();
+        var pylons=jet.root.GetComponentsInChildren<MeshFilter>().Where(m=>m.name==(jet.ng?"CFM56-7B26":"LEAP-1B")).ToArray();
         var cuffs=jet.root.GetComponentsInChildren<MeshFilter>().Where(m=>m.name=="Fixed nacelle cuff").ToArray();
         if(pylons.Length!=2||cuffs.Length!=2)throw new System.Exception("Fixed pylon cuffs missing");
         float margin=10;
         foreach(var pylon in pylons){
             var vertices=pylon.sharedMesh.vertices;
-            // Seven longitudinal sections of the loft, each with seven rings.
-            for(int k=0;k<7*7*29;k++){
+            // CFM uses a continuous 46-ring grid, LEAP uses seven patches.
+            int samplesOnPylon=jet.ng?33*46:7*7*29;
+            for(int k=0;k<samplesOnPylon;k++){
                 Vector3 local=vertices[k];
-                float x=Mathf.Abs(pylon.transform.position.x+local.x),z=3.24f+local.z;
+                float x=Mathf.Abs(pylon.transform.position.x+local.x),z=(jet.ng?Jet.NgEngineZ:3.24f)+local.z;
                 float lead=Jet.Foil(1,x,0,1).z;
                 if(z>lead)continue;
                 float chord=lead-Jet.Foil(1,x,1,1).z;
-                margin=Mathf.Min(margin,Jet.Foil(1,x,(lead-z)/chord,1).y-(local.y-1.68f));
+                margin=Mathf.Min(margin,Jet.Foil(1,x,(lead-z)/chord,1).y-(local.y+pylon.transform.position.y));
             }
         }
         Debug.Log("RVTEST "+prefix+"minimum pylon-to-upper-skin margin "+margin);
@@ -480,7 +542,7 @@ public static class Studio
         var aft=Vector3.forward*(acf?-6.94f:0);
         ramp.SetActive(true);
         ramp.transform.position=Vector3.down*3.8f;
-        var jet=new Jet(null,true,false,acf);
+        var jet=new Jet(null,acf?Airliner.A321Acf:Airliner.A320Neo);
         jet.PanelState(1,0,0,0,false,true,true,"CUTOFF");
         var wings=new JetModel.WingResponse();
         void Pose(float gear,float f=0,float doors=0){

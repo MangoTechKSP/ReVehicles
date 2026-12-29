@@ -80,7 +80,7 @@ public sealed partial class RVJet
     {
         if(!walk.Active)return;
         var camera=walk.ViewCamera.transform;
-        j.ConfigureView(camera.localPosition.z>(airbus?17.13f:max8?MaxEightSeats.FrontBulkhead:16f) && (camera.localRotation*Vector3.forward).z>.82f);
+        j.ConfigureView(camera.localPosition.z>(airbus?17.13f:JetModel.ShortBoeing(aircraft)?MaxEightSeats.FrontBulkhead:16f) && (camera.localRotation*Vector3.forward).z>.82f);
         if(camera.localPosition.z<13)return;
         Vector3 up=vessel.upAxis,north=vessel.north;
         float hdg=Mathf.Repeat(Vector3.SignedAngle(north,Vector3.ProjectOnPlane(model.forward,up),up),360);
@@ -152,7 +152,14 @@ public sealed partial class RVJet
         }
         for(int s=-1;s<=1;s+=2)
         {
-            if(max8){
+            if(aircraft==Airliner.B738){
+                Block(new Vector3(1.01f*s,.46f,NGSeats.FrontBulkhead),new Vector3(1.26f,1.77f,.05f));
+                Block(new Vector3(.965f*s,.46f,NGSeats.RearGalley),new Vector3(1.18f,1.77f,.34f));
+                Block(new Vector3(.965f*s,.46f,s<0?14.935f:15.0625f),new Vector3(1.18f,1.77f,s<0?.89f:.655f));
+                Block(new Vector3(.965f*s,.46f,-9.425f),new Vector3(1.18f,1.77f,1.43f));
+                Block(new Vector3(.507f*s,.685f,NGSeats.Divider),new Vector3(.21f,1.333f,.044f));
+                Block(new Vector3(1.261f*s,.717f,NGSeats.Divider),new Vector3(1.014f,.57f,.033f));
+            }else if(max8){
                 Block(new Vector3(1.01f*s,.46f,MaxEightSeats.FrontBulkhead),new Vector3(1.26f,1.77f,.05f));
                 Block(new Vector3(.965f*s,.46f,MaxEightSeats.RearGalley),new Vector3(1.18f,1.77f,.34f));
                 Block(new Vector3(.965f*s,.46f,s<0?14.995f:15.0625f),new Vector3(1.18f,1.77f,s<0?.25f:.655f));
@@ -214,7 +221,7 @@ public sealed partial class RVJet
         Jet.Command action=Jet.Command.Panel;
         int seat=-1,target=-1;
         string label=null;
-        if(ray.origin.z>(airbus?17.37f:max8?MaxEightSeats.FrontBulkhead+.03f:16.24f))for(int i=0;i<jet.switches.Count;i++){
+        if(ray.origin.z>(airbus?17.37f:JetModel.ShortBoeing(aircraft)?MaxEightSeats.FrontBulkhead+.03f:16.24f))for(int i=0;i<jet.switches.Count;i++){
             var sw=jet.switches[i];
             if(Hit(sw.Center,sw.half*2)){label=sw.name;action=sw.action;target=i;}
         }
@@ -233,10 +240,12 @@ public sealed partial class RVJet
                 target=1000+k;
             }
         }
-        if(ray.origin.z<(airbus?15.22f:max8?14.73f:14.22f)&&ray.origin.z>(acf?-14.65f:airbus?-7.60f:max8?-9.89f:-12.06f)&&walk.Seat<0){
-            int capacity=JetModel.Capacity(airbus,max8,acf),firstEconomy=2+4*JetModel.PremiumRows(airbus,max8,acf);
+        float forward=jet.ng?NGSeats.FrontLav:airbus?15.22f:max8?14.73f:14.22f;
+        float rear=jet.ng?NGSeats.RearLav:acf?-14.65f:airbus?-7.60f:max8?-9.89f:-12.06f;
+        if(ray.origin.z<forward&&ray.origin.z>rear&&walk.Seat<0){
+            int capacity=JetModel.Capacity(aircraft),firstEconomy=2+4*JetModel.PremiumRows(aircraft);
             for(int i=2;i<capacity;i++){
-                if(!JetModel.Seat(airbus,max8,i,out var x,out var z,acf)||Mathf.Abs(z-ray.origin.z)>1.45f)continue;
+                if(!JetModel.Seat(aircraft,i,out var x,out var z)||Mathf.Abs(z-ray.origin.z)>1.45f)continue;
                 bool occupied=walk.Occupied(i);
                 if(!Hit(new Vector3(x,occupied?.37f:.31f,z-.032f),
                     new Vector3(i<firstEconomy?.53f:.42f,occupied?.94f:.82f,.47f)))continue;
@@ -246,7 +255,7 @@ public sealed partial class RVJet
         }
         if(label==null){pressedButton=-1;return;}
         if(e.type==EventType.Repaint){
-            if(seat>=2)label+="  /  "+JetModel.SeatLabel(airbus,max8,seat,acf);
+            if(seat>=2)label+="  /  "+JetModel.SeatLabel(aircraft,seat);
             else if(action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
                 label+=AutopilotOn?"   L +   R -":"   Engage CMD first";
             GUI.Box(new Rect(Mathf.Clamp(p.x+15,0,Mathf.Max(0,Screen.width-283)),Mathf.Max(0,p.y-33),280,28),label);

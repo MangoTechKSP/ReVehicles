@@ -16,7 +16,7 @@ internal sealed class RVGuidance
         // changes the norm of the ground velocity even at zero sideslip.
         internal float AirSpeed, AxialSpeed, AlongWind, CrossWind, UpWind;
         internal float Density, Weight, Flap, Gear, Mach;
-        internal bool Airbus,Max8,Acf;
+        internal Airliner Type;
         internal bool Ground, Powered, Override, Spoilers;
     }
     internal struct Command
@@ -78,7 +78,7 @@ internal sealed class RVGuidance
         else if (s.Mach >= .86f || s.AirSpeed > 275 || s.Height > 12600) reason = "Upper envelope";
         if (reason == null)
         {
-            float levelStall = (float)Math.Sqrt(s.Weight / (JetModel.DynamicLoad(s.Density, 1,s.Airbus) * (1.53f + .94f * s.Flap)));
+            float levelStall = (float)Math.Sqrt(s.Weight / (JetModel.DynamicLoad(s.Density, 1,s.Type) * (1.53f + .94f * s.Flap)));
             float loadedStall = levelStall / (float)Math.Sqrt(Math.Cos(s.Bank / Deg));
             safeAxial = Math.Max(58, loadedStall * 1.19f);
             floorSpeed = GroundSpeed(safeAxial, s);
@@ -117,8 +117,8 @@ internal sealed class RVGuidance
         // Restore the original selection when the wind envelope recovers.
         Speed = Clip(requestedSpeed, floorSpeed, ceilingSpeed);
         float v = s.AirSpeed;
-        float qS = JetModel.DynamicLoad(s.Density, v,s.Airbus);
-        float axialLoad = JetModel.DynamicLoad(s.Density, s.AxialSpeed,s.Airbus);
+        float qS = JetModel.DynamicLoad(s.Density, v,s.Type);
+        float axialLoad = JetModel.DynamicLoad(s.Density, s.AxialSpeed,s.Type);
         float bankLimit = Clip((s.AxialSpeed / safeAxial - .90f) * 220, 0, 24);
         float bank = Clip(HeadingError(Heading, s.Heading) * v * .012f, -bankLimit, bankLimit);
         float turn = 9.81f / v * (float)Math.Sin(s.Bank / Deg) * Deg;
@@ -127,8 +127,8 @@ internal sealed class RVGuidance
 
         float cl = s.Weight / (axialLoad * (float)Math.Cos(s.Bank / Deg));
         float trim = Clip((cl - .26f - 1.08f * s.Flap) / 5.1f, -.13f, JetModel.StallAngle(s.Flap) - .04f);
-        float drag = qS * JetModel.Drag(cl, s.Flap, 0, s.Gear, trim,s.Acf);
-        float thrust = JetModel.TakeoffThrust(s.Airbus,s.Max8,s.Acf) * Math.Min(1, s.Density / 1.225f);
+        float drag = qS * JetModel.Drag(cl, s.Flap, 0, s.Gear, trim,s.Type);
+        float thrust = JetModel.TakeoffThrust(s.Type) * Math.Min(1, s.Density / 1.225f);
         float margin = (thrust * .92f - drag) * v / s.Weight;
         float speedError = Speed - s.Speed;
         float heightError = Altitude - s.Height;
@@ -200,7 +200,7 @@ public sealed partial class RVJet
             PitchRate = -Vector3.Dot(omega, r), RollRate = -Vector3.Dot(omega, f), YawRate = Vector3.Dot(omega, u),
             Density = (float)vessel.atmDensity, Mach = vessel.speedOfSound > 0 ? trueSpeed / (float)vessel.speedOfSound : float.NaN,
             Weight = (float)(vessel.GetTotalMass() * gravity),
-            Airbus=airbus, Max8=max8, Acf=acf, Gear = gear, Flap = EffectiveFlap, Spoilers = spoilers || spoiler > .05f,
+            Type=aircraft, Gear = gear, Flap = EffectiveFlap, Spoilers = spoilers || spoiler > .05f,
             Powered = engine && vessel.mainBody.atmosphereContainsOxygen,
             Ground = contact || vessel.LandedOrSplashed || part.GroundContact,
             Override = RVGuidance.OverrideInput(raw.pitch, raw.roll, raw.yaw, raw.mainThrottle)

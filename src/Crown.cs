@@ -85,6 +85,14 @@ internal sealed partial class Jet
         Box(Marker,V(x,.992f,z+.175f),V(.177f,.01f,.054f));
         for(int i=-1;i<=1;i++)
             Box(i==0?0xfbb057:0x84d8de,V(x+.047f*i,.986f,z+.175f),V(.022f,.004f,.015f));
+        // The earlier fixed shelf has a vertical inboard lip. Its row
+        // marker mounts on that lip instead of the pivoting bin's curve.
+        if(ng){
+            var marker=V(.765f*s,1.09f,z+.159f);
+            Box(Marker,marker,V(.019f,.052f,.131f));
+            Legend(row.ToString(),marker-V(.011f*s,0,0),.027f,Letter,0,s*90);
+            return;
+        }
         var sign=V(.908f*s,1.065f,z+.159f);
         Box(Marker,sign,V(.058f,.048f,.122f),Quaternion.Euler(0,0,s*26));
         Legend(row.ToString(),sign-V(.028f*s,.0135f,0),.024f,Letter,-26,s*90);

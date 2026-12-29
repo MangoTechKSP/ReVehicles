@@ -61,10 +61,11 @@ internal sealed partial class Jet
                     Grid(Steel,10,1,(u,v)=>Foil(s,x,.067f*u*u,2*v-1),x==start?s>0:s<0);
             }
             if(i==1){
-                Cuff(a,4.67f,Al);
-                Cuff(5.39f,b,Al);
+                float center=ng?NgEngineX:5.03f;
+                Cuff(a,center-.36f,Al);
+                Cuff(center+.36f,b,Al);
                 Begin("Fixed nacelle cuff",w,origin,origin);
-                Cuff(4.673f,5.387f,InletMetal);
+                Cuff(center-.357f,center+.357f,InletMetal);
             }else Cuff(a,b,Al);
             if(i>0&&i<5){
                 var p=Foil(s,a,.54f,1);
@@ -89,13 +90,17 @@ internal sealed partial class Jet
                     Rod(Steel,track+V(0,-.012f,0),track+V(0,-.029f,.65f),.032f,8);
                 }
             }
-            if(i==1)Engine(w,origin,s);
+            if(i==1){
+                if(ng)Cfm56(w,origin,s);
+                else Engine(w,origin,s);
+            }
             if(i>0&&i<=4){
                 Begin("Track fairing",w,origin,origin);
                 Ball(White,Foil(s,b-.32f,.82f,-1)+V(0,-.065f,0),V(.115f,.126f,1.05f),24);
             }
             last=origin;parent=w;
         }
+        if(ng){BlendedWinglet(s,parent,last);return;}
         Begin("Advanced technology tip",parent,last,last);
         foreach(int up in new[]{-1,1}){
             Vector3 nose=Foil(s,17.19f,0,0),back=Foil(s,17.19f,1,0);

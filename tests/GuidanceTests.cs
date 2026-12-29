@@ -8,12 +8,12 @@ internal static class GuidanceTests
     {
         if (!ok) throw new InvalidOperationException(label);
     }
-    static RVGuidance.Sample Steady(float speed, float rho, float mass, bool neo=false)
+    static RVGuidance.Sample Steady(float speed, float rho, float mass, Airliner type=Airliner.Max9)
     {
-        float cl = mass * 9.81f / JetModel.DynamicLoad(rho, speed,neo);
+        float cl = mass * 9.81f / JetModel.DynamicLoad(rho, speed,type);
         float alpha = (cl - .26f) / 5.1f;
         return new RVGuidance.Sample {
-            Airbus=neo, Height = 2200, Clearance = 1900, Speed = speed, Density = rho, Heading = 355,
+            Type=type, Height = 2200, Clearance = 1900, Speed = speed, Density = rho, Heading = 355,
             Weight = mass * 9.81f, Powered = true, Alpha = alpha, Pitch = alpha * Deg,
             AirSpeed = speed, AxialSpeed = speed * (float)Math.Cos(alpha), Mach = speed / 330, Gear = 0, Flap = 0
         };
@@ -37,11 +37,9 @@ internal static class GuidanceTests
     }
     static float maxHeight, maxSpeed, maxHeading, maxRate, maxBank;
     static void Flight(float dt, float v, float density, float mass, int direction,
-        float north = 0, float east = 0, float up = 0, bool variableStep = false, bool neo=false, bool max8=false,bool acf=false)
+        float north = 0, float east = 0, float up = 0, bool variableStep = false, Airliner type=Airliner.Max9)
     {
-        var s = Steady(v, density, mass,neo||acf);
-        s.Max8=max8;
-        s.Acf=acf;
+        var s = Steady(v, density, mass,type);
         float horizontalAir = v;
         s.Pitch -= Deg * (float)Math.Atan2(up,v);
         Wind(ref s,horizontalAir,north,east,up);
@@ -68,7 +66,7 @@ internal static class GuidanceTests
                 Math.Abs(cmd.Roll) <= .75f && Math.Abs(cmd.Yaw) <= .35f, "bounded commands");
             lastPitch = cmd.Pitch; lastRoll = cmd.Roll; lastLever = cmd.Throttle;
             float speed = s.AirSpeed;
-            float qS = JetModel.DynamicLoad(s.Density,speed,s.Airbus);
+            float qS = JetModel.DynamicLoad(s.Density,speed,s.Type);
             float axial = qS*(float)Math.Pow(Math.Cos(s.Alpha),2);
             float rate = 10/speed;
             surfaceRoll=JetModel.Approach(surfaceRoll,cmd.Roll,dt,.22f);
@@ -76,15 +74,15 @@ internal static class GuidanceTests
             float l=JetModel.Spoiler(0,surfaceRoll,-1),r=JetModel.Spoiler(0,surfaceRoll,1);
             float mix=.8f*surfaceRoll+.2f*(r-l)/.49f;
             float cl = JetModel.Lift(s.Alpha,0,(l+r)*.5f);
-            float drag = qS*JetModel.Drag(cl,0,(l+r)*.5f,0,s.Alpha,s.Acf);
+            float drag = qS*JetModel.Drag(cl,0,(l+r)*.5f,0,s.Alpha,s.Type);
             spool = JetModel.Approach(spool,.18f+.82f*cmd.Throttle,dt,6);
-            float thrust = JetModel.TakeoffThrust(s.Airbus,s.Max8,s.Acf)*spool*spool*density/1.225f;
+            float thrust = JetModel.TakeoffThrust(s.Type)*spool*spool*density/1.225f;
             float path = (float)Math.Atan2(s.Vertical-up,horizontalAir);
             float lift = axial*cl;
             float verticalLift = lift*(float)Math.Cos(s.Bank/Deg);
             s.RollRate -= dt*Deg*axial*JetModel.RollMoment(mix,-s.RollRate/Deg,rate)/(mass*14);
             // Scale the reference longitudinal inertia by length squared.
-            float pitchInertia=mass*80*(s.Acf?(44.51f/42.12f)*(44.51f/42.12f):1);
+            float pitchInertia=mass*80*(s.Type==Airliner.A321Acf?(44.51f/42.12f)*(44.51f/42.12f):1);
             s.PitchRate -= dt*Deg*axial*JetModel.PitchMoment(surfacePitch,s.Alpha,-s.PitchRate/Deg,rate)/pitchInertia;
             s.Bank += s.RollRate*dt;
             s.Pitch += s.PitchRate*dt;
@@ -101,8 +99,8 @@ internal static class GuidanceTests
         maxHeight = Math.Max(maxHeight,Math.Abs(ap.Altitude-s.Height));
         maxSpeed = Math.Max(maxSpeed,Math.Abs(ap.Speed-s.Speed));
         maxHeading = Math.Max(maxHeading,Math.Abs(RVGuidance.HeadingError(ap.Heading,s.Heading)));
-        Console.WriteLine("dt={0}, rho={1}, wind N/E/U={2}/{3}/{4}, GS={5:F2}, ALT={6:F2}, HDG={7:F2}, VS={8:F2}",
-            dt,density,north,east,up,s.Speed,s.Height,s.Heading,s.Vertical);
+        Console.WriteLine("{9} dt={0}, rho={1}, wind N/E/U={2}/{3}/{4}, GS={5:F2}, ALT={6:F2}, HDG={7:F2}, VS={8:F2}",
+            dt,density,north,east,up,s.Speed,s.Height,s.Heading,s.Vertical,type);
         Require(Math.Abs(ap.Altitude-s.Height)<3 && Math.Abs(s.Vertical)<.35f, "altitude capture");
         Require(Math.Abs(ap.Speed-s.Speed)<1.0f, "speed capture");
         Require(Math.Abs(RVGuidance.HeadingError(ap.Heading,s.Heading))<.5f, "heading capture");
@@ -205,16 +203,19 @@ internal static class GuidanceTests
         }
         foreach(float tick in new[]{.01f,.02f,.04f,.08f})
         foreach(int turn in new[]{-1,1}){
-            Flight(tick,120,1.08f,68,turn,max8:true);
-            Flight(tick,128,1.02f,58,turn,-8,15,1.5f,true,false,true);
-            Flight(tick,120,1.08f,67,turn,neo:true);
-            Flight(tick,128,1.02f,60,turn,-8,15,1.5f,true,true);
-            Flight(tick,120,1.08f,70.51f,turn,acf:true);
-            Flight(tick,143,.95f,87,turn,-8,15,1.5f,acf:true);
-            Flight(tick,195,.54f,66,turn,12,-23,-2,true,acf:true);
+            Flight(tick,120,1.08f,68,turn,type:Airliner.Max8);
+            Flight(tick,128,1.02f,58,turn,-8,15,1.5f,true,Airliner.Max8);
+            Flight(tick,120,1.08f,67,turn,type:Airliner.A320Neo);
+            Flight(tick,128,1.02f,60,turn,-8,15,1.5f,true,Airliner.A320Neo);
+            Flight(tick,120,1.08f,70.51f,turn,type:Airliner.A321Acf);
+            Flight(tick,143,.95f,87,turn,-8,15,1.5f,type:Airliner.A321Acf);
+            Flight(tick,195,.54f,66,turn,12,-23,-2,true,type:Airliner.A321Acf);
+            Flight(tick,117,1.12f,62.309f,turn,type:Airliner.B738);
+            Flight(tick,145,.93f,79.015f,turn,-9,17,1.6f,type:Airliner.B738);
+            Flight(tick,190,.54f,54,turn,12,-23,-2,true,type:Airliner.B738);
         }
         Console.WriteLine("Worst absolute final error ALT {0:F3} m GS {1:F3} m/s HDG {2:F3} deg. Peak VS {3:F3} m/s bank {4:F3} deg",maxHeight,maxSpeed,maxHeading,maxRate,maxBank);
-        Console.WriteLine("PASS 36 MAX 9, 16 MAX 8, 16 A320neo and 24 A321neo reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
+        Console.WriteLine("PASS 36 MAX 9, 16 MAX 8, 16 A320neo, 24 A321neo and 24 737-800W reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
     }
 }
 #endif

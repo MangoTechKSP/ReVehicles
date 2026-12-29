@@ -68,7 +68,7 @@ public sealed partial class RVJet
         FitGuide();
         LockGuideMouse(TutorialUnderPointer);
         int id = GetInstanceID() ^ 0x3A51C73;
-        guideRect = GUI.Window(id, guideRect, GuideWindow, acf?"ReVehicles   /   A321neo":airbus?"ReVehicles   /   A320neo":max8?"ReVehicles   /   737 MAX 8":"ReVehicles   /   737 MAX 9");
+        guideRect = GUI.Window(id, guideRect, GuideWindow, "ReVehicles   /   "+JetModel.Title(aircraft));
         FitGuide();
     }
 
@@ -102,6 +102,9 @@ public sealed partial class RVJet
         if(acf && guideIndex==4)body.text+=guideChinese
             ? "\n\n第 26 排靠窗位置是折叠乘务员座椅。该排仅提供 B、C、D、E 四个客座。第 3 号门的横向过道可探索，门扇固定。"
             : "\n\nRow 26 has passenger seats B, C, D and E. Foldaway crew seats take the window positions. You can explore the cross aisle at door 3, but these exit panels are fixed.";
+        if(aircraft==Airliner.B738 && guideIndex==0)body.text=(guideChinese
+            ? "选择带融合式翼梢小翼的 737-800W。驾驶舱 2 席，头等舱 12 席，经济舱 148 席。第 13 排只设 B、C、D、E 座。飞机基准运营空重 41.412 吨，满油另加 20.897 吨。两台 CFM56-7B26 合计额定起飞推力 233.98 千牛。\n\n"
+            : "Select the 737-800W with blended winglets. There are two pilot seats, 12 first-class seats and 148 economy seats. Row 13 has only B, C, D and E. Operating empty mass is 41.412 t, with up to 20.897 t of fuel. The two CFM56-7B26 engines have a combined takeoff rating of 233.98 kN.\n\n")+body.text;
         if(max8 && guideIndex==0)body.text=(guideChinese
             ? "选择标准型 737 MAX 8。驾驶舱有两个座位，客舱前 3 排每排 4 座，后 25 排每排 6 座，共 162 个客座。模组空重 48 吨，满油另加 20 吨。\n\n"
             : "Select the standard 737 MAX 8. There are two pilot seats and 162 passenger seats, with three rows of four and 25 rows of six. This model weighs 48 t empty and carries up to 20 t of fuel.\n\n")+body.text;

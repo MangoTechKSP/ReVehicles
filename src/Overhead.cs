@@ -73,23 +73,26 @@ internal sealed partial class Jet
             Rod(Trim,V(.43f*s,1.179f,17.538f),V(.405f*s,1.213f,17.538f),.009f);
             Rod(Trim,V(.43f*s,1.179f,17.825f),V(.405f*s,1.213f,17.825f),.009f);
         }
-        string[,] names={
-            {"FLT CONTROL","NAV TRANSFER","FUEL PUMPS","CROSSFEED","FUEL"},
-            {"AC DC","BATTERY","STANDBY PWR","BUS TRANS","GEN 1  APU  2"},
-            {"EQUIP COOL","EMER EXIT","CALL","WINDOW HEAT","WIPERS"},
-            {"PROBE HEAT","ANTI ICE","HYD PUMPS","DOORS","AIR TEMP"},
-            {"CABIN ALT","CABIN RATE","AIR COND","PACKS","BLEED AIR"}};
-        int[,] kinds={{3,0,2,1,2},{1,3,3,0,2},{0,3,0,2,1},{0,0,0,0,4},{4,4,1,1,2}};
-        for(int i=0;i<5;i++)for(int j=0;j<5;j++)
-            CeilingPanel((i-2)*.157f,16.963f+j*.144f,.153f,.140f,names[i,j],kinds[i,j]);
-        CeilingPanel(-.295f,16.786f,.192f,.198f,"IRS MODE",1);
-        CeilingPanel(-.098f,16.786f,.194f,.198f,"OXYGEN",4);
-        CeilingPanel(.098f,16.786f,.194f,.198f,"RECORDER",3);
-        CeilingPanel(.295f,16.786f,.192f,.198f,"SERVICE",2);
-        CeilingPanel(-.296f,17.676f,.192f,.126f,"RUNWAY TURNOFF",0);
-        CeilingPanel(-.099f,17.676f,.192f,.126f,"APU",3);
-        CeilingPanel(.099f,17.676f,.192f,.126f,"ENGINE START",1);
-        CeilingPanel(.296f,17.676f,.192f,.126f,"POSITION",0);
+        if(ng)NGOverhead();
+        else{
+            string[,] names={
+                {"FLT CONTROL","NAV TRANSFER","FUEL PUMPS","CROSSFEED","FUEL"},
+                {"AC DC","BATTERY","STANDBY PWR","BUS TRANS","GEN 1  APU  2"},
+                {"EQUIP COOL","EMER EXIT","CALL","WINDOW HEAT","WIPERS"},
+                {"PROBE HEAT","ANTI ICE","HYD PUMPS","DOORS","AIR TEMP"},
+                {"CABIN ALT","CABIN RATE","AIR COND","PACKS","BLEED AIR"}};
+            int[,] kinds={{3,0,2,1,2},{1,3,3,0,2},{0,3,0,2,1},{0,0,0,0,4},{4,4,1,1,2}};
+            for(int i=0;i<5;i++)for(int j=0;j<5;j++)
+                CeilingPanel((i-2)*.157f,16.963f+j*.144f,.153f,.140f,names[i,j],kinds[i,j]);
+            CeilingPanel(-.295f,16.786f,.192f,.198f,"IRS MODE",1);
+            CeilingPanel(-.098f,16.786f,.194f,.198f,"OXYGEN",4);
+            CeilingPanel(.098f,16.786f,.194f,.198f,"RECORDER",3);
+            CeilingPanel(.295f,16.786f,.192f,.198f,"SERVICE",2);
+            CeilingPanel(-.296f,17.676f,.192f,.126f,"RUNWAY TURNOFF",0);
+            CeilingPanel(-.099f,17.676f,.192f,.126f,"APU",3);
+            CeilingPanel(.099f,17.676f,.192f,.126f,"ENGINE START",1);
+            CeilingPanel(.296f,17.676f,.192f,.126f,"POSITION",0);
+        }
         // Clickable utility row. Each moving switch is tied to its own state.
         Box(Plate,RoofPoint(0,17.827f,-.009f),V(.784f,.018f,.15f));
         string[] caps={"LAND","CABIN","TAXI","DOOR","BEACON","ENGINE","NAV"};

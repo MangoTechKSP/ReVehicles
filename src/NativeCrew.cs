@@ -46,11 +46,11 @@ internal sealed class NativeCrew
         if(!k&&person.seat!=null)k=person.seat.kerbalRef;
         return k&&k.InPart==part&&ReferenceEquals(k.protoCrewMember,person)?k:null;
     }
-    bool airbus,max8,acf;
+    Airliner aircraft;
     Vector3 Place(int seat)
     {
-        if(seat<2)return airbus?new Vector3(seat==0?-.53f:.53f,-.247f,18.53f):new Vector3(seat==0?-.52f:.52f,.093f,17.4f);
-        JetModel.Seat(airbus,max8,seat,out float x,out float z,acf);
+        if(seat<2)return JetModel.IsAirbus(aircraft)?new Vector3(seat==0?-.53f:.53f,-.247f,18.53f):new Vector3(seat==0?-.52f:.52f,.093f,17.4f);
+        JetModel.Seat(aircraft,seat,out float x,out float z);
         return new Vector3(x,.033f,z);
     }
     static void Warn(Exception e)
@@ -183,7 +183,7 @@ internal sealed class NativeCrew
     {
         GeometryUtility.CalculateFrustumPlanes(camera,planes);
         count=0;
-        int capacity=JetModel.Capacity(airbus,max8,acf);
+        int capacity=JetModel.Capacity(aircraft);
         for(int i=0;i<capacity;i++){
             distances[i]=float.PositiveInfinity;
             if(i==hidden||!Occupied(i))continue;
@@ -199,13 +199,11 @@ internal sealed class NativeCrew
             if(j<Limit){nearest[j]=i;if(count<Limit)count++;}
         }
     }
-    internal void Prepare(Part part,Transform root,Camera camera,int hidden,bool neo,bool maxEight,bool isAcf)
+    internal void Prepare(Part part,Transform root,Camera camera,int hidden,Airliner type)
     {
-        airbus=neo;
-        max8=maxEight;
-        acf=isAcf;
+        aircraft=type;
         var crew=part.protoModuleCrew;
-        seats.Assign(crew,p=>p.seatIdx,JetModel.Capacity(airbus,max8,acf));
+        seats.Assign(crew,p=>p.seatIdx,JetModel.Capacity(aircraft));
         if(!group){
             group=new GameObject("ReVehicles native IVA visuals");
             group.layer=root.gameObject.layer;

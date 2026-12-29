@@ -1,12 +1,13 @@
 using UnityEngine;
 internal sealed partial class Jet
 {
+    float BoeingFinHeight=>ng?9.325f:9.07f;
     void Tail(int s)
     {
         Transform mount=StationGroup("Tail station "+s,AftShift);
         Begin("Empennage "+s,mount,Vector3.zero);
-        var a=V(.37f*s,1.18f,-11.85f);var b=V(.065f*s,9.07f,-18.58f);
-        var c=V(.045f*s,9.07f,-19.98f);var d=V(.19f*s,1.35f,-18.27f);
+        var a=V(.37f*s,1.18f,-11.85f);var b=V(.065f*s,BoeingFinHeight,-18.58f);
+        var c=V(.045f*s,BoeingFinHeight,-19.98f);var d=V(.19f*s,1.35f,-18.27f);
         Grid(Fin,8,14,(u,v)=>Vector3.Lerp(Vector3.Lerp(a,d,u),Vector3.Lerp(b,c,u),v),s<0);
         for(int i=0;i<2;i++){
             float f=.27f+i*.2f;
@@ -19,7 +20,7 @@ internal sealed partial class Jet
             Panel(Fin,a,b,V(-b.x,b.y,b.z),V(-a.x,a.y,a.z),true);
             Panel(Fin,b,c,V(-c.x,c.y,c.z),V(-b.x,b.y,b.z),true);
             rudder=Begin("Rudder",mount,V(0,1.35f,-18.27f));
-            Panel(Fin,V(0,1.35f,-18.27f),V(0,9.07f,-19.98f),V(0,9.07f,-20.53f),V(0,1.35f,-20.1f),true);
+            Panel(Fin,V(0,1.35f,-18.27f),V(0,BoeingFinHeight,-19.98f),V(0,BoeingFinHeight,-20.53f),V(0,1.35f,-20.1f),true);
         }
         Begin("Stabilizer",mount,Vector3.zero);
         var h=V(s*.5f,.96f,-17.88f);var k=V(s*7.175f,1.78f,-20.46f);
@@ -242,7 +243,7 @@ internal sealed partial class Jet
             }
             if(a.pivot.gameObject.activeSelf!=(gear>.001f))a.pivot.gameObject.SetActive(gear>.001f);
         }
-        rudder.localRotation=Quaternion.AngleAxis(-yaw*26,neo?V(0,6.51f,-1.2f):V(0,7.72f,-1.71f));
+        rudder.localRotation=Quaternion.AngleAxis(-yaw*26,neo?V(0,6.51f,-1.2f):V(0,BoeingFinHeight-1.35f,-1.71f));
         for(int i=0;i<4;i++){
             int s=i<2?-1:1;
             float z=DoorStation(i);

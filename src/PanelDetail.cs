@@ -113,14 +113,18 @@ internal sealed partial class Jet
         Legend("IDLE",V(0,.13f,17.49f),.009f,Letter,90);
         Legend("CUTOFF",V(0,.129f,17.438f),.008f,Letter,90);
         Hot(Command.Engine,"Engine fuel levers",V(0,.157f,17.467f),V(.135f,.085f,.066f));
-        Box(Plate,V(0,.002f,17.979f),V(.357f,.076f,.224f),Quaternion.Euler(-14,0,0));
-        for(int i=-2;i<=2;i++){
-            Vector3 p=V(i*.063f,.055f,17.99f);
-            Rod(Guard,p,p+V(0,.022f,0),.02f,16);
-            Rod(i%2==0?Knob:Trim,p+V(0,.02f,0),p+V(0,.036f,0),.014f);
+        if(!ng){
+            Box(Plate,V(0,.002f,17.979f),V(.357f,.076f,.224f),Quaternion.Euler(-14,0,0));
+            for(int i=-2;i<=2;i++){
+                Vector3 p=V(i*.063f,.055f,17.99f);
+                Rod(Guard,p,p+V(0,.022f,0),.02f,16);
+                Rod(i%2==0?Knob:Trim,p+V(0,.02f,0),p+V(0,.036f,0),.014f);
+            }
         }
         for(int s=-1;s<=1;s+=2){
             var tray=V(.084f*s,.097f,17.309f);
+            if(ng)Hot(s<0?Command.RadioDown:Command.RadioUp,s<0?"COM 1  -25 kHz":"COM 1  +25 kHz",
+                tray+V(0,.026f,0),V(.154f,.04f,.175f));
             Box(Plate,tray,V(.159f,.043f,.184f));
             Box(Guard,tray+V(0,.024f,.047f),V(.126f,.009f,.036f));
             for(int r=0;r<4;r++)for(int j=0;j<2;j++){
@@ -128,7 +132,7 @@ internal sealed partial class Jet
                 Box(Guard,p,V(.026f,.009f,.025f));
                 Legend(j==0?"VHF":"NAV",p+V(0,.005f,0),.0066f,Letter,90);
             }
-            Legend(s<0?"VHF 1":"VHF 2",tray+V(0,.025f,.078f),.009f,Letter,90);
+            Legend(ng?(s<0?"VHF 1  -":"VHF 1  +"):(s<0?"VHF 1":"VHF 2"),tray+V(0,.025f,.078f),.009f,Letter,90);
         }
     }
 }

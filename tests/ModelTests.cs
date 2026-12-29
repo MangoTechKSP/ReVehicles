@@ -188,8 +188,68 @@ internal static class ModelTests
         }
         Console.WriteLine("PASS A321neo ACF: 206 passenger seats, short row, aisle, doors, gear balance, 9 drops, LEAP-1A32 and 1/1+F selection");
     }
+    static void CheckNg()
+    {
+        const Airliner ng=Airliner.B738;
+        Check(JetModel.Resolve("",false,false,false)==Airliner.Max9&&
+              JetModel.Resolve(null,false,true,false)==Airliner.Max8&&
+              JetModel.Resolve("",true,false,false)==Airliner.A320Neo&&
+              JetModel.Resolve("",true,false,true)==Airliner.A321Acf,"legacy config resolution");
+        Check(JetModel.Resolve("B738",true,true,true)==ng&&
+              JetModel.Resolve("unknown",false,true,false)==Airliner.Max8,"explicit variant and fallback");
+        int total=0;
+        foreach(Airliner type in Enum.GetValues(typeof(Airliner))){
+            Check(JetModel.Resolve(type.ToString(),false,false,false)==type,"type round trip");
+            float nose=JetModel.NoseStation(type),main=JetModel.MainStation(type);
+            Near((JetModel.Center(type)-main)/(nose-main),1f/9,1e-5,"wheel balance by type");
+            var labels=new System.Collections.Generic.HashSet<string>();
+            var positions=new System.Collections.Generic.HashSet<Tuple<float,float>>();
+            int capacity=JetModel.Capacity(type);
+            for(int i=-1;i<=JetModel.MaxCapacity;i++){
+                bool valid=JetModel.Seat(type,i,out float x,out float z);
+                string name=JetModel.SeatLabel(type,i);
+                Check(valid==(i>=2&&i<capacity)&&valid==(name.Length>0),"type seat bounds");
+                if(!valid)continue;
+                total++;
+                Check(labels.Add(name)&&positions.Add(Tuple.Create(x,z)),"distinct label and position");
+                if(type!=ng)continue;
+                int row=NGSeats.RowOf(i);
+                Check(row>=0&&row<28&&i>=NGSeats.First(row)&&i<NGSeats.First(row)+2*NGSeats.Columns(row),"737-800W row");
+                Check(NGSeats.Eye(0,1,z+.13f)&&!NGSeats.Eye(x,.65f,z),"737-800W stand in aisle");
+                Check((i%2==0?x<0:x>0)&&Math.Abs(x)<1.6f&&z<NGSeats.FrontLav&&z>NGSeats.RearLav,"737-800W seat bounds");
+            }
+            if(type!=ng)continue;
+            Check(labels.Count==160&&JetModel.PremiumRows(type)==3,"737-800W two classes");
+            Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
+            Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
+        }
+        Check(total==880,"all five cabin manifests");
+        for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
+        for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
+        Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
+        Check(!NGSeats.Eye(-.7f,.87f,14.8f)&&!NGSeats.Eye(.7f,.87f,-9.1f)&&!NGSeats.Eye(.7f,.87f,16.98f),"737-800W lavatories and flight deck");
+        Near(JetModel.NoseStation(ng)-JetModel.MainStation(ng),15.6,.0001,"737-800W wheelbase");
+        Near(JetModel.TakeoffThrust(ng),233.98,.001,"CFM56-7B26 installed thrust");
+        Near(JetModel.DynamicLoad(1.225f,100,ng),763.175,.001,"737-800W reference area");
+        Near(JetModel.NormalForce(1,.12f,0,ng),41.412*9.81,.001,"OEW strut reaction");
+        Near(JetModel.NormalForce(1,.28f,0,ng),79.242*9.81,.001,"maximum taxi strut reaction");
+        foreach(float mass in new[]{41.412f,62.309f,79.242f})foreach(float dt in new[]{.01f,.02f,.04f}){
+            float sink=1.8f,compression=0;
+            for(int i=0;i<8/dt;i++){
+                float support=compression<0?0:JetModel.NormalForce(1,compression,-sink,ng);
+                sink+=(9.81f-support/mass)*dt;
+                compression+=sink*dt;
+                Check(compression<.45f&&support>=0,"737-800W tyre contact");
+            }
+            float clearance=.56f+.2f-compression;
+            Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
+            Near(sink,0,.001,"737-800W settled sink rate");
+        }
+        Console.WriteLine("PASS five typed variants, legacy configuration, 880 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+    }
     static void Main()
     {
+        CheckNg();
         CheckAcf();
         var places=new System.Collections.Generic.HashSet<Tuple<float,float>>();
         int economy=0;

@@ -4,9 +4,9 @@ using UnityEngine;
 internal sealed partial class Jet
 {
     internal readonly bool max8;
-    float AftShift=>max8?2.65f:0;
-    float WingShift=>max8?3.27f:1.73f;
-    float MaxMainZ=>JetModel.MainStation(false,max8);
+    float AftShift=>shortBoeing?2.65f:0;
+    float WingShift=>shortBoeing?3.27f:1.73f;
+    float MaxMainZ=>JetModel.MainStation(type);
     const float MaxNoseZ=JetModel.BoeingNose;
     Transform StationGroup(string name,float shift)
     {
@@ -18,7 +18,8 @@ internal sealed partial class Jet
     }
 
     // D6-38A004 Rev K, 2-10 and 2-26. Reference distances convert from
-    // metres aft of the nose to local coordinates. Preserve the nose loft
+    // metres aft of the nose to local coordinates. D6-58325-7 Fig. 2.2.6
+    // gives the same length and axle stations for the -800W. Preserve the nose loft
     // and tail profile, shortening only the constant-section pressure barrel.
     static float[,] MaxSections(bool shortBody)
     {
@@ -28,7 +29,7 @@ internal sealed partial class Jet
         return table;
     }
 
-    // A representative standard -8 window fit. A blank bay ahead of the
+    // The -800 and standard -8 share a pressure barrel and window fit. A blank bay ahead of the
     // wing and both exit windows are part of the skin, not painted stripes.
     IEnumerable<float> MaxEightWindows()
     {
@@ -52,7 +53,7 @@ internal sealed partial class Jet
             cursor=z+.254f;
         }
         Band(s,cursor,end,.088f,.422f,SkinPaint);
-        // A standard MAX 8 does not have the aft mid-cabin exit of the 8-200.
+        // The -800 and standard MAX 8 do not have the aft mid-cabin exit of the 8-200.
         foreach(float z in new[]{MaxEightSeats.ForwardExit,MaxEightSeats.AftExit}){
             RoundedSeam(s,z,.222f,.319f,.278f,.073f,Steel);
             var p=Skin(s,z,.432f,.018f);
@@ -67,7 +68,7 @@ internal sealed partial class Jet
             FreightAccess(-6.91f,.70f);
         }
         var badge=Skin(s,-8.45f,.526f,.02f);
-        Legend("737-8",badge,.096f,Title,0,-s*90);
+        Legend(ng?"737-800":"737-8",badge,.096f,Title,0,-s*90);
         // Two roof aerials with filleted mounting feet.
         if(s<0)foreach(float z in new[]{-6.17f,9.1f}){
             Ball(White,V(0,1.94f,z),V(.057f,.018f,.168f),16);

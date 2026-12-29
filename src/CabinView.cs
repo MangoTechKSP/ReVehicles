@@ -19,7 +19,8 @@ internal sealed class CabinView
         Application.isFocused && !ReVehiclesBridge.OtherUIBusy;
     const float BarHeight = 32;
     internal bool Active => camera != null;
-    bool airbus,max8,acf;
+    Airliner aircraft;
+    bool airbus=>JetModel.IsAirbus(aircraft);
     internal Camera ViewCamera => camera;
     readonly NativeCrew visuals=new NativeCrew();
     internal bool Occupied(int i)=>visuals.Occupied(i);
@@ -50,9 +51,7 @@ internal sealed class CabinView
         {
             Close();
             owner = model;
-            airbus=Airframe.Find(owner,out var jet)&&jet.neo;
-            max8=jet!=null&&jet.max8;
-            acf=jet!=null&&jet.acf;
+            aircraft=Airframe.Find(owner,out var jet)?jet.type:Airliner.Max9;
             camera = new GameObject("ReVehicles walkthrough").AddComponent<Camera>();
             camera.enabled = false;
             camera.transform.SetParent(model, false);
@@ -106,7 +105,7 @@ internal sealed class CabinView
     internal bool Sit(Transform model, int index)
     {
         float x, z;
-        if (!model || !JetModel.Seat(airbus,max8,index, out x, out z,acf)) return false;
+        if (!model || !JetModel.Seat(aircraft,index, out x, out z)) return false;
         if (Occupied(index)) return false;
         if (!Show(model, -1)) return false;
         Seat = index;
@@ -119,7 +118,7 @@ internal sealed class CabinView
     internal void Stand()
     {
         if (!Active || Seat < 0) return;
-        float pilotAisle=max8?MaxEightSeats.FrontBulkhead+.19f:16.65f;
+        float pilotAisle=JetModel.ShortBoeing(aircraft)?MaxEightSeats.FrontBulkhead+.19f:16.65f;
         eye = airbus&&Seat<2?new Vector3(0,.61f,17.8f):new Vector3(0, 1, Seat < 2 ? pilotAisle : eye.z);
         Seat = -1;
         Revision++;
@@ -182,9 +181,10 @@ internal sealed class CabinView
 
     bool Clear(float x, float y, float z)
     {
-        if(acf)return AcfSeats.Eye(x,y,z);
+        if(aircraft==Airliner.B738)return NGSeats.Eye(x,y,z);
+        if(aircraft==Airliner.A321Acf)return AcfSeats.Eye(x,y,z);
         if(airbus)return JetModel.NeoEye(x,y,z);
-        if(max8)return JetModel.Max8Eye(x,y,z);
+        if(aircraft==Airliner.Max8)return JetModel.Max8Eye(x,y,z);
         // The galley behind the flight deck extends to 16.20 m. The rear
         // counter projects 0.13 m into the vestibule. Allow camera clearance.
         if (Mathf.Abs(x) > .30f && ((z > 15.53f && z < 16.28f) || z < -13.49f)) return false;
@@ -258,7 +258,7 @@ internal sealed class CabinView
     {
         if (!Active) return;
         if (!target || (!target.IsCreated() && !target.Create())) { Close(true); return; }
-        visuals.Prepare(part,owner,camera,Seat,airbus,max8,acf);
+        visuals.Prepare(part,owner,camera,Seat,aircraft);
         if(Seat>=2&&Occupied(Seat))Stand();
         visuals.Render(camera);
     }

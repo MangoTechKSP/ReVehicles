@@ -62,7 +62,7 @@ internal sealed partial class Jet
             Vector3 Surround(float u,float depth){
                 float x=Mathf.Cos(u*Tau),y=Mathf.Sin(u*Tau);
                 float r=1/Mathf.Max(Mathf.Abs(x),Mathf.Abs(y));
-                return Skin(s,z+(neo?.267f:max8?.254f:.306f)*x*r,a+.167f*y*r,depth);
+                return Skin(s,z+(neo?.267f:shortBoeing?.254f:.306f)*x*r,a+.167f*y*r,depth);
             }
             // Tangent-match the curved skin across panel boundaries. Without
             // a shared normal each pane was visible as a rectangular tile.
@@ -93,7 +93,7 @@ internal sealed partial class Jet
             Chin(s,WellStart+.06f,19.6f);
             Band(s,19.6f,21.06f,-Mathf.PI/2,-.25f,SkinPaint);
             Band(s,-21.06f+AftShift,17.36f,.85f,Mathf.PI/2,SkinPaint);
-            if(max8)EightBarrel(s);
+            if(shortBoeing)EightBarrel(s);
             else{
                 float start=-21.06f;
                 foreach(float end in new[]{-13.47f,14.53f,17.36f}){

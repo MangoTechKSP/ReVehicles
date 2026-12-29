@@ -4,19 +4,20 @@ using UnityEngine;
 internal static class Airframe
 {
     static readonly Dictionary<Transform, Jet> live=new Dictionary<Transform,Jet>();
-    internal static Transform Install(Part part,bool airbus,bool max8,bool acf=false)
+    internal static Transform Install(Part part,Airliner type)
     {
         var parent=part.transform.Find("model");
         if(!parent)parent=part.transform;
         var stock=parent.GetComponentsInChildren<Renderer>();
         var stockColliders=parent.GetComponentsInChildren<Collider>();
-        var jet=new Jet(parent,airbus,max8,acf);
-        jet.root.localPosition=Vector3.down*JetModel.Center(airbus,max8,acf);
+        var jet=new Jet(parent,type);
+        jet.root.localPosition=Vector3.down*JetModel.Center(type);
         jet.root.localRotation=Quaternion.Euler(-90,0,0);
         live.Add(jet.root,jet);
         foreach(var r in stock)r.enabled=false;
         foreach(var c in stockColliders)c.enabled=false;
         foreach(var t in jet.root.GetComponentsInChildren<Transform>())t.gameObject.layer=part.gameObject.layer;
+        bool airbus=JetModel.IsAirbus(type),acf=type==Airliner.A321Acf;
         if(airbus){
             float stretch=acf?JetModel.AcfStretch:0,shift=acf?JetModel.AcfWingShift:0;
             Hull(jet.root,new Vector3(0,0,3.77f-stretch*.5f),new Vector3(3.69f,3.9f,26.43f+stretch));
@@ -27,12 +28,15 @@ internal static class Airframe
                 Hull(jet.root,new Vector3(s*9,-.58f,2.442f+shift),new Vector3(14,.29f,2.54f),Quaternion.Euler(0,s*22,s*5));
             }
         }else{
-            float cut=max8?2.65f:0,wingShift=max8?3.27f:1.73f;
+            bool shortBody=JetModel.ShortBoeing(type);
+            float cut=shortBody?2.65f:0,wingShift=shortBody?3.27f:1.73f;
             Hull(jet.root,new Vector3(0,0,1+cut*.5f),new Vector3(3.45f,3.52f,30-cut));
             Hull(jet.root,new Vector3(0,-.28f,17.8f),new Vector3(2.54f,2.36f,4.6f));
             Hull(jet.root,new Vector3(0,.76f,-16.7f+cut),new Vector3(1.92f,1.7f,5.4f));
             for(int s=-1;s<=1;s+=2){
-                Hull(jet.root,new Vector3(5.03f*s,-1.68f,3.24f+wingShift),new Vector3(1.76f,2.06f,3.16f));
+                if(type==Airliner.B738)
+                    Hull(jet.root,new Vector3(Jet.NgEngineX*s,Jet.NgEngineY,Jet.NgEngineZ+wingShift),new Vector3(1.82f,1.82f,2.94f));
+                else Hull(jet.root,new Vector3(5.03f*s,-1.68f,3.24f+wingShift),new Vector3(1.76f,2.06f,3.16f));
                 Hull(jet.root,new Vector3(s*9,.06f,-2.16f+wingShift),new Vector3(14,.29f,2.4f),Quaternion.Euler(0,s*21,s*5));
             }
         }
@@ -45,7 +49,7 @@ internal static class Airframe
             placement.gameObject.layer=jet.root.gameObject.layer;
             foreach(int side in new[]{-1,0,1})
                 Hull(placement,new Vector3((airbus?3.795f:2.86f)*side,airbus?-3.75f:-3.15f,
-                    side==0?JetModel.NoseStation(airbus):JetModel.MainStation(airbus,max8,acf)),new Vector3(.17f,.1f,.18f));
+                    side==0?JetModel.NoseStation(type):JetModel.MainStation(type)),new Vector3(.17f,.1f,.18f));
         }
         jet.ShowCabin(false);
         return jet.root;
@@ -70,10 +74,10 @@ internal static class Airframe
         Jet j;
         if(!root||!live.TryGetValue(root,out j))return;
         var cam=FlightCamera.fetch?FlightCamera.fetch.mainCamera:Camera.main;
-        Vector3 midpoint=j.acf?root.TransformPoint(0,0,-1.195f):j.max8?root.TransformPoint(0,0,1.325f):root.position;
+        Vector3 midpoint=j.acf?root.TransformPoint(0,0,-1.195f):j.shortBoeing?root.TransformPoint(0,0,1.325f):root.position;
         float range=cam?Vector3.Distance(cam.transform.position,midpoint):float.PositiveInfinity;
         float height=cam?(cam.orthographic?cam.orthographicSize:range*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f)):0;
-        float pixels=cam&&height>.001f?(j.acf?22.255f:j.max8?19.735f:21.06f)*cam.pixelHeight/height:float.PositiveInfinity;
+        float pixels=cam&&height>.001f?(j.acf?22.255f:j.shortBoeing?19.735f:21.06f)*cam.pixelHeight/height:float.PositiveInfinity;
         j.Range(pixels,exploring);
         bool visible=exploring||range<25;
         j.ShowCabin(visible);
