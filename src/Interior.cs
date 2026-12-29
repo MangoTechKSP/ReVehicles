@@ -35,7 +35,9 @@ internal sealed partial class Jet
         Galley(1,15.74f);
         Galley(-1,-13.69f);
         Begin("Flight deck",cabin,Vector3.zero);
+        cockpitFinish=true;
         FlightDeck();
+        MaxDetailPass();
     }
 
     // Signs are raised glyphs, legible from the approach to either vestibule.

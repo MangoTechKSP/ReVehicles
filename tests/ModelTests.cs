@@ -118,6 +118,27 @@ internal static class ModelTests
     }
     static void Main()
     {
+        // The two aircraft share an origin convention but not seat or gear stations.
+        var cells=new System.Collections.Generic.HashSet<string>();
+        for(int i=0;i<181;i++){
+            bool hasSeat=JetModel.Seat(true,i,out float sx,out float sz);
+            Check(hasSeat==(i>=2&&i<176),"Airbus seating range");
+            if(!hasSeat)continue;
+            Check(Math.Abs(sx)<1.6f&&Math.Abs(sx)>.53f&&sz> -7.45f&&sz<15.01f,"Airbus seat inside cabin");
+            Check(cells.Add(sx.ToString("F3")+"/"+sz.ToString("F3")),"Airbus unique seat");
+        }
+        Check(cells.Count==174,"Airbus capacity");
+        for(int n=-900;n<=1890;n++)
+            Check(JetModel.NeoEye(0,.61f,n/100f),"continuous Airbus walk path");
+        Check(!JetModel.NeoEye(0,1,-10)&&!JetModel.NeoEye(.6f,1,12),"Airbus galley and seat stops");
+        Near((15.99f-JetModel.NeoCenter)/9+8*(3.35f-JetModel.NeoCenter)/9,0,1e-5,"Airbus static moment");
+        Near(JetModel.DynamicLoad(1.225f,100,true),750.925,.01,"Airbus reference area");
+        float[] slatAngle={0,18,22,22,27},aftAngle={0,10,15,20,40};
+        for(int k=0;k<5;k++){
+            Near(JetModel.NeoSlat(k*.25f)*27,slatAngle[k],1e-5,"Airbus slats");
+            Near(JetModel.NeoTrailing(k*.25f),aftAngle[k],1e-5,"Airbus trailing edge");
+        }
+        Console.WriteLine("PASS A320neo: 174 seats, walk path, load datum, reference area, slats and flaps");
         CheckCabin();
         CheckFlight();
         Near(JetModel.DragCredit(false,500,140),0,1e-6,"wind delta is additive");
@@ -132,7 +153,17 @@ internal static class ModelTests
         Check(map[0]=="-1"&&map[1]=="1"&&map[2]=="7b"&&map[3]=="191"&&map[4]==null&&map[7]=="7"&&map[179]=="179","preserve valid seat numbers");
         map.Assign(new[]{"179"},int.Parse);
         Check(map[7]==null&&map[0]==null&&map[179]=="179"&&map[-1]==null&&map[180]==null,"transfer clears old seats");
+        map.Assign(new[]{"179","0","175","176"},int.Parse,176);
+        Check(map[0]=="0"&&map[1]=="179"&&map[2]=="176"&&map[175]=="175"&&map[176]==null&&map[179]==null,"transfer to smaller Airbus");
         map.Clear();
+        float eyeY=1,eyeZ=16;
+        for(int k=0;k<600;k++){
+            float nextZ=eyeZ+(k<300?.009f:-.009f);
+            eyeY=JetModel.WalkHeight(eyeY,eyeZ,nextZ);
+            eyeZ=nextZ;
+            Check(JetModel.NeoEye(0,eyeY,eyeZ),"bidirectional walking ramp");
+        }
+        Near(eyeY,1,.0001,"return to cabin eye height");
         Check(map[179]==null,"no stale seats");
         int[] oldSlots={0,3,5,7,8};
         for(int k=0;k<oldSlots.Length;k++)Check(JetModel.RestoreFlaps(k,false)==oldSlots[k],"legacy flap migration");

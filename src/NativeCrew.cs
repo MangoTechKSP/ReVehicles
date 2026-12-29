@@ -46,10 +46,11 @@ internal sealed class NativeCrew
         if(!k&&person.seat!=null)k=person.seat.kerbalRef;
         return k&&k.InPart==part&&ReferenceEquals(k.protoCrewMember,person)?k:null;
     }
-    static Vector3 Place(int seat)
+    bool airbus;
+    Vector3 Place(int seat)
     {
-        if(seat<2)return new Vector3(seat==0?-.52f:.52f,.093f,17.4f);
-        JetModel.PassengerSeat(seat,out float x,out float z);
+        if(seat<2)return airbus?new Vector3(seat==0?-.53f:.53f,-.247f,18.53f):new Vector3(seat==0?-.52f:.52f,.093f,17.4f);
+        JetModel.Seat(airbus,seat,out float x,out float z);
         return new Vector3(x,.033f,z);
     }
     static void Warn(Exception e)
@@ -141,16 +142,18 @@ internal sealed class NativeCrew
     {
         var snapshot=new Snapshot{person=person,index=index,live=live,refresh=Time.unscaledTime+2,suit=person.suit,texture=person.SuitTexturePath};
         Kerbal own=null;
+        ProtoCrewMember record=null;
         bool success=false;
         try{
             var k=live;
             if(!k){
                 if(ProtoCrewMember.Spawn==null||person.KerbalRef||person.seat?.kerbalRef)return null;
-                var record=Appearance(person);
+                record=Appearance(person);
                 k=ProtoCrewMember.Spawn(record);
-                if(!k||!ReferenceEquals(k.protoCrewMember,record)||k.InPart||k.transform.parent)return null;
+                if(!k||!ReferenceEquals(k.protoCrewMember,record))return null;
                 own=k;
                 own.enabled=false;
+                if(k.InPart||k.transform.parent)return null;
                 foreach(var b in k.GetComponentsInChildren<Behaviour>(true))b.enabled=false;
                 if(record.suit!=person.suit)return null;
                 Dress(k);
@@ -164,7 +167,14 @@ internal sealed class NativeCrew
         }
         catch(Exception e){Warn(e);return null;}
         finally{
-            if(own){own.gameObject.SetActive(false);Object.Destroy(own.gameObject);}
+            // A replacement may bind the isolated record and then throw.
+            // Never destroy a model that belongs to a different roster entry.
+            if(!own&&record!=null&&record.KerbalRef&&ReferenceEquals(record.KerbalRef.protoCrewMember,record))
+                own=record.KerbalRef;
+            if(own&&ReferenceEquals(own.protoCrewMember,record)){
+                own.gameObject.SetActive(false);
+                Object.Destroy(own.gameObject);
+            }
             if(!success)snapshot.Release();
         }
     }
@@ -188,10 +198,11 @@ internal sealed class NativeCrew
             if(j<Limit){nearest[j]=i;if(count<Limit)count++;}
         }
     }
-    internal void Prepare(Part part,Transform root,Camera camera,int hidden)
+    internal void Prepare(Part part,Transform root,Camera camera,int hidden,bool neo)
     {
+        airbus=neo;
         var crew=part.protoModuleCrew;
-        seats.Assign(crew,p=>p.seatIdx);
+        seats.Assign(crew,p=>p.seatIdx,airbus?176:180);
         if(!group){
             group=new GameObject("ReVehicles native IVA visuals");
             group.layer=root.gameObject.layer;
@@ -199,14 +210,14 @@ internal sealed class NativeCrew
             group.transform.SetParent(root,false);
         }
         Select(camera,root,hidden);
-        int refresh=-1;
+        Snapshot refresh=null;
         for(int i=active.Count-1;i>=0;i--){
             var a=active[i];
             if(!ReferenceEquals(seats[a.index],a.person)||Array.IndexOf(nearest,a.index,0,count)<0||
                a.suit!=a.person.suit||a.texture!=a.person.SuitTexturePath||
                (!ReferenceEquals(a.live,null)&&!a.live)||a.live!=Source(part,a.person)){
                 a.Release();active.RemoveAt(i);
-            }else if(a.live&&Time.unscaledTime>=a.refresh)refresh=i;
+            }else if(a.live&&Time.unscaledTime>=a.refresh)refresh=a;
         }
         // Budget at most one new appearance or resample per rendered frame.
         for(int j=0;j<count;j++){
@@ -218,9 +229,10 @@ internal sealed class NativeCrew
             Add(part,index);
             return;
         }
-        if(refresh>=0){
-            int index=active[refresh].index;
-            active[refresh].Release();active.RemoveAt(refresh);
+        if(refresh!=null){
+            int index=refresh.index;
+            active.Remove(refresh);
+            refresh.Release();
             Add(part,index);
         }
     }

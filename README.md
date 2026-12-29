@@ -1,16 +1,29 @@
 # ReVehicles
 
-Single-part airliners for Kerbal Space Program 1.12.5. The first aircraft is the Boeing 737 MAX 9, followed by the Airbus A320neo.
+Single-part airliners for Kerbal Space Program 1.12.5. The package includes the Boeing 737 MAX 9 and Airbus A320neo (A320-251N) engineering previews.
 
 **Engineering preview.** No in-game qualification yet. Do not rely on these builds for a career save. See [flight readiness](docs/validation.md) and the [fleet plan](docs/fleet.md).
 
 Each aircraft has one PART and one controller derived from ModuleCommand. Its rigid body carries the loads. Separate visual transforms animate the doors, controls and elastic response. The project does not distribute KSP or Unity assemblies.
 
+## A320neo engineering preview
+
+![A320neo in Unity](Pics/A320neo-apron.png)
+
+[Profile](Pics/A320neo-profile.png) | [Flight deck](Pics/A320neo-deck.png) | [Captain](Pics/A320neo-captain.png) | [Sidestick](Pics/A320neo-sidestick.png) | [Nose gear](Pics/A320neo-gear.png) | [Main gear](Pics/A320neo-main-gear.png) | [FCU](Pics/A320neo-fcu.png) | [Overhead](Pics/A320neo-overhead.png) | [Pedestal](Pics/A320neo-pedestal.png) | [Cabin](Pics/A320neo-cabin.png) | [LEAP-1A](Pics/A320neo-engine.png)
+
+The A320-251N has a separate part, a dedicated nose and flight deck, two independent sidesticks, a six-display layout, 29 rows of six seats and two crew positions. The optional adapters, view controls, native crew appearance path and 12 paint choices are shared. Select **A320neo** in the SPH, place it alone as the root and assign a pilot. Use the aircraft tutorial from the toolbar for the selected type.
+
+- **Flight deck.** Select Captain or First officer to see that pilot's stick respond. AP1 selects the common hold controller. The red takeover button or DISC disconnects it. The controller is a simplified KSP simulation. It does not implement certified Airbus flight laws, managed FMS routing or autoland.
+- **Cabin.** The camera follows the floor through the forward galley. Use Q/E to fine-tune the view. Use 1L, 4L, 1R and 4R to operate the service doors. The overwing exits and lower cargo doors are visual details.
+- **High lift.** Select 0, 1, 2, 3 or FULL. The current model uses the combined leading-edge and trailing-edge takeoff setting at position 1. Speed-dependent clean-up and the separate slats-only mode are pending.
+- **Checks.** The operator layout is illustrative. The initial mass, control derivatives, hydraulic timing, wing stiffness and material response still require in-game tuning. Review [the test record](docs/validation.md) before installation.
+
 ## 737 MAX 9 engineering preview
 
 ![Unity apron preview](Pics/737-9-apron.png)
 
-[Cabin](Pics/737-9-cabin.png) · [Flight deck](Pics/737-9-deck.png) · [Powerplant](Pics/737-9-engine.png) · [Control surfaces](Pics/737-9-controls.png)
+[Cabin](Pics/737-9-cabin.png) · [Flight deck](Pics/737-9-deck.png) · [Nose gear](Pics/737-9-gear.png) | [Main gear](Pics/737-9-main-gear.png) | [Powerplant](Pics/737-9-engine.png) · [Control surfaces](Pics/737-9-controls.png)
 
 ### Flight deck and interior
 
@@ -48,11 +61,11 @@ The two wings bend independently under lift and roll moment. The engine, flaps, 
 
 1. Supply local KSP 1.12.5 managed references. Build with `dotnet build ReVehicles.csproj -c Release -p:Managed="PATH_TO_KSP_x64_Data/Managed"` using the .NET Framework 4.7.2 targeting pack. Only the plugin is staged.
 2. Run `dotnet run --project tests/ModelTests.csproj -c Release`. Run `dotnet run --project tests/GuidanceTests.csproj -c Release` for the reduced-order autopilot trials. Run `dotnet run --project tests/LinkTests.csproj -c Release` for adapter contract checks. For screenshots run `tools/Preview.ps1 -Unity "PATH_TO_Unity.exe"` with Unity 2019.4.18f1. The editor uses the same geometry sources as the DLL.
-3. Run `python tools/package.py`. The zip contains the plugin, one part configuration, license, notes and validation record. Source is available from the matching tag.
+3. Run `python tools/package.py`. The install ZIP has one top-level directory, `GameData`. Its only child is `ReVehicles`, containing the plugin, both part configurations and the unmodified license. Packaging checks the archive and extracts it into a temporary KSP root. Source, notes and validation records are available from the matching tag.
 
 ### Intended sandbox test procedure
 
-Merge the archive's GameData folder with a clean 1.12.5 test installation. The part references a stock structural model during loading. The controller replaces its visuals and colliders at startup. The editor icon may show the stock model. Place the 737 alone as the root in the SPH. Assign a qualified pilot. Zero minimum crew allows placement, but an uncrewed command source may lack CommNet control. Verify runway placement and command authority before engine start. Open **Flight deck** in the part menu. Use the panel for engines, high lift, speed brakes, doors and COM1. Gear is mapped to G. A tower provider can implement IRVTower.Transmit and call RVJet.Receive on the game thread.
+Download the **ReVehicles-*.zip** release asset. Extract it into the **KSP installation root** beside KSP_x64.exe and merge the GameData directories. If you already opened your GameData directory, copy only the ReVehicles folder from inside the archive's GameData directory. Verify `GameData/ReVehicles/Plugins/ReVehicles.dll`. GitHub's automatic source archives are for developers. The part references a stock structural model during loading. The controller replaces its visuals and colliders at startup. The editor icon may show the stock model. Place the 737 alone as the root in the SPH. Assign a qualified pilot. Zero minimum crew allows placement, but an uncrewed command source may lack CommNet control. Verify runway placement and command authority before engine start. Open **Flight deck** in the part menu. Use the panel for engines, high lift, speed brakes, doors and COM1. Gear is mapped to G. A tower provider can implement IRVTower.Transmit and call RVJet.Receive on the game thread.
 
 ### Aircraft controls
 

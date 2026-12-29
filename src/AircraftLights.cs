@@ -28,7 +28,7 @@ internal sealed partial class Jet
     }
     void NoseLamp(Transform parent,Vector3 origin)
     {
-        var p=origin+V(0,-1.395f,.106f);
+        var p=V(origin.x,(neo?-3.8f:-3.2f)+.343f+.969f,origin.z+.165f);
         Rod(Guard,p-V(0,0,.081f),p,.071f,18);
         Rod(TaxiLens,p,p+V(0,0,.015f),.058f,18);
         Beam(2,parent,p-origin+V(0,0,.04f),7,0,54,41);

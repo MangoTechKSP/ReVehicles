@@ -1,5 +1,46 @@
 # Flight readiness
 
+## 0.0.2-alpha.1 - A320-251N integration
+
+The second aircraft has one RVJet controller on its own part. Flight commands, seat occupancy, ground contacts, lighting and the optional mod bridges share code with the 737. Geometry, airport clearances, gear stations, powerplant, slat schedule, controls and cabin limits are selected per instance. The modeling coordinate system uses a common nose station of +21.06 m. The A320 origin is shifted by 4.7544 m along the aircraft axis so that the nominal static support line matches the center of mass.
+
+### Reference sheet
+
+| Item | Target or assumption | Evidence |
+| --- | --- | --- |
+| Body and wings | 37.57 m long, 35.80 m span, 3.95 m wide, 4.14 m tall, 12.45 m tailplane span | [Airbus AC, drawing 2-2-0](https://www.airbus.com/sites/default/files/2023-05/Airbus-techdata-AC-A320_0523.pdf#page=46) |
+| Ground support | 7.59 m main track, 12.64 m wheelbase, 5.07 m nose-to-front axle, 3.80 m assumed datum above ramp | [Airbus dimensions and clearances](https://www.airbus.com/sites/default/files/2023-05/Airbus-techdata-AC-A320_0523.pdf#page=52) |
+| Entry centers | 5.04 and 29.53 m from nose. Overwing exits at 14.43 and 15.28 m | [Airbus doors](https://www.airbus.com/sites/default/files/2023-05/Airbus-techdata-AC-A320_0523.pdf#page=75) |
+| Eye reference | 2.41 m from nose, lateral offset 0.53 m, height 4.25 m above modeled ramp | [Airbus viewing angles](https://www.airbus.com/sites/default/files/2023-05/Airbus-techdata-AC-A320_0523.pdf#page=194) |
+| LEAP-1A26 | 78-inch fan, two 120.64 kN static ratings. No thrust lapse table | [Safran](https://www.safran-group.com/products-services/leap-1a-new-generation-engine-single-aisle-commercial-jets) and [EASA E.110](https://www.easa.europa.eu/en/downloads/20086/en#page=9) |
+| Mass model | 48 t baseline and 19 t LiquidFuel. A test configuration below the 79 t certified maximum | [EASA A.064](https://www.easa.europa.eu/en/downloads/16507/en#page=47) |
+| Furnishings | Representative 174-seat cabin. Seat width, armrests and exit rows fitted to the available space | [Airbus cross section](https://www.airbus.com/sites/default/files/2023-05/Airbus-techdata-AC-A320_0523.pdf#page=67) |
+
+External references include [an Azores aircraft](https://www.tourmag.com/J-ai-teste-pour-vous-la-liaison-Sao-Miguel-Acores-Paris-CDG-avec-Azores-Airlines_a127608.html), [a three-quarter nose view](https://www.airporthaber2.com/havacilik-haberleri/cinden-airbusa-buyuk-a320neo-siparisleri.html), [a real A320neo flight deck](https://commons.wikimedia.org/wiki/File:CockpitA320Neo.jpg), [the Air Astana delivery gallery](https://aviationweek.com/gallery-air-astana-takes-first-a320neo) and [CFM engine drawings](https://www.cfmaeroengines.com/wp-content/uploads/2017/09/Brochure_LEAPfiches_2017.pdf#page=18). The exterior, switch markings and interior were created for this project. No reference photo or game character mesh is included.
+
+### Inspection and regression checks
+
+The deck review used [a 737 MAX 9 flight deck](https://www.jetphotos.com/photo/10406254), [Airbus window equipment guidance](https://safetyfirst.airbus.com/use-of-non-certified-equipment-on-cockpit-windows/) and [Safran gear photography](https://www.safran-group.com/sites/default/files/crops/manual_crop_113_55/public/node/2265081/img/original/SAF2024_0461864.jpg?itok=4SvLSGqw). The tiller, side fittings, pedals and some overhead groups are static. The working control list is smaller than the set of modeled controls.
+
+- Built the .NET Framework plugin against local KSP references. Ran ModelTests, GuidanceTests and LinkTests. The CPU cases include 174 A320 and 178 MAX passenger positions, transfers from larger seat maps, walking the forward ramp in both directions, interlocks, loads and actuation. Guidance passed 36 MAX and 16 A320 reduced-order trials plus 18 fault cases. Optional mod checks use test doubles.
+- The Unity 2019.4 test scene uses the same geometry code. The A320 measured 37.573 m long and 35.800 m wide, with 0.477 m clearance at each inlet. The exterior nose comparison, with and without the cockpit active, found no changed pixels above the difference threshold at one fixed viewing angle. Both airframes have a 12-scheme paint chart. A stable mesh count was checked during paint selection.
+- Independent review caught a moving upper side-stay pin, early loss of the Airbus main wheels, a stale native appearance refresh index and the Airbus seat-capacity mismatch. The side stay now folds between fixed and moving bearings. Both airframes have a cut nose-wheel opening and a lined well. Main-wheel bay internals and hydraulic behavior are still approximations.
+- During suspension tests the two moving torque links closed to within 0.1 mm in 57 poses per aircraft. The 81-position retraction sweeps check the side-stay bearings and knee at each step. The A320 test also checks the forward nose doors at both endpoints and samples actual tyre mesh heights just before stow. These are kinematic checks. Full swept-volume collision testing remains open.
+- The ZIP was extracted into a clean temporary directory with a single GameData/ReVehicles tree. Synthetic tests rejected a doubled GameData folder, an extra top-level file, missing part configs, an extra outer folder, traversal, mismatched DLL data and a duplicate entry. Download the install ZIP attached to the release. GitHub generates separate source archives.
+
+### Unity mesh inventory
+
+| Aircraft | Exterior | Entire cabin visible | Forward view | Distant |
+| --- | ---: | ---: | ---: | ---: |
+| 737 MAX 9 | 424,236 / 276 | 809,340 / 373 | 540,400 / 353 | 2,924 / 12 |
+| A320neo | 380,696 / 335 | 787,282 / 424 | 508,314 / 407 | 3,548 / 11 |
+
+Entries are triangles / renderer submeshes in the studio, prior to camera culling. They do not predict frame rate. The higher-detail models use a shared palette for static finishes. Displays, dynamic lights, livery, metal and textured cockpit parts retain separate materials. Suspension pin tests used 0.1 mm tolerance. Both Airbus main tyre minima measured -1.450 m in the local frame at 1/80 extension against a -1.600 m test limit. The test checks vertical position only. The full wheel and door swept clearances still need inspection.
+
+### Open acceptance items
+
+This build is an engineering preview. A320neo structures and moving surfaces use engineering fits. The PFD and navigation data share the common instrument atlas. MCDUs support a limited ATC request display. Engine masters, guidance and the flight-control response use common simulation logic. Hydraulic failures, full ECAM logic, individual thrust management, slats-only selection, managed navigation and automatic landing are outside the current implementation. No GPU benchmarks, KSP loading, runway operations, live appearance mods or in-game compatibility runs were performed on this host.
+
 ## 0.0.1-alpha.6 - Doors and high lift
 
 The [737 MAX familiarization material](https://fliphtml5.com/cnmzq/cwxd/B737MAX_General_Fam._NT_Mar19/) and [Boeing airport planning drawings](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/737MAX_RevK.pdf#page=46) informed the flap schedule and door layout. The detents are labels. Actuator speed, linkage curves, blade angles and opening clearances are estimates. The leading-edge devices use intermediate slat travel through position 25 and full travel at 30 and 40. Automatic load relief, hydraulic failures, automatic slat extension and pressure sensing remain unmodeled.

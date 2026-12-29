@@ -8,9 +8,9 @@ internal sealed partial class Jet
     {
         internal Command action;
         internal string name;
-        internal Vector3 center, half;
+        internal Vector3 center, half, shift;
         internal Transform moving;
-        internal Vector3 Center=>moving ? moving.localPosition+moving.localRotation*(center-moving.localPosition) : center;
+        internal Vector3 Center=>shift+(moving ? moving.localPosition+moving.localRotation*(center-moving.localPosition) : center);
     }
     internal readonly List<Switch> switches=new List<Switch>();
     readonly Transform[] yokes=new Transform[2];
@@ -18,7 +18,7 @@ internal sealed partial class Jet
     const int Slate=0x4e5966, Trim=0x7c858c, Bakelite=0x191d23, Knob=0xd6d3bd, Annun=0x70eac2;
     void Hot(Command action,string name,Vector3 p,Vector3 size,Transform moving=null)
     {
-        switches.Add(new Switch{action=action,name=name,center=p,half=size*.5f,moving=moving});
+        switches.Add(new Switch{action=action,name=name,center=p,half=size*.5f,moving=moving,shift=DeckOffset});
     }
     void Dial(float x,float y,float z,float r,int col=Knob)
     {
@@ -133,7 +133,16 @@ internal sealed partial class Jet
             float x=i==0?-.52f:.52f;
             var hub=V(x,.129f,17.837f);
             Begin("Control column",shell,Vector3.zero);
-            Rod(Slate,V(x,-.48f,17.96f),hub,.047f,16);
+            var basePoint=V(x,-.48f,17.96f);
+            Rod(Slate,basePoint,hub,.047f,24);
+            var shaft=(hub-basePoint).normalized;
+            for(int j=0;j<7;j++){
+                var boot=basePoint+shaft*(j*.018f);
+                Rod(Rubber,boot,boot+.014f*shaft,.101f-.007f*j,24);
+            }
+            Rod(Guard,hub-shaft*.093f,hub-shaft*.061f,.055f,24);
+            Rod(Trim,hub-shaft*.061f,hub-shaft*.054f,.054f,24);
+            Rod(Bakelite,hub,hub+V(0,0,.066f),.057f,24);
             yokes[i]=Begin("Control wheel",shell,hub);
             Rod(Bakelite,hub-V(.13f,0,0),hub+V(.13f,0,0),.023f,16);
             Box(Bakelite,hub+V(0,.022f,-.016f),V(.109f,.11f,.066f));
@@ -148,13 +157,10 @@ internal sealed partial class Jet
             }
             Box(0xfdc447,hub+V(.049f,-.018f,-.051f),V(.012f,.014f,.008f));
             for(int s=-1;s<=1;s+=2){
-                Vector3 a=hub+V(.129f*s,0,0),b=hub+V(.184f*s,.052f,0),c=hub+V(.162f*s,.185f,-.015f);
-                Rod(Bakelite,a,b,.024f);Rod(Bakelite,b,c,.023f);
-                Ball(Bakelite,c,V(.031f,.033f,.033f));
-                Box(0xa42526,c+V(.023f*s,.003f,-.019f),V(.023f,.018f,.016f));
-                if(s==(i==0?-1:1)){
-                    for(int k=0;k<2;k++)
-                        Box(0x3d4448,c+V(s*(k*.015f-.007f),.024f,-.016f),V(.012f,.026f,.02f));
+                var c=hub+V(.162f*s,.185f,-.015f);
+                bool outer=s==(i==0?-1:1);
+                MaxGrip(s,hub,outer);
+                if(outer){
                     Legend("A/P",c+V(0,0,-.034f),.008f);
                     Hot(Command.Disconnect,"Autopilot disconnect",c+V(.019f*s,0,-.022f),V(.087f,.086f,.081f),yokes[i]);
                 }

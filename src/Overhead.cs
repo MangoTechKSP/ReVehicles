@@ -107,7 +107,7 @@ internal sealed partial class Jet
     void OverheadMotion(Transform parent)
     {
         for(int i=0;i<7;i++){
-            var p=RoofPoint((i-3)*.108f,17.823f,.01f);
+            var p=RoofPoint((i-3)*.108f,neo?17.703f:17.823f,.01f);
             rockers[i]=Begin("Utility "+i,parent,p);
             Rod(Chrome,p,p-V(0,.028f,0),.005f,10);
             Rod(Knob,p-V(0,.019f,0),p-V(0,.042f,0),.008f,12);

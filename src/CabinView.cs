@@ -19,6 +19,7 @@ internal sealed class CabinView
         Application.isFocused && !ReVehiclesBridge.OtherUIBusy;
     const float BarHeight = 32;
     internal bool Active => camera != null;
+    bool airbus;
     internal Camera ViewCamera => camera;
     readonly NativeCrew visuals=new NativeCrew();
     internal bool Occupied(int i)=>visuals.Occupied(i);
@@ -49,6 +50,7 @@ internal sealed class CabinView
         {
             Close();
             owner = model;
+            airbus=Airframe.Find(owner,out var jet)&&jet.neo;
             camera = new GameObject("ReVehicles walkthrough").AddComponent<Camera>();
             camera.enabled = false;
             camera.transform.SetParent(model, false);
@@ -67,7 +69,7 @@ internal sealed class CabinView
         CancelLook();
         SetWalking(false);
         Seat = seat;
-        eye = seat < 0 ? new Vector3(0, 1, 13) : new Vector3(seat == 0 ? -.52f : .52f, .79f, 17.52f);
+        eye = seat < 0 ? new Vector3(0, 1, 13) : airbus ? new Vector3(seat==0?-.53f:.53f,.45f,18.65f) : new Vector3(seat == 0 ? -.52f : .52f, .79f, 17.52f);
         heading = seat < 0 ? 180 : 0;
         elevation = seat < 0 ? 0 : 9;
         camera.fieldOfView = seat < 0 ? 66 : 72;
@@ -102,7 +104,7 @@ internal sealed class CabinView
     internal bool Sit(Transform model, int index)
     {
         float x, z;
-        if (!model || !JetModel.PassengerSeat(index, out x, out z)) return false;
+        if (!model || !JetModel.Seat(airbus,index, out x, out z)) return false;
         if (Occupied(index)) return false;
         if (!Show(model, -1)) return false;
         Seat = index;
@@ -115,7 +117,7 @@ internal sealed class CabinView
     internal void Stand()
     {
         if (!Active || Seat < 0) return;
-        eye = new Vector3(0, 1, Seat < 2 ? 16.65f : eye.z);
+        eye = airbus&&Seat<2?new Vector3(0,.61f,17.8f):new Vector3(0, 1, Seat < 2 ? 16.65f : eye.z);
         Seat = -1;
         Revision++;
         Position();
@@ -175,8 +177,9 @@ internal sealed class CabinView
         elevation = Mathf.Clamp(elevation - Input.GetAxis("Mouse Y") * sensitivity, -90, 90);
     }
 
-    static bool Clear(float x, float y, float z)
+    bool Clear(float x, float y, float z)
     {
+        if(airbus)return JetModel.NeoEye(x,y,z);
         // The galley behind the flight deck extends to 16.20 m. The rear
         // counter projects 0.13 m into the vestibule. Allow camera clearance.
         if (Mathf.Abs(x) > .30f && ((z > 15.53f && z < 16.28f) || z < -13.49f)) return false;
@@ -232,7 +235,9 @@ internal sealed class CabinView
                 // Resolve one axis at a time, sliding along seats without teleporting through them.
                 if (Clear(eye.x, eye.y + delta.y, eye.z)) eye.y += delta.y;
                 if (Clear(eye.x + delta.x, eye.y, eye.z)) eye.x += delta.x;
-                if (Clear(eye.x, eye.y, eye.z + delta.z)) eye.z += delta.z;
+                float nextZ=eye.z+delta.z;
+                float nextY=airbus?JetModel.WalkHeight(eye.y,eye.z,nextZ):eye.y;
+                if(Clear(eye.x,nextY,nextZ)){eye.y=nextY;eye.z=nextZ;}
             }
         }
         Position();
@@ -248,7 +253,7 @@ internal sealed class CabinView
     {
         if (!Active) return;
         if (!target || (!target.IsCreated() && !target.Create())) { Close(true); return; }
-        visuals.Prepare(part,owner,camera,Seat);
+        visuals.Prepare(part,owner,camera,Seat,airbus);
         if(Seat>=2&&Occupied(Seat))Stand();
         visuals.Render(camera);
     }

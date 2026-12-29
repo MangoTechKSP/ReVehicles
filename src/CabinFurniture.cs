@@ -78,6 +78,48 @@ internal sealed partial class Jet
         Upholstery(cloth,origin,lean,w,.81f,.101f,.086f,.016f,.066f);
         Upholstery(premium?0x735345:0x3b5269,P(0,.606f,-.081f),lean,w*.84f,.207f,.089f,.05f,.008f);
         if(z>16)return;
+        // Loose two-piece lap belt. Each webbing has a shallow crown and a
+        // folded tail. Keep every vertex above the seat pan and between arms.
+        float skew=.016f*Mathf.Sin(x*58.3f+z*8.78f);
+        for(int s=-1;s<=1;s+=2){
+            Vector3 Strap(float t,float edge){
+                float arc=Mathf.Sin(t*Mathf.PI);
+                return V(x+s*Mathf.Lerp(w*.466f,.044f,t)+skew*t+.011f*edge,
+                    .002f+.012f*arc+.0012f*(1-edge*edge)-.018f*Mathf.Pow(1-t,6),
+                    z+Mathf.Lerp(-.116f,(s>0?.077f:.058f)+skew,t)+arc*.023f*s+.024f*edge*s);
+            }
+            Grid(0x38465a,7,2,(u,v)=>Strap(u,v*2-1));
+            for(int j=-1;j<=1;j+=2)
+                Grid(0x667184,7,1,(u,v)=>Strap(u,j*(.81f+.055f*v))+V(0,.0007f,0));
+            var buckle=Strap(1,0);
+            var angle=Quaternion.Euler(0,s*38,0);
+            Box(Al,buckle,V(.051f,.007f,.048f),angle);
+            if(s<0){
+                Box(0x677382,buckle+V(0,.006f,0),V(.045f,.006f,.042f),angle);
+                Box(Al,buckle+V(.001f,.011f,.004f),V(.039f,.005f,.03f),angle);
+            }else{
+                Box(0x293848,buckle+V(.007f,.004f,.006f),V(.017f,.002f,.024f),angle);
+            }
+            // Seatback stitch channels and shaped lateral padding.
+            Grid(0x324761,5,6,(u,v)=>{
+                float taper=1-.24f*v;
+                return P(s*w*(.286f+.194f*u)*taper,.061f+.452f*v,
+                    -.049f-.021f*Mathf.Sin(u*Mathf.PI)*Mathf.Sin(v*Mathf.PI)-.01f*(1-u));
+            },s<0);
+            Grid(0x617487,1,6,(u,v)=>P(s*w*(.285f+.007f*u)*(1-.24f*v),.061f+.452f*v,-.061f),s<0);
+        }
+        // Sewn cover draped over the crown and onto the front of the pad.
+        if(neo||premium){
+            Vector3 Cloth(float u,float v){
+                float angle=Mathf.Min(1,v*1.85f)*Mathf.PI*.5f;
+                float h=.669f+.052f*Mathf.Sin(angle)-.01f*u*u;
+                float d=-.075f-.063f*Mathf.Cos(angle)+Mathf.Max(0,v-.54f)*.253f;
+                return P(u*w*.322f,h,d);
+            }
+            Grid(neo?0x447690:0x946c51,8,8,(u,v)=>Cloth(2*u-1,v));
+            Grid(neo?0x7ac4d9:0xd5b78c,8,1,(u,v)=>Cloth(2*u-1,.033f+.042f*v)+V(0,0,.001f));
+        }
+
         // Outer shell, headrest, pouch and tray all share the recline pivot.
         Upholstery(premium?0x3b5269:shell,P(0,.324f,.051f),lean,w*.977f,.69f,.024f,.059f,0,.046f);
         Box(Dark,P(0,.596f,.066f),V(w*.61f,.025f,.011f),lean);

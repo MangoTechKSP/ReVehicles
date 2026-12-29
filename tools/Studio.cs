@@ -7,6 +7,7 @@ public static class Studio
 {
     static readonly string dest=Path.GetFullPath(Path.Combine(Application.dataPath,"../../../Pics"));
     static Camera cam;
+    static string prefix="737-9-";
     static void Shot(string name,Vector3 eye,Vector3 aim,float fov)
     {
         cam.transform.position=eye;cam.transform.LookAt(aim);cam.fieldOfView=fov;
@@ -14,7 +15,7 @@ public static class Studio
         cam.targetTexture=rt;cam.Render();RenderTexture.active=rt;
         var px=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
         px.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);px.Apply();
-        File.WriteAllBytes(Path.Combine(dest,"737-9-"+name+".png"),px.EncodeToPNG());
+        File.WriteAllBytes(Path.Combine(dest,prefix+name+".png"),px.EncodeToPNG());
         Debug.Log("RVTEST "+name+" "+px.GetPixel(720,450));
         RenderTexture.active=null;cam.targetTexture=null;Object.DestroyImmediate(px);rt.Release();Object.DestroyImmediate(rt);
     }
@@ -34,7 +35,7 @@ public static class Studio
             chart.ReadPixels(new Rect(0,0,w,h),w*(i%2),h*(5-i/2),false);
         }
         chart.Apply();
-        File.WriteAllBytes(Path.Combine(dest,"737-9-liveries.png"),chart.EncodeToPNG());
+        File.WriteAllBytes(Path.Combine(dest,prefix+"liveries.png"),chart.EncodeToPNG());
         RenderTexture.active=null;cam.targetTexture=null;
         Object.DestroyImmediate(chart);rt.Release();Object.DestroyImmediate(rt);
         jet.Repaint(0);
@@ -139,6 +140,7 @@ public static class Studio
         jet.ShowCabin(true);
         var checkWings=new JetModel.WingResponse();
         jet.Pose(0,0,0,0,0,0,1,0,checkWings,0);
+        VerifyLinks(jet);
         PaintChart(jet);
         var oleo=jet.root.Find("Nose gear/Oleo 0");
         var neutral=oleo.localPosition;
@@ -147,7 +149,8 @@ public static class Studio
         jet.ResetContacts(.02f);
         if(oleo.Find("Wheel pair 0").localEulerAngles.x<30||Mathf.Abs(oleo.localPosition.y-neutral.y+.2f)>.001f)throw new System.Exception("Tire rollout or unloaded oleo");
         for(int i=0;i<3;i++)jet.Contact(i,0,i==1?12:0,0);
-        Shot("gear",new Vector3(-2.25f,-2.16f,17.2f),new Vector3(0,-2.45f,15.2f),37);
+        Shot("gear",new Vector3(-1.874f,-2.719f,17.694f),new Vector3(0,-2.39f,15.2f),35);
+        Shot("main-gear",new Vector3(-4.785f,-2.476f,-4.63f),new Vector3(-2.86f,-2.1f,-1.9f),43);
         jet.Contact(1,0,0,0);
         Shot("apron",new Vector3(-34,11,37),new Vector3(0,1,0),34);
         Shot("nose",new Vector3(-8,.19f,22.8f),new Vector3(0,.07f,18.26f),32);
@@ -212,6 +215,7 @@ public static class Studio
         for(int i=0;i<=80;i++){
             float extension=1-i/80f;
             jet.Pose(0,0,0,0,0,0,extension,0,wings,.1f);
+            CheckStays(jet);
             if(i<60 && oleo.position.z<lastZ-.002f)throw new System.Exception("Nose gear moved aft");
             lastZ=oleo.position.z;
         }
@@ -233,5 +237,167 @@ public static class Studio
         ground.SetActive(false);
         Shot("stowed",new Vector3(-4,-4.5f,18.72f),new Vector3(0,-1.68f,16.25f),46);
         Shot("controls",new Vector3(-24,12,-28),new Vector3(0,.6f,0),47);
+        jet.root.gameObject.SetActive(false);
+        AirbusStudio(ground);
+    }
+    // At this exterior angle a closed flight deck must not break through
+    // the pressure shell. Check the same framebuffer with and without it.
+    static void CheckStays(Jet jet)
+    {
+        for(int sign=-1;sign<=1;sign+=2){
+            var leg=jet.root.GetComponentsInChildren<Transform>(true).First(c=>c.name=="Oleo "+sign).parent;
+            var top=leg.Find("Folding stay 0");var bottom=leg.Find("Folding stay 1");
+            var pin=jet.root.TransformPoint(leg.localPosition+new Vector3(-sign*.969f,.069f,.029f));
+            var lug=leg.TransformPoint(Vector3.up*((jet.neo?-1.311f:-.631f)));
+            if(Vector3.Distance(top.position,pin)>.0001f||
+               Vector3.Distance(top.TransformPoint(Vector3.forward*(jet.neo?.88f:.628f)),bottom.position)>.0001f||
+               Vector3.Distance(bottom.TransformPoint(Vector3.forward*(jet.neo?.88f:.628f)),lug)>.0001f)
+                throw new System.Exception("Main stay pin alignment "+sign);
+        }
+    }
+    static void VerifyLinks(Jet jet)
+    {
+        for(int s=-1;s<=1;s++){
+            Transform oleo=null;
+            foreach(var child in jet.root.GetComponentsInChildren<Transform>(true))
+                if(child.name=="Oleo "+s)oleo=child;
+            var upper=oleo.parent.Find("Torque link 0");
+            var lower=oleo.parent.Find("Torque link 1");
+            float l=s==0?.398f:.477f;
+            for(int j=0;j<=18;j++){
+                jet.Contact(s+1,-.2f+j*.025f,s==0?(j-9)*3:0,0);
+                Vector3 pin=oleo.TransformPoint(new Vector3(0,s==0?.168f:.224f,-.112f));
+                if(Vector3.Distance(upper.TransformPoint(Vector3.forward*l),lower.position)>.0001f||
+                   Vector3.Distance(lower.TransformPoint(Vector3.forward*l),pin)>.0001f)
+                    throw new System.Exception("Torque link separation");
+            }
+            jet.Contact(s+1,0,0,0);
+        }
+        Debug.Log("RVTEST 57 strut and steering poses, pin closure within 0.1 mm");
+    }
+    static void CompareNose(Jet jet)
+    {
+        var rt=new RenderTexture(720,450,24);
+        var tex=new Texture2D(720,450,TextureFormat.RGB24,false);
+        cam.targetTexture=rt;
+        Color32[] Grab(){
+            cam.Render();RenderTexture.active=rt;
+            tex.ReadPixels(new Rect(0,0,720,450),0,0);tex.Apply();
+            return tex.GetPixels32();
+        }
+        var deck=jet.root.Find("Cabin/A320 cockpit");
+        var full=Grab();
+        deck.gameObject.SetActive(false);
+        var shell=Grab();
+        deck.gameObject.SetActive(true);
+        int diff=0;
+        for(int i=0;i<full.Length;i++){
+            int change=Mathf.Abs(full[i].r-shell[i].r)+Mathf.Abs(full[i].g-shell[i].g)+Mathf.Abs(full[i].b-shell[i].b);
+            if(change>65)diff++;
+        }
+        Debug.Log("RVTEST Airbus exterior cockpit difference "+diff+" pixels of "+full.Length);
+        if(diff>15)throw new System.Exception("Cockpit penetrates outside skin");
+        cam.targetTexture=null;RenderTexture.active=null;rt.Release();
+        Object.DestroyImmediate(tex);Object.DestroyImmediate(rt);
+    }
+    static void AirbusStudio(GameObject ramp)
+    {
+        prefix="A320neo-";
+        ramp.SetActive(true);
+        ramp.transform.position=Vector3.down*3.8f;
+        var jet=new Jet(null,true);
+        jet.PanelState(1,0,0,0,false,true,true,"CUTOFF");
+        var wings=new JetModel.WingResponse();
+        void Pose(float gear,float f=0,float doors=0){
+            jet.Pose(0,0,0,f,0,doors,gear,.5f,wings,0);
+        }
+        void Count(string name){
+            var meshes=jet.root.GetComponentsInChildren<MeshFilter>().Where(m=>m.GetComponent<Renderer>().enabled).ToArray();
+            Debug.Log("RVTEST Airbus "+name+" meshes "+meshes.Length+" tris "+meshes.Sum(t=>t.sharedMesh.triangles.Length/3)+" submeshes "+meshes.Sum(t=>t.sharedMesh.subMeshCount));
+        }
+        Pose(1);
+        jet.ShowCabin(false);
+        Count("outside");
+        var all=jet.root.GetComponentsInChildren<MeshFilter>();
+        var box=new Bounds(Vector3.zero,Vector3.zero);
+        foreach(var m in all)box.Encapsulate(m.GetComponent<Renderer>().bounds);
+        Debug.Log("RVTEST Airbus bounds "+box.size.ToString("F4")+" top "+(box.max.y+3.8f)+" base "+(box.min.y+3.8f));
+        if(Mathf.Abs(box.size.z-37.57f)>.06f||Mathf.Abs(box.size.x-35.8f)>.12f)throw new System.Exception("Airbus planform");
+        var shells=all.Where(m=>m.name=="Neo LEAP-1A").ToArray();
+        if(shells.Length!=2)throw new System.Exception("A320 engine count");
+        foreach(var shell in shells){
+            float floor=shell.sharedMesh.vertices.Min(v=>shell.transform.TransformPoint(v).y)+3.8f;
+            Debug.Log("RVTEST Airbus intake clearance "+floor);
+            if(floor<.41f||floor>.55f)throw new System.Exception("A320 engine floor");
+        }
+        jet.Range(80,false);Count("distant");
+        if(jet.root.GetComponentsInChildren<MeshRenderer>().Count(r=>r.enabled)!=2)throw new System.Exception("A320 distance shell");
+        Shot("distance",new Vector3(-132,51,145),new Vector3(0,1,2),33);
+        jet.Range(220,false);
+        jet.ShowCabin(true);
+        Count("complete");
+        if(jet.switches.Count<15)throw new System.Exception("A320 cockpit switches");
+        Debug.Log("RVTEST Airbus registered controls "+jet.switches.Count);
+        jet.SetLights(false,false,false,true,1);
+        jet.DrawInstruments(0,25,0,0,0,180,90,1200,200,false,0,118250);
+        VerifyLinks(jet);
+        PaintChart(jet);
+        Shot("apron",new Vector3(-32,8,39),new Vector3(0,.38f,2.73f),32);
+        Shot("nose",new Vector3(-8.8f,.67f,23.6f),new Vector3(0,.1f,18.33f),33);
+        CompareNose(jet);
+        Shot("profile",new Vector3(-49,1.86f,2.28f),new Vector3(0,1.78f,2.28f),33);
+        Shot("engine",new Vector3(-10.6f,-.8f,14.56f),new Vector3(-5.75f,-1.94f,8.35f),33);
+        Shot("inlet",new Vector3(-5.75f,-2,14.39f),new Vector3(-5.75f,-2,8.35f),37);
+        Shot("gear",new Vector3(-1.753f,-3.166f,18.75f),new Vector3(0,-2.918f,15.99f),37);
+        Shot("main-gear",new Vector3(-5.783f,-3.271f,.53f),new Vector3(-3.795f,-2.669f,3.35f),44);
+        Shot("aft",new Vector3(0,.745f,-7.734f),new Vector3(0,.394f,-9.26f),76);
+        Shot("galley",new Vector3(-.13f,.635f,15.466f),new Vector3(0,.42f,16.825f),77);
+        Shot("cabin",new Vector3(0,1.01f,-7.292f),new Vector3(0,.77f,12.125f),66);
+        Shot("seats",new Vector3(.13f,.831f,12.497f),new Vector3(-.991f,.337f,11.36f),67);
+        Shot("window",new Vector3(-1.43f,.604f,3.478f),new Vector3(-2.321f,.442f,3.499f),71);
+        Shot("bin",new Vector3(.086f,.9f,4.872f),new Vector3(-.912f,1.37f,4.33f),63);
+        jet.SetEntries(1,0,0,0);Pose(1,0,1);
+        Shot("entry",new Vector3(-5.46f,.97f,14.28f),new Vector3(-1.33f,.298f,16.24f),42);
+        jet.SetEntries(0,0,0,0);Pose(1);
+        jet.ConfigureView(true);Count("forward view");
+        jet.PanelState(0,.25f,0,0,true,true,false,"RUN");
+        jet.leverThrust=.68f;Pose(0,.25f);
+        jet.DrawInstruments(116,1480,3.2f,3,7,248,119,1800,268,true,.69f,118250);
+        Shot("deck",new Vector3(0,.441f,18.17f),new Vector3(0,-.142f,19.33f),78);
+        Shot("captain",new Vector3(-.53f,.45f,18.65f),new Vector3(-.472f,.146f,19.305f),83);
+        Shot("pedestal",new Vector3(0,.446f,18.34f),new Vector3(0,-.339f,18.714f),63);
+        Shot("overhead",new Vector3(.03f,.036f,18.39f),new Vector3(.047f,.866f,18.543f),82);
+        Shot("fcu",new Vector3(-.145f,.231f,18.462f),new Vector3(-.032f,.042f,19.109f),52);
+        Shot("ecam",new Vector3(-.177f,.318f,18.605f),new Vector3(0,-.276f,19.165f),52);
+        Shot("sidestick",new Vector3(-.481f,.269f,18.45f),new Vector3(-.931f,-.318f,18.805f),60);
+        jet.ConfigureView(false);
+        jet.ShowCabin(false);
+        for(int i=0;i<=80;i++){
+            float g=i/80f;Pose(g,g);
+            CheckStays(jet);
+            if(i==0||i==80){
+                var closed=jet.root.Find("Forward bay 1");
+                if(Quaternion.Angle(closed.localRotation,Quaternion.identity)>.01f)
+                    throw new System.Exception("Forward bay pair did not reclose");
+            }
+            if(i==1){
+                foreach(var wheel in jet.root.GetComponentsInChildren<MeshFilter>(true)
+                    .Where(m=>m.name.StartsWith("Wheel pair ")&&m.name!="Wheel pair 0")){
+                    float lowest=wheel.sharedMesh.vertices.Min(v=>wheel.transform.TransformPoint(v).y);
+                    Debug.Log("RVTEST Airbus near-stowed wheel bottom "+lowest);
+                    if(lowest< -1.6f)throw new System.Exception("Airbus wheel below fairing");
+                }
+            }
+            jet.Contact(1,.06f,9,14);
+            jet.ResetContacts(.02f);
+        }
+        ramp.SetActive(false);
+        for(int i=0;i<160;i++){
+            wings.Step(1030,-628,.02f);
+            jet.Pose(.62f,.31f,.29f,.75f,.55f,0,0,.72f,wings,.02f);
+        }
+        Shot("controls",new Vector3(-19,10,-28),new Vector3(0,.56f,2),49);
+        Shot("wing",new Vector3(-12.04f,4.64f,-8.623f),new Vector3(-8.64f,-.578f,3.28f),53);
+        Debug.Log("RVTEST Airbus complete gear and high-lift sweep, 81 positions");
     }
 }

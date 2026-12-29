@@ -5,8 +5,8 @@ internal static class JetModel
     // Engineering estimates for the prototype, not certified flight data.
     internal const float Area = 127f;
     // SI surface-relative velocity, metric tonnes, kN and kN m throughout.
-    internal static float DynamicLoad(float density, float speed) =>
-        .0005f * Math.Max(0, density) * Area * speed * speed;
+    internal static float DynamicLoad(float density, float speed,bool neo=false) =>
+        .0005f * Math.Max(0, density) * (neo?NeoArea:Area) * speed * speed;
 
     internal static float PitchDegrees(float forwardUp) =>
         (float)(Math.Asin(Math.Max(-1, Math.Min(1, forwardUp))) * 180 / Math.PI);
@@ -73,6 +73,53 @@ internal static class JetModel
     internal static float StallAngle(float flap) => (1.53f + .94f * flap - .26f - 1.08f * flap) / 5.1f;
 
     // Same left/right alternation as the occupied seat manifest.
+    // A320-251N common coordinates. The local +Z origin remains the 737
+    // tooling datum. The part root is moved to the supported mass centre.
+    internal const float NeoCenter=3.35f+12.64f/9;
+    internal const float NeoArea=122.6f,NeoThrust=241.28f;
+    internal static readonly string[] AirbusPositions={"0","1","2","3","FULL"};
+    internal static float NeoRow(int row)=>14.543f-row*.751f-(row>=11?.132f:0)-(row>=12?.106f:0);
+    internal static float NeoSlat(float travel)
+    {
+        travel=Math.Max(0,Math.Min(1,travel));
+        float[] pos=neoSlat;
+        return Stage(pos,travel);
+    }
+    static readonly float[] neoSlat={0,18f/27,22f/27,22f/27,1};
+    static readonly float[] neoFlap={0,10,15,20,40};
+    static float Stage(float[] values,float t){
+        float v=Math.Max(0,Math.Min(1,t))*4;
+        int i=Math.Min(3,(int)v);
+        return values[i]+(values[i+1]-values[i])*(v-i);
+    }
+    internal static float NeoTrailing(float travel)=>Stage(neoFlap,travel);
+
+    // Follow the forward vestibule floor while preserving manual eye height.
+    internal static float WalkHeight(float y,float from,float to)
+    {
+        float Drop(float z)=>.34f*Math.Max(0f,Math.Min(1f,(z-16.52f)/.843f));
+        return Math.Max(.27f,Math.Min(1.45f,y+Drop(from)-Drop(to)));
+    }
+
+    internal static bool NeoEye(float x,float y,float z)
+    {
+        x=Math.Abs(x);
+        if(z< -9.04f||z>18.97f||y>1.45f||y<.07f)return false;
+        if(z>=17.363f)return x<=.93f&&y<.699f&&y>.204f&&(z<=18.06f||x<=.205f||y>.61f);
+        if(z>16.52f)return x<.29f&&y>.26f&&y<1.08f;
+        if(y<.32f)return false;
+        if(z>=15.50f||z< -7.86f)return x<1.46f&&(x<.58f||y<1.07f);
+        return x<.202f;
+    }
+    internal static bool Seat(bool airbus,int index,out float x,out float z)
+    {
+        if(!airbus)return PassengerSeat(index,out x,out z);
+        x=z=0;
+        if(index<2||index>=176)return false;
+        x=(index%2==0?-1:1)*(.554f+(index-2)/2%3*.5f);
+        z=NeoRow((index-2)/6);
+        return true;
+    }
     internal static bool PassengerSeat(int index, out float x, out float z)
     {
         x = z = 0;
@@ -178,15 +225,16 @@ internal sealed class SeatMap<T> where T:class
     readonly T[] pending=new T[180];
     internal T this[int i]=>i>=0&&i<assigned.Length?assigned[i]:null;
     internal void Clear()=>System.Array.Clear(assigned,0,assigned.Length);
-    internal void Assign(System.Collections.Generic.IList<T> crew,System.Func<T,int> seat)
+    internal void Assign(System.Collections.Generic.IList<T> crew,System.Func<T,int> seat,int capacity=180)
     {
         Clear();
+        capacity=System.Math.Max(0,System.Math.Min(assigned.Length,capacity));
         int n=0;
-        for(int i=0;i<crew.Count&&i<assigned.Length;i++){
+        for(int i=0;i<crew.Count&&i<capacity;i++){
             var p=crew[i];
             if(p==null)continue;
             int index=seat(p);
-            if(index>=0&&index<assigned.Length&&assigned[index]==null)assigned[index]=p;
+            if(index>=0&&index<capacity&&assigned[index]==null)assigned[index]=p;
             else pending[n++]=p;
         }
         int j=0;

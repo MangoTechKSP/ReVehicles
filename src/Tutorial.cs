@@ -68,7 +68,7 @@ public sealed partial class RVJet
         FitGuide();
         LockGuideMouse(TutorialUnderPointer);
         int id = GetInstanceID() ^ 0x3A51C73;
-        guideRect = GUI.Window(id, guideRect, GuideWindow, "ReVehicles   /   737 MAX 9");
+        guideRect = GUI.Window(id, guideRect, GuideWindow, airbus?"ReVehicles   /   A320neo":"ReVehicles   /   737 MAX 9");
         FitGuide();
     }
 
@@ -87,11 +87,12 @@ public sealed partial class RVJet
             guideScroll = Vector2.zero;
         }
         int col = guideChinese ? 0 : 2;
-        int count = GuidePages.GetLength(0);
+        var pages=airbus?AirbusPages:GuidePages;
+        int count = pages.GetLength(0);
         GUI.Label(new Rect(14, 25, w-112, 30), (guideIndex+1) + " / " + count + "   " +
-            GuidePages[guideIndex,col], guideTitle);
+            pages[guideIndex,col], guideTitle);
         float innerWidth = Mathf.Max(1, w-52);
-        var body = new GUIContent(GuidePages[guideIndex,col+1]);
+        var body = new GUIContent(pages[guideIndex,col+1]);
         float fullHeight = guideBody.CalcHeight(body, innerWidth) + 10;
         guideScroll = GUI.BeginScrollView(new Rect(14,59,w-28,Mathf.Max(1,h-131)), guideScroll,
             new Rect(0,0,innerWidth,fullHeight));
@@ -171,5 +172,13 @@ public sealed partial class RVJet
             "Wind and compatibility",
             "Read Aerodynamics in the part menu before takeoff. Without a provider the aircraft computes its own forces. With ReAtmo alone, start with stock aerodynamics plus wind. The wings read loads already applied to the aircraft. Replacement mode credits only the measured body drag up to the baseline term.\n\nFAR wind has priority. Do not depart if the modifier conflict warning appears. The autopilot holds horizontal ground speed. Stall protection uses relative airflow, so allow additional margin with a strong tailwind."
         }
+    };
+    static readonly string[,] AirbusPages={
+        {"A320neo 入门","在飞机库搜索 A320neo，单独放置并指派有控制权限的飞行员。机组两席，客舱为 29 排、每排六座。未取得游戏内模型的座位保持空白，仍保留其乘员。用右键菜单打开 Flight deck。","Getting started","Search the SPH for A320neo. Place the aircraft as the root and assign a pilot. The cabin has 29 six-seat rows and two crew seats. Reserved seats do not become available when their occupant model is missing. Open Flight deck from the part menu."},
+        {"驾驶舱","选择 Captain 或 First officer。按住鼠标右键或中键转头。左右侧杆分别跟随所在座位的输入。六块主显示器提供飞行、导航、发动机和构型信息。操纵为本模组的近似控制，尚未实现真实空客飞控律。","Flight deck","Choose Captain or First officer and drag with the right or middle mouse button to look around. The selected pilot's sidestick moves with the inputs. Six screens show flight, navigation, engine and configuration data. The controller approximates aircraft behavior. Full Airbus flight laws are not implemented."},
+        {"滑行与襟翼","停稳并关闭全部舱门。松开漫游按键后切换 Flight controls。启动发动机，检查刹车和转向。用面板或中央操纵台选择 0、1、2、3、FULL。MOVING 表示翼面还在运动。起飞前检查翼面、起落架和推力。","Taxi and high lift","With the aircraft stopped, close all doors. Release walk keys and switch to Flight controls. Start the engines and check braking and steering. Use the panel or pedestal to select 0, 1, 2, 3 or FULL. MOVING indicates actuator travel. Check the gear, surfaces and thrust before takeoff."},
+        {"自动驾驶","在稳定飞行中启动 AP1，先观察目标值再调整。用速度、高度和航向旋钮调整保持值，左键增加、右键减少。手动接管或按 DISC 断开。接管前核对油门。此版本没有自动着陆。","Autopilot","Engage AP1 in stable flight. Check the targets before using the speed, altitude and heading selectors. Left-click to increase a target and right-click to reduce it. Disconnect with DISC or by taking manual control. Check throttle before takeover. There is no autoland."},
+        {"客舱与舱门","选择 Cabin，然后点 Walk。WASD 移动，Q/E 调整高度，Shift 加速。保持过道中央，进入驾驶舱时视点会自动降低。点击空座就座，点 Stand & walk 起立。停稳并关车后可单独开关 1L、4L、1R、4R。翼上出口不能操作。","Walk and doors","Select Cabin, then Walk. Move with WASD, Q/E for height and Shift for speed. Stay on the aisle centerline. Eye height follows the cockpit ramp. Click an empty seat to sit. Stand & walk returns to the aisle. Park and shut down before operating 1L, 4L, 1R or 4R. Overwing exits are fixed."},
+        {"着陆与停机","及早放下起落架，确认完全伸出。逐步放襟翼，手动控制进近和拉平。接地后收油门，使用减速板和刹车。停稳后关闭发动机，等待 N1 低于 2% 再开门。请在测试存档验证。","Landing and shutdown","Extend the gear early and check that it is fully down. Increase flaps progressively and fly the approach and flare manually. Close the throttles after touchdown and use speed brakes and wheel brakes. Stop, shut down and allow N1 to fall below 2% before opening doors. Use a test save."},
     };
 }

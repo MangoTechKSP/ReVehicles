@@ -80,11 +80,12 @@ public sealed partial class RVJet
     {
         if(!walk.Active)return;
         var camera=walk.ViewCamera.transform;
-        j.ConfigureView(camera.localPosition.z>16f && (camera.localRotation*Vector3.forward).z>.82f);
+        j.ConfigureView(camera.localPosition.z>(airbus?17.13f:16f) && (camera.localRotation*Vector3.forward).z>.82f);
         if(camera.localPosition.z<13)return;
         Vector3 up=vessel.upAxis,north=vessel.north;
         float hdg=Mathf.Repeat(Vector3.SignedAngle(north,Vector3.ProjectOnPlane(model.forward,up),up),360);
         float gs=Vector3.ProjectOnPlane(vessel.srf_velocity,up).magnitude;
+        if(airbus)j.AirbusPilotSide=walk.Seat==1?1:0;
         j.PanelState(gear,flap,spoiler,door,engine,cabinLight,vessel.ActionGroups[KSPActionGroup.Brakes],alert);
         j.DrawInstruments(gs,alt,vs,pitch,bank,hdg,SelectedSpeed,SelectedAltitude,SelectedHeading,AutopilotOn,spool,frequency);
     }
@@ -151,16 +152,16 @@ public sealed partial class RVJet
         }
         for(int s=-1;s<=1;s+=2)
         {
-            Block(new Vector3(.925f*s,.46f,15.91f),new Vector3(1.10f,1.77f,.59f));
-            Block(new Vector3(.925f*s,.46f,-13.85f),new Vector3(1.10f,1.77f,.59f));
-            Block(new Vector3(.956f*s,.44f,14.32f),new Vector3(1.16f,1.76f,.21f));
-            Block(new Vector3(.956f*s,.44f,-12.17f),new Vector3(1.16f,1.76f,.21f));
+            Block(new Vector3(.925f*s,.46f,airbus?16.94f:15.91f),new Vector3(1.10f,1.77f,.59f));
+            Block(new Vector3(.925f*s,.46f,airbus?-9.31f:-13.85f),new Vector3(1.10f,1.77f,.59f));
+            Block(new Vector3(.956f*s,.44f,airbus?15.33f:14.32f),new Vector3(1.16f,1.76f,.21f));
+            Block(new Vector3(.956f*s,.44f,airbus?-7.71f:-12.17f),new Vector3(1.16f,1.76f,.21f));
             if(ray.origin.z>15.5f)
             {
-                Block(new Vector3(.52f*s,.33f,17.16f),new Vector3(.49f,.81f,.12f));
+                Block(airbus?new Vector3(.53f*s,-.01f,18.29f):new Vector3(.52f*s,.33f,17.16f),new Vector3(.49f,.81f,.12f));
                 int pilot=s<0?0:1;
                 if(pilot!=walk.Seat && walk.Occupied(pilot))
-                    Block(new Vector3(.52f*s,.44f,17.43f),new Vector3(.37f,.78f,.33f));
+                    Block(airbus?new Vector3(.53f*s,.1f,18.56f):new Vector3(.52f*s,.44f,17.43f),new Vector3(.37f,.78f,.33f));
             }
         }
         return distance;
@@ -193,31 +194,31 @@ public sealed partial class RVJet
         Jet.Command action=Jet.Command.Panel;
         int seat=-1,target=-1;
         string label=null;
-        if(ray.origin.z>16.24f)for(int i=0;i<jet.switches.Count;i++){
+        if(ray.origin.z>(airbus?17.37f:16.24f))for(int i=0;i<jet.switches.Count;i++){
             var sw=jet.switches[i];
             if(Hit(sw.Center,sw.half*2)){label=sw.name;action=sw.action;target=i;}
         }
         for(int k=0;k<4;k++){
             var center=jet.DoorPosition(k);
-            float station=k%2==0?15:-13;
+            float station=jet.DoorStation(k);
             if(Mathf.Abs(ray.origin.z-station)>.71f||Mathf.Abs(ray.direction.x)<.001f)continue;
             // A translated door is actionable only through its own aperture.
-            float wall=(Mathf.Sign(center.x)*1.72f-ray.origin.x)/ray.direction.x;
+            float wall=(Mathf.Sign(center.x)*(airbus?1.817f:1.72f)-ray.origin.x)/ray.direction.x;
             var crossing=ray.GetPoint(wall);
             if(wall<=0||Mathf.Abs(crossing.z-station)>.47f||crossing.y<-.45f||crossing.y>1.41f)continue;
             // The jamb remains reachable while the leaf is outboard.
-            bool jamb=Requested(k) && Hit(new Vector3(Mathf.Sign(center.x)*1.72f,.41f,station+.378f),new Vector3(.15f,.51f,.174f));
+            bool jamb=Requested(k) && Hit(new Vector3(Mathf.Sign(center.x)*(airbus?1.817f:1.72f),.41f,station+.378f),new Vector3(.15f,.51f,.174f));
             if(jamb||Hit(center,new Vector3(.43f,1.86f,.92f))){
                 label=(Requested(k)?"Close ":"Open ")+entryNames[k];action=Jet.Command.Door;
                 target=1000+k;
             }
         }
-        if(ray.origin.z<14.22f&&ray.origin.z>-12.06f&&walk.Seat<0){
+        if(ray.origin.z<(airbus?15.22f:14.22f)&&ray.origin.z>(airbus?-7.60f:-12.06f)&&walk.Seat<0){
             for(int i=2;i<180;i++){
-                if(!JetModel.PassengerSeat(i,out var x,out var z)||Mathf.Abs(z-ray.origin.z)>1.45f)continue;
+                if(!JetModel.Seat(airbus,i,out var x,out var z)||Mathf.Abs(z-ray.origin.z)>1.45f)continue;
                 bool occupied=walk.Occupied(i);
                 if(!Hit(new Vector3(x,occupied?.37f:.31f,z-.032f),
-                    new Vector3(i<18?.53f:.42f,occupied?.94f:.82f,.47f)))continue;
+                    new Vector3(!airbus&&i<18?.53f:.42f,occupied?.94f:.82f,.47f)))continue;
                 target=2000+i;
                 seat=i;label=walk.Occupied(i)?"Occupied":"Sit";
             }
@@ -245,10 +246,10 @@ public sealed partial class RVJet
             e.Use();
         }
     }
-    static string SeatName(int seat)
+    string SeatName(int seat)
     {
-        bool front=seat<18;
-        int n=seat-(front?2:18),cols=front?2:3,col=n/2%cols;
-        return ((front?1:5)+n/(2*cols)).ToString()+(front?"ACDF":"ABCDEF")[n%2==0?cols-1-col:cols+col];
+        bool front=!airbus&&seat<18;
+        int n=seat-(front||airbus?2:18),cols=front?2:3,col=n/2%cols;
+        return ((front||airbus?1:5)+n/(2*cols)).ToString()+(front?"ACDF":"ABCDEF")[n%2==0?cols-1-col:cols+col];
     }
 }

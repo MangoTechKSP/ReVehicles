@@ -1,5 +1,18 @@
 # Change log
 
+## 0.0.2-alpha.1 - A320neo engineering preview
+
+- Ship a single installation tree under GameData/ReVehicles. Check extracted paths, bytes and archive integrity before publishing.
+- Combine opaque static paints into a point-sampled palette. Retain independent light, livery, display and metal materials.
+- Cut the forward wheel wells into both fuselages, add side stays pinned to the wing and test the retraction paths.
+- Add articulated torque links, oleo collars, hydraulic lines, tyre grooves, rim hardware and separate A320 forward bay leaves.
+- Round the flight deck panel edges, add an enamel finish and improve side consoles, seat hardware, the sidesticks and the control wheels.
+- Follow the Airbus cockpit ramp when walking and remap imported seats outside the aircraft capacity. Guard native appearance cleanup and refresh during crew transfers.
+- Add an A320-251N as a second separate single-part aircraft. Use its own tapered nose, six windshield panes, tail, sharklets, LEAP-1A fans and engine installation.
+- Introduce an Airbus cockpit with sidesticks, a six-display atlas layout, FCU controls, two MCDU faces and a dedicated bilingual tutorial.
+- Add a 174-seat cabin with an independent seating map, overwing exits, forward and rear galleys and four selectable main doors.
+- Select per-airframe gear stations, thrust, reference area, high-lift schedule, collision bounds, camera travel and distance geometry. Reuse the same native crew path and optional plugin adapters.
+
 ## 0.0.1-alpha.6 - Independent doors and high-lift controls
 
 - Expand the fleet plan to 54 passenger aircraft with freight, special-service and private aviation branches.

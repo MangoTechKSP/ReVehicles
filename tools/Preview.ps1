@@ -12,6 +12,6 @@ function Invoke-RVStudio([string]$options,[string]$log) {
 if (!(Test-Path "$studio\Assets")) {Invoke-RVStudio "-createProject `"$studio`"" "unity-init"}
 $folder="$studio\Assets\Editor"
 New-Item -ItemType Directory -Force $folder | Out-Null
-foreach($file in 'Jet','Interior','Shell','Wing','Mechanisms','Occupants','Nose','Deck','Avionics','DistanceModel','Livery','JetModel','Crown','Markings','CabinFurniture','PanelDetail','Overhead','AircraftLights') {Copy-Item "$root\src\$file.cs" "$folder\$file.cs" -Force}
+foreach($file in 'Jet','AirbusBody','AirbusCabin','AirbusNose','AirbusWing','AirbusDeck','DeckFinish','AirbusDetails','MaxDetails','GearDetail','Interior','Shell','Wing','Mechanisms','Occupants','Nose','Deck','Avionics','DistanceModel','Livery','JetModel','Crown','Markings','CabinFurniture','PanelDetail','Overhead','AircraftLights') {Copy-Item "$root\src\$file.cs" "$folder\$file.cs" -Force}
 Copy-Item "$root\tools\Studio.cs" "$folder\Studio.cs" -Force
 Invoke-RVStudio "-projectPath `"$studio`" -executeMethod Studio.Run" 'render'

@@ -9,6 +9,7 @@ public interface IRVTower
 
 public sealed partial class RVJet : ModuleCommand
 {
+    [KSPField] public bool airbus;
     public static IRVTower Tower { get; set; }
     [KSPField(isPersistant = true)] public int frequency = 118000;
     [KSPField(isPersistant = true)] public bool engine, open, spoilers, retract;
@@ -16,7 +17,8 @@ public sealed partial class RVJet : ModuleCommand
     [KSPField(isPersistant=true)] public bool namedFlaps;
     [KSPField(isPersistant=true)] public int entryMask=-1;
     [KSPField(isPersistant=true)] public float doorL1,doorL2,doorR1,doorR2;
-    static readonly string[] entryNames={"L1","L2","R1","R2"};
+    static readonly string[] maxDoorNames={"L1","L2","R1","R2"},busDoorNames={"1L","4L","1R","4R"};
+    string[] entryNames=>airbus?busDoorNames:maxDoorNames;
     bool Requested(int index)=>(entryMask&(1<<index))!=0;
     void ToggleEntry(int index)
     {
@@ -105,12 +107,12 @@ public sealed partial class RVJet : ModuleCommand
     public override void OnStart(StartState state)
     {
         base.OnStart(state);
-        detent=JetModel.RestoreFlaps(detent,namedFlaps);
+        detent=airbus?Mathf.Clamp(detent,0,4):JetModel.RestoreFlaps(detent,namedFlaps);
         namedFlaps=true;
         if(entryMask<0)doorL1=doorL2=doorR1=doorR2=door;
         entryMask=JetModel.EntryMask(entryMask,open);
         open=entryMask!=0;
-        model = Airframe.Install(part);
+        model = Airframe.Install(part,airbus);
         if(model&&Airframe.Find(model,out var initial))initial.SetEntries(doorL1,doorL2,doorR1,doorR2);
         SelectPaint(livery);
         if (!model) alert = "Airframe unavailable";
@@ -143,7 +145,7 @@ public sealed partial class RVJet : ModuleCommand
     [KSPEvent(guiActive = true, guiName = "Toggle speed brakes")]
     public void SpeedBrakes() => spoilers = !spoilers;
     [KSPEvent(guiActive = true, guiName = "Extend flaps")]
-    public void Extend() => detent = Math.Min(8, detent + 1);
+    public void Extend() => detent = Math.Min(airbus?4:8, detent + 1);
     [KSPEvent(guiActive = true, guiName = "Retract flaps")]
     public void RetractFlaps() => detent = Math.Max(0, detent - 1);
     [KSPAction("Toggle landing gear", KSPActionGroup.Gear)]
@@ -154,7 +156,7 @@ public sealed partial class RVJet : ModuleCommand
         walk.Draw();
         CockpitGUI();
         if (panel && HighLogic.LoadedSceneIsFlight && vessel == FlightGlobals.ActiveVessel)
-            window = GUILayout.Window(GetInstanceID(), window, Draw, "ReVehicles | 737-9");
+            window = GUILayout.Window(GetInstanceID(), window, Draw, airbus?"ReVehicles | A320neo":"ReVehicles | 737-9");
     }
     void Draw(int id)
     {
@@ -170,8 +172,8 @@ public sealed partial class RVJet : ModuleCommand
         if (GUILayout.Button("Speed brakes " + spoiler.ToString("P0"))) SpeedBrakes();
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("-")) RetractFlaps();
-        GUILayout.Label("Flaps "+JetModel.Positions[detent]+
-            (Mathf.Abs(flap-JetModel.FlapTarget(detent))>.001f?"  MOVING":""));
+        GUILayout.Label("Flaps "+(airbus?JetModel.AirbusPositions:JetModel.Positions)[detent]+
+            (Mathf.Abs(flap-(airbus?detent*.25f:JetModel.FlapTarget(detent)))>.001f?"  MOVING":""));
         if (GUILayout.Button("+")) Extend();
         GUILayout.EndHorizontal();
         GUILayout.BeginHorizontal();
@@ -214,6 +216,10 @@ public sealed partial class RVJet : ModuleCommand
         viewWasActive = walk.Active;
         if(Airframe.Find(model,out var airframe)){
             airframe.FlapSelector=detent;
+            if(airbus){
+                airframe.AirbusPilotSide=walk.Seat==1?1:0;
+                airframe.leverThrust=vessel.ctrlState.mainThrottle;
+            }
             airframe.SetEntries(doorL1,doorL2,doorR1,doorR2);
             airframe.SetLights(landingLight,taxiLight,redBeacon,positionLight,gear);
             airframe.SyncCabinLight(cabinLight);
@@ -252,19 +258,19 @@ public sealed partial class RVJet : ModuleCommand
         if(Airframe.Find(model,out var rig))rig.ResetContacts(dt);
         if (gear > .99f)
         {
-            Wheel(rb, v, f, u, 0, 15.2f, 1f/9, c.yaw);
-            Wheel(rb, v, f, u, -2.86f, -1.9f, 4f/9, 0);
-            Wheel(rb, v, f, u, 2.86f, -1.9f, 4f/9, 0);
+            Wheel(rb, v, f, u, 0, airbus?15.99f:15.2f, 1f/9, c.yaw);
+            Wheel(rb, v, f, u, airbus?-3.795f:-2.86f, airbus?3.35f:-1.9f, 4f/9, 0);
+            Wheel(rb, v, f, u, airbus?3.795f:2.86f, airbus?3.35f:-1.9f, 4f/9, 0);
         }
         ReportGroundContact();
         AdvanceEntries(dt);
         gear = JetModel.Approach(gear, retract ? 0 : 1, dt, 8);
-        flap = JetModel.Approach(flap, JetModel.FlapTarget(detent), dt, 24);
+        flap = JetModel.Approach(flap, (airbus?detent*.25f:JetModel.FlapTarget(detent)), dt, 24);
         spoiler = JetModel.Approach(spoiler, spoilers ? 1 : 0, dt, 1.4f);
         float rho = (float)vessel.atmDensity;
         if (!vessel.mainBody.atmosphereContainsOxygen || rho < .02f) engine = false;
         spool = JetModel.Approach(spool, engine ? .18f + .82f * c.mainThrottle : 0, dt, 6);
-        float thrust = engine ? 260 * spool * spool * Mathf.Clamp01(rho / 1.225f) : 0;
+        float thrust = engine ? (airbus?JetModel.NeoThrust:260) * spool * spool * Mathf.Clamp01(rho / 1.225f) : 0;
         if (thrust > 0)
         {
             double demand = thrust * JetModel.FuelKgPerKnSecond * dt / 5;
@@ -287,8 +293,8 @@ public sealed partial class RVJet : ModuleCommand
         float forward = Vector3.Dot(f, v);
         float alpha = Mathf.Atan2(-Vector3.Dot(v, u), Mathf.Max(.1f, forward));
         float beta = Mathf.Asin(Mathf.Clamp(Vector3.Dot(v, r) / Mathf.Max(.1f, speed), -1, 1));
-        float qS = JetModel.DynamicLoad(rho, speed);
-        float axialLoad = JetModel.DynamicLoad(rho, Mathf.Max(0, forward));
+        float qS = JetModel.DynamicLoad(rho, speed,airbus);
+        float axialLoad = JetModel.DynamicLoad(rho, Mathf.Max(0, forward),airbus);
         surfaceRoll=JetModel.Approach(surfaceRoll,Mathf.Clamp(c.roll,-1,1),dt,.22f);
         surfacePitch=JetModel.Approach(surfacePitch,Mathf.Clamp(c.pitch,-1,1),dt,.21f);
         surfaceYaw=JetModel.Approach(surfaceYaw,Mathf.Clamp(c.yaw,-1,1),dt,.29f);
@@ -358,7 +364,7 @@ public sealed partial class RVJet : ModuleCommand
     void Wheel(Rigidbody rb, Vector3 velocity, Vector3 f, Vector3 u,
         float x, float y, float share, float steering)
     {
-        Vector3 origin = model.TransformPoint(x, -1.7f, y);
+        Vector3 origin = model.TransformPoint(x, airbus?-2.30f:-1.7f, y);
         float scale = Mathf.Abs(model.lossyScale.y);
         float d = 1.7f * scale;
         int n = Physics.RaycastNonAlloc(origin, -u, hits, d, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);

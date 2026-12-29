@@ -8,12 +8,12 @@ internal static class GuidanceTests
     {
         if (!ok) throw new InvalidOperationException(label);
     }
-    static RVGuidance.Sample Steady(float speed, float rho, float mass)
+    static RVGuidance.Sample Steady(float speed, float rho, float mass, bool neo=false)
     {
-        float cl = mass * 9.81f / JetModel.DynamicLoad(rho, speed);
+        float cl = mass * 9.81f / JetModel.DynamicLoad(rho, speed,neo);
         float alpha = (cl - .26f) / 5.1f;
         return new RVGuidance.Sample {
-            Height = 2200, Clearance = 1900, Speed = speed, Density = rho, Heading = 355,
+            Airbus=neo, Height = 2200, Clearance = 1900, Speed = speed, Density = rho, Heading = 355,
             Weight = mass * 9.81f, Powered = true, Alpha = alpha, Pitch = alpha * Deg,
             AirSpeed = speed, AxialSpeed = speed * (float)Math.Cos(alpha), Mach = speed / 330, Gear = 0, Flap = 0
         };
@@ -37,9 +37,9 @@ internal static class GuidanceTests
     }
     static float maxHeight, maxSpeed, maxHeading, maxRate, maxBank;
     static void Flight(float dt, float v, float density, float mass, int direction,
-        float north = 0, float east = 0, float up = 0, bool variableStep = false)
+        float north = 0, float east = 0, float up = 0, bool variableStep = false, bool neo=false)
     {
-        var s = Steady(v, density, mass);
+        var s = Steady(v, density, mass,neo);
         float horizontalAir = v;
         s.Pitch -= Deg * (float)Math.Atan2(up,v);
         Wind(ref s,horizontalAir,north,east,up);
@@ -66,7 +66,7 @@ internal static class GuidanceTests
                 Math.Abs(cmd.Roll) <= .75f && Math.Abs(cmd.Yaw) <= .35f, "bounded commands");
             lastPitch = cmd.Pitch; lastRoll = cmd.Roll; lastLever = cmd.Throttle;
             float speed = s.AirSpeed;
-            float qS = JetModel.DynamicLoad(s.Density,speed);
+            float qS = JetModel.DynamicLoad(s.Density,speed,s.Airbus);
             float axial = qS*(float)Math.Pow(Math.Cos(s.Alpha),2);
             float rate = 10/speed;
             surfaceRoll=JetModel.Approach(surfaceRoll,cmd.Roll,dt,.22f);
@@ -76,7 +76,7 @@ internal static class GuidanceTests
             float cl = JetModel.Lift(s.Alpha,0,(l+r)*.5f);
             float drag = qS*JetModel.Drag(cl,0,(l+r)*.5f,0,s.Alpha);
             spool = JetModel.Approach(spool,.18f+.82f*cmd.Throttle,dt,6);
-            float thrust = 260*spool*spool*density/1.225f;
+            float thrust = (s.Airbus?JetModel.NeoThrust:260)*spool*spool*density/1.225f;
             float path = (float)Math.Atan2(s.Vertical-up,horizontalAir);
             float lift = axial*cl;
             float verticalLift = lift*(float)Math.Cos(s.Bank/Deg);
@@ -200,7 +200,12 @@ internal static class GuidanceTests
             Flight(.04f,150,.8f,63,direction,12,east,-2,true);
         }
         Console.WriteLine("Worst absolute final error ALT {0:F3} m GS {1:F3} m/s HDG {2:F3} deg. Peak VS {3:F3} m/s bank {4:F3} deg",maxHeight,maxSpeed,maxHeading,maxRate,maxBank);
-        Console.WriteLine("PASS 36 reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
+        foreach(float tick in new[]{.01f,.02f,.04f,.08f})
+        foreach(int turn in new[]{-1,1}){
+            Flight(tick,120,1.08f,67,turn,neo:true);
+            Flight(tick,128,1.02f,60,turn,-8,15,1.5f,true,true);
+        }
+        Console.WriteLine("PASS 36 Boeing and 16 Airbus reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
     }
 }
 #endif

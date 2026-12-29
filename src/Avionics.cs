@@ -57,21 +57,24 @@ internal sealed partial class Jet
             }
             indices.AddRange(new[]{start,start+1,start+2,start,start+2,start+3});
         }
-        for(int j=0;j<4;j++)
-            Screen(V((j<2?-1:1)*(j==0||j==3?.684f:.268f),.205f,18.098f),.376f,.281f,j*320,0,320,240);
-        for(int j=-2;j<=2;j++)Screen(V(j*.148f,.494f,17.966f),.08f,.026f,84*(j+2),243,84,30);
-        Screen(V(0,.322f,18.064f),.088f,.082f,96,72,128,123);
-        for(int s=-1;s<=1;s+=2)
-            Screen(V(.302f*s,-.04f,17.967f)+Quaternion.Euler(50,0,0)*V(0,.071f,-.043f),.149f,.11f,440,242,156,78,50);
-        for(int i=-1;i<=1;i++)
-            Screen(V(i*.034f,.222f+(i==0?.03f:0),18.066f),.028f,.015f,607,245,60,27);
-        for(int s=-1;s<=1;s+=2){
-            Screen(V(.084f*s,.127f,17.356f),.119f,.032f,679,244,165,36,90);
-            Screen(V(.684f*s,.466f,17.972f),.042f,.034f,862,244,89,60);
-            Screen(V(.738f*s,.466f,17.972f),.042f,.034f,962,244,89,60);
+        if(neo)AirbusScreens(Screen);
+        else{
+            for(int j=0;j<4;j++)
+                Screen(V((j<2?-1:1)*(j==0||j==3?.684f:.268f),.205f,18.098f),.376f,.281f,j*320,0,320,240);
+            for(int j=-2;j<=2;j++)Screen(V(j*.148f,.494f,17.966f),.08f,.026f,84*(j+2),243,84,30);
+            Screen(V(0,.322f,18.064f),.088f,.082f,96,72,128,123);
+            for(int s=-1;s<=1;s+=2)
+                Screen(V(.302f*s,-.04f,17.967f)+Quaternion.Euler(50,0,0)*V(0,.071f,-.043f),.149f,.11f,440,242,156,78,50);
+            for(int i=-1;i<=1;i++)
+                Screen(V(i*.034f,.222f+(i==0?.03f:0),18.066f),.028f,.015f,607,245,60,27);
+            for(int s=-1;s<=1;s+=2){
+                Screen(V(.084f*s,.127f,17.356f),.119f,.032f,679,244,165,36,90);
+                Screen(V(.684f*s,.466f,17.972f),.042f,.034f,862,244,89,60);
+                Screen(V(.738f*s,.466f,17.972f),.042f,.034f,962,244,89,60);
+            }
+            for(int i=-2;i<=2;i++)
+                Screen(V(i*.148f+.052f,.451f,17.952f),.019f,.0034f,1062,244,35,10);
         }
-        for(int i=-2;i<=2;i++)
-            Screen(V(i*.148f+.052f,.451f,17.952f),.019f,.0034f,1062,244,35,10);
         var t=new GameObject("Flight displays").transform;t.SetParent(parent,false);
         var mesh=new Mesh{name="Display atlas"};mesh.SetVertices(verts);mesh.SetUVs(0,uv);mesh.SetTriangles(indices,0);mesh.RecalculateNormals();
         t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
@@ -97,7 +100,7 @@ internal sealed partial class Jet
         Word(345,249,ap?"CMD":"OFF",ap?Cg:Ca,3);
         Word(444,306,"REVEHICLES     COM 1",Cw,2);
         Word(445,288,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Cc,2);
-        Word(445,271,"737-9        LEAP 1B",Cg,2);Word(445,251,"ATC          REQUEST",Cw,2);
+        Word(445,271,neo?"A320 NEO     LEAP 1A":"737-9        LEAP 1B",Cg,2);Word(445,251,"ATC          REQUEST",Cw,2);
         bool transit=indicatedGear>.001f && indicatedGear<.999f;
         bool cautionOn=caution=="GEAR" || indicatedDoor>.01f || transit;
         bool warningOn=caution=="STALL";
@@ -178,6 +181,7 @@ internal sealed partial class Jet
         Word(499,46,indicatedSpoilers>.03f?"SPD BRK EXT":"SPD BRK DN",indicatedSpoilers>.03f?Ca:Cg,2);
         Word(499,28,parked?"PARK BRAKE":lampsOn?"CABIN ON":"CABIN OFF",parked?Ca:Cc,2);
         if(warningOn||cautionOn)Word(499,8,warningOn?"STALL":caution=="GEAR"?"GEAR":transit?"TRANSIT":"DOOR",warningOn?0xff3923:Ca,2);
+        if(neo)AirbusInstruments(n1,ap,vs);
         atlas.SetPixels32(ink);atlas.Apply(false,false);
     }
 }

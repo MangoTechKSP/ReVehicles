@@ -11,19 +11,25 @@ internal sealed partial class Jet
     const int InletMetal=0xcdd4db;
     const float Tau=2*Mathf.PI;
     static Vector3 V(float x,float y,float z)=>new Vector3(x,y,z);
+    readonly Dictionary<int,Vector3> flatNormals=new Dictionary<int,Vector3>();
     readonly List<Vector3> vertices=new List<Vector3>();
     readonly Dictionary<int,List<int>> faces=new Dictionary<int,List<int>>();
     readonly Dictionary<int,Material> mats=new Dictionary<int,Material>();
     internal readonly Transform root;
     Transform current;
     Vector3 offset;
-    internal Jet(Transform parent)
+    internal Jet(Transform parent,bool airbus=false)
     {
-        root=new GameObject("737-9").transform;
+        neo=airbus;
+        root=new GameObject(neo?"A320neo":"737-9").transform;
         root.SetParent(parent,false);
         Begin("Pressure vessel",root,Vector3.zero);
-        Shell();
-        foreach(int s in new[]{-1,1}) { Wing(s); Tail(s); Gear(s); }
+        if(neo)AirbusBody();else Shell();
+        foreach(int s in new[]{-1,1}) {
+            if(neo){AirbusWing(s);AirbusTail(s);}
+            else {Wing(s);Tail(s);}
+            Gear(s);
+        }
         Gear(0);
         Flush();
         highRenderers=root.GetComponentsInChildren<Renderer>(true);
@@ -33,15 +39,16 @@ internal sealed partial class Jet
     {
         if(cabin)return;
         cabin=Begin("Cabin",root,Vector3.zero);
-        Interior();
+        if(neo)AirbusCabin();else Interior();
         for(int i=0;i<10;i++){
             var lamp=new GameObject("Indirect light").AddComponent<Light>();
             lamp.transform.SetParent(cabin,false);
-            lamp.transform.localPosition=V(0,i==9?.9f:1.41f,-11.7f+i*3.25f);
+            lamp.transform.localPosition=V(0,i==9?.9f:1.41f,neo?-8.64f+i*2.99f:-11.7f+i*3.25f);
             lamp.range=4.8f;lamp.intensity=1.34f;lamp.color=new Color(.75f,.855f,1);
             lamp.renderMode=LightRenderMode.ForceVertex;
         }
-        DeckMotion();
+        if(!neo)DeckMotion();
+        Flush();cockpitFinish=false;
         CabinLighting(true);
         foreach(var child in cabin.GetComponentsInChildren<Transform>(true))child.gameObject.layer=root.gameObject.layer;
         Flush();
@@ -74,15 +81,74 @@ internal sealed partial class Jet
         mats.Add(rgb,m);
         return m;
     }
+    const int PaletteWidth=256;
+    readonly Dictionary<int,Vector2> swatches=new Dictionary<int,Vector2>();
+    Texture2D palette;
+    Material matteMaterial;
+    bool CanBatch(int key,Material material)
+    {
+        return key<=0xffffff&&key!=Al&&key!=Steel&&key!=Glass&&key!=InletMetal&&key!=White&&key!=Navy&&
+            key!=LandingLens&&key!=TaxiLens&&key!=BeaconLens&&key!=RedLens&&key!=GreenLens&&
+            key!=Cove&&key!=CoveEdge&&key!=Diffuser&&key!=Reading&&key!=CrownWhite&&
+            !material.IsKeywordEnabled("_EMISSION")&&!material.mainTexture&&material.HasProperty("_MainTex")&&
+            (swatches.Count<PaletteWidth||swatches.ContainsKey(key));
+    }
+    void EnsurePalette(Material source)
+    {
+        if(palette)return;
+        palette=new Texture2D(PaletteWidth,1,TextureFormat.RGBA32,false){
+            name="ReVehicles static paint",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+        matteMaterial=new Material(source){name="ReVehicles matte batch",color=Color.white,mainTexture=palette};
+    }
     void Flush()
     {
         if(vertices.Count==0)return;
-        var mesh=new Mesh {name=current.name, indexFormat=IndexFormat.UInt32};
+        var mesh=new Mesh {name=current.name, indexFormat=vertices.Count<65535?IndexFormat.UInt16:IndexFormat.UInt32};
         mesh.SetVertices(vertices);
-        mesh.subMeshCount=faces.Count;
         var materials=new List<Material>();
-        foreach(var f in faces){mesh.SetTriangles(f.Value,materials.Count,false);materials.Add(Paint(f.Key));}
-        mesh.RecalculateNormals();mesh.RecalculateBounds();
+        // Multiple static enamel colours can share a single draw. Preserve
+        // separate materials for animated lamps, repaints, metal and grain.
+        var batches=new List<List<int>>();
+        int matte=-1;
+        Vector2[] paletteUV=null;
+        bool update=false;
+        foreach(var f in faces){
+            int key=f.Key;
+            var material=cockpitFinish?InteriorCoat(key):Paint(key);
+            if(faces.Count>1 && CanBatch(key,material)){
+                if(matte<0){
+                    matte=batches.Count;
+                    EnsurePalette(material);
+                    materials.Add(matteMaterial);
+                    batches.Add(new List<int>());
+                    paletteUV=new Vector2[vertices.Count];
+                }
+                if(!swatches.TryGetValue(key,out var uv)){
+                    int i=swatches.Count;
+                    uv=new Vector2((i+.5f)/PaletteWidth,.5f);
+                    swatches.Add(key,uv);
+                    palette.SetPixel(i,0,new Color32((byte)(key>>16),(byte)(key>>8),(byte)key,255));
+                    update=true;
+                }
+                batches[matte].AddRange(f.Value);
+                foreach(int index in f.Value)paletteUV[index]=uv;
+            }else{
+                batches.Add(f.Value);
+                materials.Add(material);
+            }
+        }
+        if(update)palette.Apply(false,false);
+        mesh.subMeshCount=batches.Count;
+        for(int j=0;j<batches.Count;j++)mesh.SetTriangles(batches[j],j,false);
+        mesh.RecalculateNormals();
+        if(flatNormals.Count>0){
+            var normals=mesh.normals;
+            foreach(var item in flatNormals)normals[item.Key]=item.Value;
+            mesh.normals=normals;flatNormals.Clear();
+        }
+        if(cockpitFinish)SurfaceUV(mesh,paletteUV);
+        else if(paletteUV!=null)mesh.uv=paletteUV;
+        mesh.RecalculateBounds();
         current.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
         current.gameObject.AddComponent<MeshRenderer>().sharedMaterials=materials.ToArray();
         if(Application.isPlaying)mesh.UploadMeshData(true);
@@ -113,6 +179,15 @@ internal sealed partial class Jet
     }
     void Box(int rgb,Vector3 center,Vector3 size,Quaternion rotation=default(Quaternion))
     {
+        if(cockpitFinish){
+            float small=Mathf.Min(size.x,Mathf.Min(size.y,size.z));
+            float large=Mathf.Max(size.x,Mathf.Max(size.y,size.z));
+            if(small>=.008f&&large>=.046f){
+                float radius=Mathf.Min(small*.32f,large>.22f?.012f:.0045f);
+                CastPanel(rgb,center,size,rotation==default(Quaternion)?Quaternion.identity:rotation,radius);
+                return;
+            }
+        }
         var x=rotation*V(size.x*.5f,0,0);var y=rotation*V(0,size.y*.5f,0);var z=rotation*V(0,0,size.z*.5f);
         for(int k=0;k<3;k++){
             var p=center+z;Panel(rgb,p-x-y,p+x-y,p+x+y,p-x+y);
@@ -123,8 +198,22 @@ internal sealed partial class Jet
     void Rod(int rgb,Vector3 a,Vector3 b,float radius,int sides=12)
     {
         var q=Quaternion.FromToRotation(Vector3.forward,b-a);
-        Grid(rgb,sides,3,(u,v)=>Vector3.Lerp(a,b,Mathf.Clamp01(v*3-1))+
-            q*V(Mathf.Cos(Tau*u),Mathf.Sin(Tau*u),0)*(v==0||v==1?0:radius));
+        // Separate normal islands at the two cap edges. The previous collapsed
+        // rings duplicated the centre and generated two empty faces per side.
+        int start=vertices.Count;
+        var f=Indices(rgb);
+        vertices.Add(a-offset);vertices.Add(b-offset);
+        for(int i=0;i<sides;i++){
+            var radial=q*V(Mathf.Cos(Tau*i/sides),Mathf.Sin(Tau*i/sides),0)*radius;
+            var p=a+radial-offset;
+            var r=b+radial-offset;
+            vertices.Add(p);vertices.Add(r);vertices.Add(p);vertices.Add(r);
+            int j=start+2+i*4,k=start+2+((i+1)%sides)*4;
+            f.Add(j);f.Add(k);f.Add(j+1);
+            f.Add(j+1);f.Add(k);f.Add(k+1);
+            f.Add(start);f.Add(k+2);f.Add(j+2);
+            f.Add(start+1);f.Add(j+3);f.Add(k+3);
+        }
     }
     void Ball(int rgb,Vector3 center,Vector3 radii,int sides=16)
     {
@@ -136,6 +225,11 @@ internal sealed partial class Jet
     internal void Release()
     {
         if(root)foreach(var mf in root.GetComponentsInChildren<MeshFilter>(true))UnityEngine.Object.Destroy(mf.sharedMesh);
+        foreach(var coat in deckSurfaces.Values)if(coat)UnityEngine.Object.Destroy(coat);
+        if(matteMaterial)UnityEngine.Object.Destroy(matteMaterial);
+        if(palette)UnityEngine.Object.Destroy(palette);
+        if(grain)UnityEngine.Object.Destroy(grain);
+        if(grainNormal)UnityEngine.Object.Destroy(grainNormal);
         if(atlas)UnityEngine.Object.Destroy(atlas);
         if(glassMat)UnityEngine.Object.Destroy(glassMat);
         foreach(var m in mats.Values)UnityEngine.Object.Destroy(m);
