@@ -63,15 +63,26 @@ def main():
     name = "ReVehicles-" + version + ".zip"
     local = (root / name).read_bytes()
     count = verify(root, local)
-    release = json.loads(download("https://api.github.com/repos/MangoTechKSP/ReVehicles/releases/tags/" + tag))
-    files = [a for a in release["assets"] if a["name"] == name]
-    if len(files) != 1 or release["tag_name"] != tag:
-        raise ValueError("Missing or ambiguous release asset")
-    asset = files[0]
-    remote = download(asset["browser_download_url"])
+    url = "https://github.com/MangoTechKSP/ReVehicles/releases/download/" + tag + "/" + name
+    try:
+        release = json.loads(download("https://api.github.com/repos/MangoTechKSP/ReVehicles/releases/tags/" + tag))
+    except HTTPError as error:
+        # Public downloads have a separate quota from anonymous metadata.
+        if error.code != 403 or error.headers.get("X-RateLimit-Remaining") != "0":
+            raise
+        print("GitHub metadata rate limited. Verifying the public release URL directly.")
+        asset = None
+    else:
+        files = [a for a in release["assets"] if a["name"] == name]
+        if len(files) != 1 or release["tag_name"] != tag or files[0]["browser_download_url"] != url:
+            raise ValueError("Missing or ambiguous release asset")
+        asset = files[0]
+    remote = download(url)
     digest = sha256(remote).hexdigest()
-    if remote != local or len(remote) != asset["size"] or asset.get("digest") not in (None, "sha256:" + digest):
+    if remote != local:
         raise ValueError("Public download differs from the local installation ZIP")
+    if asset and (len(remote) != asset["size"] or asset.get("digest") not in (None, "sha256:" + digest)):
+        raise ValueError("Public download differs from GitHub metadata")
     if verify(root, remote) != count:
         raise ValueError("Inconsistent extraction")
     print("PASS", tag, name, "bytes", len(remote), "SHA-256", digest)
