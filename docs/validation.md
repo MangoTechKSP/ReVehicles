@@ -1,5 +1,9 @@
 # Flight readiness
 
+## 0.0.14-alpha.2 - 737-600 cabin controls
+
+The 737-600 was missing from the per-frame table and shade update in alpha.1. Direct animation checks missed the omission. The replacement test picks a table and shade, drives 50 frames of 20 ms through Jet.Pose per movement, verifies both endpoints and checks that adjacent controls stay still. Run the test on the short NG and all three Classics. The game-side input path still requires a KSP test.
+
 ## 0.0.14-alpha.1 - Boeing 737-600
 
 The [short NG](737-600.md) has 63 Unity reference views. All fourteen aircraft ran in Unity 2019.4.18f1c1. The preview used the Microsoft Basic Render Driver. Counts below describe enabled geometry, before any live crew. They do not measure frame time.

@@ -200,9 +200,9 @@ internal sealed partial class Jet
             if(lowGear.gameObject.activeSelf!=(gear>.5f))lowGear.gameObject.SetActive(gear>.5f);
             return;
         }
-        if((a319||er||classic||clSeries)&&cabin&&cabin.gameObject.activeInHierarchy){
+        if((a319||six||er||classic||clSeries)&&cabin&&cabin.gameObject.activeInHierarchy){
             StepShades(dt);
-            if(er||classic||clSeries)StepTrays(dt);
+            if(six||er||classic||clSeries)StepTrays(dt);
         }
         if(neo&&cabin&&cabin.gameObject.activeInHierarchy)AirbusMotion(roll,pitch,leverThrust,spoiler,FlapSelector<0?flap:FlapSelector/4f,gear,dt);
         else if(yokes[0]&&yokes[0].gameObject.activeInHierarchy){

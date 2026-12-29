@@ -1,5 +1,10 @@
 # Change log
 
+## 0.0.14-alpha.2 - 737-600 cabin controls
+
+- Advance the 737-600 table and shade animations through the normal flight update after a click.
+- Test open and close through the same per-frame entry point used in flight on the 737-600 and the three Classics. The previous checks called the animation helpers directly.
+
 ## 0.0.14-alpha.1 - Boeing 737-600
 
 - Add the 31.24 m short NG with plain wingtips, two CFM56-7B22 engines, 108 passenger seats, a four-seat exit row, 88 tables and 60 shades.

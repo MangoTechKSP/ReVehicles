@@ -1031,22 +1031,30 @@ public static class Studio
     static void ClCabinShots(Jet jet)
     {
         if(jet.TrayCount!=(jet.six||jet.cl500?88:jet.cl400?120:108)||jet.ShadeCount!=(jet.six?60:jet.cl500?56:jet.cl400?76:68))throw new System.Exception("CL cabin inventory "+jet.TrayCount+" "+jet.ShadeCount);
+        // Exercise the same per-frame path as the flight controller.
+        var still=new JetModel.WingResponse();
+        void Advance(){
+            for(int n=0;n<50;n++)jet.Pose(0,0,0,0,0,0,1,0,still,.02f);
+        }
         var eye=new Vector3(-.535f,.65f,(jet.six?SixSeats.Row(5):jet.cl500?FiveSeats.Row(5):jet.cl400?FourSeats.Row(5):SevenSeats.Row(5))+.13f);
         var aim=new Vector3(-.535f,.32f,(jet.six?SixSeats.Row(4):jet.cl500?FiveSeats.Row(4):jet.cl400?FourSeats.Row(4):SevenSeats.Row(4))-.308f);
         if(!jet.FindTray(new Ray(eye,aim-eye),1,out int id,out float d)||id!=(jet.six?SixSeats.First(4):jet.cl500?FiveSeats.First(4):jet.cl400?FourSeats.First(4):SevenSeats.First(4))||d>.9f)
             throw new System.Exception("CL tray pick "+id+" d "+d);
         Shot("seatback",eye,aim,69);
-        jet.ToggleTray(id);jet.StepTrays(1);
+        jet.ToggleTray(id);Advance();
         if(jet.TrayPosition(id)!=1||jet.TrayPosition(id+1)!=0)throw new System.Exception("CL tray motion");
         Shot("table",eye,aim-Vector3.up*.132f,78);
-        jet.ToggleTray(id);jet.StepTrays(1);
+        jet.ToggleTray(id);Advance();
+        if(jet.TrayPosition(id)!=0)throw new System.Exception("Tray failed to close via Pose");
         var pos=new Vector3(-1.19f,.644f,jet.six?2.025f:jet.cl500?2.155f:2.042f);
         var window=new Vector3(-1.76f,.464f,jet.six?2.112f:jet.cl500?2.242f:2.136f);
         if(!jet.FindShade(new Ray(pos,window-pos),1,out int shade,out float distance))throw new System.Exception("CL window pick");
-        jet.ToggleShade(shade);jet.StepShades(1);
+        jet.ToggleShade(shade);Advance();
         if(jet.ShadePosition(shade)!=1||jet.ShadePosition((shade+1)%jet.ShadeCount)!=0)throw new System.Exception("CL shade motion");
         Shot("shade",pos,window,72);
-        jet.ToggleShade(shade);jet.StepShades(1);
+        jet.ToggleShade(shade);Advance();
+        if(jet.ShadePosition(shade)!=0)throw new System.Exception("Shade failed to reopen via Pose");
+        Debug.Log("RVTEST "+prefix+"tray and shade round trips through Pose");
         if(jet.six){
             Shot("reveal",pos,window,72);
             Shot("first-screen",new Vector3(-.703f,.62f,SixSeats.Row(1)+.15f),
