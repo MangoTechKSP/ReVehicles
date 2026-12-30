@@ -41,6 +41,7 @@ internal sealed partial class Jet
     void FlightDeck()
     {
         var shell=cabin;
+        FlightDeckLiner();
         Box(0x393e46,V(0,-.51f,17.4f),V(2.55f,.06f,3.06f));
         Box(0x343a41,V(0,.095f,18.34f),V(2.26f,.76f,.32f));
         Box(Slate,V(0,.154f,18.194f),V(1.97f,.55f,.075f));
@@ -65,13 +66,9 @@ internal sealed partial class Jet
         Hot(Command.AP,"CMD  |  Autopilot",V(.274f,.463f,mcp),V(.092f,.115f,.055f));
         Hot(Command.Disconnect,"CMD disconnect",V(.348f,.441f,17.95f+McpDepth),V(.043f,.047f,.036f));
         Hot(Command.Panel,"Flight deck controls",V(-.296f,.463f,mcp),selection);
-        if(!ng&&!vintage){
-            Hot(Command.RadioDown,"COM 1  -25 kHz",V(-.49f,.475f,17.957f),V(.167f,.1f,.056f));
-            Hot(Command.RadioUp,"COM 1  +25 kHz",V(.49f,.475f,17.957f),V(.167f,.1f,.056f));
-        }
         for(int s=-1;s<=1;s+=2){
             float x=s*.52f;
-            CabinSeat(x,17.4f,.506f,true);
+            CrewChair(s);
             if(!vintage){
                 Box(Slate,Mcp(.492f*s,.472f,18.013f),V(.208f,.113f,.07f));
                 for(int j=-1;j<=1;j++){
@@ -130,6 +127,12 @@ internal sealed partial class Jet
             erCduIndex=switches.Count;
             for(int s=-1;s<=1;s+=2)
                 Hot(Command.Send,"Request ATC clearance",V(s*.302f,.039f,17.994f),V(.157f,.066f,.082f));
+        }else if(maxPanel){
+            var tilt=Quaternion.Euler(50,0,0);
+            for(int s=-1;s<=1;s+=2){
+                var lsk=V(.302f*s,-.04f,17.967f)+tilt*V(.092f,.027f,-.041f);
+                Hot(Command.Send,"CDU 6R  |  Request ATC clearance",lsk,V(.026f,.018f,.018f));
+            }
         }else Hot(Command.Send,"Request ATC clearance",V(-.302f,-.024f,17.926f),V(.224f,.202f,.164f));
         Hot(Command.Brake,"Parking brake",V(-.121f,.137f,17.432f),V(.065f,.077f,.075f));
         Rod(0xb63427,V(-.12f,.111f,17.43f),V(-.12f,.161f,17.43f),.019f);

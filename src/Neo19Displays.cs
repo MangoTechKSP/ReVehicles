@@ -11,7 +11,7 @@ internal sealed partial class Jet
 
     internal void Neo19Action(Command action,int sign)
     {
-        if(!a319n)return;
+        if(!neoSystems)return;
         switch(action){
             case Command.Neo19TransferL:neo19Left=!neo19Left;break;
             case Command.Neo19TransferR:neo19Right=!neo19Right;break;
@@ -64,6 +64,10 @@ internal sealed partial class Jet
         for(int k=-2;k<=2;k++)Trace(582+k,182,582+k+dx,182+dy,Cb);
     }
 
+    float NeoLeadingAngle(float travel)=>27*(acf?JetModel.AcfSlat(travel):JetModel.NeoSlat(travel));
+    float NeoTrailingAngle(float travel,float cleanOne)=>acf?JetModel.AcfTrailing(travel,cleanOne):
+        a319n?JetModel.A318Trailing(travel,cleanOne):JetModel.NeoTrailing(travel,cleanOne);
+
     void Neo19Warning(float n1,bool ap,string flap)
     {
         Word(328,148,CeoEngineType,Cw);
@@ -90,12 +94,13 @@ internal sealed partial class Jet
             Word(x-flow.Length*4,74,flow,valid?Cg:Ca,2);
         }
         Word(327,55,"S",Cw,2);Word(465,55,"F",Cw,2);
+        float slatScale=32/NeoLeadingAngle(1),flapScale=32/NeoTrailingAngle(1,0);
         for(int i=0;i<5;i++){
-            Fill(375-Mathf.RoundToInt(32*JetModel.NeoSlat(i*.25f)),60,3,3,Cw);
-            Fill(420+Mathf.RoundToInt(.8f*JetModel.A318Trailing(i*.25f)),60,3,3,Cw);
+            Fill(375-Mathf.RoundToInt(slatScale*NeoLeadingAngle(i*.25f)),60,3,3,Cw);
+            Fill(420+Mathf.RoundToInt(flapScale*NeoTrailingAngle(i*.25f,0)),60,3,3,Cw);
         }
-        int slat=375-Mathf.RoundToInt(32*JetModel.NeoSlat(indicatedFlaps));
-        int trail=420+Mathf.RoundToInt(.8f*JetModel.A318Trailing(indicatedFlaps,acfCleanOne));
+        int slat=375-Mathf.RoundToInt(slatScale*NeoLeadingAngle(indicatedFlaps));
+        int trail=420+Mathf.RoundToInt(flapScale*NeoTrailingAngle(indicatedFlaps,acfCleanOne));
         int color=flap=="TRANS"?Cc:Cg;
         Trace(376,54,slat,54,color);Trace(slat,54,slat-4,49,color);
         Trace(420,54,trail,54,color);Trace(trail,54,trail+4,49,color);

@@ -1,5 +1,26 @@
 # Flight readiness
 
+## 0.0.17-alpha.2 - Flight deck seats and instruments
+
+This preview updates the existing 17 parts. See [flight deck controls and materials](flight-deck.md) and the [render directory](../Pics). Tests ran on Windows with Unity 2019.4.18f1c1 using software rendering and the local KSP reference assemblies. KSP itself was not launched.
+
+### Geometry and interaction
+
+- Each pilot pair uses 10,466 vertices for the three checked textile surfaces and six mipmapped texture chains. Their estimated storage is 5.67 MiB per constructed cabin before driver overhead. This figure excludes geometry, other materials and render targets. The cabin is built on demand. The distant view does not draw the seats.
+- Model checks cover the 62 mm eye clearance around the tapered seat backs, head restraints and raised armrests. Camera motion is split into steps no longer than 40 mm. The Airbus entrance ramp follows the camera's 340 mm floor transition. An independent offline check of 81,204 sidewall samples found no sampled point outside the window surround.
+- The 737-400 exterior comparison initially changed 16 of 324,000 pixels. Keeping cabin lighting unchanged still produced the same result. Internal splice strips beneath the intersecting skin grids reduced it to three on the same camera and threshold. The comparison allows up to 15 pixels with a summed RGB change greater than 65. It is a view-specific check, not proof of a watertight shell.
+- MAX 8 and MAX 9 exercise both radios, channel exchange, transmit selection and state callbacks. Both CDUs have a 6R request target. On the Airbus neo panels, a right click now turns the ECAM transfer selector back through NORM to CAPT. A sightline check identified the trim wheel between a pilot and two opposite-side transmit switches. The adjacent controls are reachable on each side. Real input handling and tower replies remain unverified.
+
+### Offline checks
+
+- The release assembly and all three test executables compiled without warnings. Model tests cover 2,526 passenger positions, actuator limits, touchdown response, 4,221 spoiler combinations, wing response at four time steps and 6,941 polar samples.
+- Guidance passed 412 reduced-order trials and 18 envelope faults. Adapter tests cover FAR ownership, invalid samples, rebinding and teardown. Live stock, FAR, ReAtmo, ReCam and city integration still need a permitted installation.
+- The reproducible ZIP contains 17 configurations, one plugin and the license under a single GameData/ReVehicles directory. Clean and replacement installs passed. Both validators rejected ten damaged or incorrectly nested archive variants.
+
+### Scope
+
+Native character fit, replacement appearances, save and reload, control locks, actual draw cost and in-game flight have not been tested on this machine. Seat mechanisms and restraints do not move. These previews model selected cockpit functions. Other panel keys remain visual details.
+
 ## 0.0.17-alpha.1 - Airbus A319-151N
 
 See the [aircraft notes](A319neo.md) and 82 [Unity views](../Pics). These counts come from Unity 2019.4.18f1c1 on the Microsoft Basic Render Driver, without passengers. They describe geometry and draw groups. In-game frame time and memory consumption have not been measured.

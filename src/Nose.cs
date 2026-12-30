@@ -9,6 +9,16 @@ internal sealed partial class Jet
         const float rear=17.36f,front=19.52f;
         float[] lower={.388f,.355f,.585f,Mathf.PI/2};
         float[] upper={.619f,.87f,1.06f,Mathf.PI/2};
+        // The crown, pressure barrel and windscreen surround terminate on
+        // different station grids. Fit internal splice strips beneath their
+        // edges so a sub-pixel T junction cannot reveal cabin parts or sky.
+        // Stay behind the finish, clear of the glazing and the door cut-outs.
+        if(vintage||er){
+            Band(s,14.49f,19.56f,-.263f,-.237f,SkinPaint,-.009f);
+            Band(s,14.49f,rear,.837f,.863f,SkinPaint,-.009f);
+            Band(s,rear-.017f,rear+.017f,-.259f,lower[0],SkinPaint,-.008f);
+            Band(s,rear-.017f,rear+.017f,upper[0],Mathf.PI/2,SkinPaint,-.008f);
+        }
         float[] station={rear,18.12f,18.80f,front};
         Vector3[] sill={Skin(s,rear,lower[0]),V(s*1.49f,.504f,18.11f),
             V(s*1.125f,.55f,18.83f),Skin(s,front,Mathf.PI/2)};

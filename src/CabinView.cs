@@ -179,28 +179,7 @@ internal sealed class CabinView
         elevation = Mathf.Clamp(elevation - Input.GetAxis("Mouse Y") * sensitivity, -90, 90);
     }
 
-    bool Clear(float x, float y, float z)
-    {
-        if(aircraft==Airliner.A319Neo)return Neo19Seats.Eye(x,y,z);
-        if(aircraft==Airliner.A318)return A318Seats.Eye(x,y,z);
-        if(aircraft==Airliner.A319)return A319Seats.Eye(x,y,z);
-        if(aircraft==Airliner.B739)return ErSeats.Eye(x,y,z);
-        if(aircraft==Airliner.B732)return OriginalSeats.Eye(x,y,z);
-        if(aircraft==Airliner.B736)return SixSeats.Eye(x,y,z);
-        if(aircraft==Airliner.B735)return FiveSeats.Eye(x,y,z);
-        if(aircraft==Airliner.B734)return FourSeats.Eye(x,y,z);
-        if(aircraft==Airliner.B737||aircraft==Airliner.B733)return SevenSeats.Eye(x,y,z);
-        if(aircraft==Airliner.B738)return NGSeats.Eye(x,y,z);
-        if(aircraft==Airliner.A321Ceo)return ClassicSeats.Eye(x,y,z);
-        if(aircraft==Airliner.A321Acf)return AcfSeats.Eye(x,y,z);
-        if(aircraft==Airliner.A320Ceo)return JetModel.CeoEye(x,y,z);
-        if(airbus)return JetModel.NeoEye(x,y,z);
-        if(aircraft==Airliner.Max8)return JetModel.Max8Eye(x,y,z);
-        // The galley behind the flight deck extends to 16.20 m. The rear
-        // counter projects 0.13 m into the vestibule. Allow camera clearance.
-        if (Mathf.Abs(x) > .30f && ((z > 15.53f && z < 16.28f) || z < -13.49f)) return false;
-        return JetModel.ClearEye(x, y, z);
-    }
+    bool Clear(float x,float y,float z)=>JetModel.WalkClear(aircraft,x,y,z);
 
     internal void InputStep(Transform model, bool allowed, bool keys)
     {
@@ -248,12 +227,17 @@ internal sealed class CabinView
                 Stand();
                 Revision++;
                 delta = Quaternion.Euler(0, heading, 0) * Vector3.ClampMagnitude(delta, 1) * dt * (shift ? 3.1f : 1.45f);
-                // Resolve one axis at a time, sliding along seats without teleporting through them.
-                if (Clear(eye.x, eye.y + delta.y, eye.z)) eye.y += delta.y;
-                if (Clear(eye.x + delta.x, eye.y, eye.z)) eye.x += delta.x;
-                float nextZ=eye.z+delta.z;
-                float nextY=airbus?JetModel.WalkHeight(eye.y,eye.z,nextZ):eye.y;
-                if(Clear(eye.x,nextY,nextZ)){eye.y=nextY;eye.z=nextZ;}
+                // A sprint can advance 155 mm per frame. Keep each test
+                // inside the near-plane allowance when turning past a seat.
+                int steps=Mathf.Max(1,Mathf.CeilToInt(delta.magnitude/.04f));
+                delta/=steps;
+                for(int i=0;i<steps;i++){
+                    if(Clear(eye.x,eye.y+delta.y,eye.z))eye.y+=delta.y;
+                    if(Clear(eye.x+delta.x,eye.y,eye.z))eye.x+=delta.x;
+                    float nextZ=eye.z+delta.z;
+                    float nextY=airbus?JetModel.WalkHeight(eye.y,eye.z,nextZ):eye.y;
+                    if(Clear(eye.x,nextY,nextZ)){eye.y=nextY;eye.z=nextZ;}
+                }
             }
         }
         Position();

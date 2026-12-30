@@ -124,14 +124,14 @@ public sealed partial class RVJet
                     classicDeck.ClassicAction(action,sign);
                 break;
             case Jet.Command.Neo19TransferL:case Jet.Command.Neo19TransferR:case Jet.Command.Neo19EcamTransfer:
-                if(aircraft==Airliner.A319Neo&&Airframe.Find(model,out var neoDeck))
+                if(Airframe.Find(model,out var neoDeck)&&neoDeck.neoSystems)
                     neoDeck.Neo19Action(action,sign);
                 break;
             case Jet.Command.SteepApproach:ToggleSteep();break;
             case Jet.Command.Rmp1Mhz:case Jet.Command.Rmp1Khz:case Jet.Command.Rmp1Swap:case Jet.Command.Rmp1Tx:
             case Jet.Command.Rmp2Mhz:case Jet.Command.Rmp2Khz:case Jet.Command.Rmp2Swap:case Jet.Command.Rmp2Tx:
             case Jet.Command.WxPower:case Jet.Command.WxTilt:case Jet.Command.PanelDim:
-                if((JetModel.IsShortBus(aircraft)||aircraft==Airliner.A321Ceo)&&Airframe.Find(model,out var bus319))
+                if(Airframe.Find(model,out var bus319)&&bus319.dualVhf)
                     frequency=bus319.A319Action(action,frequency,sign);
                 break;
             case Jet.Command.Speed:AdjustSpeed(5*sign);break;
@@ -348,7 +348,13 @@ public sealed partial class RVJet
             }
             if(ray.origin.z>15.5f)
             {
-                Block(airbus?new Vector3(.53f*s,-.01f,18.29f):new Vector3(.52f*s,.33f,17.16f),new Vector3(.49f,.81f,.12f));
+                // Use the physical silhouette for clicks. Only the walking
+                // camera needs extra room for the corners of its near plane.
+                int pieces=JetModel.RaisedArm(aircraft)?4:3;
+                for(int piece=0;piece<pieces;piece++){
+                    var b=JetModel.ChairPart(airbus,piece);
+                    Block(new Vector3(s*b.x,b.y,b.z),new Vector3(b.width,b.height,b.depth));
+                }
                 int pilot=s<0?0:1;
                 if(pilot!=walk.Seat && walk.Occupied(pilot))
                     Block(airbus?new Vector3(.53f*s,.1f,18.56f):new Vector3(.52f*s,.44f,17.43f),new Vector3(.37f,.78f,.33f));
@@ -442,7 +448,7 @@ public sealed partial class RVJet
             shade=hitShade;target=3000+shade;seat=-1;label="Window shade";
         }
         if(label==null){pressedButton=-1;return;}
-        bool dial=action==Jet.Command.OriginalBugL||action==Jet.Command.OriginalBugR||
+        bool dial=action==Jet.Command.Neo19EcamTransfer||action==Jet.Command.OriginalBugL||action==Jet.Command.OriginalBugR||
             action==Jet.Command.SixCardL||action==Jet.Command.SixCardR||
             action==Jet.Command.SixMainL||action==Jet.Command.SixMainR||
             action==Jet.Command.SixLowerL||action==Jet.Command.SixLowerR||

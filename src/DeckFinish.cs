@@ -28,6 +28,7 @@ internal sealed partial class Jet
     }
     Material InteriorCoat(int key)
     {
+        if(key==PilotPad||key==PilotStrap||key==PilotHide)return Textile(key);
         if(key!=BusBlue&&key!=BusFrame&&key!=BusTrim&&key!=Slate&&key!=Guard&&key!=Plate&&
             key!=Bakelite&&key!=Trim&&key!=Knob&&key!=0x34424d&&key!=0x2d3842&&key!=0x626975&&
             key!=0x4e5966&&key!=0x435e73&&key!=0x343a41&&key!=0x363d44)return Paint(key);
@@ -62,6 +63,7 @@ internal sealed partial class Jet
             var t=Vector3.Cross(along,normal).normalized;
             tangents[i]=new Vector4(t.x,t.y,t.z,Vector3.Dot(along,up)<0?-1:1);
         }
+        DressPanels(uv,tangents,normals);
         mesh.uv=uv;mesh.tangents=tangents;
     }
 

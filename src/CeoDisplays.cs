@@ -40,7 +40,7 @@ internal sealed partial class Jet
     void CeoScreenLayout(System.Action<Vector3,float,float,int,int,int,int,float> screen)
     {
         screen(V(0,CeoUpper,CeoDisplayZ),.16f,.132f,320,0,160,160,0);
-        if(!a319n)screen(V(0,CeoLower,CeoDisplayZ),.16f,.132f,480,0,160,160,0);
+        if(!neoSystems)screen(V(0,CeoLower,CeoDisplayZ),.16f,.132f,480,0,160,160,0);
         if(twinRmp)A319Screens(screen);
         else screen(V(-.162f,.207f,18.073f),.068f,.07f,96,72,128,123,0);
         for(int j=-1;j<=1;j++)screen(CeoLamp(j),.021f,.015f,607,245,60,27,0);
@@ -83,7 +83,7 @@ internal sealed partial class Jet
     void CeoReadouts(float n1,bool ap,string flap)
     {
         Fill(320,0,320,160,Cb);
-        if(a319n)Neo19Warning(n1,ap,flap);
+        if(neoSystems)Neo19Warning(n1,ap,flap);
         else if(classic)ClassicWarningDisplay(n1,ap,flap);
         else if(a318)A318EngineWarning(n1,ap,flap);
         else CfmWarningDisplay(n1,ap,flap);
@@ -98,29 +98,34 @@ internal sealed partial class Jet
         if(classic&&ceoPage==Command.EcamDoor)ClassicDoors();
         else if(classic&&ceoPage==Command.EcamWheel)ClassicWheels(gear);
         else if(classic&&ceoPage==Command.EcamEng)ClassicEngine(n1);
-        else if((a318||a319n)&&ceoPage==Command.EcamEng)A318EnginePage(n1);
+        else if((a318||neoSystems)&&ceoPage==Command.EcamEng)A318EnginePage(n1);
         else if((a318||a319n)&&ceoPage==Command.EcamFlight)A318FlightPage(flap);
         else if(ceoPage==Command.EcamDoor){
             Trace(544,23,544,108,Cw);Trace(576,23,576,108,Cw);
             Arc(560,108,16,0,Mathf.PI,Cw);
             Trace(544,23,560,11,Cw);Trace(560,11,576,23,Cw);
             for(int i=0;i<4;i++){
-                int x=i<2?541:569,y=i%2==0?96:31;
+                int x=i<2?541:569,y=i%2==0?96:acf?23:31;
                 float fraction=individualEntries?entryTravel[i]:indicatedDoor;
-                int color=fraction>.01f?Ca:Cg;
+                bool open=neoSystems?ClassicDoorOpen(i):fraction>.01f;
+                int color=open?Ca:Cg;
                 Fill(x,y,10,14,color);
-                if(fraction<=.01f)Fill(x+2,y+2,6,10,Cb);
+                if(!open)Fill(x+2,y+2,6,10,Cb);
                 Word(i<2?506:593,y+2,JetModel.EntryNames(type)[i],color,2);
             }
             Trace(544,74,516,57,Cw);Trace(576,74,604,57,Cw);
-            // The 156-seat layout has a second exit on each wing.
-            // Outline it, without claiming the presence of a door sensor.
-            if(shortBus)for(int s=-1;s<=1;s+=2){
+            // The overwing hatches and the ACF's aft auxiliary doors have
+            // no travel sensor. Distinguish them from the four live entries.
+            if(shortBus||neoSystems)for(int s=-1;s<=1;s+=2){
                 int p=560+16*s;
-                for(int k=0;k<(a319n?2:1);k++){
-                    int y=a319n?55+13*k:61;
+                for(int k=0;k<(neoSystems?2:1);k++){
+                    int y=neoSystems?55+13*k:61;
                     Fill(p-4,y,9,11,Cw);
                     Fill(p-2,y+2,5,7,Cb);
+                }
+                if(acf){
+                    Fill(p-4,41,9,11,Cw);Fill(p-2,43,5,7,Cb);
+                    Word(s<0?506:593,42,s<0?"3L":"3R",Cw,2);
                 }
             }
         }else if(ceoPage==Command.EcamWheel){
@@ -146,16 +151,16 @@ internal sealed partial class Jet
             Word(541,72,"THR",Cc,2);
             Word(541,53,Mathf.RoundToInt(100*leverThrust).ToString("00"),Cg,2);
         }else if(ceoPage==Command.EcamStatus){
-            Word(492,110,CeoType,Cw,2);
+            Word(neoSystems?487:492,110,CeoType,Cw,2);
             if(a318)Word(569,110,"107 PAX",Cc,2);
-            if(a319n)Word(569,110,"156 PAX",Cc,2);
+            if(neoSystems)Word(575,110,(JetModel.Capacity(type)-2)+" PAX",Cc,2);
             if(a319)Word(569,110,"124 PAX",Cc,2);
             if(classic)Word(569,110,"185 PAX",Cc,2);
             Word(492,89,CeoEngineType,Cc,2);
             if(a318&&steepSelected)
                 Word(492,66,steepActive?"ACTIVE VREF +8 KT":"STEEP SELECTED",steepActive?Cg:Cc,2);
             else Word(492,66,lampsOn?"CABIN LIGHTS ON":"CABIN LIGHTS OFF",Cg,2);
-            bool open=classic||a318||a319n?ClassicOpen:indicatedDoor>.01f;
+            bool open=classic||a318||neoSystems?ClassicOpen:indicatedDoor>.01f;
             Word(492,43,open?"DOOR OPEN":"DOORS CLOSED",open?Ca:Cg,2);
             Word(492,20,parked?"PARK BRK":"BRK RELEASED",parked?Ca:Cw,2);
         }else{
@@ -173,7 +178,13 @@ internal sealed partial class Jet
             Word(544,79,"ELEV",Cw,2);
             Trace(532,64,588,64,Cw);
             Fill(558+Mathf.RoundToInt(26*ceoPitch),60,5,9,Cg);
-            Word(492,39,"FLAPS",Cw,2);Word(564,39,flap,flap=="TRANS"?Cc:Cg,2);
+            if(neoSystems){
+                int slat=Mathf.RoundToInt(NeoLeadingAngle(indicatedFlaps));
+                int trail=Mathf.RoundToInt(NeoTrailingAngle(indicatedFlaps,acfCleanOne));
+                Word(492,39,"S / F",Cw,2);Word(556,39,slat+" / "+trail,flap=="TRANS"?Cc:Cg,2);
+            }else{
+                Word(492,39,"FLAPS",Cw,2);Word(564,39,flap,flap=="TRANS"?Cc:Cg,2);
+            }
             Word(492,17,"SPLR",Cw,2);Word(564,17,Mathf.RoundToInt(100*indicatedSpoilers)+" PCT",Cg,2);
         }
         // Elapsed scene time and the independent cockpit stopwatch use the

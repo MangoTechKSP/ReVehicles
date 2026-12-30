@@ -8,6 +8,12 @@ Single-part airliners for Kerbal Space Program 1.12.5. The package includes engi
 
 Each aircraft has one PART and one controller derived from ModuleCommand. Its rigid body carries the loads. Separate visual transforms animate the doors, controls and elastic response. The project does not distribute KSP or Unity assemblies.
 
+## Flight deck update
+
+See [seat materials and cockpit controls](docs/flight-deck.md). Every aircraft has dedicated pilot seats. The 737 MAX 8 and 9 use two pedestal radios and the 6R key on each CDU for clearance requests. The A320neo and A321neo now have stacked ECAM displays, separate MCDUs, individual pilot tables, two tuning panels and display transfer switches.
+
+[737 MAX 9 captain](Pics/737-9-pilot-seat.png) | [Radios](Pics/737-9-vhf.png) | [A320neo flight deck](Pics/A320neo-deck.png) | [Seat fabric](Pics/A320neo-pilot-cloth.png) | [A321neo systems](Pics/A321neo-ecamdoor.png)
+
 ## Warning sounds
 
 The part menu has a persistent **Aural warnings** switch. A stall or unsafe landing-gear indication plays a synthesized cue on the active aircraft. Boeing variants use a shaker-like rattle and a gear horn. Airbus variants use a pulsed warning and a chime. The sounds follow ship volume and are quieter outside. They are approximations without spoken callouts. Visual annunciations remain available with sound off.

@@ -128,6 +128,7 @@ internal sealed partial class Jet
             }
         }
         if(plainNg||er||vintage){SevenRadio();return;}
+        if(maxPanel){MaxRadio(-1);MaxRadio(1);return;}
         for(int s=-1;s<=1;s+=2){
             var tray=V(.084f*s,.097f,17.309f);
             if(ng)Hot(s<0?Command.RadioDown:Command.RadioUp,s<0?"COM 1  -25 kHz":"COM 1  +25 kHz",

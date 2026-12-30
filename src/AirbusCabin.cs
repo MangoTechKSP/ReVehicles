@@ -12,8 +12,7 @@ internal sealed partial class Jet
         if(ceo){CeoCabin();return;}
         Box(0x373849,V(0,-.505f,3.495f),V(3.66f,.05f,26.09f));
         Box(0x232937,V(0,-.477f,3.87f),V(.574f,.006f,25.29f));
-        Box(0x4b5062,V(0,-.59f,16.782f),V(.784f,.061f,.641f),Quaternion.Euler(25,0,0));
-        Box(0x404657,V(0,-.839f,17.326f),V(1.93f,.058f,.712f));
+        AirbusDeckRamp();
         // Airspace-style continuous light channels with individual bin doors.
         upperCabin=Begin("A320 cabin ceiling",cabin,Vector3.zero);
         for(int i=0;i<17;i++){

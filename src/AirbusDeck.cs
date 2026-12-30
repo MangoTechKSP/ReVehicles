@@ -7,16 +7,18 @@ internal sealed partial class Jet
     const int BusBlue=0x627d97,BusFrame=0x405b74,BusTrim=0x92a7b9,BusLight=0xb7cbdb;
     const int BusAmber=0xf1b45e,BusRed=0xa73428,BusPad=0x435e73;
     const float BusTilt=62,BusMcdZ=17.935f,BusMcdY=-.044f;
-    bool twinRmp=>shortBus||classic;
-    internal bool enhancedDeck=>ceo||a319n;
+    internal bool neoSystems=>neo&&!ceo;
+    internal bool twinRmp=>shortBus||classic||neoSystems;
+    internal bool enhancedDeck=>ceo||neoSystems;
     // Keep the map rack and speaker clear of the outboard display controls.
-    Vector3 BusReturn(int s)=>V((a319n?1.023f:.966f)*s,.12f,17.941f);
+    Vector3 BusReturn(int s)=>V((neoSystems?1.023f:.966f)*s,.12f,17.941f);
     readonly Transform[] sideControllers=new Transform[2];
     Transform busThrust,busFlaps,busSpeedBrake,busGear,busParking,busMasters;
 
     void AirbusDeck()
     {
         Begin(enhancedDeck?CeoType+" flight deck":acf?"A321 instrument panel":"A320 instrument panel",cabin,Vector3.zero);
+        FlightDeckLiner();
         Box(0x34424d,V(0,-.51f,17.33f),V(1.974f,.06f,2.258f));
         Box(BusFrame,V(0,.036f,18.196f),V(1.846f,.751f,.075f));
         Box(BusBlue,V(0,.113f,18.161f),V(1.91f,.556f,.051f));
@@ -119,40 +121,14 @@ internal sealed partial class Jet
     void BusSeat(int s)
     {
         float x=.53f*s;
-        // Telescopic seat base, paired tracks, bolstered cushion and harness slots.
+        CrewChair(s);
         for(int j=-1;j<=1;j+=2)
         {
-            float r=x+j*.151f;
-            Box(Steel,V(r,-.46f,17.307f),V(.041f,.036f,.797f));
-            Box(Guard,V(r,-.442f,17.307f),V(.014f,.006f,.742f));
-            Box(BusTrim,V(r,-.377f,17.367f),V(.048f,.122f,.365f));
             var pedal=V(x+j*.099f,-.291f,18.008f);
             Box(Plate,pedal,V(.148f,.133f,.048f),Quaternion.Euler(-19,0,0));
             Rod(Steel,pedal+V(0,0,.012f),pedal+V(0,-.15f,.14f),.023f);
             for(int i=-2;i<=2;i++)
                 Box(Chrome,pedal+V(0,.022f*i,-.029f-.0075f*i),V(.132f,.005f,.007f));
-        }
-        Box(BusBlue,V(x,-.201f,17.356f),V(.385f,.254f,.428f));
-        Box(BusFrame,V(x,-.105f,17.391f),V(.461f,.045f,.489f));
-        var tilt=Quaternion.Euler(-7,0,0);
-        Upholstery(BusPad,V(x,-.047f,17.397f),Quaternion.Euler(-90,0,0),.47f,.494f,.099f,.057f,.008f);
-        Upholstery(BusFrame,V(x,.33f,17.122f),tilt,.475f,.838f,.071f,.066f,0,.104f);
-        Upholstery(BusPad,V(x,.316f,17.179f),tilt,.445f,.698f,.105f,.061f,.015f,.08f);
-        Upholstery(0x69859c,V(x,.712f,17.159f),tilt,.306f,.189f,.128f,.05f,.008f);
-        for(int a=-1;a<=1;a+=2)
-        {
-            Box(Bakelite,V(x+a*.117f,.614f,17.194f),V(.068f,.028f,.032f));
-            Box(Steel,V(x+a*.25f,.111f,17.24f),V(.033f,.255f,.061f));
-            // Stow the inner armrest clear of the aft radar panel.
-            var arm=V(x+a*.251f,.208f,17.215f);
-            var fold=Quaternion.Euler(twinRmp&&a==-s?-78:0,0,0);
-            Box(BusFrame,arm+fold*V(0,0,.172f),V(.063f,.055f,.367f),fold);
-            Upholstery(BusPad,arm+fold*V(0,.035f,.172f),fold*Quaternion.Euler(-90,0,0),.075f,.373f,.036f,.024f,.002f);
-            if(twinRmp){
-                Rod(Trim,arm-V(.035f,0,0),arm+V(.035f,0,0),.023f,16);
-                Rod(Guard,arm+V(.035f*a,0,0),arm+V(.038f*a,0,0),.017f,14);
-                Rod(Chrome,arm+V(.038f*a,0,0),arm+V(.04f*a,0,0),.006f,8);
-            }
         }
     }
 
@@ -473,9 +449,9 @@ internal sealed partial class Jet
     // two different ECAM pages, never a duplicated engine image.
     void AirbusScreens(System.Action<Vector3,float,float,int,int,int,int,float> screen)
     {
-        if(a319n)Neo19PrimaryScreens(screen);
+        if(neoSystems)Neo19PrimaryScreens(screen);
         for(int s=-1;s<=1;s+=2){
-            if(!a319n){
+            if(!neoSystems){
                 screen(V(s*.662f,.161f,18.085f),.249f,.211f,s<0?0:960,0,320,240,0);
                 screen(V(s*.363f,.161f,18.085f),.249f,.211f,640,0,320,240,0);
             }

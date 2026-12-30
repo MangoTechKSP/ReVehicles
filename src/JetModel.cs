@@ -30,7 +30,7 @@ internal static class JetModel
         }
     }
     internal static bool IsAirbus(Airliner type)=>type==Airliner.A319Neo||type==Airliner.A320Neo||type==Airliner.A321Acf||IsCeo(type);
-    internal static bool HasSlatsOnly(Airliner type)=>type==Airliner.A319Neo||type==Airliner.A321Acf||IsCeo(type);
+    internal static bool HasSlatsOnly(Airliner type)=>IsAirbus(type);
     internal static bool LongBus(Airliner type)=>type==Airliner.A321Acf||type==Airliner.A321Ceo;
     internal static bool IsShortBus(Airliner type)=>type==Airliner.A318||type==Airliner.A319||type==Airliner.A319Neo;
     internal static bool IsCeo(Airliner type)=>type==Airliner.A320Ceo||type==Airliner.A318||type==Airliner.A319||type==Airliner.A321Ceo;
@@ -432,13 +432,14 @@ internal static class JetModel
         return Stage(pos,travel);
     }
     static readonly float[] neoSlat={0,18f/27,22f/27,22f/27,1};
+    // UK.TC.A.00010 issue 7, page 45, note **. A320 LEAP-1A uses 40 at FULL.
     static readonly float[] neoFlap={0,10,15,20,40};
     static float Stage(float[] values,float t){
         float v=Math.Max(0,Math.Min(1,t))*4;
         int i=Math.Min(3,(int)v);
         return values[i]+(values[i+1]-values[i])*(v-i);
     }
-    internal static float NeoTrailing(float travel)=>Stage(neoFlap,travel);
+    internal static float NeoTrailing(float travel,float cleanOne=0)=>Trailing(neoFlap,travel,cleanOne);
     // UK.TC.A.00010, section 3, A321-251NX. Lever detent 1 can be slats only.
     static readonly float[] acfFlap={0,10,14,21,34};
     internal static float AcfSlat(float travel)=>Stage(neoSlat,travel);
@@ -477,7 +478,8 @@ internal static class JetModel
         type==Airliner.A321Ceo?.25f*AcfSlat(travel)+.75f*ClassicTrailing(travel,cleanOne)/25:
         type==Airliner.A321Acf?AcfHighLift(travel,cleanOne):
         IsShortBus(type)?.25f*NeoSlat(travel)+.75f*A318Trailing(travel,cleanOne)/40:
-        IsCeo(type)?.25f*NeoSlat(travel)+.75f*CeoTrailing(travel,cleanOne)/35:travel;
+        IsCeo(type)?.25f*NeoSlat(travel)+.75f*CeoTrailing(travel,cleanOne)/35:
+        type==Airliner.A320Neo?.25f*NeoSlat(travel)+.75f*NeoTrailing(travel,cleanOne)/neoFlap[4]:travel;
 
     // Airbus OLM FBW 2006, A318 Steep Approach Operation, slides 4, 7 and 8.
     // There is no autoland or Airbus flare law in this model. Thresholds for
@@ -545,6 +547,72 @@ internal static class JetModel
         // Drag of the two exposed surfaces is independent of the wing's
         // reduced lift. Estimate a 0.035 increment at full SAL deflection.
         internal float ExtraDrag(float ordinary)=>.035f*Extension*(1-ordinary);
+    }
+
+    // Shared between the walking camera and cockpit picking. These are
+    // aircraft-space boxes on the right. Mirror X to test the captain.
+    // Separate the tapered shoulders from the headrest so controls remain
+    // visible over the back, particularly from the centre aisle.
+    internal struct ChairBox
+    {
+        internal readonly float x,y,z,width,height,depth;
+        internal ChairBox(bool bus,float x,float y,float z,float width,float height,float depth)
+        {
+            this.x=x;this.y=y-(bus?.34f:0);this.z=z+(bus?1.13f:0);
+            this.width=width;this.height=height;this.depth=depth;
+        }
+        internal bool Near(float sideX,float eyeY,float eyeZ)
+        {
+            // At 94 degrees vertical and 16:9 the corners of a 25 mm near
+            // plane lie 60.2 mm from the eye. Round rather than square the
+            // safety margin so one can still pass the end of the armrest.
+            float dx=Math.Max(0,Math.Abs(sideX-x)-width*.5f);
+            float dy=Math.Max(0,Math.Abs(eyeY-y)-height*.5f);
+            float dz=Math.Max(0,Math.Abs(eyeZ-z)-depth*.5f);
+            return dx*dx+dy*dy+dz*dz<.062f*.062f;
+        }
+    }
+    internal static bool RaisedArm(Airliner type)=>type!=Airliner.A320Ceo;
+    internal static ChairBox ChairPart(bool bus,int piece)
+    {
+        float x=bus?.53f:.52f;
+        switch(piece){
+            case 0:return new ChairBox(bus,x,.156f,17.158f,.45f,.388f,.256f);
+            case 1:return new ChairBox(bus,x,.463f,17.136f,.446f,.39f,.232f);
+            case 2:return new ChairBox(bus,x,.718f,17.16f,bus?.314f:.338f,.214f,.14f);
+            default:return new ChairBox(bus,x-.247f,.36f,17.234f,.072f,.36f,.112f);
+        }
+    }
+
+    internal static bool WalkClear(Airliner type,float x,float y,float z)
+    {
+        bool bus=IsAirbus(type);
+        if(z>(bus?18.08f:16.95f)&&z<(bus?18.49f:17.36f)){
+            int count=RaisedArm(type)?4:3;
+            for(int i=0;i<count;i++)
+                if(ChairPart(bus,i).Near(Math.Abs(x),y,z))return false;
+        }
+        switch(type){
+            case Airliner.A319Neo:return Neo19Seats.Eye(x,y,z);
+            case Airliner.A318:return A318Seats.Eye(x,y,z);
+            case Airliner.A319:return A319Seats.Eye(x,y,z);
+            case Airliner.B739:return ErSeats.Eye(x,y,z);
+            case Airliner.B732:return OriginalSeats.Eye(x,y,z);
+            case Airliner.B736:return SixSeats.Eye(x,y,z);
+            case Airliner.B735:return FiveSeats.Eye(x,y,z);
+            case Airliner.B734:return FourSeats.Eye(x,y,z);
+            case Airliner.B737:case Airliner.B733:return SevenSeats.Eye(x,y,z);
+            case Airliner.B738:return NGSeats.Eye(x,y,z);
+            case Airliner.A321Ceo:return ClassicSeats.Eye(x,y,z);
+            case Airliner.A321Acf:return AcfSeats.Eye(x,y,z);
+            case Airliner.A320Ceo:return CeoEye(x,y,z);
+            case Airliner.A320Neo:return NeoEye(x,y,z);
+            case Airliner.Max8:return Max8Eye(x,y,z);
+            default:
+                // The MAX 9 forward and aft galley corners narrow the aisle.
+                if(Math.Abs(x)>.30f&&((z>15.53f&&z<16.28f)||z< -13.49f))return false;
+                return ClearEye(x,y,z);
+        }
     }
 
     // Follow the forward vestibule floor while preserving manual eye height.

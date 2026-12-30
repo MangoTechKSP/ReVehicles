@@ -233,9 +233,9 @@ internal sealed partial class Jet
         }
         foreach(var a in ailerons)a.Turn(a.sign*JetModel.Aileron(roll,a.sign));
         float fowler=1-(1-flap)*(1-flap);
-        float deflection=shortBus?JetModel.A318Trailing(flap,acfCleanOne):classic?JetModel.ClassicTrailing(flap,acfCleanOne):acf?JetModel.AcfTrailing(flap,acfCleanOne):ceo?JetModel.CeoTrailing(flap,acfCleanOne):neo?JetModel.NeoTrailing(flap):JetModel.FlapPosition(flap,true);
+        float deflection=shortBus?JetModel.A318Trailing(flap,acfCleanOne):classic?JetModel.ClassicTrailing(flap,acfCleanOne):acf?JetModel.AcfTrailing(flap,acfCleanOne):ceo?JetModel.CeoTrailing(flap,acfCleanOne):neo?JetModel.NeoTrailing(flap,acfCleanOne):JetModel.FlapPosition(flap,true);
         float flapTravel=flap;
-        if(acf||ceo||a319n){
+        if(neo){
             // Configuration 1 can be slats only. Extension and the aft slot
             // must disappear along with main flap deflection in this state.
             flapTravel*=1-Mathf.Clamp01(acfCleanOne)*Mathf.Clamp01(2-4*flap);

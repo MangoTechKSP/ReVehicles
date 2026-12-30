@@ -8,7 +8,7 @@ internal sealed partial class Jet
     internal void BindA319Radio(bool tx2,int other,int firstStandby,int secondStandby,
         System.Action<bool,int,int,int> changed)
     {
-        if(!twinRmp)return;
+        if(!dualVhf)return;
         transmitTwo=tx2;
         otherVhf=other;
         standbyOne=firstStandby;
@@ -21,7 +21,7 @@ internal sealed partial class Jet
 
     internal int A319Action(Command action,int active,int sign)
     {
-        if(!twinRmp)return active;
+        if(!dualVhf)return active;
         int step=sign<0?-1:1;
         void Transfer(bool second,ref int standby)
         {
@@ -53,7 +53,7 @@ internal sealed partial class Jet
             default:return active;
         }
         radioChanged?.Invoke(transmitTwo,otherVhf,standbyOne,standbyTwo);
-        A319DialMotion();
+        if(twinRmp)A319DialMotion();
         nextInstrument=0;
         return active;
     }
@@ -69,7 +69,7 @@ internal sealed partial class Jet
             for(int j=0;j<2;j++)
                 screen(AcpTx(s,j)+V(0,.0071f,.0046f),.012f,.0025f,4+20*j,307,12,4,90);
         }
-        if(a319n){
+        if(neoSystems){
             screen(Neo19Isis,.068f,.07f,320,160,80,80,0);
             return;
         }
@@ -103,7 +103,7 @@ internal sealed partial class Jet
             Word(804,199,"WX NO DATA",Ca,2);
             Word(811,183,"TILT "+(wxTilt>0?"+":"")+wxTilt,Cc,2);
         }
-        if(a319n)Neo19Readouts(feet,heading,pitch,sin,cos);
+        if(neoSystems)Neo19Readouts(feet,heading,pitch,sin,cos);
         else if(a318)A318Standby(feet,heading,pitch,sin,cos);
         else if(classic)ClassicStandby(feet,pitch,sin,cos);
         else A319StandbyReadouts(feet,heading,pitch,sin,cos);

@@ -38,7 +38,8 @@ internal sealed partial class Jet
         Box(Guard,badge,V(.093f,.045f,.008f));
         Legend(CeoType,badge+V(0,.012f,-.0048f),.0079f,Knob);
         Legend("CFM "+CeoEngineType,badge-V(0,.0001f,.0048f),.0064f);
-        Legend("FULL 27 / 40",badge-V(0,.013f,.0048f),.0053f,Knob);
+        Legend("FULL "+Mathf.RoundToInt(NeoLeadingAngle(1))+" / "+Mathf.RoundToInt(NeoTrailingAngle(1,0)),
+            badge-V(0,.013f,.0048f),.0053f,Knob);
     }
 
     void Neo19TransferPanel(int s)

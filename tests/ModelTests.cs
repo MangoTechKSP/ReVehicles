@@ -92,6 +92,63 @@ internal static class ModelTests
         Near(JetModel.HeatKw(1, 0), 0, 0, "paused heat");
         Check(JetModel.StallAngle(1) < JetModel.StallAngle(0), "flap-dependent stall");
     }
+    static void CheckCrewChairs()
+    {
+        foreach(Airliner type in Enum.GetValues(typeof(Airliner))){
+            bool bus=JetModel.IsAirbus(type);
+            float drop=bus?.34f:0,shift=bus?1.13f:0,x=bus?.53f:.52f;
+            bool upright=!bus||type==Airliner.A318||type==Airliner.A319||
+                         type==Airliner.A319Neo||type==Airliner.A321Ceo||type==Airliner.A320Neo||type==Airliner.A321Acf;
+            Check(JetModel.RaisedArm(type)==upright,type+" cockpit arm position");
+            bool Walk(float lateral,float height,float station)=>
+                JetModel.WalkClear(type,lateral,height-drop,station+shift);
+            // The full approach to the two seats includes the Airbus ramp.
+            for(int i=1652;i<=(bus?1896:1782);i++){
+                float z=i*.01f,h=bus?JetModel.WalkHeight(1,16.52f,z):1;
+                Check(JetModel.WalkClear(type,0,h,z),type+" flight deck centre route");
+            }
+            foreach(int s in new[]{-1,1}){
+                for(int i=0;i<=90;i++)
+                    Check(Walk(s*.01f*i,1,17.52f),type+" overhead traverse");
+                Check(Walk(s*.16f,.55f,17.24f),type+" low centre route");
+                Check(Walk(s*.20f,.55f,17.24f)!=upright,type+" stowed arm clearance");
+                Check(!Walk(s*.2999f,.64f,17.0999f),type+" rear shroud near plane");
+                Check(!Walk(s*x,.74f,17.16f),type+" headrest stop");
+                // Check the physical pick volumes independently from the eye
+                // margin. Use exact segment/slab clipping to the knob centres.
+                bool Occluded(float px,float py,float pz){
+                    for(int k=0;k<(upright?4:3);k++){
+                        var box=JetModel.ChairPart(bus,k);
+                        float enter=0,exit=1;
+                        bool Slab(float a,float b,float mid,float size){
+                            if(Math.Abs(a-b)<1e-6f)return Math.Abs(a-mid)<=size*.5f;
+                            float lo=(mid-size*.5f-a)/(b-a),hi=(mid+size*.5f-a)/(b-a);
+                            enter=Math.Max(enter,Math.Min(lo,hi));
+                            exit=Math.Min(exit,Math.Max(lo,hi));
+                            return enter<=exit;
+                        }
+                        foreach(int side in new[]{-1,1}){
+                            enter=0;exit=1;
+                            if(Slab(s*x,px,box.x*side,box.width)&&
+                               Slab(.79f-drop,py-drop,box.y,box.height)&&
+                               Slab(17.52f+shift,pz+shift,box.z,box.depth))return true;
+                        }
+                    }
+                    return false;
+                }
+                Check(Occluded(s*x,.74f,16.95f),type+" headrest occludes aft clicks");
+                Check(!Occluded(0,1.13f,16.69f),type+" overhead switches");
+                if(bus){
+                    Check(!Occluded(-.251f,.36f,18.048f),type+" FCU speed");
+                    if(upright)Check(!Occluded(-.228f,.068f,17.408f)&&!Occluded(-.208f,.069f,17.469f),
+                        type+" weather radar and pedestal dimmer");
+                }else{
+                    Check(!Occluded(.068f,.15f,17.277f)&&!Occluded(.136f,.15f,17.277f)&&
+                        !Occluded(0,.135f,17.35f),type+" radio tuning and swap");
+                }
+            }
+        }
+    }
     static void CheckCabin()
     {
         float x, z;
@@ -1086,12 +1143,24 @@ internal static class ModelTests
         Near((15.99f-JetModel.NeoCenter)/9+8*(3.35f-JetModel.NeoCenter)/9,0,1e-5,"Airbus static moment");
         Near(JetModel.DynamicLoad(1.225f,100,true),750.925,.01,"Airbus reference area");
         float[] slatAngle={0,18,22,22,27},aftAngle={0,10,15,20,40};
+        Check(JetModel.HasSlatsOnly(Airliner.A320Neo),"A320-251N slats-only selection");
+        Near(JetModel.NeoTrailing(.25f,1),0,1e-6,"A320-251N trailing retracted in CONF 1");
+        Near(JetModel.NeoTrailing(.25f,.5f),5,1e-6,"A320-251N CONF 1 transit");
+        Near(JetModel.HighLift(Airliner.A320Neo,.25f,1),.25*18/27,1e-6,"A320-251N slats-only lift");
+        Near(JetModel.HighLift(Airliner.A320Neo,.25f,0),.25*18/27+.75*10/40,1e-6,"A320-251N 1+F lift");
+        Near(JetModel.HighLift(Airliner.A320Neo,1,1),1,1e-6,"A320-251N FULL lift");
+        for(int i=0;i<=100;i++){
+            float pos=i*.01f;
+            Near(JetModel.NeoTrailing(pos,1),JetModel.A318Trailing(pos,1),1e-5,"LEAP-1A full flap schedule");
+            Check(JetModel.NeoTrailing(pos,1)<=JetModel.NeoTrailing(pos,0),"A320-251N slat-only envelope");
+        }
         for(int k=0;k<5;k++){
             Near(JetModel.NeoSlat(k*.25f)*27,slatAngle[k],1e-5,"Airbus slats");
             Near(JetModel.NeoTrailing(k*.25f),aftAngle[k],1e-5,"Airbus trailing edge");
         }
         Console.WriteLine("PASS A320neo: 174 seats, walk path, load datum, reference area, slats and flaps");
         CheckCabin();
+        CheckCrewChairs();
         CheckFlight();
         Near(JetModel.DragCredit(false,500,140),0,1e-6,"wind delta is additive");
         Near(JetModel.DragCredit(true,500,0),0,1e-6,"zero measured load");

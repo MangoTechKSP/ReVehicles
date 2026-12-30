@@ -122,18 +122,18 @@ public sealed partial class RVJet
                 ? "选装陡峭进近由玩家手飞，最大参考下滑角 5.5°，不会自动捕获下滑道或拉平。发动机运行，空中高于 30 米，先收减速板，在顶板或部件菜单开启 STEEP APPR。断开自动驾驶，放下起落架和 FULL 襟翼，等效空速不超过 177 节时选减速板 FULL，在最后进近前确认 ACTIVE。参考速度比常规进近增加 8 节。\n\n只有 3、4 号扰流板对称升至 30°。画面在约 117 和 90 英尺提示 STANDBY，85 英尺收至 8°，63 英尺提示 FLARE。收油门手动拉平，两侧主轮接地后自动展开地面扰流板。复飞时加大油门并确认收回减速板。读档后需重新预选。"
                 : "Fly manually. The optional steep approach aids slopes up to 5.5° without tracking a glide path or flaring automatically. Above 30 m with engines running and speed brakes stowed, select STEEP APPR overhead or in the part menu. Disconnect AP, lower gear and select FULL flaps. At or below 177 kt EAS set speed brakes FULL and confirm ACTIVE before final. Add 8 kt to the usual reference speed.\n\nPanels 3 and 4 extend to 30°. Visual STANDBY cues appear at 117 and 90 ft. At 85 ft the panels retract to 8°. FLARE appears at 63 ft. Idle and flare manually. Both mains loaded at idle deploy ground spoilers. For a go-around, advance thrust and confirm speed brakes retracted. Re-arm after reloading.";
         }
-        if(aircraft==Airliner.A319Neo){
-            if(guideIndex==0)body.text=guideChinese
+        if(airbus&&!JetModel.IsCeo(aircraft)){
+            if(aircraft==Airliner.A319Neo&&guideIndex==0)body.text=guideChinese
                 ? "在飞机库搜索 A319neo，单独放置 A319-151N，指派飞行员并在部件菜单打开 Flight deck。驾驶舱 2 席，经济舱 26 排共 156 席。两台 LEAP-1A24 合计额定起飞推力 213.6 千牛。参考运营空重 41.625 吨，满油另加 18.636 吨。WV055 参考最大起飞重量为 75.5 吨，最大着陆重量为 63.9 吨。"
                 : "Search the SPH for A319neo. Place the A319-151N alone, assign a pilot and open Flight deck from the part menu. It seats two pilots and 156 economy passengers in 26 rows. The LEAP-1A24 pair is rated at 213.6 kN. Reference operating empty mass is 41.625 t with 18.636 t of fuel when full. WV055 reference limits are 75.5 t at takeoff and 63.9 t at landing.";
             if(guideIndex==1)body.text+=guideChinese
                 ? "\n\n两侧外部的 PFD/ND XFR 按钮各自交换本侧的飞行和导航画面。ECAM/ND XFR 旋钮选 CAPT 或 F/O，把系统页转至对应的导航屏，选 NORM 恢复。"
                 : "\n\nUse the outboard PFD/ND XFR button on either side to swap that pilot's flight and navigation displays. Turn ECAM/ND XFR to CAPT or F/O to route the system page to that pilot's navigation display. NORM restores the usual layout.";
-            if(guideIndex==4)body.text+=guideChinese
+            if(aircraft==Airliner.A319Neo&&guideIndex==4)body.text+=guideChinese
                 ? "\n\n沿第 10 排前后两条横向通道可到达固定翼上出口。点击遮光板和椅背桌板操作。第 9、10、26 排的椅背没有桌板。部件菜单可调客舱亮度。"
                 : "\n\nCross ahead of or behind row 10 to reach the fixed overwing exits. Click a window shade or seatback table to move it. Seatbacks in rows 9, 10 and 26 have no tables. Adjust cabin brightness from the part menu.";
         }
-        if(JetModel.IsShortBus(aircraft)||classic){
+        if(airbus&&aircraft!=Airliner.A320Ceo){
             if(aircraft==Airliner.A319&&guideIndex==0)body.text=guideChinese
                 ? "在飞机库搜索 A319-112，单独放置飞机并指派飞行员。通过右键菜单打开 Flight deck。CFM56-5B6 双发，参考运营空重 39.725 吨，标准油箱可装约 19.004 吨燃油。驾驶舱 2 席，前两排 8 席，经济舱 116 席。第 22 排只有右侧 22E 和 22F。"
                 : "Place the A319-112 alone in the SPH, assign a pilot and open Flight deck from the part menu. It has two CFM56-5B6 engines, a reference operating empty mass of 39.725 t and 19.004 t of usable fuel. There are two pilots, eight seats in the first two rows and 116 economy seats. Row 22 has only 22E and 22F on the right.";
@@ -144,14 +144,14 @@ public sealed partial class RVJet
                 ? "\n\n左键点击客舱窗帘开关遮光板。1L 登机梯默认启用。完全关闭 1L 后，可在右键菜单或 Flight deck 切换 1L stairs。开门时先开门再展梯，关闭时先收梯再关门，全程约 12 秒。飞机移动时会加速收回。登机梯只供观看，不提供碰撞支撑。"
                 : "\n\nClick a cabin window to move its shade. The 1L stairs are selected by default. With 1L fully shut, change 1L stairs from the part menu or Flight deck. The door opens before the stairs deploy and closes after they retract. Allow 12 seconds each way. Unsafe motion triggers fast retraction. These stairs have no walkable surface.";
         }
-        if(JetModel.IsCeo(aircraft)||aircraft==Airliner.A319Neo){
+        if(airbus){
             if(aircraft==Airliner.A320Ceo&&guideIndex==0)body.text=guideChinese
                 ? "在飞机库搜索 A320-214，单独放置带翼尖围板的 CFM56-5B4 机型，指派有控制权限的飞行员。通过右键菜单打开 Flight deck。驾驶舱 2 席，前 3 排 12 个客座，后 23 排 138 个客座。参考运营空重为 41.244 吨，标准油箱可装约 19.004 吨燃油。"
                 : "Search the SPH for A320-214 with wingtip fences and CFM56-5B4 engines. Place it alone, assign a pilot and select Flight deck from the part menu. There are two pilot seats, 12 passenger seats in three forward rows and 138 in the next 23 rows. Reference operating empty mass is 41.244 t with room for 19.004 t of fuel.";
             if(guideIndex==1)body.text+=guideChinese
                 ? "\n\n用中央面板上的 ENG、DOOR、WHEEL、F/CTL 和 STS 切换系统显示页。点击 CHRONO 操作计时器。左右驾驶位的桌板可分别收放。"
                 : "\n\nUse ENG, DOOR, WHEEL, F/CTL and STS on the centre panel to select a system page. Click CHRONO to operate the timer. Each pilot has a separate retractable table.";
-            if((aircraft==Airliner.A319||aircraft==Airliner.A319Neo)&&guideIndex==2)body.text+=guideChinese
+            if((aircraft==Airliner.A319||aircraft==Airliner.A319Neo||aircraft==Airliner.A320Neo)&&guideIndex==2)body.text+=guideChinese
                 ? "\n\n地面低速选择 1 时，1+F 放出 18° 缝翼和 10° 襟翼。加速至约 210 节等效空速时襟翼自动收回，缝翼保持伸出。FULL 时缝翼 27°，襟翼 40°。"
                 : "\n\nAt low taxi speed, selecting 1 gives 1+F with 18° slats and 10° flaps. Near 210 kt equivalent airspeed the flaps retract automatically while the slats remain out. FULL gives 27° slats and 40° flaps.";
             if(aircraft==Airliner.A320Ceo&&guideIndex==2)body.text+=guideChinese
@@ -246,6 +246,9 @@ public sealed partial class RVJet
         if(aircraft==Airliner.B738 && guideIndex==0)body.text=(guideChinese
             ? "选择带融合式翼梢小翼的 737-800W。驾驶舱 2 席，头等舱 12 席，经济舱 148 席。第 13 排只设 B、C、D、E 座。飞机基准运营空重 41.412 吨，满油另加 20.897 吨。两台 CFM56-7B26 合计额定起飞推力 233.98 千牛。\n\n"
             : "Select the 737-800W with blended winglets. There are two pilot seats, 12 first-class seats and 148 economy seats. Row 13 has only B, C, D and E. Operating empty mass is 41.412 t, with up to 20.897 t of fuel. The two CFM56-7B26 engines have a combined takeoff rating of 233.98 kN.\n\n")+body.text;
+        if((aircraft==Airliner.Max9||aircraft==Airliner.Max8)&&guideIndex==4)body.text+=guideChinese
+            ? "\n\n中央操纵台后部有两部电台。左旋钮调 1 MHz，右旋钮调 25 kHz。左键增加，右键减少，双箭头交换工作与备用频率。按 MIC 选择发送电台，绿灯标出当前选择。点击任一 CDU 屏幕右下方的 6R 键向塔台请求放行。"
+            : "\n\nFind the two radios on the aft pedestal. Use the left knob for 1 MHz and the right knob for 25 kHz. Left-click to increase and right-click to decrease. Use the double arrow to swap active and standby. Press MIC to transmit on that radio. Its green bar shows the selection. Use the bottom right line key (6R) on either CDU to request clearance.";
         if(max8 && guideIndex==0)body.text=(guideChinese
             ? "选择标准型 737 MAX 8。驾驶舱有两个座位，客舱前 3 排每排 4 座，后 25 排每排 6 座，共 162 个客座。模组空重 48 吨，满油另加 20 吨。\n\n"
             : "Select the standard 737 MAX 8. There are two pilot seats and 162 passenger seats, with three rows of four and 25 rows of six. This model weighs 48 t empty and carries up to 20 t of fuel.\n\n")+body.text;
@@ -300,9 +303,9 @@ public sealed partial class RVJet
         },
         {
             "驾驶舱与通讯",
-            "点 Captain、First officer、Cabin 切换机长、副驾和客舱。小键盘 1、3、5 同样切换，0 退出。8/2 前后，4/6 左右，7/9 降升视点。\n\n中键转头观察头顶板。舱灯、舱门和发动机开关从左到右排列。主仪表中央是起落架手柄。中央操纵台左侧为减速板，右侧襟翼杆靠后部分放出、靠前部分收起。红色手柄控制停车刹车。\n\n在 Flight deck 面板用 MHz 左右的按钮调 COM 1，步进 25 kHz。点 Request clearance 发送请求。Tower offline 表示没有接入塔台服务，发送请求并不代表已收到许可。",
+            "点 Captain、First officer、Cabin 切换机长、副驾和客舱。小键盘 1、3、5 同样切换，0 退出。8/2 前后，4/6 左右，7/9 降升视点。\n\n中键转头观察头顶板。舱灯、舱门和发动机开关从左到右排列。主仪表中央是起落架手柄。中央操纵台左侧为减速板，右侧襟翼杆靠后部分放出、靠前部分收起。红色手柄控制停车刹车。\n\n在 Flight deck 面板用 MHz 左右的按钮调当前发射频率，步进 25 kHz。点 Request clearance 发送请求。Tower offline 表示没有接入塔台服务，发送请求并不代表已收到许可。",
             "Cockpit and radio",
-            "Choose Captain, First officer or Cabin. Keypad 1, 3 and 5 select the same views. Keypad 0 exits. Use 8/2 to move forward/back, 4/6 to move sideways and 7/9 to lower/raise the view.\n\nLook up with the middle mouse button. The overhead controls operate lights, doors and engines from left to right. Find the gear lever in the center of the main panel. The center pedestal has a speed brake on the left and flap lever on the right. Click the aft part to extend flaps or the forward part to retract. The red lever operates the parking brake.\n\nTune COM 1 in 25 kHz steps beside the MHz readout on the Flight deck panel. Select Request clearance. Tower offline means no tower service is connected. A transmission alone is not clearance."
+            "Choose Captain, First officer or Cabin. Keypad 1, 3 and 5 select the same views. Keypad 0 exits. Use 8/2 to move forward/back, 4/6 to move sideways and 7/9 to lower/raise the view.\n\nLook up with the middle mouse button. The overhead controls operate lights, doors and engines from left to right. Find the gear lever in the center of the main panel. The center pedestal has a speed brake on the left and flap lever on the right. Click the aft part to extend flaps or the forward part to retract. The red lever operates the parking brake.\n\nTune the active radio in 25 kHz steps beside the MHz readout on the Flight deck panel. Select Request clearance. Tower offline means no tower service is connected. A transmission alone is not clearance."
         },
         {
             "进近与着陆",

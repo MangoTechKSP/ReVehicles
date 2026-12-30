@@ -73,6 +73,7 @@ Each row is one aircraft. The order prioritizes the first pair, then common deri
 | 52 | P4 | Airbus A220-300 | 55-90 | Geared turbofans and five-abreast cabin |
 | 53 | P4 | ATR 72-600 | 65-105 | Propeller governing, high wing and rear boarding |
 | 54 | P4 | De Havilland Canada Dash 8-400 | 55-95 | Tall landing gear and six-blade propellers |
+| 55 | P4 | [Concorde](Concorde.md) | 170-260 | First after the existing passenger queue. Four period liveries, moving nose and visor, variable intakes, reheat, fuel trim, engineer station and two passenger cabins |
 
 ## Later branches
 
@@ -82,10 +83,17 @@ Each row is one aircraft. The order prioritizes the first pair, then common deri
 | P5 | Large freighters | 747-400F, 747-8F, 767-300F, 777F, A330-200F | Nose or side loading as applicable, kneeling or level floors, cargo crew deck and ground support | 55-110 |
 | P5 | Special-service derivatives | C-40A, P-8A, E-7A, A319CJ transport, A320-family government transport | Variant-specific exterior fairings, antennas, cabins, crew stations and flight behavior | 45-95 |
 | P6 | Trainers and touring aircraft | Cessna 152, 172S, 182T, Piper PA-28, Cirrus SR22 | Piston engine, mixture, propeller, fixed gear, small cockpit and direct controls | 30-65 |
+| P6 | Light piston twins | Diamond DA62 | Twin piston engines, independent propellers, retractable gear, passenger cabin and baggage compartments | 40-80 |
 | P6 | Business and private aircraft | Beechcraft King Air C90, 350, 360, Pilatus PC-12, Citation CJ3+, Gulfstream G650ER, Falcon 7X, BBJ and ACJ | Pressurized cabins, turboprops, business jets, stairs, furnishings and baggage bays | 45-105 |
 | P7 | Historic heavy transport | Antonov An-225 Mriya | Six engines, twin fins, nose loading, kneeling gear and an accessible cargo hold | 150-240 |
 
-The requested name "CA62" remains an open identification item. The Diamond DA62 is a possible candidate. Confirm the designation before choosing dimensions or starting its model. The King Air family is listed separately.
+## Long-term requests after the passenger program
+
+Finish the passenger queue first. Keep the previously requested freighters, special missions, general aviation and large transports in the plan. After those commitments, study the F-22 and J-20 as flight and handling simulations, followed by a Lamborghini road car (variant to be selected) and the Yangwang U9 Xtreme. These are planning entries only. A car needs its own suspension, tire contact, steering, drivetrain and interior validation.
+
+Following the first two fighter aircraft, evaluate further fighters against the same visual, handling and performance checks. Extend the road lineup to other well-documented sports cars and production vehicles after the two initial examples.
+
+The maritime program follows those commitments. Begin with the Gerald R. Ford class and Fujian, then passenger liners, cruise ships and merchant cargo vessels. Each ship needs hull lines, displacement and flotation, trim, propulsion and steering, deck and bridge access, sea-state behavior, distant views and measured performance. Document ship-specific features separately and distinguish reconstructed details from measured ones.
 
 ## Release record
 

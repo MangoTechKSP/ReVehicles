@@ -10,8 +10,7 @@ internal sealed partial class Jet
         const float front=16.54f,end=-6.105f,start=15.5f,stop=-5.30f;
         Box(0x434f61,V(0,-.505f,(front+end)*.5f),V(3.66f,.05f,front-end));
         Box(0x25384a,V(0,-.477f,(start+stop)*.5f),V(.577f,.006f,start-stop));
-        Box(0x4b5062,V(0,-.59f,16.782f),V(.784f,.061f,.641f),Quaternion.Euler(25,0,0));
-        Box(0x404657,V(0,-.839f,17.326f),V(1.93f,.058f,.712f));
+        AirbusDeckRamp();
         for(int s=-1;s<=1;s+=2){
             Box(0x434f61,V(1.027f*s,-.505f,16.97f),V(1.27f,.05f,.86f));
             Box(0xb3c9bb,V(.276f*s,-.471f,(start+stop)*.5f),V(.012f,.005f,start-stop));

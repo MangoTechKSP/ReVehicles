@@ -1,5 +1,15 @@
 # Change log
 
+## 0.0.17-alpha.2 - Flight deck seats and instruments
+
+- Replace the 737 passenger-derived pilot seats and rework the Airbus seats across 17 aircraft. Add contoured cushions, pile and woven covers, piping, straps, latches, rear fittings and family-specific seat mechanisms.
+- Close missing sidewall and floor sections. Match the Airbus entrance ramp to the walk camera. Give the camera a clearance margin around the seat and prevent control clicks through headrests.
+- Put 737 MAX tuning and transfer controls on the two pedestal radios. Persist the two tuning memories and selected transmitter. Either CDU can request clearance from a connected tower using 6R.
+- Fit the A320neo and A321neo with stacked ECAM, independent display transfer, two VHF radios and sliding tables. Show fixed exits separately from moving doors.
+- Synchronize A320-251N slats-only and 1+F indications, flap extension, force estimates and guidance. Keep 40 degrees at FULL for this LEAP-1A variant.
+- Confirm the Diamond DA62 in the light aircraft plan. Schedule Concorde directly after the current passenger queue with its own period livery and systems checklist.
+- Add a focused Unity seat preview, material and UV checks and the A319neo to the default fleet run. Retain the single GameData/ReVehicles installation root.
+
 ## 0.0.17-alpha.1 - Airbus A319-151N
 
 - Add a 35.80 m sharklet wing and two LEAP-1A24 engines with raked lips, 18 fan blades per engine, distinct core and bypass flow paths and a separate distant model.

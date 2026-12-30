@@ -267,6 +267,7 @@ internal sealed partial class Jet
         if(palette)UnityEngine.Object.Destroy(palette);
         if(grain)UnityEngine.Object.Destroy(grain);
         if(grainNormal)UnityEngine.Object.Destroy(grainNormal);
+        foreach(var map in seatMaps)if(map)UnityEngine.Object.Destroy(map);
         if(atlas)UnityEngine.Object.Destroy(atlas);
         if(glassMat)UnityEngine.Object.Destroy(glassMat);
         foreach(var m in mats.Values)UnityEngine.Object.Destroy(m);
