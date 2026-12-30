@@ -2,11 +2,21 @@
 
 **[Download an install ZIP from Releases](https://github.com/MangoTechKSP/ReVehicles/releases)**. Choose the attached `ReVehicles-*.zip`. Extract it beside `KSP_x64.exe` to merge `GameData`. If you are already in `GameData`, copy only the `ReVehicles` folder. GitHub's automatic source archives do not contain the built plugin.
 
-Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W, Airbus A320-214, Boeing 737-700, Airbus A319-112, Boeing 737-900ERW, Airbus A321-231, Boeing 737-300, Boeing 737-400, Boeing 737-500, Boeing 737-600, Boeing 737-200 Advanced, Airbus A318-112, Airbus A319neo (A319-151N) and Airbus A321XLR (A321-253NY).
+Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W, Airbus A320-214, Boeing 737-700, Airbus A319-112, Boeing 737-900ERW, Airbus A321-231, Boeing 737-300, Boeing 737-400, Boeing 737-500, Boeing 737-600, Boeing 737-200 Advanced, Airbus A318-112, Airbus A319neo (A319-151N) Airbus A321XLR (A321-253NY) and Boeing 747-400.
 
 **Engineering preview.** No in-game qualification yet. Do not rely on these builds for a career save. See [flight readiness](docs/validation.md) and the [fleet plan](docs/fleet.md).
 
 Each aircraft has one PART and one controller derived from ModuleCommand. Its rigid body carries the loads. Separate visual transforms animate the doors, controls and elastic response. The project does not distribute KSP or Unity assemblies.
+
+## Boeing 747-400 engineering preview
+
+![Boeing 747-400 in Unity](Pics/747-400-apron.png)
+
+[Flight deck](Pics/747-400-flight-deck.png) | [Upper deck](Pics/747-400-upper.png) | [Cabin](Pics/747-400-economy.png) | [Stairs](Pics/747-400-stairs.png) | [Ground lights](Pics/747-400-taxi-lights.png) | [Slides](Pics/747-400-evac-all.png) | [Liveries](Pics/747-400-liveries.png)
+
+Place the 747-400 alone in the SPH. Open Flight deck and select Explore cabin to enter near 2L. Face aft to climb the stairs. Walk forward on the upper deck to reach the cockpit. Click the closed door to enter. See the [aircraft guide](docs/747-400.md) for engines, high lift, seat screens, bins and limitations.
+
+All aircraft now support selectable emergency slides through Ground services / slides. For normal boarding, leave them stowed. With the gear down, park, brake, shut down, let the fans spool down and open the chosen exits fully before deployment. Use ground service to repack before closing the exits. The optional ReCivil airport picker can select available start sites. Numbered stand assignment is still pending.
 
 ## Flight deck update
 
@@ -26,7 +36,7 @@ The part menu has a persistent **Aural warnings** switch. A stall or unsafe land
 
 The A321-253NY has a 182-seat cabin, two plugged third exits and an optional forward ACT installed. Use the FUEL key on the ECAM panel to inspect transfers. Read the mass notes before taking full fuel.
 
-All 18 aircraft start with the [flight deck door closed](Pics/A321XLR-door-closed.png). From Explore cabin, select Walk, drag with the right or middle mouse button to turn and walk with WASD. Q and E control eye height. Click either face of the door or use Open door on the view strip. Step away if the leaf pauses. [Walk through](Pics/A321XLR-door-open.png) and use Shut door. The part menu and Flight deck window also control this door. Boarding doors remain independent.
+All 19 aircraft start with the [flight deck door closed](Pics/A321XLR-door-closed.png). From Explore cabin, select Walk, drag with the right or middle mouse button to turn and walk with WASD. Q and E control eye height. Click either face of the door or use Open door on the view strip. Step away if the leaf pauses. [Walk through](Pics/A321XLR-door-open.png) and use Shut door. The part menu and Flight deck window also control this door. Boarding doors remain independent.
 
 ![Airbus A319neo in Unity](Pics/A319neo-apron.png)
 

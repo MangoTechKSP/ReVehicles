@@ -53,8 +53,17 @@ internal sealed partial class Jet
         neo=JetModel.IsAirbus(type);
         max8=type==Airliner.Max8;
         loft=vintage||six?ClSections():MaxSections(AftShift);
-        root=new GameObject(original?"737-200 Advanced":six?"737-600":cl500?"737-500":cl400?"737-400":cl300?"737-300":classic?"A321-231":er?"737-900ER":a318?"A318-112":a319n?"A319-151N":a319?"A319-112":seven?"737-700":ceo?"A320-214":xlr?"A321XLR":acf?"A321neo":neo?"A320neo":ng?"737-800":max8?"737-8":"737-9").transform;
+        root=new GameObject(jumbo?"747-400":original?"737-200 Advanced":six?"737-600":cl500?"737-500":cl400?"737-400":cl300?"737-300":classic?"A321-231":er?"737-900ER":a318?"A318-112":a319n?"A319-151N":a319?"A319-112":seven?"737-700":ceo?"A320-214":xlr?"A321XLR":acf?"A321neo":neo?"A320neo":ng?"737-800":max8?"737-8":"737-9").transform;
         root.SetParent(parent,false);
+        if(jumbo){
+            Begin("747-400 pressurised shell",root,Vector3.zero);
+            JumboBody();
+            for(int s=-1;s<=1;s+=2)JumboWing(s);
+            JumboTail();JumboGear();ExteriorFixtures();Flush();
+            highRenderers=root.GetComponentsInChildren<Renderer>(true);
+            if(!parent)EnsureCabin();
+            return;
+        }
         Begin("Pressure vessel",root,Vector3.zero);
         if(neo)AirbusBody();else Shell();
         foreach(int s in new[]{-1,1}) {
@@ -67,6 +76,7 @@ internal sealed partial class Jet
         if(er)ErSkid();
         if(cl400)FourSkid();
         Flush();
+        ExteriorFixtures();
         if(vintage)BuildClTracks();
         highRenderers=root.GetComponentsInChildren<Renderer>(true);
         if(!parent)EnsureCabin();
@@ -75,16 +85,17 @@ internal sealed partial class Jet
     {
         if(cabin)return;
         cabin=Begin("Cabin",root,Vector3.zero);
-        if(classic)ClassicCabin();else if(xlr)XlrCabin();else if(acf)AcfCabin();else if(neo)AirbusCabin();else Interior();
-        int lightCount=a318||original||six||cl500?7:cl400?9:er?11:(a319||a319n)?8:(seven||cl300)?8:longBus?12:10;
+        if(jumbo){JumboCabin();JumboDisplays();JumboDeck();JumboBulkhead();}else if(classic)ClassicCabin();else if(xlr)XlrCabin();else if(acf)AcfCabin();else if(neo)AirbusCabin();else Interior();
+        int lightCount=jumbo?23:a318||original||six||cl500?7:cl400?9:er?11:(a319||a319n)?8:(seven||cl300)?8:longBus?12:10;
         for(int i=0;i<lightCount;i++){
             var lamp=new GameObject("Indirect light").AddComponent<Light>();
             lamp.transform.SetParent(cabin,false);
             lamp.transform.localPosition=V(0,i==lightCount-1?.9f:1.41f,a318?-2.21f+i*3.28f:original||six||cl500?-1.87f+i*3.27f:cl400?-7.2f+i*3.13f:er?-12.7f+i*3.32f:(a319||a319n)?-4.53f+i*3.15f:(seven||cl300)?-4.42f+i*3.12f:longBus?-15.13f+i*3.06f:neo?-8.64f+i*2.99f:shortBoeing?-10.11f+i*3.06f:-11.7f+i*3.25f);
-            lamp.range=4.8f;lamp.intensity=1.34f;lamp.color=new Color(.75f,.855f,1);
+            if(jumbo)lamp.transform.localPosition=i<17?V(0,1.78f,31.35f-i*3.31f):V(0,4.15f,28.52f-(i-17)*3.52f);
+            lamp.range=jumbo?5.7f:4.8f;lamp.intensity=1.34f;lamp.color=new Color(.75f,.855f,1);
             lamp.renderMode=LightRenderMode.ForceVertex;
         }
-        if(!neo)DeckMotion();
+        if(!neo&&!jumbo)DeckMotion();
         BuildDeckDoor();
         Flush();cockpitFinish=false;
         CabinLighting(true);
@@ -257,6 +268,7 @@ internal sealed partial class Jet
     }
     void Ball(int rgb,Vector3 center,Vector3 radii,int sides=16)
     {
+        if(rgb==WingStrobe||rgb==RedLens||rgb==GreenLens)RememberLens(rgb,center);
         Grid(rgb,sides,sides/2,(u,v)=>{
             float l=(v-.5f)*Mathf.PI;
             return center+Vector3.Scale(radii,V(Mathf.Cos(l)*Mathf.Cos(u*Tau),Mathf.Sin(l),Mathf.Cos(l)*Mathf.Sin(u*Tau)));
@@ -264,6 +276,7 @@ internal sealed partial class Jet
     }
     internal void Release()
     {
+        ReVehicles.CloudLightBridge.Unregister(root);
         foreach(var mesh in contactMeshes)if(mesh)UnityEngine.Object.Destroy(mesh);
         contactMeshes.Clear();
         if(root)foreach(var mf in root.GetComponentsInChildren<MeshFilter>(true))UnityEngine.Object.Destroy(mf.sharedMesh);

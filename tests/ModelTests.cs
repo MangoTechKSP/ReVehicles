@@ -95,6 +95,15 @@ internal static class ModelTests
     static void CheckCrewChairs()
     {
         foreach(Airliner type in Enum.GetValues(typeof(Airliner))){
+            if(type==Airliner.B744){
+                for(int i=2624;i<=2818;i++){
+                    float z=i*.01f;
+                    Check(JetModel.WalkClear(type,0,3.65f,z),"747 upper approach");
+                    Check(!JetModel.WalkClear(type,.585f,3.42f,z),"747 observer/pilot seat exclusion");
+                }
+                Check(!JetModel.WalkClear(type,0,3.65f,28.2f),"747 pedestal stop");
+                continue;
+            }
             bool bus=JetModel.IsAirbus(type);
             float drop=bus?.34f:0,shift=bus?1.13f:0,x=bus?.53f:.52f;
             bool upright=!bus||type==Airliner.A318||type==Airliner.A319||
@@ -258,7 +267,7 @@ internal static class ModelTests
         foreach(Airliner type in Enum.GetValues(typeof(Airliner))){
             Check(JetModel.Resolve(type.ToString(),false,false,false)==type,"type round trip");
             float nose=JetModel.NoseStation(type),main=JetModel.MainStation(type);
-            Near((JetModel.Center(type)-main)/(nose-main),1f/9,1e-5,"wheel balance by type");
+            Near((JetModel.Center(type)-main)/(nose-main),type==Airliner.B744?.07f:1f/9,1e-5,"wheel balance by type");
             var labels=new System.Collections.Generic.HashSet<string>();
             var positions=new System.Collections.Generic.HashSet<Tuple<float,float>>();
             int capacity=JetModel.Capacity(type);
@@ -280,7 +289,7 @@ internal static class ModelTests
             Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
             Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
         }
-        Check(total==2708,"all eighteen cabin manifests");
+        Check(total==3007,"all nineteen cabin manifests");
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
         for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
         Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
@@ -302,7 +311,7 @@ internal static class ModelTests
             Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
             Near(sink,0,.001,"737-800W settled sink rate");
         }
-        Console.WriteLine("PASS eighteen typed variants, legacy configuration, 2708 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+        Console.WriteLine("PASS nineteen typed variants, legacy configuration, 3007 seat labels, 737-800W cabin, takeoff thrust and nine drops");
     }
     static void CheckCl500()
     {
@@ -1220,6 +1229,7 @@ internal static class ModelTests
 
     static void Main()
     {
+        JumboPhysics.Run();
         PassageTests.Run();
         CheckAudio();
         CheckNg();

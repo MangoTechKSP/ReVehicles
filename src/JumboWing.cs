@@ -1,0 +1,199 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+internal sealed partial class Jet
+{
+    // Span stations at the planform break, pylons and control boundaries.
+    // Leading and trailing edges in metres aft of the radome.
+    static readonly float[] jqSpan={2.68f,6.2f,9.8f,13.3f,15.32f,18.85f,22.52f,25.2f,28.1f,30.22f,31.45f};
+    static float JumboLead(float x)=>18.46f+.917f*Mathf.Min(x,11.68f)+.816f*Mathf.Max(0,x-11.68f);
+    static float JumboRear(float x)=>34.58f+.296f*Mathf.Min(x,12.1f)+.609f*Mathf.Max(0,x-12.1f);
+    static float JumboChord(float x)=>JumboRear(x)-JumboLead(x);
+    internal static Vector3 JumboFoil(int s,float x,float t,float face)
+    {
+        float c=JumboChord(x),u=Mathf.Clamp01(t);
+        float thick=Mathf.Lerp(.141f,.097f,Mathf.Clamp01((x-3)/19));
+        float y=-1.01f+(x-3)*.0505f-.314f*Mathf.Pow(Mathf.Clamp01((x-17)/14.45f),2);
+        float incidence=Mathf.Lerp(.048f,-.022f,x/31.45f);
+        float camber=c*(.052f*u*(1-u)+incidence*(.36f-t));
+        float h=5*c*thick*(.2969f*Mathf.Sqrt(u)-.126f*u-.3516f*u*u+.2843f*u*u*u-.1015f*u*u*u*u);
+        return V(s*x,y+camber+face*h,JumboDatum-JumboLead(x)-c*t);
+    }
+
+    sealed class JumboPanelLink
+    {
+        internal Transform node;
+        internal int side,kind;
+        internal float t,span;
+        internal Vector3 rest,axis;
+    }
+    readonly List<JumboPanelLink> jumboSurfaces=new List<JumboPanelLink>();
+    readonly Transform[] jumboTips=new Transform[2];
+    readonly Transform[] jumboElevator=new Transform[4];
+    readonly Transform[] jumboRudder=new Transform[2];
+
+    void JumboWing(int s)
+    {
+        Transform parent=root;
+        Vector3 origin=Vector3.zero;
+        for(int j=0;j<jqSpan.Length-1;j++){
+            float a=jqSpan[j],b=jqSpan[j+1],mid=(a+b)*.5f;
+            float X(float u)=>Mathf.Lerp(a,b,u);
+            Vector3 pivot=JumboFoil(s,a,.372f,0);
+            var panel=Begin("747 spar "+s+" "+j,parent,pivot,origin);
+            jumboSurfaces.Add(new JumboPanelLink{node=panel,kind=0,side=s,t=a,span=b-a});
+            parent=panel;origin=pivot;
+            bool flap=j<=6&&j!=3;
+            bool aileron=j==3||j==7||j==8;
+            bool spoiler=j<=6&&j!=3;
+            float hinge=flap?.727f:aileron?.712f:1;
+            const float nose=.137f;
+            for(int face=-1;face<=1;face+=2){
+                float rear=face==1&&spoiler?.565f:hinge;
+                int color=face>0?0xc0c4c8:0xaeb5bc;
+                Grid(color,9,18,(u,v)=>JumboFoil(s,X(u),Mathf.Lerp(nose,rear,v),face),s!=face);
+                if(face==1){
+                    foreach(float line in new[]{.188f,.525f}){
+                        Grid(0x80878d,9,1,(u,v)=>JumboFoil(s,X(u),line+.002f*v,1)+V(0,.004f,0),s<0);
+                    }
+                    Grid(0x868b8b,1,5,(u,v)=>JumboFoil(s,a+.011f+.016f*u,.188f+.337f*v,1)+V(0,.004f,0),s<0);
+                    if(j==1||j==4||j==7){
+                        var p=JumboFoil(s,mid,.445f,1);
+                        Rod(Al,p,p+Vector3.up*.015f,.154f,32);
+                        Rod(Guard,p+Vector3.up*.014f,p+Vector3.up*.018f,.128f,32);
+                    }
+                }
+            }
+            // Underside is recessed at the inboard truck pocket.
+            Grid(0x60676d,8,1,(u,v)=>JumboFoil(s,X(u),hinge,2*v-1),s>0);
+            Grid(0x767e84,8,1,(u,v)=>JumboFoil(s,X(u),nose,2*v-1),s<0);
+            for(int edge=0;edge<2;edge++)
+                Grid(0x88929b,12,1,(u,v)=>JumboFoil(s,X(edge),Mathf.Lerp(.137f,hinge,u),v*2-1),s!=(edge==0?1:-1));
+            if(j==2||j==5)JumboEngine(s<0?(j==2?1:0):(j==2?2:3),panel,pivot);
+
+            Transform Move(string label,int kind,float chord,float x1,float x2,float face){
+                var p=JumboFoil(s,x1,chord,face);
+                var q=JumboFoil(s,x2,chord,face);
+                var leaf=Begin(label+" "+s+" "+j,panel,p,pivot);
+                jumboSurfaces.Add(new JumboPanelLink{node=leaf,side=s,kind=kind,t=mid,span=JumboChord(mid),rest=leaf.localPosition,axis=(q-p).normalized*s});
+                return leaf;
+            }
+            int pieces=j<2?2:j==2||j==5?3:2;
+            for(int k=0;k<pieces;k++){
+                float x1=X((float)k/pieces)+.004f,x2=X((float)(k+1)/pieces)-.004f;
+                int kind=j<2?1:mid<18.85f?2:3;
+                if(j==2&&k==1||j==5&&k==1)kind=10;
+                Move(kind==1?"747 Krueger":kind==10?"747 fixed nose":"747 variable camber",kind,nose,x1,x2,-.15f);
+                if(j==0&&k==1){
+                    var lamp=JumboFoil(s,mid+.66f,0,0);
+                    for(int n=-1;n<=1;n+=2){
+                        var pod=JumboFoil(s,mid+.66f+.14f*n,0,0);
+                        Ball(Guard,pod,V(.162f,.145f,.178f),16);
+                        Ball(LandingLens,pod+V(0,-.032f,.077f),V(.125f,.089f,.125f),16);
+                    }
+                    Beam(s<0?0:1,panel,lamp-pivot+V(0,-.124f,.263f),4.2f,s*2.6f,161,23);
+                }
+                for(int f=-1;f<=1;f+=2){
+                    Grid(f>0?Al:0xa5acb3,5,12,(u,v)=>JumboFoil(s,Mathf.Lerp(x1,x2,u),nose*v*v,f),s!=f);
+                }
+                Grid(Steel,6,1,(u,v)=>JumboFoil(s,Mathf.Lerp(x1,x2,u),nose,v*2-1),s>0);
+                for(int edge=0;edge<=1;edge++)
+                    Grid(Steel,12,1,(u,v)=>JumboFoil(s,edge==0?x1:x2,nose*u*u,2*v-1),s!=(edge==0?1:-1));
+            }
+            if(spoiler){
+                for(int k=0;k<2;k++){
+                    float x1=X(k*.5f)+.007f,x2=X(k*.5f+.5f)-.007f;
+                    Move("747 spoiler",4,.565f,x1,x2,1);
+                    for(int f=0;f<2;f++)Grid(f==0?0xb3b8bc:0x737d85,5,6,(u,v)=>
+                        JumboFoil(s,Mathf.Lerp(x1,x2,u),.565f+v*.162f,1)-V(0,.027f*f,0),s!=(f==0?1:-1));
+                    Grid(0x757e85,6,1,(u,v)=>JumboFoil(s,Mathf.Lerp(x1,x2,u),.727f,1)-V(0,.027f*v,0),s>0);
+                }
+            }
+            if(flap||aileron){
+                int count=flap?3:1;
+                for(int k=0;k<count;k++){
+                    float start=aileron?hinge:k==0?hinge:k==1?.779f:.927f;
+                    float end=aileron?1:k==0?.779f:k==1?.927f:1;
+                    var leaf=Move(aileron?"747 aileron":"747 Fowler "+k,aileron?8:5+k,start,a,b,0);
+                    for(int f=-1;f<=1;f+=2)Grid(aileron?0xbec4c9:k==0?0xa8afb6:0xd5d7da,9,6,(u,v)=>
+                        JumboFoil(s,Mathf.Lerp(a+.007f,b-.007f,u),Mathf.Lerp(start,end-.0009f,v),f),s!=f);
+                    for(int f=0;f<2;f++){
+                        Grid(0x83898d,8,1,(u,v)=>JumboFoil(s,X(u),f==0?start:end-.0009f,2*v-1),s!=(f==1?1:-1));
+                        Grid(0x92999c,8,1,(u,v)=>JumboFoil(s,X(f),Mathf.Lerp(start,end-.0009f,u),2*v-1),s!=(f==0?1:-1));
+                    }
+                    if(flap&&k==1){
+                        float x=X(j%2==0?.65f:.42f);
+                        var p=JumboFoil(s,x,.822f,-1);
+                        float len=JumboChord(x)*.417f;
+                        var carriage=Begin("747 flap track "+s+" "+j,leaf,p,pivot+leaf.localPosition);
+                        Grid(0xb8bec5,16,19,(u,v)=>{
+                            float h=Mathf.Sqrt(Mathf.Max(0,1-(2*v-1)*(2*v-1)));
+                            return p+V(.205f*h*Mathf.Sin(u*Tau),-.085f+h*.246f*Mathf.Cos(u*Tau),len*(.43f-v));
+                        },true);
+                        Rod(Steel,p+V(0,.05f,.12f),p+V(0,-.173f,-.54f),.054f);
+                    }
+                }
+            }
+            if(j==jqSpan.Length-2)JumboWinglet(s,panel,pivot);
+        }
+        Flush();
+    }
+
+    void JumboWinglet(int s,Transform parent,Vector3 origin){
+        var rootPoint=JumboFoil(s,31.45f,0,0);
+        var tip=Begin("747 winglet "+s,parent,rootPoint,origin);
+        jumboTips[s<0?0:1]=tip;
+        Vector3 W(float u,float t,float f){
+            float h=u*u;
+            var lower=JumboFoil(s,31.45f,t,f);
+            var upper=V(s*32.22f,1.607f,JumboDatum-49.73f-1.05f*t);
+            var p=Vector3.Lerp(lower,upper,h);
+            p.x+=s*(.174f*(u-h)+.038f*h*f*Mathf.Sin(t*Mathf.PI));
+            return p;
+        }
+        for(int f=-1;f<=1;f+=2){
+            Grid(Tip,20,17,(u,v)=>W(u,v,f),s!=f);
+            Grid(StripePaint,5,5,(u,v)=>W(Mathf.Lerp(.688f,.769f,u)+v*.111f,v,f*1.065f),s!=f);
+        }
+        Ball(s<0?RedLens:GreenLens,W(.227f,.084f,0),V(.088f,.049f,.171f),14);
+        Ball(WingStrobe,W(.23f,.979f,0),V(.062f,.046f,.086f),12);
+    }
+
+    void JumboSurfaces(float roll,float pitch,float yaw,float flap,float spoiler,float spool,JetModel.WingResponse wings,float dt){
+        float a=JumboModel.FlapPosition(flap),b=a/30f;
+        float previous=0;
+        foreach(var p in jumboSurfaces){
+            int s=p.side;
+            float x=p.t;
+            if(p.kind==0){
+                if(x<=2.7f)previous=0;
+                float tip=s<0?wings.left:wings.right;
+                float Def(float f)=>Mathf.Pow(Mathf.Clamp01((f-2.68f)/29.54f),1.73f)*tip;
+                float angle=Mathf.Atan2(Def(x+p.span)-Def(x),p.span)*Mathf.Rad2Deg;
+                p.node.localRotation=Quaternion.AngleAxis(s*(angle-previous),Vector3.forward);
+                previous=angle;continue;
+            }
+            if(p.kind==10)continue;
+            float degrees=0;Vector3 translation=Vector3.zero;
+            if(p.kind<=3){
+                float c=JumboModel.Leading(flap,p.kind<3);
+                degrees=c*(p.kind==1?19:24);
+                translation=V(0,-.029f*c,p.span*.035f*c);
+            }else if(p.kind==4){
+                degrees=52*Mathf.Max(spoiler,Mathf.Max(0,roll*s)*.73f);
+            }else if(p.kind==8){
+                degrees=roll*s*22-(x<16?b*8:0);
+            }else{
+                int k=p.kind-5;
+                float e=k==0?.42f:k==1?.79f:1.14f;
+                degrees=-a*e;
+                translation=V(0,-p.span*b*(k==0?.031f:k==1?.057f:.139f),-p.span*b*(k==0?.045f:k==1?.082f:.113f));
+            }
+            p.node.localPosition=p.rest+translation;
+            p.node.localRotation=Quaternion.AngleAxis(degrees,p.axis);
+        }
+        for(int i=0;i<4;i++)jumboElevator[i].localRotation=Quaternion.AngleAxis(pitch*23,jumboTailAxis[i]);
+        for(int i=0;i<2;i++)jumboRudder[i].localRotation=Quaternion.AngleAxis(-yaw*(i==0?27:24),jumboTailAxis[4+i]);
+        JumboEnginePose(spool,dt);
+    }
+}

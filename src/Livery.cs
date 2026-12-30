@@ -32,28 +32,57 @@ internal sealed partial class Jet
             Paint(slots[i]).color=new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
         }
     }
-    // Swept vector lettering follows the barrel curvature on both sides.
+    // Joined outlines in local title coordinates. Curvature is sampled on
+    // the actual pressure skin. Keep identical reading order on both sides.
     void Titles(int s)
     {
-        void Stroke(int key,float x,float y,float a,float b,float width){
-            float dx=a-x,dy=b-y,n=width*.5f/Mathf.Sqrt(dx*dx+dy*dy);
-            Grid(key,5,1,(u,v)=>{
-                float h=Mathf.Lerp(y,b,u)+(2*v-1)*dx*n;
-                float z=Mathf.Lerp(x,a,u)-(2*v-1)*dy*n+.17f*h;
-                return Skin(s,(original||six||cl500?11.27f:10.13f)+s*(z-2.15f),.49f+h*.49f,.012f);
-            },s<0);
+        Vector3 Surface(float x,float y){
+            float advance=x+.133f*y-2.081f;
+            if(jumbo)return JumboSide(s,14.14f-s*advance*1.672f,1.017f+y*1.272f,-.009f);
+            return Skin(s,(original||six||cl500?11.27f:10.13f)+s*advance,.49f+y*.49f,.009f);
         }
-        void Path(float ox,params float[] p){
-            for(int i=2;i<p.Length;i+=2)
-                Stroke(Title,ox+p[i-2],p[i-1],ox+p[i],p[i+1],.102f);
+        void Band(int ink,float x1,float x2,float y1,float x3,float x4,float y2){
+            Grid(ink,4,Mathf.Max(2,Mathf.CeilToInt(Mathf.Abs(y2-y1)*34)),(u,v)=>
+                Surface(Mathf.Lerp(Mathf.Lerp(x1,x2,u),Mathf.Lerp(x3,x4,u),v),Mathf.Lerp(y1,y2,v)),true);
         }
-        Path(0,0,0,0,.59f,.28f,.22f,.56f,.59f,.56f,0);
-        Path(.75f,0,0,.235f,.59f,.34f,.59f,.56f,0);
-        Path(.75f,.12f,.21f,.45f,.21f);
-        Path(1.50f,0,0,0,.59f,.06f,.59f,.49f,0,.55f,0,.55f,.59f);
-        Path(2.26f,.54f,.48f,.43f,.59f,.12f,.59f,0,.46f,0,.13f,.12f,0,.51f,0,.51f,.26f,.28f,.26f);
-        Path(3f,.12f,0,0,.12f,0,.47f,.12f,.59f,.43f,.59f,.55f,.47f,.55f,.12f,.43f,0,.1f,0);
-        Stroke(StripePaint,3.75f,.05f,4.13f,.57f,.155f);
-        Stroke(Title,4.03f,.05f,4.41f,.57f,.155f);
+        void Rect(float a,float b,float lo,float hi)=>Band(Title,a,b,lo,a,b,hi);
+        const float cap=.60f,stem=.102f;
+        // M. The diagonal shoulders meet at a shared valley and terminate
+        // flush against the stems. No overlapping caps at the acute joins.
+        Rect(0,stem,0,cap);
+        Rect(.522f,.624f,0,cap);
+        // Clip the two inner faces by building the shoulders as ruled strips.
+        void Shoulder(float side){
+            Grid(Title,4,15,(u,v)=>{
+                float y=Mathf.Lerp(.123f,.300f,u)+.30f*v;
+                return Surface(.312f+side*.210f*v,y);
+            },side<0);
+        }
+        Shoulder(-1);Shoulder(1);
+        // A. Split the crossbar at its true sloped intersections.
+        float outer(float h)=>.681f+.237f*h/cap;
+        float inner(float h)=>.794f+.195f*h/cap;
+        const float axis=.9885f;
+        Band(Title,outer(0),inner(0),0,outer(cap),axis,cap);
+        Band(Title,2*axis-inner(0),2*axis-outer(0),0,axis,2*axis-outer(cap),cap);
+        Band(Title,inner(.144f)-.001f,2*axis-inner(.144f)+.001f,.144f,inner(.233f)-.001f,2*axis-inner(.233f)+.001f,.233f);
+        Band(Title,inner(.483f)-.002f,2*axis-inner(.483f)+.002f,.483f,axis-.001f,axis+.001f,cap);
+        // N
+        Rect(1.367f,1.469f,0,cap);
+        Rect(1.809f,1.911f,0,cap);
+        Grid(Title,4,22,(u,v)=>Surface(1.469f+.34f*u,.455f*(1-u)+.145f*v),true);
+        // Rounded G and O. Use constant optical stroke weights and overshoot.
+        void Curve(float cx,float start,float end){
+            Grid(Title,64,4,(u,v)=>{
+                float angle=Mathf.Lerp(start,end,u);
+                return Surface(cx+(.311f-.106f*v)*Mathf.Cos(angle),.30f+(.312f-.096f*v)*Mathf.Sin(angle));
+            },true);
+        }
+        Curve(2.313f,.632f,Tau-.529f);
+        Rect(2.333f,2.586f,.226f,.313f);
+        Rect(2.486f,2.586f,.128f,.226f);
+        Curve(2.997f,0,Tau);
+        Band(StripePaint,3.416f,3.596f,0,3.756f,3.936f,cap);
+        Band(Title,3.681f,3.861f,0,4.021f,4.201f,cap);
     }
 }

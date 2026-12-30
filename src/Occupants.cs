@@ -11,7 +11,9 @@ internal sealed partial class Jet
         if(rows==null){
             var left=cabin.Find("Seating -1");
             var right=cabin.Find("Seating 1");
-            rows=xlr?new[]{left,right,cabin.Find("A321 XLR folding tables"),cabin.Find("A321 XLR sliding shades"),
+            rows=jumbo?new[]{cabin.Find("747 main seating"),cabin.Find("747 upper seating"),
+                cabin.Find("747 stairway"),cabin.Find("747 cabin furniture"),cabin.Find("747 upper crown")}:
+                xlr?new[]{left,right,cabin.Find("A321 XLR folding tables"),cabin.Find("A321 XLR sliding shades"),
                 cabin.Find("A321 XLR service modules")}:a319n?new[]{left,right,cabin.Find("A319neo folding tables"),cabin.Find("A319neo sliding shades"),
                 cabin.Find("A319neo service modules")}:a318?new[]{left,right,cabin.Find("A318 folding tables"),cabin.Find("A318 sliding shades"),
                 cabin.Find("A318 service modules")}:original?new[]{left,right,cabin.Find("737-200 folding tables"),cabin.Find("737-200 sliding shades"),

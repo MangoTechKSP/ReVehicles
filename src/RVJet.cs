@@ -19,7 +19,7 @@ public sealed partial class RVJet : ModuleCommand
     int lastLever;
     float equivalentKnots;
     float xlrMach,xlrCalibrated;
-    float PanelAirKnots=>aircraft==Airliner.A321Xlr?xlrCalibrated:equivalentKnots;
+    float PanelAirKnots=>IsJumbo?quadCas:aircraft==Airliner.A321Xlr?xlrCalibrated:equivalentKnots;
     float EffectiveFlap=>JetModel.HighLift(aircraft,flap,cleanOne,xlrTakeoffMix);
     public static IRVTower Tower { get; set; }
     [KSPField(isPersistant = true)] public int frequency = 118000;
@@ -150,8 +150,9 @@ public sealed partial class RVJet : ModuleCommand
     bool Requested(int index)=>(entryMask&(1<<index))!=0;
     void ToggleEntry(int index)
     {
+        if((slideMask&(1<<index))!=0){ScreenMessages.PostScreenMessage("Service slide before closing this exit.",3);return;}
         int before=entryMask;
-        entryMask=JetModel.SelectEntry(entryMask,index,!engine&&CanOpen());
+        entryMask=JetModel.SelectEntry(entryMask,index,!engine&&CanOpen(),IsJumbo?10:4);
         open=entryMask!=0;
         if(before==entryMask)ScreenMessages.PostScreenMessage("Park on wheels, stop engines, throttle and N1 at zero.",3);
     }
@@ -159,12 +160,14 @@ public sealed partial class RVJet : ModuleCommand
     {
         bool unsafeToOpen=!CanOpen()||engine;
         if(unsafeToOpen)entryMask=0;
+        entryMask|=slideMask;
         open=entryMask!=0;
-        doorL1=JetModel.LeafStep(doorL1,entryMask,0,dt,UseAirstairs,unsafeToOpen);
+        doorL1=JetModel.LeafStep(doorL1,entryMask,0,dt,UseAirstairs,unsafeToOpen&&(slideMask&1)==0);
         doorL2=JetModel.LeafStep(doorL2,entryMask,1,dt);
         doorR1=JetModel.LeafStep(doorR1,entryMask,2,dt);
         doorR2=JetModel.LeafStep(doorR2,entryMask,3,dt);
         door=Mathf.Max(Mathf.Max(doorL1,doorL2),Mathf.Max(doorR1,doorR2));
+        if(IsJumbo)AdvanceQuadExits(dt);
     }
     [KSPField(isPersistant = true)] public float door, gear = 1, spool, flap, spoiler;
     [KSPField(guiActive = true, guiName = "Annunciator")] public string alert = "Standby";
@@ -272,17 +275,18 @@ public sealed partial class RVJet : ModuleCommand
         acf=aircraft==Airliner.A321Acf||aircraft==Airliner.A321Xlr;
         LoadXlr();
         max8=aircraft==Airliner.Max8;
-        detent=airbus?Mathf.Clamp(detent,0,4):JetModel.RestoreFlaps(detent,namedFlaps);
+        detent=IsJumbo?Mathf.Clamp(detent,0,6):airbus?Mathf.Clamp(detent,0,4):JetModel.RestoreFlaps(detent,namedFlaps);
         lastLever=detent;
         cleanOne=JetModel.HasSlatsOnly(aircraft)?Mathf.Clamp01(cleanOne):0;
         namedFlaps=true;
         if(entryMask<0)doorL1=doorL2=doorR1=doorR2=door;
-        entryMask=JetModel.EntryMask(entryMask,open);
+        entryMask=IsJumbo&&entryMask>=0?entryMask&1023:JetModel.EntryMask(entryMask,open);
         open=entryMask!=0;
         model = Airframe.Install(part,aircraft);
         if(model&&Airframe.Find(model,out var initial)){
         if(initial.dualVhf)RestoreRadios(initial);
-            if(initial.er||initial.plainNg||initial.vintage)initial.NGStandbyKHz=ngStandby;
+            if(initial.jumbo)RestoreQuad(initial);
+            if(initial.jumbo||initial.er||initial.plainNg||initial.vintage)initial.NGStandbyKHz=ngStandby;
             if(initial.cl400){
                 fourCrush=float.IsNaN(fourCrush)?0:Mathf.Clamp01(fourCrush);
                 fourInspection=JetModel.FourInspection(fourInspection,fourCrush,false);
@@ -306,6 +310,7 @@ public sealed partial class RVJet : ModuleCommand
             initial.xlrFuel=xlrFuel;
             initial.xlrTakeoffMix=xlrTakeoffMix;
             initial.AirstairsSelected=UseAirstairs;
+            RestoreSlides(initial);
             initial.SetEntries(doorL1,doorL2,doorR1,doorR2,entryMask);
         }
         SelectPaint(livery);
@@ -325,21 +330,21 @@ public sealed partial class RVJet : ModuleCommand
     [KSPEvent(guiActive = true, guiName = "Flight deck")]
     public void Panel() => panel = !panel;
     [KSPEvent(guiActive = true, guiName = "Start / shut down engines")]
-    public void Engines() { if ((engine||!atmosphere.Conflict) && !open && door == 0) engine = !engine; }
+    public void Engines() { if (!SlidesOut && (engine||!atmosphere.Conflict) && !open && door == 0) engine = !engine; }
     [KSPEvent(guiActive = true, guiName = "Open / close boarding doors")]
     public void Boarding()
     {
-        if(open)entryMask=0;
-        else if(!engine&&CanOpen())entryMask=15;
+        if(open)entryMask=slideMask;
+        else if(!engine&&CanOpen())entryMask=IsJumbo?1023:15;
         open=entryMask!=0;
     }
     bool CanOpen() => JetModel.SafeDoor(contact, vessel.srfSpeed, spool, vessel.ctrlState.mainThrottle);
     [KSPEvent(guiActive = true, guiName = "Toggle landing gear")]
     public void Gear() { if (retract || (!contact && !vessel.Landed && !open && door == 0)) retract = !retract; }
     [KSPEvent(guiActive = true, guiName = "Toggle speed brakes")]
-    public void SpeedBrakes() => spoilers = !spoilers;
+    public void SpeedBrakes() { if(!WingSlides)spoilers=!spoilers; }
     [KSPEvent(guiActive = true, guiName = "Extend flaps")]
-    public void Extend() => SelectFlapDetent(Math.Min(airbus?4:8,detent+1));
+    public void Extend() => SelectFlapDetent(Math.Min(IsJumbo?6:airbus?4:8,detent+1));
     [KSPEvent(guiActive = true, guiName = "Retract flaps")]
     public void RetractFlaps() => SelectFlapDetent(Math.Max(0,detent-1));
 
@@ -362,6 +367,21 @@ public sealed partial class RVJet : ModuleCommand
     }
     void Draw(int id)
     {
+        GUILayout.BeginHorizontal();
+        if(GUILayout.Button("Flight")){services=lightPage=false;panelScroll=Vector2.zero;}
+        if(GUILayout.Button("Ground")){services=true;lightPage=false;panelScroll=Vector2.zero;}
+        if(GUILayout.Button("Lights")){lightPage=true;services=false;panelScroll=Vector2.zero;}
+        GUILayout.EndHorizontal();
+        panelScroll=GUILayout.BeginScrollView(panelScroll,GUILayout.Width(328),GUILayout.Height(Mathf.Min(550,Mathf.Max(125,Screen.height-188))));
+        if(services)ServicePanel();
+        else if(lightPage)ExteriorPanel();
+        else FlightPanel();
+        GUILayout.EndScrollView();
+        if(GUILayout.Button("Close"))panel=false;
+        GUI.DragWindow(new Rect(0,0,10000,22));
+    }
+    void FlightPanel()
+    {
         if(atmosphere.Conflict)GUILayout.Label(airSource);
         GUILayout.Label(alert + "   N1 " + spool.ToString("P0"));
         if(aircraft==Airliner.B732&&GUILayout.Button("Reverse thrust | "+reverseStatus))ToggleReverse();
@@ -377,6 +397,7 @@ public sealed partial class RVJet : ModuleCommand
         for(int k=0;k<4;k++)
             if(GUILayout.Button(entryNames[k]+(Requested(k)?" -":" +")))ToggleEntry(k);
         GUILayout.EndHorizontal();
+        if(IsJumbo)QuadControls();
         if(aircraft==Airliner.A319){
             bool enabled=GUI.enabled;
             GUI.enabled=enabled&&StairsUnlocked;
@@ -389,8 +410,8 @@ public sealed partial class RVJet : ModuleCommand
         if (GUILayout.Button("Speed brakes " + brakeSetting)) SpeedBrakes();
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("-")) RetractFlaps();
-        string setting=JetModel.HasSlatsOnly(aircraft)&&detent==1&&!slatsOnly?"1+F":(airbus?JetModel.AirbusPositions:JetModel.Positions)[detent];
-        bool moving=Mathf.Abs(flap-(airbus?detent*.25f:JetModel.FlapTarget(detent)))>.001f||
+        string setting=JetModel.HasSlatsOnly(aircraft)&&detent==1&&!slatsOnly?"1+F":(IsJumbo?JumboModel.Positions:airbus?JetModel.AirbusPositions:JetModel.Positions)[detent];
+        bool moving=Mathf.Abs(flap-FlapCommand)>.001f||
             JetModel.HasSlatsOnly(aircraft)&&detent==1&&Mathf.Abs(cleanOne-(slatsOnly?1:0))>.001f;
         if(xlrFuel!=null&&(detent==2||detent==3))setting+=(xlrDeparting?" TO ":" APPR ")+JetModel.XlrTrailing(flap,cleanOne,xlrTakeoffMix).ToString("F0")+"°";
         GUILayout.Label("Flaps "+setting+(moving?"  MOVING":""));
@@ -417,8 +438,7 @@ public sealed partial class RVJet : ModuleCommand
         if (ReVehiclesBridge.HasAirports && GUILayout.Button("ReCivil airports")) OpenAirports();
         if (GUILayout.Button("Aircraft tutorial")) { OpenTutorial();panel=false; }
         if (GUILayout.Button("Explore cabin")) { Explore(); panel = false; }
-        if (GUILayout.Button("Close")) panel = false;
-        GUI.DragWindow();
+
     }
 
     public override void OnUpdate()
@@ -455,6 +475,7 @@ public sealed partial class RVJet : ModuleCommand
             if(CabinDimmable)airframe.SetCabinLevel(fourCabinLevel*.01f);
             if(airframe.er)airframe.ErSkidPose(erSkidExtension,erSkidCompression);
             airframe.FlapSelector=detent;
+            if(airframe.jumbo)QuadSignals(airframe);
             airframe.acfCleanOne=cleanOne;
             airframe.xlrTakeoffMix=xlrTakeoffMix;
             if(airbus){
@@ -466,6 +487,8 @@ public sealed partial class RVJet : ModuleCommand
                 airframe.PoseDeckDoor();
             airframe.AirstairsSelected=UseAirstairs;
             airframe.SetEntries(doorL1,doorL2,doorR1,doorR2,entryMask);
+            if(!FlightDriver.Pause)airframe.EvacPose(slideMask,Time.deltaTime);
+            airframe.ExtendedLights(strobes,turnoffs,inspection,tailLogo,gear);
             airframe.SetLights(landingLight,taxiLight,redBeacon,positionLight,gear);
             airframe.SyncCabinLight(cabinLight);
         }
@@ -497,16 +520,20 @@ public sealed partial class RVJet : ModuleCommand
         c = GuidedControls(c);
         float dt = TimeWarp.fixedDeltaTime;
         if (dt <= 0) return;
+        if(SlidesOut){engine=false;retract=false;vessel.ActionGroups.SetGroup(KSPActionGroup.Brakes,true);}
+        if(WingSlides){spoilers=false;surfaceRoll=0;}
         Vector3 v = vessel.srf_velocity;
         Vector3 f = model.forward, r = model.right, u = model.up;
         contact = grounded = false;
         loadedMains=0;
-        runwaySpeed=aircraft==Airliner.A321Xlr?0:float.PositiveInfinity;
+        runwaySpeed=IsJumbo||aircraft==Airliner.A321Xlr?0:float.PositiveInfinity;
         if(Airframe.Find(model,out var rig)){
             rig.ResetContacts(dt);
-        if(rig.plainNg||rig.er||rig.vintage||rig.neoSystems)rig.leverThrust=c.mainThrottle;
+            if(rig.jumbo||rig.plainNg||rig.er||rig.vintage||rig.neoSystems)rig.leverThrust=c.mainThrottle;
         }
-        if (gear > .99f)
+        if(gear>.99f&&IsJumbo){
+            for(int i=0;i<5;i++)Wheel(rb,v,f,u,JumboModel.Track(i),JumboModel.Station(i),JumboModel.Share(i),c.yaw,i);
+        }else if (gear > .99f)
         {
             float main=JetModel.MainStation(aircraft),offset=airbus?3.795f:JetModel.Vintage(aircraft)?JetModel.ClHalfTrack:2.86f;
             Wheel(rb, v, f, u, 0, JetModel.NoseStation(aircraft), 1f/9, c.yaw);
@@ -516,10 +543,15 @@ public sealed partial class RVJet : ModuleCommand
         if(aircraft==Airliner.B739||aircraft==Airliner.B734)TailSkid(rb,v,u,dt);
         ReportGroundContact();
         AdvanceEntries(dt);
-        gear = JetModel.Approach(gear, retract ? 0 : 1, dt, 8);
+        gear = JetModel.Approach(gear, retract ? 0 : 1, dt, IsJumbo?14:8);
         float rho = (float)vessel.atmDensity;
-        if(JetModel.HasSlatsOnly(aircraft)||JetModel.Vintage(aircraft)||JetModel.PlainNg(aircraft)||aircraft==Airliner.B739)
+        if(IsJumbo||JetModel.HasSlatsOnly(aircraft)||JetModel.Vintage(aircraft)||JetModel.PlainNg(aircraft)||aircraft==Airliner.B739)
             equivalentKnots=JetModel.EquivalentKnots((v-ambientWind).magnitude,rho);
+        if(IsJumbo){
+            float sonic=(float)vessel.speedOfSound;
+            quadMach=sonic>0?(v-ambientWind).magnitude/sonic:0;
+            quadCas=JetModel.CalibratedKnots(equivalentKnots,quadMach);
+        }
         if(JetModel.HasSlatsOnly(aircraft)){
             if(aircraft==Airliner.A321Xlr){
                 float sonic=(float)vessel.speedOfSound;
@@ -532,15 +564,18 @@ public sealed partial class RVJet : ModuleCommand
             else if(detent!=0)cleanOne=JetModel.Approach(cleanOne,slatsOnly?1:0,dt,6);
             lastLever=detent;
         }
-        flap = JetModel.Approach(flap, (airbus?detent*.25f:JetModel.FlapTarget(detent)), dt, 24);
+        flap = JetModel.Approach(flap, FlapCommand, dt, IsJumbo?36:24);
         if (!vessel.mainBody.atmosphereContainsOxygen || rho < .02f) engine = false;
         float throttle=c.mainThrottle;
         if(aircraft==Airliner.B732){
             throttle=reverse.Step(ReversePermitted,runwaySpeed,throttle,spool,dt);
             reverseWasActive=reverse.Active;
         }
+        float thrust;
+        if(IsJumbo)thrust=QuadPower(rig,rb,throttle,rho,dt);
+        else{
         spool = JetModel.Approach(spool, engine ? .18f + .82f * throttle : 0, dt, 6);
-        float thrust = engine ? JetModel.TakeoffThrust(aircraft) * spool * spool * Mathf.Clamp01(rho / 1.225f) : 0;
+        thrust = engine ? JetModel.TakeoffThrust(aircraft) * spool * spool * Mathf.Clamp01(rho / 1.225f) : 0;
             if(rig!=null&&(rig.vintage||rig.six||rig.a318||rig.neoSystems))rig.clFuelKgPerHour=0;
         if(xlrFuel!=null)StepXlr(dt);
         if (thrust > 0)
@@ -559,6 +594,7 @@ public sealed partial class RVJet : ModuleCommand
             part.AddThermalFlux(JetModel.HeatKw(supplied, dt));
         }
         if(xlrFuel!=null)UpdateXlrBalance();
+        }
         if(aircraft==Airliner.B732){
             if(!engine)reverse.Cancel();
             thrust=reverse.Axial(thrust);
@@ -592,7 +628,7 @@ public sealed partial class RVJet : ModuleCommand
         float beta = Mathf.Asin(Mathf.Clamp(Vector3.Dot(v, r) / Mathf.Max(.1f, speed), -1, 1));
         float qS = JetModel.DynamicLoad(rho, speed,aircraft);
         float axialLoad = JetModel.DynamicLoad(rho, Mathf.Max(0, forward),aircraft);
-        surfaceRoll=JetModel.Approach(surfaceRoll,Mathf.Clamp(c.roll,-1,1),dt,.22f);
+        surfaceRoll=JetModel.Approach(surfaceRoll,WingSlides?0:Mathf.Clamp(c.roll,-1,1),dt,.22f);
         surfacePitch=JetModel.Approach(surfacePitch,Mathf.Clamp(c.pitch,-1,1),dt,.21f);
         surfaceYaw=JetModel.Approach(surfaceYaw,Mathf.Clamp(c.yaw,-1,1),dt,.29f);
         float port=JetModel.Spoiler(spoiler,surfaceRoll,-1);
@@ -600,8 +636,8 @@ public sealed partial class RVJet : ModuleCommand
         float symmetric=(port+starboard)*.5f;
         float highLift=EffectiveFlap;
         float liftSpoiler=aircraft==Airliner.A318?steep.AerodynamicFraction(symmetric):symmetric;
-        float cl = JetModel.Lift(alpha, highLift, liftSpoiler);
-        float drag = JetModel.Drag(cl, highLift, symmetric, gear, alpha,aircraft);
+        float cl = IsJumbo?JumboModel.Lift(alpha,flap,liftSpoiler):JetModel.Lift(alpha, highLift, liftSpoiler);
+        float drag = IsJumbo?JumboModel.Drag(cl,flap,symmetric,gear,alpha,quadMach):JetModel.Drag(cl, highLift, symmetric, gear, alpha,aircraft);
         if(aircraft==Airliner.A318)drag+=steep.ExtraDrag(symmetric);
         float lift = axialLoad * cl;
         bool replacesBody=false;
@@ -618,14 +654,19 @@ public sealed partial class RVJet : ModuleCommand
         if(aircraft==Airliner.A318)
             differential=JetModel.A318Differential(spoiler,surfaceRoll,steep.Extension,differential);
         float effectiveRoll=.8f*surfaceRoll+.2f*differential/.49f;
-        float rollMoment=JetModel.RollMoment(effectiveRoll,Vector3.Dot(w,f),rate);
+        float rollMoment=IsJumbo?JumboModel.RollMoment(effectiveRoll,Vector3.Dot(w,f),rate):JetModel.RollMoment(effectiveRoll,Vector3.Dot(w,f),rate);
         wings.Step(lift+Vector3.Dot(weatherLoad,u),axialLoad*rollMoment,dt,aircraft);
         rb.AddTorque(axialLoad * (f * rollMoment
-            + r * JetModel.PitchMoment(surfacePitch, alpha, Vector3.Dot(w, r), rate)
-            + u * JetModel.YawMoment(surfaceYaw, beta, Vector3.Dot(w, u), rate)));
-        alert=JetModel.Annunciation(alpha>JetModel.StallAngle(highLift)&&forward>25,
+            + r * (IsJumbo?JumboModel.PitchMoment(surfacePitch,alpha,Vector3.Dot(w,r),rate):JetModel.PitchMoment(surfacePitch, alpha, Vector3.Dot(w, r), rate))
+            + u * (IsJumbo?JumboModel.YawMoment(surfaceYaw,beta,Vector3.Dot(w,u),rate):JetModel.YawMoment(surfaceYaw, beta, Vector3.Dot(w, u), rate))));
+        alert=JetModel.Annunciation(alpha>(IsJumbo?JumboModel.StallAngle(flap):JetModel.StallAngle(highLift))&&forward>25,
             !contact&&vessel.radarAltitude<150&&vessel.verticalSpeed< -2&&gear<.99f,
             erSkidAlert>0,door>0,engine);
+        if(IsJumbo&&alert!="STALL"&&alert!="GEAR"){
+            string limit=JumboModel.SpeedAlert(quadCas,quadMach,gear,retract,flap,loadedMains,runwaySpeed*1.94384449f);
+            if(limit!=null)alert=limit;
+            else if(engine&&quadCutoff!=0)alert="ENG SHUTDOWN";
+        }
         if(xlrFuel!=null&&alert!="STALL"&&alert!="GEAR"){
             var overspeed=JetModel.XlrSpeedAlert(xlrCalibrated,xlrMach,
                 gear,retract,flap,cleanOne,xlrTakeoffMix,loadedMains,runwaySpeed*1.94384449f);
@@ -720,9 +761,9 @@ public sealed partial class RVJet : ModuleCommand
     }
 
     void Wheel(Rigidbody rb, Vector3 velocity, Vector3 f, Vector3 u,
-        float x, float y, float share, float steering)
+        float x, float y, float share, float steering,int group=-1)
     {
-        Vector3 origin = model.TransformPoint(x, airbus?-2.30f:-1.7f, y);
+        Vector3 origin = model.TransformPoint(x, group>=0?-3.98f:airbus?-2.30f:-1.7f, y);
         float scale = Mathf.Abs(model.lossyScale.y);
         float d = 1.7f * scale;
         int n = Physics.RaycastNonAlloc(origin, -u, hits, d, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
@@ -748,18 +789,21 @@ public sealed partial class RVJet : ModuleCommand
         contact = true;
         var deck = support ? support.GetComponentInParent<Part>() : null;
         grounded |= !support || (deck && deck.vessel && deck.vessel.LandedOrSplashed);
-        float angle = JetModel.Steering(steering, local.magnitude);
+        float angle = group>=0?JumboModel.Steer(group,steering,local.magnitude):JetModel.Steering(steering, local.magnitude);
         Vector3 ahead = Vector3.ProjectOnPlane(Quaternion.AngleAxis(angle, hit.normal) * f, hit.normal).normalized;
-        if((aircraft==Airliner.B732||aircraft==Airliner.A318||aircraft==Airliner.A321Xlr)&&x!=0){
+        if((group>0||aircraft==Airliner.B732||aircraft==Airliner.A318||aircraft==Airliner.A321Xlr)&&x!=0){
             loadedMains|=x<0?1:2;
             float rolling=Vector3.Dot(local,ahead);
             // XLR tyre limits apply to either loaded wheel. The reverse gate
             // on the earlier aircraft needs the lower signed wheel speed.
-            runwaySpeed=aircraft==Airliner.A321Xlr?Mathf.Max(runwaySpeed,Mathf.Abs(rolling)):
+            runwaySpeed=group>0||aircraft==Airliner.A321Xlr?Mathf.Max(runwaySpeed,Mathf.Abs(rolling)):
                 Mathf.Min(runwaySpeed,rolling);
         }
-        if(Airframe.Find(model,out var rig))
-            rig.Contact(x==0?1:x<0?0:2,1.5f-d/scale,angle,Vector3.Dot(local,ahead)/scale);
+        if(Airframe.Find(model,out var rig)){
+            float speed=Vector3.Dot(local,ahead)/scale;
+            if(group>=0)rig.JumboContact(group,1.5f-d/scale,angle,speed);
+            else rig.Contact(x==0?1:x<0?0:2,1.5f-d/scale,angle,speed);
+        }
         Vector3 side = Vector3.Cross(ahead, hit.normal);
         bool brake = x != 0 && vessel.ActionGroups[KSPActionGroup.Brakes];
         Vector3 friction = -side * Vector3.Dot(local, side) * .68f

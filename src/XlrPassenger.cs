@@ -8,7 +8,17 @@ internal sealed partial class Jet
     {
         internal Vector3 center;
         internal Quaternion rotation;
-        internal float width;
+        internal float width,height;
+    }
+    void JumboDisplays()
+    {
+        displays=new SeatDisplay[JumboSeats.Capacity];
+        for(int viewer=2;viewer<displays.Length;viewer++){
+            int owner=JumboScreenFor(viewer);
+            if(!JumboIFE(owner,out var center,out var frame,out var size))continue;
+            displays[viewer]=new SeatDisplay{
+                center=center+frame*Vector3.back*.0015f,rotation=frame,width=size.x,height=size.y};
+        }
     }
     SeatDisplay[] displays;
     Transform passengerOverlay;
@@ -32,7 +42,7 @@ internal sealed partial class Jet
     {
         if(displays==null)displays=new SeatDisplay[XlrSeats.Capacity];
         displays[viewer]=new SeatDisplay{
-            center=origin+q*Vector3.back*.0145f,rotation=q,width=width
+            center=origin+q*Vector3.back*.0145f,rotation=q,width=width,height=width*.5625f
         };
     }
 
@@ -49,7 +59,7 @@ internal sealed partial class Jet
         float t=-origin.z/direction.z;
         if(t>=range||t>1.45f)return false;
         var hit=origin+direction*t;
-        if(Mathf.Abs(hit.x)>.5f*screen.width||Mathf.Abs(hit.y)>.28125f*screen.width)return false;
+        if(Mathf.Abs(hit.x)>.5f*screen.width||Mathf.Abs(hit.y)>.5f*screen.height)return false;
         distance=t;
         return true;
     }
@@ -81,10 +91,11 @@ internal sealed partial class Jet
             mesh.RecalculateNormals();mesh.RecalculateBounds();
             go.AddComponent<MeshFilter>().sharedMesh=mesh;
             passengerPage=new Texture2D(PageWidth,PageHeight,TextureFormat.RGBA32,false){
-                name="XLR active display",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear
+                name="Active passenger display",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear
             };
             passengerPixels=new Color32[PageWidth*PageHeight];
-            passengerGlass=new Material(Paint(XlrDisplay)){name="XLR active glass",mainTexture=passengerPage};
+            passengerGlass=new Material(Paint(XlrDisplay)){name="Active passenger glass",mainTexture=passengerPage};
+            if(jumbo)passengerGlass.color=Color.white;
             if(passengerGlass.HasProperty("_EmissionMap")){
                 passengerGlass.SetTexture("_EmissionMap",passengerPage);
                 passengerGlass.EnableKeyword("_EMISSION");
@@ -98,7 +109,7 @@ internal sealed partial class Jet
         var d=displays[viewer];
         passengerOverlay.localPosition=d.center;
         passengerOverlay.localRotation=d.rotation;
-        passengerOverlay.localScale=V(d.width,d.width*9/16,1);
+        passengerOverlay.localScale=V(d.width,d.height,1);
         passengerOverlay.gameObject.SetActive(true);
     }
 
@@ -125,10 +136,10 @@ internal sealed partial class Jet
         }
         Bar(0,0,PageWidth,PageHeight,PassengerMode==2?new Color32(2,3,4,255):dark);
         if(PassengerMode==1){
-            Bar(0,176,PageWidth,40,new Color32(91,33,54,255));
+            Bar(0,176,PageWidth,40,jumbo?new Color32(23,60,103,255):new Color32(91,33,54,255));
             Bar(0,173,PageWidth,3,gold);
             Label(14,189,"FLIGHT INFORMATION",3,light);
-            Label(302,189,XlrSeats.Number(viewer).ToString()+XlrSeats.Letter(viewer),3,gold);
+            Label(302,189,JetModel.SeatLabel(type,viewer),3,gold);
             Label(14,144,"ALTITUDE",3,grey);
             Label(14,97,Mathf.Clamp(Mathf.RoundToInt(metres),-9999,999999).ToString(),7,light);
             Label(185,97,"M",4,grey);
@@ -138,7 +149,7 @@ internal sealed partial class Jet
             Bar(14,80,356,1,grey);
             Label(14,49,"HEADING",3,grey);
             Label(118,46,(Mathf.RoundToInt(Mathf.Repeat(heading,360))%360).ToString("000"),4,gold);
-            Label(220,49,"A321XLR",3,light);
+            Label(220,49,jumbo?"747-400":"A321XLR",3,light);
             Label(14,13,"TOUCH TO SWITCH OFF",2,grey);
         }
         passengerPage.SetPixels32(page);

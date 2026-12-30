@@ -259,6 +259,7 @@ internal sealed partial class Jet
         lamp.type=LightType.Spot;lamp.range=9;lamp.spotAngle=56;lamp.intensity=2.8f;
         lamp.color=new Color(1,.94f,.84f);lamp.renderMode=LightRenderMode.ForceVertex;
         lamp.shadows=LightShadows.None;lamp.enabled=false;
+        ReVehicles.CloudLightBridge.Register(root,lamp);
         if(s<0)a318LeftBeam=lamp;else a318RightBeam=lamp;
     }
     void A318TailLights()
@@ -268,7 +269,7 @@ internal sealed partial class Jet
         if(pulse!=a318FlashLit){a318FlashLit=pulse;Luminous(A318FlashWhite,pulse,3.4f);}
         bool loaded=(axles[0]&&axles[0].localPosition.y>neutral[0].y-.19f)||
                     (axles[2]&&axles[2].localPosition.y>neutral[2].y-.19f);
-        bool on=navigationOn&&!distant&&(loaded||(flaps.Count>0&&
+        bool on=(!distant&&logoSelected)||navigationOn&&!distant&&(loaded||(flaps.Count>0&&
                 Quaternion.Angle(Quaternion.identity,flaps[0].pivot.localRotation)>=14.99f));
         if(on==a318LogoLit)return;
         a318LogoLit=on;Luminous(A318LogoWhite,on,1.5f);

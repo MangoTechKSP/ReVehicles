@@ -9,7 +9,7 @@ internal sealed partial class Jet
     bool distant;
     internal void Range(float pixels,bool exploring)
     {
-        bool far=!exploring && pixels<(distant?193:152);
+        bool far=!exploring&&!EvacMovingOrDeployed && pixels<(distant?193:152);
         if(far==distant)return;
         if(!lowShell)BuildDistant();
         distant=far;
@@ -20,6 +20,7 @@ internal sealed partial class Jet
     void BuildDistant()
     {
         lowShell=Begin("Distant shell",root,Vector3.zero);
+        if(jumbo){JumboDistant();return;}
         if(neo)LowAirbus();
         else{
             for(int s=-1;s<=1;s+=2){

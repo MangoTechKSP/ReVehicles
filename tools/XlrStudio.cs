@@ -79,6 +79,12 @@ public static partial class Studio
         d.Step(2,false,0,0);jet.PoseDeckDoor();
         if(d.Travel!=0||d.Waiting)throw new System.Exception("Door did not relatch");
         Aim(-1);Aim(1);
+        if(!jet.jumbo){
+            jet.EvacRestore(15);
+            for(int i=0;i<4;i++)if(jet.EvacTravel(i)!=1)throw new System.Exception("Slide "+i);
+            jet.EvacPose(0,0);
+            Debug.Log("RVTEST "+prefix+" four exit slides restored and serviced");
+        }
         Debug.Log("RVTEST "+prefix+" inner door starts closed, both faces picked, 80 hinge steps, passage, pinch and relatch");
         jet.ConfigureView(true);
     }

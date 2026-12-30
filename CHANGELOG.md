@@ -1,5 +1,13 @@
 # Change log
 
+## 0.0.19-alpha.1 - Boeing 747-400 and ground services
+
+- Add the passenger 747-400 with four independent engine spools, a five-strut undercarriage, body gear steering, a new high-lift schedule, flexible wings and a dedicated flight deck. Choose from 12 liveries.
+- Board at 2L, climb to the upper deck, open the cockpit door and explore 299 passenger positions. Click a nearby overhead bin or seat display. The 747 includes a seven-page guide in English and Chinese.
+- Select emergency slides separately from normal boarding. The 747 has ten main-deck exit positions including two wing routes. The other 18 models have four slide positions each. Ground service is required to repack them.
+- Separate eight exterior light groups, add an optional ReAtmo cloud-light feed and expose aircraft dimensions and door positions for airport integrations. The ReCivil selector supports airport lookup. Numbered gate departures remain pending.
+- See [checks and limitations](docs/validation.md). Use a test save. Live KSP and third-party integration tests are outstanding.
+
 ## 0.0.18-alpha.1 - Airbus A321XLR and flight deck doors
 
 - Add the A321-253NY as one part with two LEAP-1A33X engines, the extended aft belly, SATCOM fairing, two plugged third exits and a mixed single- and double-slot wing. Fit wider main wheels, new brake hardware and an adapted gear bay.

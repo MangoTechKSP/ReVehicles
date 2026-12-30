@@ -12,10 +12,14 @@ internal sealed class DeckPassage
     internal bool Waiting { get; private set; }
     internal float Angle=>Direction*89*Travel*Travel*(3-2*Travel);
     internal float Mid=>(Header+Floor)*.5f;
-    internal float StandZ=>Wall+(Direction>0?.695f:.156f);
+    internal float StandZ=>Floor>2?27.85f:Wall+(Direction>0?.695f:.156f);
 
     internal DeckPassage(Airliner type)
     {
+        if(type==Airliner.B744){
+            Wall=26.335f;Floor=2.26f;Header=4.14f;Direction=1;Station=Wall+.006f;
+            return;
+        }
         bool bus=JetModel.IsAirbus(type);
         bool tight=JetModel.ShortBoeing(type)||type==Airliner.B739;
         Wall=bus?17.437f:tight?17.014f:16.244f;
@@ -31,6 +35,7 @@ internal sealed class DeckPassage
     // trapping a viewer who previously crouched or stood tall in the aisle.
     internal float Height(float y,float from,float to)
     {
+        if(Floor>2)return y;
         bool airbus=Floor<-.6f;
         float limit=airbus?16.52f:Direction<0?16.56f:15.5f;
         float level=airbus?JetModel.WalkHeight(y,from,to):y;
@@ -63,6 +68,7 @@ internal sealed class DeckPassage
 
     internal bool Admits(float x,float y,float z)
     {
+        if(Floor>2&&y<2.26f)return true;
         if(Math.Abs(z-Wall)<.104f&&(Math.Abs(x)>.248f||y>Header-.075f||y<Floor+.075f))return false;
         if(Math.Abs(z-Station)>Width+.1f||Math.Abs(x)>Half+.1f)return true;
         return !Touch(x,z,Travel);

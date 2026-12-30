@@ -5,7 +5,7 @@ using System.Linq;
 using UnityEngine.Rendering;
 public static partial class Studio
 {
-    static readonly string dest=Path.GetFullPath(Path.Combine(Application.dataPath,"../../../Pics"));
+    static readonly string dest=Path.GetFullPath(System.Environment.GetEnvironmentVariable("RV_PREVIEW_OUTPUT")??Path.Combine(Application.dataPath,"../../../Pics"));
     static Camera cam;
     static string prefix="737-9-";
     static bool checksOnly;
@@ -41,9 +41,9 @@ public static partial class Studio
         var chart=new Texture2D(2*w,6*h,TextureFormat.RGB24,false);
         var rt=new RenderTexture(w,h,24){antiAliasing=4};
         cam.targetTexture=rt;
-        cam.transform.position=(jet.plainNg||jet.shortBus)?new Vector3(-54,4,8):new Vector3(-57,4,9);
+        cam.transform.position=jet.jumbo?new Vector3(-94,6,12):(jet.plainNg||jet.shortBus)?new Vector3(-54,4,8):new Vector3(-57,4,9);
         cam.transform.LookAt(new Vector3(0,2.8f,jet.original?5.795f:jet.six?5.44f:jet.clSeries?21.06f-.5f*(jet.cl500?31.01f:jet.cl400?36.40f:33.40f):jet.a318?5.335f:jet.a319?4.14f:jet.seven?4.245f:0));
-        cam.fieldOfView=jet.original||jet.six||jet.cl500?15.5f:jet.cl300?16.5f:jet.longBus?20.2f:18.4f;
+        cam.fieldOfView=jet.jumbo?18.5f:jet.original||jet.six||jet.cl500?15.5f:jet.cl300?16.5f:jet.longBus?20.2f:18.4f;
         int meshes=jet.root.GetComponentsInChildren<MeshFilter>(true).Length;
         for(int i=0;i<Jet.Schemes.Length;i++){
             jet.Repaint(i);
@@ -308,6 +308,7 @@ public static partial class Studio
     }
     public static void Run()
     {
+        JumboOnly();
         XlrOnly();
         FourOnly();
         PreviousAircraft();

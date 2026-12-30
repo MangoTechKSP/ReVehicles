@@ -1,5 +1,16 @@
 # Flight readiness
 
+## 0.0.19-alpha.1 - Boeing 747-400
+
+Engineering preview. The [aircraft guide](747-400.md) lists parameters, sources and approximations. All images in the 747 gallery are offline Unity renders. The flight displays in the studio use sample telemetry.
+
+- Built the .NET Framework 4.7.2 plugin against local KSP 1.12.5 assemblies. ModelTests checks all 3,007 passenger positions. The 747 checks cover 299 stand points, two longitudinal aisles, five crossings and eight stair round trips. The other 18 aircraft retain 1,152 open-door traversals, 36 closed stops, 36 pinch stops, 18 reversals and 2,708 seat departures. JumboPhysics covers gear loads and steering, air limits, engine and device behavior.
+- GuidanceTests completed 468 reduced-order trials including 32 for the 747. Worst final errors over the suite were 0.901 m altitude, 0.106 m/s ground speed and 0.024 degrees heading. These results describe the test plant only. LinkTests covers discovery, FAR ownership, ReAtmo wind selection, invalid values and teardown with test providers.
+- Unity 2019.4.18f1 verified 19 inner doors from both faces, 80 hinge steps per door and occupied passage recovery. It restored and serviced four slide positions on each narrowbody. The 747 scene checked deployment, contact, removal and restoration for ten exit positions. It found 47 cockpit controls, 299 unique display positions, 28 arm units and 35 rear-facing seats. Six representative lids were exercised among 114 overhead bins.
+- The 747 exterior recorded 322 meshes, 751,542 vertices and 797 submeshes. With the interior the scene recorded 365 meshes, 1,454,729 vertices and 958 submeshes. The clean distant proxy has one mesh, 3,248 vertices and nine submeshes. These counts cannot predict GPU cost. Profile memory, frame time and camera transitions with a populated cabin.
+- In the studio two strobes and four beam candidates reached a test consumer in one frame. Switching off suppressed all six. An installed ReAtmo build with CloudLightApi.SubmitV1 is required to check visible scattering. Verify floating-origin shifts, camera changes and missing providers in flight.
+- Still required on a permitted KSP machine: SPH placement, terrain and wheel contact, gate clearance, power loss, takeoff and landing, autopilot recovery, stock and replacement passenger models, external lighting, saves, scene changes and combined FAR, ReAtmo, ReCivil and ReCam operation. Local policy prohibits starting KSP. No flight qualification is claimed.
+
 ## 0.0.18-alpha.1 - A321XLR and flight deck access
 
 This engineering preview adds the A321-253NY as aircraft 18. It also changes the interior entrance on all previous airliners. [Aircraft notes](A321XLR.md) describe the air data, flap limits, cabin, fuel system and assumptions.

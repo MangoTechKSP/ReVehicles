@@ -21,7 +21,7 @@ internal sealed partial class Jet
     NgTimer captainClock,officerClock;
     internal int NGAction(Command action,int active)
     {
-        if(!plainNg&&!er&&!vintage)return active;
+        if(!plainNg&&!er&&!vintage&&!jumbo)return active;
         if(six&&(action==Command.NgEng||action==Command.NgSys))SixMfd(action);
         else
         switch(action){

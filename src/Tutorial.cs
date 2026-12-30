@@ -87,7 +87,7 @@ public sealed partial class RVJet
             guideScroll = Vector2.zero;
         }
         int col = guideChinese ? 0 : 2;
-        var pages=airbus?AirbusPages:GuidePages;
+        var pages=IsJumbo?JumboPages:airbus?AirbusPages:GuidePages;
         int count = pages.GetLength(0);
         GUI.Label(new Rect(14, 25, w-112, 30), (guideIndex+1) + " / " + count + "   " +
             (airbus&&guideIndex==0&&guideChinese?JetModel.Title(aircraft)+" 入门":pages[guideIndex,col]), guideTitle);
@@ -288,6 +288,24 @@ public sealed partial class RVJet
         if (GUI.Button(new Rect(28+2*bw,h-40,bw,30),guideChinese ? "关闭" : "Close")) CloseTutorial();
         GUI.DragWindow(new Rect(0,0,w,23));
     }
+
+    static readonly string[,] JumboPages =
+    {
+        {"747-400 入门","在飞机库搜索 747-400，单独放置整机并指派飞行员。两名驾驶员之外还有 299 个客座。右键机身打开 Flight deck。先刹车并将油门归零。默认燃油为 110 吨，满载时请核对重量。本教程只适用于游戏。",
+         "747-400 basics","Place the 747-400 alone in the SPH and assign a pilot. It has two pilot positions and 299 passenger seats. Open Flight deck from the part menu. Set the brakes and close the throttle. Default fuel is 110 t. Check weight before departure. This guide applies only to the game."},
+        {"登机与上层楼梯","选择 Explore cabin 从 2L 附近进入。开启步行后用 WASD 移动，Q/E 调节视点高度，Shift 加速，按住鼠标右键或中键环顾。沿 2L 横向通道靠近中线，面向机尾走上楼梯。到达上层后转向机头，沿走道前进，点击驾驶舱门打开。选择 Flight controls 恢复飞行操作。",
+         "Boarding and stairs","Explore cabin starts near 2L. In walk mode use WASD, Q/E for eye height and Shift for speed. Drag with the right or middle button to look around. Move inboard along the 2L crossing and face aft to climb. Turn forward on the upper deck, follow the aisle and click the closed flight deck door. Select Flight controls to return keyboard input to the aircraft."},
+        {"客舱与行李架","沿走道靠近行李架后点击盖板。选择座位坐下，点击屏幕切换信息。使用 Stand & walk 回到走道。客舱没有可用乘客模型时座位留空。",
+         "Cabin and overhead bins","Approach a bin from the aisle and click its lid. Select a seat and click its screen to change the information shown. Use Stand & walk to return to the aisle. Seats remain empty if a compatible passenger model is unavailable."},
+        {"四发与自动驾驶","在地面收好滑梯，关闭所有外舱门。检查中央操纵台四个燃油开关，启动发动机，逐台核对 N1。用鼠标左右键调节航向、速度和高度。起飞后保持稳定，离地超过 45 米，收起减速板，四台发动机 N1 都超过 17.5% 后再接通 CMD。",
+         "Engines and CMD","Service any slides and close all exterior doors. Check the four fuel switches on the pedestal. Start the engines and check each N1. Adjust heading, speed and altitude using left and right clicks. For CMD, stabilize above 45 m with speed brakes stowed and all four engines above 17.5% N1."},
+        {"襟翼与起落架","襟翼档位为 UP、1、5、10、20、25、30。1 档只放出前缘装置。各放出档位的参考上限依次为 280、260、240、230、205、180 节。起落架收放时注意 270 节和马赫 0.82 的限制。保持人工监控。",
+         "Flaps and gear","The detents are UP, 1, 5, 10, 20, 25 and 30. Position 1 extends leading-edge devices only. The respective extended limits are 280, 260, 240, 230, 205 and 180 kt. Observe 270 kt and Mach 0.82 during gear travel. Monitor the aircraft throughout."},
+        {"灯光与机场","灯光面板可独立切换航行灯、红色防撞灯、频闪灯、着陆灯、滑行灯、跑道转弯灯、机翼检查灯和尾标灯。滑行和转弯灯需要放下起落架。地勤面板可用机场代码打开 ReCivil 选址器，请核对停机坪和净空。",
+         "Lighting and airports","Use the lighting panel for position, beacon, strobe, landing, taxi, turnoff, inspection and logo lights. Lower the gear for taxi and turnoff beams. From ground services enter an airport code to open the optional ReCivil selector. Check apron clearance before confirming."},
+        {"应急滑梯","正常登机不用展开滑梯。停车，放下起落架，刹车，油门归零，关车并等待风扇减速。完全打开目标出口，再到 Ground services / slides 选中并展开。使用 3L 或 3R 前先收扰流板并回中操纵。出发前请让地勤回收滑梯并关闭舱门。",
+         "Evacuation slides","Leave slides stowed for boarding. Stop on the gear, set brakes, close the throttle, shut down and wait for spool-down. Open the required exits fully. Select and deploy them under Ground services / slides. Centre controls and stow spoilers before using 3L or 3R. Use ground service to repack the slides before closing doors and departing."}
+    };
 
     static readonly string[,] GuidePages =
     {
