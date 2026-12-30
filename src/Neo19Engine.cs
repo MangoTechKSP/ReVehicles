@@ -81,7 +81,7 @@ internal sealed partial class Jet
     void Neo19Engine(int s,Transform wing,Vector3 origin)
     {
         var c=Neo19Centre(s);
-        Begin("LEAP-1A24",wing,c,origin);
+        Begin(xlr?"LEAP-1A33X":"LEAP-1A24",wing,c,origin);
         Neo19SkinRun(c,InletMetal,0,1,3);
         Neo19SkinRun(c,Cowl,1,4.982f,16);
         Neo19SkinRun(c,Guard,4.982f,5.014f,1);
@@ -99,7 +99,7 @@ internal sealed partial class Jet
         Neo19Exhaust(c);
         Neo19Mount(c,false);
         Neo19Panels(c);
-        fans.Add(new Joint(Begin("LEAP-1A24 fan",wing,c,origin),Vector3.forward,1));
+        fans.Add(new Joint(Begin(xlr?"LEAP-1A33X fan":"LEAP-1A24 fan",wing,c,origin),Vector3.forward,1));
         Neo19Rotor(c);
     }
 
@@ -320,7 +320,7 @@ internal sealed partial class Jet
         });
     }
 
-    void Neo19CowlHull(int s)
+    internal void Neo19CowlHull(int s)
     {
         var c=Neo19Centre(s)+V(0,0,NeoWing);
         // The convex envelope excludes the strakes and overlapping pylon.

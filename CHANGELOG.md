@@ -1,5 +1,14 @@
 # Change log
 
+## 0.0.18-alpha.1 - Airbus A321XLR and flight deck doors
+
+- Add the A321-253NY as one part with two LEAP-1A33X engines, the extended aft belly, SATCOM fairing, two plugged third exits and a mixed single- and double-slot wing. Fit wider main wheels, new brake hardware and an adapted gear bay.
+- Model five fuel tanks against the KSP resource and update longitudinal balance as fuel moves. Add the FUEL page, distinct departure and approach flap schedules, calibrated airspeed, and flap, landing gear and tyre speed alerts.
+- Add a 182-seat cabin with 14 inward-facing suites, 168 economy seats, 150 movable seatback tables, window shades, two galleys and four lavatories. Match seat views and native appearances to the angle of each suite. Add a flight information page and sleep mode to 182 passenger displays, with one active texture per aircraft.
+- Fit all 18 aircraft with a closed flight deck door. Operate it from either face, the view strip, the aircraft panel or the part menu. The door pauses if the walking camera enters its path. Its operation is independent of exterior boarding doors.
+- Adjust the eye height at low entrances, protect the actual doorframe, allow crouched return from the Airbus ramp and keep a clear standing position between the pilots. Add end-to-end walking tests, door motion and picking checks, and bilingual instructions.
+- Document estimates, known limitations and deferred KSP validation in the [aircraft notes](docs/A321XLR.md) and [flight readiness record](docs/validation.md).
+
 ## 0.0.17-alpha.2 - Flight deck seats and instruments
 
 - Replace the 737 passenger-derived pilot seats and rework the Airbus seats across 17 aircraft. Add contoured cushions, pile and woven covers, piping, straps, latches, rear fittings and family-specific seat mechanisms.

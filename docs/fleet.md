@@ -36,7 +36,7 @@ Each row is one aircraft. The order prioritizes the first pair, then common deri
 | 15 | P1 | [737-200 Advanced](737-200.md) | 50-84 | JT8D-17s, linked target reversers, analog deck and asymmetric 102-seat cabin. [Engineering preview](validation.md#0015-alpha1---boeing-737-200-advanced) |
 | 16 | P1 | [A318-112](A318-112.md) | 28-46 | 107 passengers, CFM56-5B9/P, taller fin and steep approach. [Engineering preview](validation.md#0016-alpha1---airbus-a318-112) |
 | 17 | P1 | [A319neo](A319neo.md) | 24-40 | LEAP-1A24, 156 seats, dual overwing exits, transfer switches and loaded climb tests. [Engineering preview](validation.md#0017-alpha1---airbus-a319-151n) |
-| 18 | P1 | A321XLR | 35-60 | Rear center tank, mass distribution and high lift |
+| 18 | P1 | [A321XLR](A321XLR.md) | 35-60 | A321-253NY with five tanks, mixed high lift, larger wheels and a 182-seat cabin. [Engineering preview](validation.md#0018-alpha1---a321xlr-and-flight-deck-access) |
 | 19 | P2 | 747-400 | 110-175 | Upper deck, body gear steering and four engines |
 | 20 | P2 | 747-8 Intercontinental | 85-145 | Longer upper deck, GEnx nacelles and raked tips |
 | 21 | P2 | 757-200 | 70-110 | Tall gear, narrow body, long-range twin cockpit |

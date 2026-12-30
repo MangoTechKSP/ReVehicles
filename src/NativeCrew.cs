@@ -162,6 +162,7 @@ internal sealed class NativeCrew
             snapshot.model.layer=group.layer;
             snapshot.model.transform.SetParent(group.transform,false);
             snapshot.model.transform.localPosition=Place(index);
+            snapshot.model.transform.localRotation=Quaternion.Euler(0,JetModel.SeatYaw(aircraft,index),0);
             success=Copy(snapshot,k);
             return success?snapshot:null;
         }

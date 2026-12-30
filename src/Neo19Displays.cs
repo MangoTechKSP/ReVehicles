@@ -65,8 +65,58 @@ internal sealed partial class Jet
     }
 
     float NeoLeadingAngle(float travel)=>27*(acf?JetModel.AcfSlat(travel):JetModel.NeoSlat(travel));
-    float NeoTrailingAngle(float travel,float cleanOne)=>acf?JetModel.AcfTrailing(travel,cleanOne):
+    float NeoTrailingAngle(float travel,float cleanOne)=>xlr?JetModel.XlrTrailing(travel,cleanOne,xlrTakeoffMix):
+        acf?JetModel.AcfTrailing(travel,cleanOne):
         a319n?JetModel.A318Trailing(travel,cleanOne):JetModel.NeoTrailing(travel,cleanOne);
+
+    void XlrFuelReadouts()
+    {
+        var f=xlrFuel;
+        bool Valid(float kg)=>kg>=0&&kg<100000;
+        if(f==null||!Valid(f.TotalKg)||!Valid(f.CenterKg)||!Valid(f.ForwardKg)||
+            !Valid(f.RearKg)||!Valid(f.LeftKg)||!Valid(f.RightKg)){
+            Word(513,78,"NO FUEL DATA",Ca,2);
+            return;
+        }
+        void Number(int x,int y,float kg){
+            string t=Mathf.RoundToInt(kg).ToString(CultureInfo.InvariantCulture);
+            Word(x-4*t.Length,y,t,Cg,2);
+        }
+        void Tank(int x,int y,int half,string name,float kg){
+            const int edge=0x8195a4;
+            Fill(x-half,y,2*half+1,24,edge);
+            Fill(x-half+1,y+1,2*half-1,22,Cb);
+            Word(x-2*name.Length,y+16,name,Cw);
+            Number(x,y+3,kg);
+        }
+        // A transfer indication represents modelled flow, not a pump or valve
+        // feedback circuit. Idle connections have no arrowhead.
+        void Flow(int x,int y,int dx,int dy,int length,bool active){
+            int u=x+dx*length,v=y+dy*length;
+            Trace(x,y,u,v,active?Cg:0x405160);
+            if(!active)return;
+            Trace(u,v,u-4*dx+3*dy,v-4*dy-3*dx,Cg);
+            Trace(u,v,u-4*dx-3*dy,v-4*dy+3*dx,Cg);
+        }
+        Word(512,118,"FOB",Cw,2);Number(563,118,f.TotalKg);Word(591,118,"KG",Cc,2);
+        Tank(560,88,23,"FWD ACT",f.ForwardKg);
+        Tank(560,56,21,"CTR",f.CenterKg);
+        Tank(560,23,23,"RCT",f.RearKg);
+        Flow(560,87,0,-1,7,f.ForwardTransfer);
+        Flow(560,47,0,1,8,f.RearTransfer);
+        bool measured=Valid(clFuelKgPerHour);
+        for(int s=-1;s<=1;s+=2){
+            int x=560+s*55;
+            float wing=s<0?f.LeftKg:f.RightKg;
+            Tank(x,56,19,s<0?"L WING":"R WING",wing);
+            Flow(560+s*22,68,s,0,13,f.CenterTransfer);
+            Word(x-9,99,s<0?"ENG 1":"ENG 2",Cw);
+            Flow(x,80,0,1,14,measured&&clFuelKgPerHour>0&&wing>0);
+            if(measured)Number(x,6,clFuelKgPerHour);
+            else Word(x-12,6,"---",Ca,2);
+        }
+        Word(534,6,"FF KG/H",Cc,2);
+    }
 
     void Neo19Warning(float n1,bool ap,string flap)
     {
@@ -107,6 +157,8 @@ internal sealed partial class Jet
         Word(400-flap.Length*4,53,flap,color,2);
         Trace(324,44,475,44,0x506270);
         if(caution=="STALL"||caution=="GEAR")Word(325,28,caution,caution=="STALL"?0xe73828:Ca,2);
+        else if(xlr&&(caution=="TYRE SPD"||caution=="GEAR VLE"||caution=="GEAR VLO"||caution=="FLAP VFE"))
+            Word(325,28,caution,0xe73828,2);
         else if(ClassicOpen)Word(325,28,"DOOR",Ca,2);
         if(indicatedSpoilers>.03f)Word(404,28,"SPEED BRK",Ca,2);
         Word(325,8,parked?"PARK BRK":ap?"AP 1":"MANUAL",parked?Ca:Cw,2);

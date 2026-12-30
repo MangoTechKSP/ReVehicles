@@ -6,6 +6,6 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="ModelTests.cs;../src/JetModel.cs;../src/MaxEightSeats.cs;../src/AcfSeats.cs;../src/NGSeats.cs;../src/SevenSeats.cs;../src/CeoSeats.cs;../src/A319Seats.cs;../src/Neo19Seats.cs;../src/A318Seats.cs;../src/ErSeats.cs;../src/ClassicSeats.cs;../src/FourSeats.cs;../src/FiveSeats.cs;../src/SixSeats.cs;../src/OriginalSeats.cs;../src/FourStrike.cs;../src/WarningSignal.cs"/>
+    <Compile Include="ModelTests.cs;PassageTests.cs;../src/DeckPassage.cs;../src/JetModel.cs;../src/MaxEightSeats.cs;../src/AcfSeats.cs;../src/XlrSeats.cs;../src/XlrFuel.cs;../src/NGSeats.cs;../src/SevenSeats.cs;../src/CeoSeats.cs;../src/A319Seats.cs;../src/Neo19Seats.cs;../src/A318Seats.cs;../src/ErSeats.cs;../src/ClassicSeats.cs;../src/FourSeats.cs;../src/FiveSeats.cs;../src/SixSeats.cs;../src/OriginalSeats.cs;../src/FourStrike.cs;../src/WarningSignal.cs"/>
   </ItemGroup>
 </Project>

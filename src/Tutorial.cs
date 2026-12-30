@@ -158,13 +158,27 @@ public sealed partial class RVJet
                 ? "\n\n低速选择 1 时，1+F 放出 18° 缝翼和 10° 襟翼。加速至约 210 节等效空速后，襟翼自动收回，缝翼保持伸出。FULL 时缝翼 27°，襟翼 35°。"
                 : "\n\nAt low speed, selecting 1 gives 1+F with 18° slats and 10° flaps. At about 210 kt equivalent airspeed, flaps retract automatically while the slats remain out. FULL gives 27° slats and 35° flaps.";
         }
-        if(acf && guideIndex==0)body.text=guideChinese
+        if(aircraft==Airliner.A321Xlr){
+            if(guideIndex==0)body.text=guideChinese
+                ? "在飞机库单独放置 A321XLR，指派飞行员并在部件菜单打开 Flight deck。2 名飞行员、14 个商务座和 168 个经济座。坐下后点击前方屏幕，可依次查看飞行信息、关闭屏幕、返回欢迎页。按维修重量估算空机 54.5 吨，默认燃油 27.2 吨。每席含行李按 100 千克估算，全员登机约 100.1 吨。最大起飞 101 吨，着陆 79.2 吨。满载乘员时请勿直接加满油。"
+                : "Place the A321XLR alone in the SPH. Assign a pilot and open Flight deck from the part menu. Two pilots, 14 business seats and 168 economy seats. While seated, tap the screen for flight data, then again to blank it and once more to restore the welcome page. The model uses 54.5 t maintenance mass as a dry estimate. With 27.2 t default fuel and 100 kg per occupied seat including bags, full occupancy gives about 100.1 t. Check the 101 t takeoff and 79.2 t landing limits. Reduce payload before filling all tanks.";
+            if(guideIndex==1)body.text+=guideChinese
+                ? "\n\n点 FUEL 查看双翼、中央、后中央 RCT 与前附加 ACT 油量。五箱可用 39,612 升，约 31.10 吨。模拟中，起飞后 RCT 和 ACT 自动向中央油箱转输，中央油箱向两翼供油，再由翼箱供发动机。右键菜单中的重心为估算值。"
+                : "\n\nPress FUEL to check both wings, centre, rear centre tank (RCT) and forward ACT. Usable capacity is 39,612 L or about 31.10 t. The simulation transfers RCT and ACT fuel to the centre in flight. The centre replenishes the wings, which feed the engines. The part menu gives an estimated centre of gravity.";
+            if(guideIndex==2)body.text+=guideChinese
+                ? "\n\n地面低速选择 2 或 3 时使用起飞襟翼 16° 或 23°。离地后将手柄收至 1 或 0，再选 2 或 3 时使用进近襟翼 14° 或 26°。FULL 为 27° 缝翼和 34° 襟翼，参考限速 180 节。以 CAS KT 校准空速为准。收轮不得超过 220 节，放轮不得超过 250 节。起落架放下后，以 280 节或马赫 0.67 中先达到者为限。"
+                : "\n\nSelect 2 or 3 at low taxi speed for 16° or 23° takeoff flaps. After liftoff, retract to 1 or clean before using 2 or 3 for 14° or 26° approach flaps. FULL is 27° slats and 34° flaps with a 180 kt reference limit. Use CAS KT. Retract below 220 kt and extend below 250 kt. With gear down stay below 280 kt and Mach 0.67.";
+            if(guideIndex==4)body.text+=guideChinese
+                ? "\n\n商务舱为第 1 至 7 排 A、F，斜向过道。经济舱第 21 至 48 排，每排 6 席。第 28 排前后可通往固定翼上出口。点击遮光板或椅背小桌板操作，客舱灯光亮度可在部件菜单调整。"
+                : "\n\nRows 1–7 have A and F suites angled toward the aisle. Rows 21–48 have six economy seats each. Cross ahead of or behind row 28 to reach the fixed overwing exits. Click a shade or seatback table to operate it. Adjust cabin lighting from the part menu.";
+        }
+        if(aircraft==Airliner.A321Acf && guideIndex==0)body.text=guideChinese
             ? "在飞机库搜索 A321neo，单独放置 A321-251NX ACF，指派有控制权限的飞行员，再通过右键菜单打开 Flight deck。驾驶舱 2 席，商务舱 16 席，经济舱 190 席。即使没有显示乘员模型，已分配的座位仍由该乘员占用。模组空重 52 吨，标准油箱满载燃油约 18.51 吨。"
             : "Search the SPH for A321neo. Place the A321-251NX ACF alone, assign a pilot and open Flight deck from the part menu. Two pilot seats, 16 business seats and 190 economy seats are available. Assigned seats stay occupied even if the crew model is missing. This model weighs 52 t empty and carries 18.51 t of fuel without additional centre tanks.";
-        if(acf && guideIndex==2)body.text+=guideChinese
+        if(aircraft==Airliner.A321Acf && guideIndex==2)body.text+=guideChinese
             ? "\n\n地面低速选择 1 时，1+F 同时伸出缝翼和襟翼。加速到约 210 节等效空速，襟翼自动收回，仅保留缝翼。空中从 0 选 1 通常只放缝翼。FULL 时缝翼 27°，襟翼 34°。"
             : "\n\nAt low taxi speed, selecting 1 gives 1+F with both slats and flaps. Near 210 kt equivalent airspeed the flaps automatically retract, leaving the slats out. Selecting 1 from 0 in flight normally extends only the slats. FULL gives 27° slats and 34° flaps.";
-        if(acf && guideIndex==4)body.text+=guideChinese
+        if(aircraft==Airliner.A321Acf && guideIndex==4)body.text+=guideChinese
             ? "\n\n第 26 排靠窗位置是折叠乘务员座椅。该排仅提供 B、C、D、E 四个客座。第 3 号门的横向过道可探索，门扇固定。"
             : "\n\nRow 26 has passenger seats B, C, D and E. Foldaway crew seats take the window positions. You can explore the cross aisle at door 3, but these exit panels are fixed.";
         if(aircraft==Airliner.B732){
@@ -297,9 +311,9 @@ public sealed partial class RVJet
         },
         {
             "舱内探索与选座",
-            "停稳飞机并刹车后点 Explore cabin。按住鼠标中键环视，Zoom + / - 调整视野。点 Walk 或 Stand & walk 后，W/S 前后走，A/D 横移，Q 降低视点，E 升高视点，按住 Shift 加速。走动期间飞行轴和油门会锁定。\n\n沿过道靠近空座，瞄准并单击入座。已被乘员占用的座位不可选。点 Stand & walk 起身。进入驾驶舱前回到过道中央，把视点调回普通高度。靠近舱门可点击尝试开关，仍须满足停车条件。\n\n松开移动键和 Shift，点 Flight controls 恢复操纵，或 Exit view 退出。右键菜单的 View numpad keys 可禁用小键盘视角快捷键。",
+            "停稳飞机并刹车后点 Explore cabin。按住鼠标中键环视，Zoom + / - 调整视野。点 Walk 或 Stand & walk 后，W/S 前后走，A/D 横移，Q 降低视点，E 升高视点，按住 Shift 加速。走动期间飞行轴和油门会锁定。\n\n沿过道靠近空座，瞄准并单击入座。已被乘员占用的座位不可选。点 Stand & walk 起身。走到过道中央，从任一侧点击驾驶舱隔门或点 Open door。门扇遇阻会暂停，退开即可继续。穿过后点 Shut door。外舱门另有停车联锁。\n\n松开移动键和 Shift，点 Flight controls 恢复操纵，或 Exit view 退出。右键菜单的 View numpad keys 可禁用小键盘视角快捷键。",
             "Walk and choose a seat",
-            "Park and set brakes, then select Explore cabin. Hold the middle mouse button to look around. Zoom + / - changes the field of view. Select Walk or Stand & walk. W/S moves forward and back, A/D moves sideways, Q lowers the view, E raises it and Shift speeds up walking. Walk mode locks flight axes and throttle.\n\nMove close to an empty seat, aim and click to sit. Occupied seats cannot be selected. Use Stand & walk to get up. Center yourself in the aisle and return to normal eye height before entering the flight deck. Clicking a nearby door also checks the parking interlock.\n\nRelease movement keys and Shift before selecting Flight controls or Exit view. To disable keypad shortcuts, turn off View numpad keys in the part menu."
+            "Park and set brakes, then select Explore cabin. Hold the middle mouse button to look around. Zoom + / - changes the field of view. Select Walk or Stand & walk. W/S moves forward and back, A/D moves sideways, Q lowers the view, E raises it and Shift speeds up walking. Walk mode locks flight axes and throttle.\n\nMove close to an empty seat, aim and click to sit. Occupied seats cannot be selected. Use Stand & walk to get up. Center yourself in the aisle. Click the flight deck door from either side or use Open door. Step clear if the door pauses. Use Shut door after passing. Boarding doors have a separate parking interlock.\n\nRelease movement keys and Shift before selecting Flight controls or Exit view. To disable keypad shortcuts, turn off View numpad keys in the part menu."
         },
         {
             "驾驶舱与通讯",
@@ -337,7 +351,7 @@ public sealed partial class RVJet
         {"驾驶舱","选择 Captain 或 First officer。按住鼠标右键或中键转头。左右侧杆分别跟随所在座位的输入。六块主显示器提供飞行、导航、发动机和构型信息。操纵为本模组的近似控制，尚未实现真实空客飞控律。","Flight deck","Choose Captain or First officer and drag with the right or middle mouse button to look around. The selected pilot's sidestick moves with the inputs. Six screens show flight, navigation, engine and configuration data. The controller approximates aircraft behavior. Full Airbus flight laws are not implemented."},
         {"滑行与襟翼","停稳并关闭全部舱门。松开漫游按键后切换 Flight controls。启动发动机，检查刹车和转向。用面板或中央操纵台选择 0、1、2、3、FULL。MOVING 表示翼面还在运动。起飞前检查翼面、起落架和推力。","Taxi and high lift","With the aircraft stopped, close all doors. Release walk keys and switch to Flight controls. Start the engines and check braking and steering. Use the panel or pedestal to select 0, 1, 2, 3 or FULL. MOVING indicates actuator travel. Check the gear, surfaces and thrust before takeoff."},
         {"自动驾驶","在稳定飞行中启动 AP1，先观察目标值再调整。用速度、高度和航向旋钮调整保持值，左键增加、右键减少。手动接管或按 DISC 断开。接管前核对油门。此版本没有自动着陆。","Autopilot","Engage AP1 in stable flight. Check the targets before using the speed, altitude and heading selectors. Left-click to increase a target and right-click to reduce it. Disconnect with DISC or by taking manual control. Check throttle before takeover. There is no autoland."},
-        {"客舱与舱门","选择 Cabin，然后点 Walk。WASD 移动，Q/E 调整高度，Shift 加速。保持过道中央，进入驾驶舱时视点会自动降低。点击空座就座，点 Stand & walk 起立。停稳并关车后可单独开关 1L、4L、1R、4R。紧急出口固定。","Walk and doors","Select Cabin, then Walk. Move with WASD, Q/E for height and Shift for speed. Stay on the aisle centerline. Eye height follows the cockpit ramp. Click an empty seat to sit. Stand & walk returns to the aisle. Park and shut down before operating 1L, 4L, 1R or 4R. Emergency exits are fixed."},
+        {"客舱与舱门","选择 Cabin，然后点 Walk。WASD 移动，Q/E 调整高度，Shift 加速。保持过道中央，进入驾驶舱时视点会自动降低。点 Open door 开门，遇阻时退开。点击空座就座，点 Stand & walk 起立。停稳并关车后可单独开关 1L、4L、1R、4R。紧急出口固定。","Walk and doors","Select Cabin, then Walk. Move with WASD, Q/E for height and Shift for speed. Stay on the aisle centerline. Eye height follows the cockpit ramp. Use Open door to enter. Step clear if the door pauses. Click an empty seat to sit. Stand & walk returns to the aisle. Park and shut down before operating 1L, 4L, 1R or 4R. Emergency exits are fixed."},
         {"着陆与停机","及早放下起落架，确认完全伸出。逐步放襟翼，手动控制进近和拉平。接地后收油门，使用减速板和刹车。停稳后关闭发动机，等待 N1 低于 2% 再开门。请在测试存档验证。","Landing and shutdown","Extend the gear early and check that it is fully down. Increase flaps progressively and fly the approach and flare manually. Close the throttles after touchdown and use speed brakes and wheel brakes. Stop, shut down and allow N1 to fall below 2% before opening doors. Use a test save."},
     };
 }

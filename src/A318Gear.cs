@@ -20,14 +20,20 @@ internal sealed partial class Jet
             // Loft from the existing ellipsoid to the straight door edges.
             // Both boundary sections use the same points as the door skins.
             foreach(int end in new[]{-1,1}){
-                float far=4.4f+NeoWing+end*4.64f;
+                // Aft of the XLR wheel bay the belly continues under the
+                // rear centre tank. Keep the transverse door lip unchanged.
+                float reach=xlr&&end<0?7.14f:4.64f;
+                float far=4.4f+NeoWing+end*reach;
                 float start=NeoMain+end*BayHalf;
                 Vector3 Profile(float u,float v){
                     float z=Mathf.Lerp(start,far,v);
-                    float q=(z-4.4f-NeoWing)/4.64f;
+                    float q=(z-4.4f-NeoWing)/reach;
+                    // Flatten the run until the last panel under the RCT.
+                    if(xlr&&end<0)q=Mathf.Lerp(q,-q*q,.72f);
                     float r=Mathf.Sqrt(Mathf.Max(0,1-q*q));
                     float a=u*Mathf.PI;
-                    var original=V(s*1.968f*r*Mathf.Sin(a),-1.65f-.566f*r*Mathf.Cos(a),z);
+                    float pad=xlr&&end<0?.067f*Mathf.SmoothStep(0,1,v*4):0;
+                    var original=V(s*(1.968f+pad)*r*Mathf.Sin(a),-1.65f-(.566f+pad)*r*Mathf.Cos(a),z);
                     var lip=u<.06f?V(s*Keel*u/.06f,HingeY,z):
                         u<.70f?BaySkin(s,(u-.06f)/.64f,z-NeoMain):
                         Vector3.Lerp(BaySkin(s,1,z-NeoMain),V(1.476f*s,-.81f,z),(u-.70f)/.30f);
@@ -44,7 +50,7 @@ internal sealed partial class Jet
                     var foot=BaySkin(s,u,end*(BayHalf-.014f));
                     Rod(0x798792,foot+Vector3.up*.056f,V(foot.x,-.577f,foot.z),.018f,8);
                 }
-                var p=V(.321f*s,-.817f,NeoMain+end*.616f);
+                var p=V(.321f*s,-.817f,NeoMain+end*(xlr?.649f:.616f));
                 for(int j=0;j<3;j++){
                     var a=p-Vector3.up*(j*.079f);
                     Hose(j==0?Al:Hydraulic,a,a+V(.859f*s,.12f,0),a+V(1.14f*s,-.36f,0),a+V(1.888f*s,-.194f,0),.014f);
@@ -127,7 +133,7 @@ internal sealed partial class Jet
     void A318MainLeaf(int s)
     {
         var pivot=BaySkin(s,0,0);
-        mainLeaves[s<0?0:1]=Begin((a319n?"A319neo main door ":"A318 main door ")+s,root,pivot);
+        mainLeaves[s<0?0:1]=Begin((xlr?"XLR main door ":a319n?"A319neo main door ":"A318 main door ")+s,root,pivot);
         Vector3 P(float u,float v,float thickness=0)=>
             BaySkin(s,u,(2*v-1)*(BayHalf-.010f))+Vector3.up*thickness;
         Grid(Belly,32,2,(u,v)=>P(u,v),s<0);

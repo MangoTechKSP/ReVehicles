@@ -180,7 +180,7 @@ internal sealed partial class Jet
     {
         // The aft pedestal ends before the lower DU. Continuing the MAX
         // console top through this station would conceal the lower image.
-        Box(0x343942,V(0,-.195f,17.383f),V(.416f,.57f,.864f));
+        PedestalBase(17.815f);
         Box(Slate,V(0,.061f,17.518f),V(.433f,.105f,.58f));
         Box(Plate,V(0,-.326f,17.997f),V(.407f,.294f,.366f));
         var q=Quaternion.Euler(NGTilt,0,0);

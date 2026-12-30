@@ -473,6 +473,7 @@ internal sealed partial class Jet
         screen(BusFCUPoint(-.028f,.477f,17.942f),.029f,.004f,1062,244,35,10,0);
     }
 
+    // Panel source is calibrated airspeed on the XLR, EAS on earlier aircraft.
     internal float equivalentKnots;
     void AirbusInstruments(float n1,bool ap,float vs)
     {
@@ -502,7 +503,7 @@ internal sealed partial class Jet
         }
         // Share the same air-relative measurement as the slat-only logic.
         string eas=JetModel.HasSlatsOnly(type)?Mathf.RoundToInt(equivalentKnots).ToString("000"):null;
-        if(eas!=null)Word(649,199,"EAS "+eas+" KT",Cc,2);
+        if(eas!=null)Word(649,199,(xlr?"CAS ":"EAS ")+eas+" KT",Cc,2);
         if(enhancedDeck)CeoReadouts(n1,ap,setting);
         else{
             for(int s=0;s<2;s++){
@@ -514,7 +515,7 @@ internal sealed partial class Jet
                 Word(x-12,74,Mathf.RoundToInt(n1*100).ToString("00"),Cg,2);
             }
             if(acf){
-                Word(488,5,"EAS KT",Cw,2);
+                Word(488,5,xlr?"CAS KT":"EAS KT",Cw,2);
                 Word(555,5,eas,Cg,2);
             }
             Word(330,50,enginesOn?"ENG RUN":"ENG OFF",enginesOn?Cg:Ca,2);

@@ -19,8 +19,11 @@ internal sealed partial class Jet
     Transform current;
     Vector3 offset;
     internal readonly Airliner type;
+    internal bool xlr=>type==Airliner.A321Xlr;
+    internal float xlrTakeoffMix;
+    internal XlrFuel xlrFuel;
     internal bool a319n=>type==Airliner.A319Neo;
-    internal bool keelDoors=>a318||a319n;
+    internal bool keelDoors=>a318||a319n||xlr;
     internal bool a318=>type==Airliner.A318;
     internal bool shortBus=>JetModel.IsShortBus(type);
     internal bool steepSelected,steepActive,steepLever;
@@ -45,11 +48,12 @@ internal sealed partial class Jet
     internal Jet(Transform parent,Airliner type=Airliner.Max9)
     {
         this.type=type;
-        acf=type==Airliner.A321Acf;
+        passage=new DeckPassage(type);
+        acf=xlr||type==Airliner.A321Acf;
         neo=JetModel.IsAirbus(type);
         max8=type==Airliner.Max8;
         loft=vintage||six?ClSections():MaxSections(AftShift);
-        root=new GameObject(original?"737-200 Advanced":six?"737-600":cl500?"737-500":cl400?"737-400":cl300?"737-300":classic?"A321-231":er?"737-900ER":a318?"A318-112":a319n?"A319-151N":a319?"A319-112":seven?"737-700":ceo?"A320-214":acf?"A321neo":neo?"A320neo":ng?"737-800":max8?"737-8":"737-9").transform;
+        root=new GameObject(original?"737-200 Advanced":six?"737-600":cl500?"737-500":cl400?"737-400":cl300?"737-300":classic?"A321-231":er?"737-900ER":a318?"A318-112":a319n?"A319-151N":a319?"A319-112":seven?"737-700":ceo?"A320-214":xlr?"A321XLR":acf?"A321neo":neo?"A320neo":ng?"737-800":max8?"737-8":"737-9").transform;
         root.SetParent(parent,false);
         Begin("Pressure vessel",root,Vector3.zero);
         if(neo)AirbusBody();else Shell();
@@ -71,7 +75,7 @@ internal sealed partial class Jet
     {
         if(cabin)return;
         cabin=Begin("Cabin",root,Vector3.zero);
-        if(classic)ClassicCabin();else if(acf)AcfCabin();else if(neo)AirbusCabin();else Interior();
+        if(classic)ClassicCabin();else if(xlr)XlrCabin();else if(acf)AcfCabin();else if(neo)AirbusCabin();else Interior();
         int lightCount=a318||original||six||cl500?7:cl400?9:er?11:(a319||a319n)?8:(seven||cl300)?8:longBus?12:10;
         for(int i=0;i<lightCount;i++){
             var lamp=new GameObject("Indirect light").AddComponent<Light>();
@@ -81,6 +85,7 @@ internal sealed partial class Jet
             lamp.renderMode=LightRenderMode.ForceVertex;
         }
         if(!neo)DeckMotion();
+        BuildDeckDoor();
         Flush();cockpitFinish=false;
         CabinLighting(true);
         foreach(var child in cabin.GetComponentsInChildren<Transform>(true))child.gameObject.layer=root.gameObject.layer;
@@ -268,6 +273,8 @@ internal sealed partial class Jet
         if(grain)UnityEngine.Object.Destroy(grain);
         if(grainNormal)UnityEngine.Object.Destroy(grainNormal);
         foreach(var map in seatMaps)if(map)UnityEngine.Object.Destroy(map);
+        if(passengerPage)UnityEngine.Object.Destroy(passengerPage);
+        if(passengerGlass)UnityEngine.Object.Destroy(passengerGlass);
         if(atlas)UnityEngine.Object.Destroy(atlas);
         if(glassMat)UnityEngine.Object.Destroy(glassMat);
         foreach(var m in mats.Values)UnityEngine.Object.Destroy(m);

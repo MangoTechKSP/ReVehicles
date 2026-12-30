@@ -227,6 +227,9 @@ internal static class GuidanceTests
             Flight(tick,146,.95f,93.5f,turn,-8,15,1.5f,type:Airliner.A321Ceo);
             Flight(tick,195,.54f,64,turn,12,-23,-2,true,type:Airliner.A321Ceo);
             Flight(tick,120,1.08f,70.51f,turn,type:Airliner.A321Acf);
+            Flight(tick,133,1.08f,81.7f,turn,type:Airliner.A321Xlr);
+            Flight(tick,151,.95f,101f,turn,-8,15,1.5f,type:Airliner.A321Xlr);
+            Flight(tick,195,.54f,79.2f,turn,12,-23,-2,true,type:Airliner.A321Xlr);
             Flight(tick,143,.95f,87,turn,-8,15,1.5f,type:Airliner.A321Acf);
             Flight(tick,195,.54f,66,turn,12,-23,-2,true,type:Airliner.A321Acf);
             Flight(tick,120,1.10f,65.573f,turn,type:Airliner.B739);
@@ -272,7 +275,7 @@ internal static class GuidanceTests
             Flight(tick,187,.54f,50,turn,12,-24,-2,true,type:Airliner.B737);
         }
         Console.WriteLine("Worst absolute final error ALT {0:F3} m GS {1:F3} m/s HDG {2:F3} deg. Peak VS {3:F3} m/s bank {4:F3} deg",maxHeight,maxSpeed,maxHeading,maxRate,maxBank);
-        Console.WriteLine("PASS 36 MAX 9, 16 MAX 8, 16 A320neo, 24 A321neo, 24 737-800W, 24 A320-214, 24 737-700, 24 A319-112, 24 737-900ERW, 24 A321-231, 24 737-300, 24 737-400, 24 737-500, 24 737-600, 24 737-200 Advanced, 24 A318-112 and 32 A319neo reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
+        Console.WriteLine("PASS 36 MAX 9, 16 MAX 8, 16 A320neo, 24 A321neo, 24 A321XLR, 24 737-800W, 24 A320-214, 24 737-700, 24 A319-112, 24 737-900ERW, 24 A321-231, 24 737-300, 24 737-400, 24 737-500, 24 737-600, 24 737-200 Advanced, 24 A318-112 and 32 A319neo reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
     }
 }
 #endif

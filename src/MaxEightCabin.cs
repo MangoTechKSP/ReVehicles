@@ -88,6 +88,19 @@ internal sealed partial class Jet
         Box(0xe5e3dd,V(0,1.563f,bulk),V(1.27f,.322f,.045f));
         Legend("FLIGHT DECK",V(0,1.52f,bulk-.024f),.045f,Dark);
         for(int s=-1;s<=1;s+=2){
+            // Carry the vestibule lining out to the actual pressure shell.
+            // Cover the shoulder and crown behind the flat monument panels.
+            const float linerZ=bulk-.012f;
+            var mid=Skin(s,linerZ,0,-.026f);
+            float r=Skin(s,linerZ,Mathf.PI*.5f,-.026f).y-mid.y;
+            float angle=Mathf.Asin(Mathf.Clamp((-.48f-mid.y)/r,-1,1));
+            for(int face=0;face<2;face++){
+                Grid(0xd5d5cf,1,40,(u,v)=>{
+                    var edge=Skin(s,linerZ,Mathf.Lerp(angle,Mathf.PI*.5f,v),-.026f);
+                    float t=Mathf.Clamp01((edge.y-1.402f)/.12f);
+                    return Vector3.Lerp(V(s*.384f*(1-t),edge.y,linerZ),edge,u);
+                },(s>0)!=(face==0));
+            }
             // A 760 mm clear door, with the jambs outside the opening.
             Box(0xe5e3dd,V(.907f*s,.213f,bulk),V(1.054f,1.386f,.045f));
             Box(0xe5e3dd,V(.684f*s,1.154f,bulk),V(.608f,.496f,.045f));

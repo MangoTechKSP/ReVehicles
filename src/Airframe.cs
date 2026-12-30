@@ -17,7 +17,7 @@ internal static class Airframe
         foreach(var r in stock)r.enabled=false;
         foreach(var c in stockColliders)c.enabled=false;
         foreach(var t in jet.root.GetComponentsInChildren<Transform>())t.gameObject.layer=part.gameObject.layer;
-        bool airbus=JetModel.IsAirbus(type),acf=type==Airliner.A321Acf;
+        bool airbus=JetModel.IsAirbus(type),acf=jet.acf;
         if(jet.original){
             jet.OriginalHulls();
         }else if(jet.six){
@@ -36,7 +36,8 @@ internal static class Airframe
             Hull(jet.root,new Vector3(0,-.34f,18.684f),new Vector3(2.34f,2.46f,3.95f));
             Hull(jet.root,new Vector3(0,.74f,-11.89f-stretch),new Vector3(1.983f,1.91f,5.91f));
             for(int s=-1;s<=1;s+=2){
-                if(type==Airliner.A320Ceo){
+                if(jet.xlr)jet.Neo19CowlHull(s);
+                else if(type==Airliner.A320Ceo){
                     // Main fan housing and smaller aft core. Preserve the
                     // 0.620 m clearance at nominal strut compression.
                     Hull(jet.root,new Vector3(s*5.75f,Jet.CeoAxis-.06f,8.15f),new Vector3(2.06f,2.24f,3.44f));

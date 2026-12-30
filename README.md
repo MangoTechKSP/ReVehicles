@@ -2,7 +2,7 @@
 
 **[Download an install ZIP from Releases](https://github.com/MangoTechKSP/ReVehicles/releases)**. Choose the attached `ReVehicles-*.zip`. Extract it beside `KSP_x64.exe` to merge `GameData`. If you are already in `GameData`, copy only the `ReVehicles` folder. GitHub's automatic source archives do not contain the built plugin.
 
-Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W, Airbus A320-214, Boeing 737-700, Airbus A319-112, Boeing 737-900ERW, Airbus A321-231, Boeing 737-300, Boeing 737-400, Boeing 737-500, Boeing 737-600, Boeing 737-200 Advanced, Airbus A318-112 and Airbus A319neo (A319-151N).
+Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W, Airbus A320-214, Boeing 737-700, Airbus A319-112, Boeing 737-900ERW, Airbus A321-231, Boeing 737-300, Boeing 737-400, Boeing 737-500, Boeing 737-600, Boeing 737-200 Advanced, Airbus A318-112, Airbus A319neo (A319-151N) and Airbus A321XLR (A321-253NY).
 
 **Engineering preview.** No in-game qualification yet. Do not rely on these builds for a career save. See [flight readiness](docs/validation.md) and the [fleet plan](docs/fleet.md).
 
@@ -19,6 +19,14 @@ See [seat materials and cockpit controls](docs/flight-deck.md). Every aircraft h
 The part menu has a persistent **Aural warnings** switch. A stall or unsafe landing-gear indication plays a synthesized cue on the active aircraft. Boeing variants use a shaker-like rattle and a gear horn. Airbus variants use a pulsed warning and a chime. The sounds follow ship volume and are quieter outside. They are approximations without spoken callouts. Visual annunciations remain available with sound off.
 
 ## Airbus A319-151N engineering preview
+
+![Airbus A321XLR in Unity](Pics/A321XLR-apron.png)
+
+[Flight deck](Pics/A321XLR-deck.png) | [Five tanks](Pics/A321XLR-fuel.png) | [Suites](Pics/A321XLR-business.png) | [1A](Pics/A321XLR-seat-1A.png) | [Passenger screen](Pics/A321XLR-suite-info.png) | [Economy](Pics/A321XLR-economy.png) | [Flaps](Pics/A321XLR-flaps.png) | [Gear](Pics/A321XLR-gear-50.png) | [Aircraft notes](docs/A321XLR.md)
+
+The A321-253NY has a 182-seat cabin, two plugged third exits and an optional forward ACT installed. Use the FUEL key on the ECAM panel to inspect transfers. Read the mass notes before taking full fuel.
+
+All 18 aircraft start with the [flight deck door closed](Pics/A321XLR-door-closed.png). From Explore cabin, select Walk, drag with the right or middle mouse button to turn and walk with WASD. Q and E control eye height. Click either face of the door or use Open door on the view strip. Step away if the leaf pauses. [Walk through](Pics/A321XLR-door-open.png) and use Shut door. The part menu and Flight deck window also control this door. Boarding doors remain independent.
 
 ![Airbus A319neo in Unity](Pics/A319neo-apron.png)
 

@@ -1,5 +1,41 @@
 # Flight readiness
 
+## 0.0.18-alpha.1 - A321XLR and flight deck access
+
+This engineering preview adds the A321-253NY as aircraft 18. It also changes the interior entrance on all previous airliners. [Aircraft notes](A321XLR.md) describe the air data, flap limits, cabin, fuel system and assumptions.
+
+### Cabin and controls
+
+- A route test walks through the open doorway in both directions at several heights and step sizes. Results across the 18 variants include 1,152 successful traversals, 36 stops at closed doors, 36 pauses when closing on an occupied passage, 18 reversals, eight low returns up an Airbus ramp and 2,708 passenger seat departures. These are numeric tests of the camera path, not KSP input recordings.
+- The shorter 737 flight decks and the 737-900ER have limited clearance behind the modeled seats. Their doors open into the forward vestibule. The MAX 9 and Airbus leaves swing forward. Direction is a modeling choice. A visual check found the aft end of the common console in the opening on the short deck. Its lower housing now ends 261 mm farther forward. The nine affected models pass a separate vertex check across the lower threshold through the standing position. Compare the [737-800 entrance](../Pics/737-800-door-open.png) and [737-400 entrance](../Pics/737-400-door-open.png). The opening guard follows the camera, with no simulation of a human body or real security lock.
+- The XLR preview registers 50 controls. Unity checked all 150 seatback tray targets, counted 94 shades, sampled four boarding doors in 404 poses and exercised the two independent pilot tables and dual VHF controls. Exit plugs, emergency exits and lavatory furnishings are fixed. The passenger layout follows 14 suites and 168 economy seats.
+- The dedicated cabin textiles, console lighting and welcome graphic share seven texture maps. Unity checked the assigned monitor from all 182 seat viewpoints, including back-face, off-screen and short-range rejection. One shared quad and a 384 by 216 RGBA texture serve the current seat. The page refreshes at most once per second, aside from mode changes. It clears on leaving the seat. Compare [suite 1A](../Pics/A321XLR-suite-info.png), [bulkhead 21C](../Pics/A321XLR-bulkhead-info.png) and [economy 22C](../Pics/A321XLR-coach-info.png). No per-seat light source is needed. The pilot seats retain their three separate surface materials and six mipmapped maps. Screenshots show the [first suite](../Pics/A321XLR-seat-1A.png), [forward entrance](../Pics/A321XLR-entry.png) and [FUEL page](../Pics/A321XLR-fuel.png).
+
+### Geometry and physics
+
+- The Unity model measures 44.51 m long, 35.80 m across and 11.91 m high at the preview stance. The 162 departure and approach samples exercise the XLR-specific flap tracks. The gear and high-lift sweep covers 81 settings. The stay check uses a 635 mm main wheel radius and verifies closure to 0.1 mm. The kinematics use modeled pivots and a fitted stow angle.
+- The 436 reduced-order autopilot trials include 24 XLR runs. Maximum final absolute errors across the fleet were 0.901 m altitude, 0.079 m/s groundspeed and 0.024 degrees heading. Tests also covered 18 envelope faults, manual intervention and time stepping. An independent source review found and prompted corrections to main wheel load detection and editor fuel redistribution. Both fixes have regression checks.
+- Speed tests include 99 sea-level airspeed comparisons, a subsonic check at a quarter of standard sea-level pressure, missing sound speed, both flap schedules, retraction, Mach, wheel speed and warning audio selection. They do not establish instrument error on real aircraft.
+
+### Draw cost
+
+| A321XLR view | Meshes | Triangles | Submeshes |
+| --- | ---: | ---: | ---: |
+| Distant | 2 | 4,980 | 11 |
+| Exterior | 129 | 575,588 | 391 |
+| Forward view | 158 | 765,170 | 506 |
+| Complete interior and exterior | 164 | 1,172,326 | 567 |
+
+These are visible geometry counts from Unity 2019.4.18f1c1. They exclude native occupants and do not measure frame time. Detailed interiors are expensive. The flight deck view omits the passenger seats. A distant aircraft uses the reduced external model.
+
+### Build and installation
+
+The plugin compiled against the local KSP reference assemblies with zero warnings and errors. Repeated packaging of the same build passed the archive and clean-install and upgrade tests. The archive contains 18 part definitions, one plugin and the license under GameData/ReVehicles. The repository's 59 new preview images stay outside the install package.
+
+### Remaining evidence
+
+KSP was not launched on this machine. Verify part loading, steering and runway contact, independent interior door input, camera and control lock restoration, upper and lower display readability, time warp, reload, fuel balance and native or substituted crew meshes in KSP 1.12.5. Repeat with ReCam, ReCity, ReAtmo and FAR. Offline bridge tests cannot establish actual add-on interoperability. The mass model, control laws, cockpit systems and sound cues remain approximations.
+
 ## 0.0.17-alpha.2 - Flight deck seats and instruments
 
 This preview updates the existing 17 parts. See [flight deck controls and materials](flight-deck.md) and the [render directory](../Pics). Tests ran on Windows with Unity 2019.4.18f1c1 using software rendering and the local KSP reference assemblies. KSP itself was not launched.

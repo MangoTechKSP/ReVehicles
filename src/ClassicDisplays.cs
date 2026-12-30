@@ -205,6 +205,6 @@ internal sealed partial class Jet
         Fill(321,195,16,10,Cb);Fill(378,195,22,10,Cb);
         Word(322,198,Mathf.Clamp(Mathf.RoundToInt(equivalentKnots),0,999).ToString("000"),Cg);
         Word(379,198,Mathf.Clamp(feet,-9999,99999).ToString("0000"),Cg);
-        Word(322,232,"EAS",Cc);Word(389,232,"FT",Cc);
+        Word(322,232,xlr?"CAS":"EAS",Cc);Word(389,232,"FT",Cc);
     }
 }

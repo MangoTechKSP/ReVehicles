@@ -3,6 +3,28 @@ using System.Collections.Generic;
 
 internal sealed partial class Jet
 {
+    // Preserve the forward end of each pedestal and the CDU mounting.
+    // On the decks with an aft-opening door, the old common plinth
+    // continued through the closed leaf. Stop under the radio shelf.
+    void PedestalBase(float forward)
+    {
+        bool tight=passage.Direction<0;
+        float rear=tight?17.212f:16.951f;
+        float y=vintage?-.222f:-.195f,h=vintage?.516f:.57f;
+        Box(0x343942,V(0,y,(forward+rear)*.5f),V(.416f,h,forward-rear));
+        if(!tight)return;
+        Box(Slate,V(0,y,rear-.004f),V(.394f,h-.027f,.008f));
+        Box(Guard,V(0,y-.052f,rear-.01f),V(.29f,.135f,.005f));
+        for(int j=0;j<6;j++)
+            Box(Dark,V(0,y-.1f+j*.019f,rear-.013f),V(.261f,.009f,.002f));
+        Box(Al,V(0,-.428f,rear-.009f),V(.383f,.062f,.003f));
+        for(int s=-1;s<=1;s+=2)
+            for(int j=-1;j<=1;j+=2){
+                var p=V(.175f*s,y+j*(h*.5f-.055f),rear-.008f);
+                Rod(Steel,p,p-Vector3.forward*.003f,.006f,8);
+            }
+    }
+
     internal enum Command { Gear, FlapDown, FlapUp, Spoilers, Engine, Door, RadioDown, RadioUp, Send, Panel, Lights, Brake, AP, Speed, Altitude, Heading, Guide, Disconnect, Landing, Taxi, Beacon, Navigation,
         EcamEng, EcamDoor, EcamWheel, EcamFlight, EcamStatus, Chrono, TableLeft, TableRight,
         NgEng, NgSys, NgClockLeft, NgClockRight, NgSwap, NgTuneLeft, NgTuneRight,
@@ -14,7 +36,7 @@ internal sealed partial class Jet
         FiveMapL, FiveMapR, FiveChartL, FiveChartR, FiveTest,
         SixMainL, SixMainR, SixLowerL, SixLowerR, SixCardL, SixCardR,
         OriginalReverse, OriginalBugL, OriginalBugR, OriginalTest, SteepApproach,
-        Neo19TransferL, Neo19TransferR, Neo19EcamTransfer }
+        Neo19TransferL, Neo19TransferR, Neo19EcamTransfer, XlrFuelPage }
     internal struct Switch
     {
         internal Command action;
@@ -97,7 +119,7 @@ internal sealed partial class Jet
         // Angled control display units flank the thrust pedestal.
         if(ng)NGLowerDisplay();
         else{
-            Box(0x343942,V(0,vintage?-.222f:-.195f,17.576f),V(.416f,vintage?.516f:.57f,1.25f));
+            PedestalBase(18.201f);
             Box(Slate,V(0,.061f,17.548f),V(.433f,.105f,.64f));
         }
         for(int s=-1;s<=1;s+=2){

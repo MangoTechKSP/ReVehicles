@@ -3,9 +3,9 @@ using UnityEngine;
 // The CEO installations share a centre stack and ECAM control panel.
 internal sealed partial class Jet
 {
-    string CeoType=>a319n?"A319-151N":acf?"A321-251NX":neoSystems?"A320-251N":
+    string CeoType=>xlr?"A321-253NY":a319n?"A319-151N":acf?"A321-251NX":neoSystems?"A320-251N":
         classic?"A321-231":a318?"A318-112":a319?"A319-112":"A320-214";
-    string CeoEngineType=>a319n?"LEAP-1A24":acf?"LEAP-1A32":neoSystems?"LEAP-1A26":
+    string CeoEngineType=>xlr?"LEAP-1A33X":a319n?"LEAP-1A24":acf?"LEAP-1A32":neoSystems?"LEAP-1A26":
         classic?"V2533-A5":a318?"CFM56-5B9/P":a319?"CFM56-5B6":"CFM56-5B4";
     const float CeoUpper=.221f,CeoLower=.053f,CeoDisplayZ=18.058f;
     static Vector3 CeoClock=>V(.167f,.178f,18.082f);
@@ -115,8 +115,9 @@ internal sealed partial class Jet
             Box(Plate,key+q*V(0,0,.006f),V(.026f,.024f,.009f),q);
             Box(Bakelite,key+q*V(0,0,.002f),V(.024f,.022f,.004f),q);
             Legend(keyNames[i],key+q*V(0,-.002f,-.0008f),.0048f,Letter,BusTilt);
-            if(i==0||i==8||i==9||i==10){
-                var action=i==0?Command.EcamEng:i==8?Command.EcamDoor:i==9?Command.EcamWheel:Command.EcamFlight;
+            if(i==0||i==8||i==9||i==10||(xlr&&i==5)){
+                var action=i==0?Command.EcamEng:i==5?Command.XlrFuelPage:
+                    i==8?Command.EcamDoor:i==9?Command.EcamWheel:Command.EcamFlight;
                 Hot(action,"ECAM | "+keyNames[i],key,V(.023f,.011f,.018f));
             }
         }

@@ -67,11 +67,12 @@ internal sealed partial class Jet
                 },s<0);
             }
             var badge=Skin(s,-7.28f+NeoAft,.534f,.027f);
-            Legend(classic?"A321-231":a318?"A318-112":a319n?"A319-151N":a319?"A319-112":ceo?"A320-214":acf?"A321 NEO":"A320 NEO",badge,.088f,Title,0,-s*90);
+            Legend(classic?"A321-231":a318?"A318-112":a319n?"A319-151N":a319?"A319-112":ceo?"A320-214":xlr?"A321XLR":acf?"A321 NEO":"A320 NEO",badge,.088f,Title,0,-s*90);
         }
         Rod(Steel,V(0,1.06f,-16.51f+NeoAft),V(0,1.06f,-16.42f+NeoAft),.117f,32);
         Rod(Dark,V(0,1.06f,-16.513f+NeoAft),V(0,1.06f,-16.51f+NeoAft),.09f,32);
-        Ball(SkinPaint,V(0,2.054f,.55f+NeoWing),V(.4f,.14f,.85f),24);
+        if(xlr)XlrRadome();
+        else Ball(SkinPaint,V(0,2.054f,.55f+NeoWing),V(.4f,.14f,.85f),24);
         Ball(0xee3434,V(0,2.071f,4.17f+NeoWing),V(.081f,.038f,.071f));
         if(keelDoors)A318Belly();else Ball(Belly,V(0,-1.65f,4.4f+NeoWing),V(1.968f,.566f,4.64f),46);
         for(int n=0;n<3;n++){
@@ -81,6 +82,25 @@ internal sealed partial class Jet
         }
         EntryLeaves();
         if(a319)Airstairs();
+    }
+    // EC-OIL side profile. Taper the aft end more gradually than the
+    // leading cap. At the flange sample the crown instead of a flat plane.
+    void XlrRadome()
+    {
+        Vector3 Point(float u,float t,float inset){
+            float a=u*Tau, r=Mathf.Cos(t*Mathf.PI*.5f);
+            float x=(.492f+inset)*r*Mathf.Cos(a);
+            float z=-11.42f+(1.105f+inset)*r*Mathf.Sin(a)+.112f*t;
+            float y=2.07f*Mathf.Sqrt(1-x*x/(1.975f*1.975f));
+            return V(x,y+.008f+.292f*Mathf.Sin(t*Mathf.PI*.5f),z);
+        }
+        Grid(SkinPaint,64,14,(u,v)=>Point(u,v,0),true);
+        Grid(Guard,64,1,(u,v)=>Point(u,0,.019f*v));
+        Grid(SkinPaint,64,1,(u,v)=>Point(u,-.018f*v,.019f+.051f*v));
+        for(int i=0;i<28;i++){
+            var p=Point(i/28f,-.005f,.033f);
+            Rod(Steel,p,p+Vector3.up*.002f,.005f,8);
+        }
     }
     void A320Barrel(int s)
     {

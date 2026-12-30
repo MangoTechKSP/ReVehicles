@@ -1,6 +1,6 @@
 using System;
 
-// Aural cues for the two existing annunciator states. Original waveforms,
+// Aural cues for flight and configuration warnings. Original waveforms,
 // independent of game assets and recordings. Times and timbres are estimates.
 internal static class WarningSignal
 {
@@ -10,6 +10,7 @@ internal static class WarningSignal
     {
         if(!active||muted||paused)return Cue.Silence;
         if(alert=="STALL")return airbus?Cue.Cricket:Cue.Shaker;
+        if(airbus&&(alert=="TYRE SPD"||alert=="GEAR VLO"||alert=="GEAR VLE"||alert=="FLAP VFE"))return Cue.Chime;
         if(alert=="GEAR")return airbus?Cue.Chime:Cue.Horn;
         return Cue.Silence;
     }

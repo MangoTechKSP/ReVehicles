@@ -98,7 +98,7 @@ internal static class ModelTests
             bool bus=JetModel.IsAirbus(type);
             float drop=bus?.34f:0,shift=bus?1.13f:0,x=bus?.53f:.52f;
             bool upright=!bus||type==Airliner.A318||type==Airliner.A319||
-                         type==Airliner.A319Neo||type==Airliner.A321Ceo||type==Airliner.A320Neo||type==Airliner.A321Acf;
+                         type==Airliner.A319Neo||type==Airliner.A321Ceo||type==Airliner.A320Neo||type==Airliner.A321Acf||type==Airliner.A321Xlr;
             Check(JetModel.RaisedArm(type)==upright,type+" cockpit arm position");
             bool Walk(float lateral,float height,float station)=>
                 JetModel.WalkClear(type,lateral,height-drop,station+shift);
@@ -280,7 +280,7 @@ internal static class ModelTests
             Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
             Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
         }
-        Check(total==2526,"all seventeen cabin manifests");
+        Check(total==2708,"all eighteen cabin manifests");
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
         for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
         Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
@@ -302,7 +302,7 @@ internal static class ModelTests
             Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
             Near(sink,0,.001,"737-800W settled sink rate");
         }
-        Console.WriteLine("PASS seventeen typed variants, legacy configuration, 2526 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+        Console.WriteLine("PASS eighteen typed variants, legacy configuration, 2708 seat labels, 737-800W cabin, takeoff thrust and nine drops");
     }
     static void CheckCl500()
     {
@@ -940,6 +940,137 @@ internal static class ModelTests
         }
         Console.WriteLine("PASS A318-112: 107 seats, 87 trays, 27 drops, CFM56-5B9/P, 27/40 FULL, steep approach and go-around");
     }
+    static void CheckXlr()
+    {
+        const Airliner type=Airliner.A321Xlr;
+        Near(JetModel.CalibratedKnots(257.97673f,.78f),272.22852,.001,"quarter ISA pressure CAS");
+        Near(JetModel.CalibratedKnots(0,.8f),0,.00001,"vacuum");
+        Near(JetModel.CalibratedKnots(13,0),13,.00001,"unavailable Mach fallback");
+        for(int k=1;k<=99;k++){
+            float m=k*.01f;
+            Near(JetModel.CalibratedKnots(m*661.4788f,m),m*661.4788f,.001,"sea level CAS");
+        }
+        int[] landing={0,218,206,191,180},departure={0,218,201,196,180};
+        for(int k=0;k<=4;k++){
+            Check(JetModel.XlrVfe(k*.25f,0,0)==landing[k],"XLR approach VFE");
+            Check(JetModel.XlrVfe(k*.25f,0,1)==departure[k],"XLR departure VFE");
+        }
+        Check(JetModel.XlrVfe(.25f,1,0)==260,"XLR slats limit");
+        Check(JetModel.XlrSpeedAlert(180,.4f,1,false,1,0,0,3,204.2f)==null,"XLR exact limits");
+        Check(JetModel.XlrSpeedAlert(180.01f,.4f,1,false,1,0,0,0,float.PositiveInfinity)=="FLAP VFE","XLR flap speed");
+        Check(JetModel.XlrSpeedAlert(180,.4f,1,false,1,0,0,3,204.3f)=="TYRE SPD","XLR tyre speed");
+        Check(JetModel.XlrSpeedAlert(221,.4f,.9f,true,0,0,0,0,0)=="GEAR VLO","XLR gear up");
+        Check(JetModel.XlrSpeedAlert(221,.4f,.9f,false,0,0,0,0,0)==null,"XLR gear down");
+        Check(JetModel.XlrSpeedAlert(251,.4f,.9f,false,0,0,0,0,0)=="GEAR VLO","XLR gear extension limit");
+        Check(JetModel.XlrSpeedAlert(250,.68f,1,false,0,0,0,0,0)=="GEAR VLE","XLR gear Mach");
+        Check(JetModel.XlrSpeedAlert(281,.65f,1,false,0,0,0,0,0)=="GEAR VLE","XLR extended limit");
+        Check(WarningSignal.Select("FLAP VFE",true,true,false,false)==WarningSignal.Cue.Chime,"XLR warning tone");
+        Check(WarningSignal.Select("GEAR VLE",true,true,true,false)==WarningSignal.Cue.Silence,"XLR muted cue");
+        // Ground contact is sampled every physics tick. Slowing after a
+        // landing must not select a departure cam without a lever command.
+        for(int wheels=0;wheels<=3;wheels++){
+            Check(JetModel.XlrDepartureMode(false,1,2,wheels,3)==(wheels==3),"XLR takeoff gate");
+            Check(!JetModel.XlrDepartureMode(false,3,3,wheels,2),"XLR landing rollout");
+            Check(!JetModel.XlrDepartureMode(false,4,3,wheels,2),"XLR rollout retract");
+        }
+        Check(!JetModel.XlrDepartureMode(false,1,2,3,12),"XLR fast selection");
+        Check(JetModel.XlrDepartureMode(true,3,2,0,118),"XLR departure retained");
+        Check(!JetModel.XlrDepartureMode(true,2,1,0,118),"XLR departure exit");
+        var editor=new XlrFuel();
+        editor.EditorLoad(27200);
+        editor.EditorLoad(XlrFuel.Capacity*.5);
+        Near(editor.LeftKg+editor.RightKg,XlrFuel.WingPair,.003,"XLR editor wing refill");
+        Near(editor.ForwardKg+editor.RearKg,0,.001,"XLR editor auxiliary reset");
+        editor.Offset(54.5f);
+        Near(editor.CgPercent,24.38,.03,"XLR half-load CG");
+        editor.EditorLoad(0);
+        Near(editor.Quantity,0,.0001,"XLR empty editor load");
+        editor.EditorLoad(XlrFuel.Capacity);
+        Near(editor.Quantity,XlrFuel.Capacity,.0001,"XLR full editor load");
+
+        Check(JetModel.Resolve("A321Xlr",false,false,false)==type&&JetModel.LongBus(type)&&
+            JetModel.IsAirbus(type)&&!JetModel.IsCeo(type)&&JetModel.HasSlatsOnly(type)&&
+            JetModel.Title(type)=="A321-253NY"&&JetModel.Capacity(type)==184&&
+            JetModel.PremiumRows(type)==7&&JetModel.FirstEconomy(type)==16,"A321XLR family");
+        Near(JetModel.NoseStation(type)-JetModel.MainStation(type),16.906,.0001,"XLR wheelbase");
+        Near(JetModel.TakeoffThrust(type),286.10,.001,"XLR two LEAP-1A33X");
+        Near(JetModel.XlrMct,221.08,.001,"XLR maximum continuous reference");
+        int trays=0;
+        for(int i=2;i<184;i++){
+            int row=i<16?(i-2)/2+1:(i-16)/6+21;
+            string letter=i<16?((i&1)==0?"A":"F"):"CDBEAF".Substring((i-16)%6,1);
+            Check(JetModel.SeatLabel(type,i)==row.ToString()+letter,"XLR split row numbering");
+            Check(JetModel.Seat(type,i,out float x,out float z)&&XlrSeats.Eye(0,.8f,z)&&
+                !XlrSeats.Eye(x,.65f,z),"XLR aisle and seat bounds");
+            Near(JetModel.SeatYaw(type,i),i<16?(x<0?43:-43):0,.001,"XLR inward suites");
+            if(XlrSeats.HasTray(i))trays++;
+        }
+        Check(trays==150&&JetModel.SeatYaw(Airliner.A321Acf,2)==0,"XLR cabin isolation");
+        foreach(float z in new[]{16.02f,2.36f,1.52f,-15.41f})foreach(float side in new[]{-1f,1f})
+            Check(XlrSeats.Eye(side*1.35f,.8f,z)&&!XlrSeats.Eye(side*1.49f,.8f,z),"XLR transverse passages");
+        int[] dep={0,10,16,23,34},arr={0,10,14,26,34};
+        for(int i=0;i<5;i++){
+            Near(JetModel.XlrTrailing(i*.25f,0,1),dep[i],.0001,"departure flaps");
+            Near(JetModel.XlrTrailing(i*.25f,0),arr[i],.0001,"approach flaps");
+            Near(JetModel.HighLift(type,i*.25f,0,1),.25*JetModel.AcfSlat(i*.25f)+.75*dep[i]/34,.0001,"XLR lift schedule");
+        }
+        Near(JetModel.XlrTrailing(.25f,1),0,.0001,"XLR slats only");
+        foreach(float mass in new[]{54.5f,75.6f,79.2f,81.7f,100.1f,101f,101.4f})
+        foreach(float dt in new[]{.01f,.02f,.04f}){
+            float sink=1.8f,stroke=0;
+            for(int i=0;i<8/dt;i++){
+                float support=stroke<0?0:JetModel.NormalForce(1,stroke,-sink,type);
+                sink+=(9.81f-support/mass)*dt;
+                stroke+=sink*dt;
+                Check(stroke<.45f&&support>=0,"XLR gear stroke and support");
+            }
+            Near(JetModel.XlrClearance+.2f-stroke,.57-.11*(mass-54.5)/(101.4-54.5),.001,"XLR estimated clearance");
+            Near(sink,0,.001,"XLR damping");
+        }
+        Near(XlrFuel.Capacity,6219.084*5,.00001,"XLR five usable tanks");
+        var fuel=new XlrFuel();
+        fuel.Restore(27200,double.NaN,-1,-1,false,false);
+        Near(fuel.Quantity,27200,.001,"invalid save uses part resource");
+        fuel.Sync(XlrFuel.Capacity);
+        Near(fuel.LeftKg,7690*.785,.001,"XLR left wing");
+        Near(fuel.RightKg,fuel.LeftKg,.001,"XLR right wing");
+        Near(fuel.CenterKg,8150*.785,.001,"XLR centre");
+        Near(fuel.RearKg,12961*.785,.001,"XLR RCT");
+        Near(fuel.ForwardKg,3121*.785,.001,"XLR ACT");
+        Check(fuel.Offset(54.5f)<0&&fuel.CgPercent>25&&fuel.CgPercent<38,"XLR rearward full fuel shift");
+        fuel.Burn(300);
+        fuel.Transfer(100,false,true);
+        Check(!fuel.CenterTransfer&&!fuel.RearTransfer&&!fuel.ForwardTransfer,"unpowered pumps");
+        fuel.Transfer(100,true,false);
+        Check(fuel.CenterTransfer&&!fuel.RearTransfer&&!fuel.ForwardTransfer,"ground auxiliary inhibit");
+        fuel.Transfer(1,true,true);
+        Check(fuel.RearTransfer&&fuel.ForwardTransfer,"auxiliaries to centre");
+        Near(fuel.Quantity,XlrFuel.Capacity-1500,.001,"XLR no pump gain");
+        var restored=new XlrFuel();
+        restored.Restore(fuel.Quantity,fuel.CenterKg,fuel.RearKg,fuel.ForwardKg,fuel.WingPump,fuel.AuxPump);
+        restored.Transfer(1,true,true);fuel.Transfer(1,true,true);
+        Near(restored.Offset(54.5f),fuel.Offset(54.5f),.00001,"CG continuity after save");
+        Near(restored.RearKg,fuel.RearKg,.002,"pump continuity after save");
+        restored.Sync(15000);
+        Near(restored.Quantity,15000,.00001,"external defuel");
+        foreach(float dt in new[]{.02f,.2f,1f}){
+            fuel=new XlrFuel();
+            fuel.Sync(XlrFuel.Capacity);
+            double used=0;
+            for(int i=0;i<8000/dt&&fuel.Quantity>.00001;i++){
+                fuel.Transfer(dt,true,true);
+                double supplied=fuel.AvailableUnits(.84*dt);
+                fuel.Burn(supplied);
+                used+=supplied*5;
+                Check(fuel.LeftKg>=0&&fuel.LeftKg<=6036.66&&fuel.CenterKg>=0&&fuel.CenterKg<=6397.76&&
+                    fuel.RearKg>=0&&fuel.ForwardKg>=0&&supplied>0,"XLR no overfill or premature flameout");
+            }
+            Near(used,XlrFuel.Capacity,.001,"XLR complete drawdown");
+            Near(fuel.Offset(54.5f),0,.00001,"XLR dry CG restored");
+            Near(fuel.CgPercent,25,.001,"XLR dry reference");
+        }
+        Console.WriteLine("PASS A321-253NY: 182 passengers, 150 trays, 21 drops, 5 tanks, transfer, CG, save/restore, 3 drawdowns");
+    }
     static void CheckNeo19()
     {
         const Airliner type=Airliner.A319Neo;
@@ -1089,6 +1220,7 @@ internal static class ModelTests
 
     static void Main()
     {
+        PassageTests.Run();
         CheckAudio();
         CheckNg();
         CheckSeven();
@@ -1100,6 +1232,7 @@ internal static class ModelTests
         CheckCeo();
         CheckA319();
         CheckNeo19();
+        CheckXlr();
         CheckA318();
         CheckClassic();
         CheckEr();

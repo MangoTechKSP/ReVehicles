@@ -69,9 +69,16 @@ internal sealed partial class Jet
         }
         lowGear=Begin("Distant gear",lowShell,Vector3.zero);
         foreach(int s in new[]{0,-1,1}){
-            var hub=neo?V(s*3.795f,s==0?-3.457f:-3.24f,s==0?15.99f:NeoMain):V(s*(vintage?ClHalfTrack:2.86f),vintage?-3.2f+TyreRadius(s==0):s==0?-2.857f:-2.64f,s==0?MaxNoseZ:MaxMainZ);
+            var hub=xlr?V(s*3.795f,s==0?-3.419f:-3.165f,s==0?15.99f:NeoMain):neo?V(s*3.795f,s==0?-3.457f:-3.24f,s==0?15.99f:NeoMain):V(s*(vintage?ClHalfTrack:2.86f),vintage?-3.2f+TyreRadius(s==0):s==0?-2.857f:-2.64f,s==0?MaxNoseZ:MaxMainZ);
             Rod(Steel,hub,hub+Vector3.up*1.82f,.109f,6);
-            if(vintage){
+            if(xlr){
+                bool nose=s==0;
+                float half=nose?.11176f:.2275f;
+                foreach(int side in new[]{-1,1}){
+                    var p=hub+Vector3.right*side*(nose?.25f:.4635f);
+                    Rod(Rubber,p-Vector3.right*half,p+Vector3.right*half,nose?.381f:.635f,14);
+                }
+            }else if(vintage){
                 float width=s==0?ClNoseHalfWidth:ClMainHalfWidth;
                 foreach(int side in new[]{-1,1}){
                     var p=hub+Vector3.right*side*WheelOffset(s==0);
@@ -84,6 +91,10 @@ internal sealed partial class Jet
     }
     void LowAirbus()
     {
+        if(xlr){
+            Ball(SkinPaint,V(0,2.028f,-11.42f),V(.495f,.345f,1.095f),10);
+            Ball(Belly,V(0,-1.701f,-1.08f),V(1.996f,.558f,5.805f),14);
+        }
         foreach(int s in new[]{-1,1}){
             float[] z={-16.51f,-15.46f,-13.05f,-11.35f,-8.94f,16.49f,17.547f,18.4f,19.24f,19.9f,20.56f,20.92f,21.06f};
             for(int j=0;j<5;j++)z[j]+=NeoAft;
@@ -97,7 +108,7 @@ internal sealed partial class Jet
             }
             if(classic)foreach(var station in ClassicWindows())Pane(station);
             else if(shortBus)foreach(var station in a318?A318Windows():A319Windows())Pane(station);
-            else if(acf)foreach(var station in AcfWindows())Pane(station);
+            else if(acf)foreach(var station in AcfWindows(xlr))Pane(station);
             else for(int i=0;i<41;i++)Pane(14.61f-i*.544f);
             Grid(Glass,11,4,(u,v)=>Skin(s,18.136f+1.659f*u,.185f+.215f*v+.87f*u*u,.048f),s>0);
             Vector3 Wing(float x,float t,float face)=>NeoFoil(s,x,t,face)+Vector3.forward*NeoWing;
@@ -106,7 +117,7 @@ internal sealed partial class Jet
             if(ceo)LowCeo(s);
             else{
                 Panel(Tip,Wing(16.29f,0,0),V(s*17.9f,2.87f,-1.742f+NeoWing),V(s*17.9f,2.87f,-2.39f+NeoWing),Wing(16.29f,1,0),true);
-                if(a319n)Neo19LowEngine(s);
+                if(a319n||xlr)Neo19LowEngine(s);
                 else{
                 var engine=V(5.75f*s,-2,8.20f+NeoWing);
                 Rod(Cowl,engine-V(0,0,1.78f),engine+V(0,0,1.38f),1.298f,20);

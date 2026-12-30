@@ -20,6 +20,9 @@ internal sealed class CabinView
     const float BarHeight = 32;
     internal bool Active => camera != null;
     Airliner aircraft;
+    DeckPassage passage;
+    internal bool DoorwayOccupied=>Active&&Seat<0;
+    internal Vector3 Eye=>eye;
     bool airbus=>JetModel.IsAirbus(aircraft);
     internal Camera ViewCamera => camera;
     readonly NativeCrew visuals=new NativeCrew();
@@ -51,7 +54,9 @@ internal sealed class CabinView
         {
             Close();
             owner = model;
-            aircraft=Airframe.Find(owner,out var jet)?jet.type:Airliner.Max9;
+            if(!Airframe.Find(owner,out var jet)){Close();return false;}
+            aircraft=jet.type;
+            passage=jet.passage;
             camera = new GameObject("ReVehicles walkthrough").AddComponent<Camera>();
             camera.enabled = false;
             camera.transform.SetParent(model, false);
@@ -89,7 +94,7 @@ internal sealed class CabinView
         }
         if (owner)
         {
-            if (Airframe.Find(owner, out var jet)) jet.ConfigureView(false);
+            if (Airframe.Find(owner, out var jet)) { jet.ClearPassengerDisplay(); jet.ConfigureView(false); }
         }
         CancelLook();
         if (camera || target) Revision++;
@@ -99,6 +104,7 @@ internal sealed class CabinView
         camera = null;
         target = null;
         owner = null;
+        passage = null;
         Seat = -1;
     }
 
@@ -109,8 +115,9 @@ internal sealed class CabinView
         if (Occupied(index)) return false;
         if (!Show(model, -1)) return false;
         Seat = index;
-        eye = new Vector3(x, .65f, z + .13f);
-        heading = elevation = 0;
+        heading=JetModel.SeatYaw(aircraft,index);
+        eye = new Vector3(x,.65f,z)+Quaternion.Euler(0,heading,0)*Vector3.forward*.13f;
+        elevation = 0;
         Position();
         return true;
     }
@@ -118,8 +125,7 @@ internal sealed class CabinView
     internal void Stand()
     {
         if (!Active || Seat < 0) return;
-        float pilotAisle=aircraft==Airliner.B739?ErSeats.FrontBulkhead+.19f:JetModel.ShortBoeing(aircraft)?MaxEightSeats.FrontBulkhead+.19f:16.65f;
-        eye = airbus&&Seat<2?new Vector3(0,.61f,17.8f):new Vector3(0, 1, Seat < 2 ? pilotAisle : eye.z);
+        eye = Seat<2 ? new Vector3(0,airbus?.61f:1,passage.StandZ) : new Vector3(0,1,eye.z);
         Seat = -1;
         Revision++;
         Position();
@@ -179,7 +185,7 @@ internal sealed class CabinView
         elevation = Mathf.Clamp(elevation - Input.GetAxis("Mouse Y") * sensitivity, -90, 90);
     }
 
-    bool Clear(float x,float y,float z)=>JetModel.WalkClear(aircraft,x,y,z);
+    bool Clear(float x,float y,float z)=>passage.Admits(x,y,z)&&JetModel.WalkClear(aircraft,x,y,z);
 
     internal void InputStep(Transform model, bool allowed, bool keys)
     {
@@ -235,7 +241,7 @@ internal sealed class CabinView
                     if(Clear(eye.x,eye.y+delta.y,eye.z))eye.y+=delta.y;
                     if(Clear(eye.x+delta.x,eye.y,eye.z))eye.x+=delta.x;
                     float nextZ=eye.z+delta.z;
-                    float nextY=airbus?JetModel.WalkHeight(eye.y,eye.z,nextZ):eye.y;
+                    float nextY=passage.Height(eye.y,eye.z,nextZ);
                     if(Clear(eye.x,nextY,nextZ)){eye.y=nextY;eye.z=nextZ;}
                 }
             }
@@ -272,9 +278,10 @@ internal sealed class CabinView
         if (GUILayout.Button("First officer")) Show(owner, 1);
         if (GUILayout.Button("Cabin")) Show(owner, -1);
         if (GUILayout.Button(walking ? "Flight controls" : Seat >= 0 ? "Stand & walk" : "Walk")) SetWalking(!walking);
+        if (GUILayout.Button(passage.Waiting?"Step clear":passage.Requested?"Shut door":"Open door")) passage.Toggle();
         if (GUILayout.Button("Zoom +")) Zoom(-5);
         if (GUILayout.Button("Zoom -")) Zoom(5);
-        if (rect.width > 990) GUILayout.Label(walking ? "WASD  Q/E height  Shift fast  RMB / MMB look" :
+        if (rect.width > 1150) GUILayout.Label(walking ? "WASD  Q/E height  Shift fast  RMB / MMB look" :
             movementLock != null ? "Release movement keys" : "Flight controls active  /  RMB or MMB drag");
         if (GUILayout.Button("Exit view")) Close();
         GUILayout.EndHorizontal();

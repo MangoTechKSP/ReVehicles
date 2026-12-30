@@ -153,6 +153,7 @@ internal sealed partial class Jet
         var axle=axles[s+1]=Begin("Oleo "+s,g,hub,p);
         neutral[s+1]=axle.localPosition;
         LowerGear(s,hub,r);
+        if(xlr&&!nose)XlrLegPanel(s,p,true);
         tires[s+1]=Begin("Wheel pair "+s,axle,hub,hub);
         for(int side=-1;side<=1;side+=2)Wheel(s,side,hub,r);
         TorqueLinks(s+1,g);
@@ -202,9 +203,9 @@ internal sealed partial class Jet
             if(lowGear.gameObject.activeSelf!=(gear>.5f))lowGear.gameObject.SetActive(gear>.5f);
             return;
         }
-        if((shortBus||six||er||classic||vintage)&&cabin&&cabin.gameObject.activeInHierarchy){
+        if((xlr||shortBus||six||er||classic||vintage)&&cabin&&cabin.gameObject.activeInHierarchy){
             StepShades(dt);
-            if(a318||a319n||six||er||classic||vintage)StepTrays(dt);
+            if(xlr||a318||a319n||six||er||classic||vintage)StepTrays(dt);
         }
         if(neo&&cabin&&cabin.gameObject.activeInHierarchy)AirbusMotion(roll,pitch,leverThrust,a318&&(steepLever||steepActive)?1:spoiler,FlapSelector<0?flap:FlapSelector/4f,gear,dt);
         else if(yokes[0]&&yokes[0].gameObject.activeInHierarchy){
@@ -233,7 +234,8 @@ internal sealed partial class Jet
         }
         foreach(var a in ailerons)a.Turn(a.sign*JetModel.Aileron(roll,a.sign));
         float fowler=1-(1-flap)*(1-flap);
-        float deflection=shortBus?JetModel.A318Trailing(flap,acfCleanOne):classic?JetModel.ClassicTrailing(flap,acfCleanOne):acf?JetModel.AcfTrailing(flap,acfCleanOne):ceo?JetModel.CeoTrailing(flap,acfCleanOne):neo?JetModel.NeoTrailing(flap,acfCleanOne):JetModel.FlapPosition(flap,true);
+        float deflection=xlr?JetModel.XlrTrailing(flap,acfCleanOne,xlrTakeoffMix):
+            shortBus?JetModel.A318Trailing(flap,acfCleanOne):classic?JetModel.ClassicTrailing(flap,acfCleanOne):acf?JetModel.AcfTrailing(flap,acfCleanOne):ceo?JetModel.CeoTrailing(flap,acfCleanOne):neo?JetModel.NeoTrailing(flap,acfCleanOne):JetModel.FlapPosition(flap,true);
         float flapTravel=flap;
         if(neo){
             // Configuration 1 can be slats only. Extension and the aft slot
@@ -251,6 +253,7 @@ internal sealed partial class Jet
             a.Turn(vintage?-deflection*.95f:-deflection);
             a.pivot.localPosition=a.origin+V(0,-.126f*flapTravel,(vintage?-.353f:-.56f)*fowler);
         }
+        if(xlr)XlrTrackPose();
         if(vintage)ClTrackPose(flap,wings.left,wings.right);
         foreach(var a in elevators)a.Turn(pitch*((a318||a319n)?(pitch>=0?30:15):23));
         for(int i=0;i<spoilers.Count;i++){
@@ -272,9 +275,10 @@ internal sealed partial class Jet
         foreach(var a in wheels){
             bool nose=a.axis.x>.9f;
             float travel=Mathf.SmoothStep(0,1,Mathf.InverseLerp(nose||keelDoors?.19f:0,!nose&&keelDoors?.81f:1,gear));
-            a.Turn((1-travel)*(nose?92:keelDoors?81.75f:neo?94:vintage?90:six?SixGearAngle:88));
+            a.Turn((1-travel)*(nose?92:xlr?XlrUplock:keelDoors?81.75f:neo?94:vintage?90:six?SixGearAngle:88));
             if(!nose){
                 int side=a.origin.x<0?-1:1;
+                if(xlr)XlrLegPose(side,travel);
                 FoldStay(side<0?0:1,side);
             }else if(vintage)ClNoseBrace(a.pivot);
             bool visible=gear>.001f||((vintage||six||keelDoors)&&!nose);

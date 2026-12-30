@@ -175,7 +175,7 @@ internal sealed partial class Jet
                 Mathf.Clamp(feet,-9999,99999).ToString("0000");
             Fill(cx-14,187,29,8,Cb);
             Word(cx-2*value.Length,189,value,Cw);
-            Word(cx-6,210,i==0?"EAS":"FT",Cc);
+            Word(cx-6,210,i==0?(xlr?"CAS":"EAS"):"FT",Cc);
         }
     }
 }

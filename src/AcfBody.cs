@@ -5,11 +5,11 @@ internal sealed partial class Jet
 {
     // Airbus A321 AC 2-7-0, Fig. 047. ACF has no forward Door 2.
     const float AcfThird=AcfSeats.ThirdDoor, AcfExitAft=AcfSeats.AftExit, AcfExitFront=AcfSeats.ForwardExit;
-    internal static IEnumerable<float> AcfWindows()
+    internal static IEnumerable<float> AcfWindows(bool plug=false)
     {
         // Nonuniform blank bays separate the door plugs from the windows.
         for(int i=0;i<13;i++)yield return -13.274f+.534f*i;
-        yield return AcfThird;
+        if(!plug)yield return AcfThird;
         for(int i=0;i<11;i++)yield return -4.628f+.534f*i;
         yield return AcfExitAft;
         yield return AcfExitFront;
@@ -21,7 +21,7 @@ internal sealed partial class Jet
         float cursor=RearDoor+.47f,end=FrontDoor-.47f;
         Band(s,cursor,end,-.25f,.088f,SkinPaint);
         Band(s,cursor,end,.422f,.85f,SkinPaint);
-        foreach(float z in AcfWindows()){
+        foreach(float z in AcfWindows(xlr)){
             if(z-.267f>cursor+.0001f)Band(s,cursor,z-.267f,.088f,.422f,SkinPaint);
             Window(s,z,.255f,.132f,z==AcfThird?.075f:.098f);
             cursor=z+.267f;
@@ -29,6 +29,12 @@ internal sealed partial class Jet
         Band(s,cursor,end,.088f,.422f,SkinPaint);
         foreach(float z in new[]{AcfThird,AcfExitAft,AcfExitFront}){
             bool mid=z==AcfThird;
+            if(xlr&&mid){
+                // In the 182-seat layout the third pair of doors is plugged.
+                // A flush panel remains visible, with no lever or glazing.
+                RoundedSeam(s,z,.216f,.413f,.439f,.073f,0xbac2ca);
+                continue;
+            }
             float a=mid?.216f:.244f,w=mid?.416f:.345f,h=mid?.445f:.315f;
             RoundedSeam(s,z,a,w,h,.079f,Steel);
             RoundedSeam(s,z,a,w-.021f,h-.011f,.071f,0xadb7bf);

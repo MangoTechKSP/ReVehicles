@@ -11,6 +11,10 @@ internal sealed partial class Jet
     {
         if(!enhancedDeck)return;
         switch(command){
+            case Command.XlrFuelPage:
+                if(!xlr)return;
+                ceoPage=command;
+                break;
             case Command.EcamEng:case Command.EcamDoor:case Command.EcamWheel:
             case Command.EcamFlight:case Command.EcamStatus:
                 ceoPage=command;
@@ -46,8 +50,8 @@ internal sealed partial class Jet
         for(int j=-1;j<=1;j++)screen(CeoLamp(j),.021f,.015f,607,245,60,27,0);
         screen(CeoClock,.064f,.059f,1102,248,81,65,0);
         screen(V(.186f,.081f,18.088f),.036f,.036f,1191,248,64,64,0);
-        for(int i=0;i<5;i++){
-            int key=i==0?0:i+7;
+        for(int i=0;i<(xlr?6:5);i++){
+            int key=i==0?0:i==5?5:i+7;
             var p=i==4?BusFms(0,-.0195f,-.053f,.042f):CeoEcpKey(key);
             screen(p+Quaternion.Euler(BusTilt,0,0)*V(0,.006f,-.001f),
                 .014f,.0025f,657+i*12,300,8,3,BusTilt);
@@ -82,20 +86,27 @@ internal sealed partial class Jet
     }
     void CeoReadouts(float n1,bool ap,string flap)
     {
+        // At detents 2 and 3 the XLR's trailing edge can still be travelling
+        // between its departure and approach schedules with the lever stationary.
+        if(xlr&&(flap=="2"||flap=="3")&&xlrTakeoffMix>.001f&&xlrTakeoffMix<.999f)
+            flap="TRANS";
         Fill(320,0,320,160,Cb);
         if(neoSystems)Neo19Warning(n1,ap,flap);
         else if(classic)ClassicWarningDisplay(n1,ap,flap);
         else if(a318)A318EngineWarning(n1,ap,flap);
         else CfmWarningDisplay(n1,ap,flap);
-        // The ECAM control panel's five live lenses share the common atlas.
+        // The XLR adds a sixth live lens after the five shared ones in the atlas.
         for(int i=0;i<5;i++)
             Fill(657+i*12,300,8,3,(int)ceoPage==(int)Command.EcamEng+i?Cg:0x232c33);
-        string title=ceoPage==Command.EcamDoor?"DOOR":ceoPage==Command.EcamWheel?"WHEEL":
+        bool fuelPage=xlr&&ceoPage==Command.XlrFuelPage;
+        if(xlr)Fill(717,300,8,3,fuelPage?Cg:0x232c33);
+        string title=fuelPage?"FUEL":ceoPage==Command.EcamDoor?"DOOR":ceoPage==Command.EcamWheel?"WHEEL":
             ceoPage==Command.EcamStatus?"STATUS":ceoPage==Command.EcamEng?"ENGINE":"F/CTL";
         Word(560-title.Length*4,143,title,Cw,2);
         Trace(526,136,593,136,Cw);
         string gear=indicatedGear>.999f?"DOWN":indicatedGear<.001f?"UP":"TRANS";
-        if(classic&&ceoPage==Command.EcamDoor)ClassicDoors();
+        if(fuelPage)XlrFuelReadouts();
+        else if(classic&&ceoPage==Command.EcamDoor)ClassicDoors();
         else if(classic&&ceoPage==Command.EcamWheel)ClassicWheels(gear);
         else if(classic&&ceoPage==Command.EcamEng)ClassicEngine(n1);
         else if((a318||neoSystems)&&ceoPage==Command.EcamEng)A318EnginePage(n1);
@@ -123,7 +134,7 @@ internal sealed partial class Jet
                     Fill(p-4,y,9,11,Cw);
                     Fill(p-2,y+2,5,7,Cb);
                 }
-                if(acf){
+                if(acf&&!xlr){
                     Fill(p-4,41,9,11,Cw);Fill(p-2,43,5,7,Cb);
                     Word(s<0?506:593,42,s<0?"3L":"3R",Cw,2);
                 }

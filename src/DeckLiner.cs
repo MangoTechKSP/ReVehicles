@@ -32,10 +32,10 @@ internal sealed partial class Jet
     void FlightDeckLiner()
     {
         Vector3 shift=DeckOffset;
-        float wall=neo?17.437f:shortBoeing||er?17.014f:16.244f;
+        float wall=passage.Wall;
         float post=neo?17.80f:17.36f;
         float low=neo?.104f:.388f,high=neo?.472f:.619f;
-        float header=neo?1.416f:1.396f;
+        float header=passage.Header-shift.y;
         const float floor=-.484f,depth=-.095f;
         int lining=neo?BusTrim:0x797e84,basePaint=neo?BusFrame:Slate;
         for(int s=-1;s<=1;s+=2){

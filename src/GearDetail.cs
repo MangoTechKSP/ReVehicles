@@ -139,7 +139,7 @@ internal sealed partial class Jet
     {
         bool nose=s==0;
         var bottom=hub+V(0,nose?.622f:.763f,0);
-        float r=nose?.098f:.137f;
+        float r=xlr?(nose?.106f:.153f):nose?.098f:.137f;
         Rod(StrutPaint,p,bottom,r,28);
         for(int k=0;k<5;k++){
             var f=Vector3.Lerp(bottom,p,k==0?0:k==1?.075f:k==2?.31f:k==3?.60f:.88f);
@@ -191,6 +191,7 @@ internal sealed partial class Jet
             if(vintage){ClMainLeg(s,p,hub);return;}
             Rod(Pin,hub+V(-.134f,.989f,0),hub+V(.134f,.989f,0),.061f,18);
             if(!neo){BoeingStrutDoor(s,p);return;}
+            if(xlr){XlrLegPanel(s,p,false);return;}
             if(keelDoors){A318LegDoor(s,p);return;}
             var panel=p+V(s*.238f,-.33f,0);
             Box(0xbac6d0,panel,V(.041f,.816f,.657f),Quaternion.Euler(0,0,s*6));
@@ -206,13 +207,13 @@ internal sealed partial class Jet
             }
         }
     }
-    float TyreRadius(bool nose)=>vintage?(nose?ClNoseRadius:ClMainRadius):(nose?.343f:.56f);
-    float WheelOffset(bool nose)=>vintage?(nose?ClNoseOffset:ClMainOffset):neo?(nose?.25f:.465f):(nose?.14f:.225f);
+    float TyreRadius(bool nose)=>xlr?(nose?.381f:.635f):vintage?(nose?ClNoseRadius:ClMainRadius):(nose?.343f:.56f);
+    float WheelOffset(bool nose)=>xlr?(nose?.25f:.4635f):vintage?(nose?ClNoseOffset:ClMainOffset):neo?(nose?.25f:.465f):(nose?.14f:.225f);
     void LowerGear(int s,Vector3 hub,float r)
     {
         bool nose=s==0;
         float span=WheelOffset(nose);
-        float piston=nose?.071f:.098f;
+        float piston=xlr?(nose?.078f:.108f):nose?.071f:.098f;
         Rod(Al,hub,hub+V(0,nose?.951f:1.095f,0),piston,32);
         Rod(StrutPaint,hub,hub+V(0,nose?.184f:.249f,0),piston+.016f,24);
         Rod(Pin,hub+V(0,nose?.166f:.225f,-.116f),hub+V(0,nose?.166f:.225f,0),.043f,12);
@@ -225,6 +226,7 @@ internal sealed partial class Jet
                 continue;
             }
             // Carbon disc pack and calliper stay on the sliding axle.
+            if(xlr){XlrBrake(j,hub);continue;}
             float face=span-.138f;
             for(int m=0;m<6;m++){
                 var a=hub+V(j*(face-.086f+m*.014f),0,0);
@@ -333,15 +335,17 @@ internal sealed partial class Jet
     {
         bool nose=s==0;
         var c=hub+V(side*WheelOffset(nose),0,0);
-        float width=vintage?(nose?ClNoseHalfWidth:ClMainHalfWidth):nose?.103f:.188f;
+        float width=xlr?XlrHalfWidth(nose):vintage?(nose?ClNoseHalfWidth:ClMainHalfWidth):nose?.103f:.188f;
         int n=beadX.Length-1;
         Grid(Rubber,56,n*2,(u,v)=>{
             float a=u*Tau;
             int t=Mathf.RoundToInt(v*n*2)-n,b=Mathf.Abs(t);
             float profile=beadR[b];
+            if(xlr)profile-=(nose?.051f:.111f)*Mathf.InverseLerp(.766f,.551f,profile);
             if(vintage&&!nose)profile-=.085f*Mathf.Clamp01((.766f-profile)/.215f);
             return c+V(Mathf.Sign(t)*width*beadX[b],r*profile*Mathf.Cos(a),r*profile*Mathf.Sin(a));
         });
+        if(xlr){XlrRim(nose,side,c,r,width);return;}
         if(vintage){ClRim(s,side,c,r,width);return;}
         Vector3 Ax(float h)=>c+V(side*h*width,0,0);
         Rod(Pin,Ax(-.875f),Ax(.69f),r*.571f,44);
