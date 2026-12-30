@@ -110,7 +110,14 @@ internal sealed partial class Jet
             float t=u*Mathf.PI*.5f;
             return V(s*(.603f+.908f*(1-Mathf.Cos(t))),1.641f-.605f*Mathf.Sin(t),z+half*v);
         }
-        Grid(0xdce1e4,20,2,(u,v)=>P(u,2*v-1),s<0);
+        Vector3 Door(float u,float v)=>P(.56f*u,2*v-1);
+        Grid(0xdce1e4,10,2,(u,v)=>P(.56f+.44f*u,2*v-1),s<0);
+        ShelfLeaf(s,z,half,119f,14,Door,P(.483f,0),()=>{
+            Grid(0xdce1e4,14,2,Door,s<0);
+            var q=Quaternion.Euler(0,0,-s*35);
+            Box(0x454e5c,P(.483f,0),V(.084f,.038f,.212f),q);
+            Box(0xe1e3e4,P(.483f,0)+q*V(.009f*s,-.026f,0),V(.051f,.019f,.165f),q);
+        });
         for(int end=-1;end<=1;end+=2)
             Panel(Tray,P(0,end),P(.45f,end),P(1,end),V(s*1.19f,1.526f,z+end*half),true);
         Box(Tray,V(s*1.515f,1.039f,z),V(.218f,.036f,2*half));

@@ -36,12 +36,12 @@ internal sealed partial class Jet
         float post=neo?17.80f:17.36f;
         float low=neo?.104f:.388f,high=neo?.472f:.619f;
         float header=passage.Header-shift.y;
-        const float floor=-.484f,depth=-.095f;
+        const float floor=-.484f;
         int lining=neo?BusTrim:0x797e84,basePaint=neo?BusFrame:Slate;
         for(int s=-1;s<=1;s+=2){
             // Match each fuselage's actual section, even if the forward
             // barrel has been shortened. Never extrapolate a constant radius.
-            Vector3 ShellPoint(float z,float a,float dr=depth)=>Skin(s,z,a,dr)-shift;
+            Vector3 ShellPoint(float z,float a,float dr=-.095f)=>Skin(s,z,a,dr)-shift;
             float Angle(float z,float y){
                 var center=ShellPoint(z,0);
                 float h=ShellPoint(z,Mathf.PI*.5f).y-center.y;

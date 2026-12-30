@@ -3,6 +3,54 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
+    // A single mipmapped repeat per aircraft, shared by coloured cushions
+    // and soft luggage. Do not modify paints used by airframe or seat shells.
+    Texture2D cabinWarp,cabinBump;
+    void WovenPad(int tone,Vector3 p,Quaternion q,float w,float h,float d,float radius,float crown,float taper=0)
+    {
+        int key=0x30000000|(tone&0xffffff);
+        if(!mats.ContainsKey(key)){
+            if(!cabinWarp){
+                const int n=192;
+                var pixels=new Color32[n*n];var relief=new Color32[n*n];
+                var height=new float[n*n];
+                var rng=new System.Random(8714);
+                for(int j=0;j<n;j++)for(int i=0;i<n;i++){
+                    int index=j*n+i;
+                    float u=i/(float)n,v=j/(float)n;
+                    float thread=Mathf.Sin(Tau*(i%6)/6),weft=Mathf.Cos(Tau*(j%6)/6);
+                    float twill=((i/6+j/6)%4<2)?thread:weft;
+                    float seed=(float)rng.NextDouble()-.5f;
+                    float fleck=Nap(u,v,12,458);
+                    float rib=Mathf.Abs(((i+j)%48)-24);
+                    float stripe=rib<2?1:rib<5?.48f:0;
+                    float toneValue=219+15*twill+16*seed+13*fleck+17*stripe;
+                    byte c=(byte)Mathf.Clamp(toneValue,146,255);
+                    pixels[index]=new Color32(c,c,(byte)Mathf.Min(255,c+3),255);
+                    height[index]=twill*.093f+seed*.056f+.016f*stripe;
+                }
+                for(int j=0;j<n;j++)for(int i=0;i<n;i++){
+                    float dx=height[j*n+(i+n-1)%n]-height[j*n+(i+1)%n];
+                    float dy=height[((j+n-1)%n)*n+i]-height[((j+1)%n)*n+i];
+                    var normal=V(dx,dy,1).normalized;
+                    relief[j*n+i]=new Color32((byte)(127.5f*(1+normal.x)),(byte)(127.5f*(1+normal.y)),(byte)(127.5f*(1+normal.z)),255);
+                }
+                cabinWarp=SeatMap("Cabin diagonal twill",n,pixels,false);
+                cabinBump=SeatMap("Cabin yarn relief",n,relief,true);
+            }
+            var m=Paint(key);
+            m.name="Woven cabin fabric "+tone.ToString("X");
+            m.mainTexture=cabinWarp;
+            m.color*=1.102f;
+            if(m.HasProperty("_Glossiness"))m.SetFloat("_Glossiness",.13f);
+            if(m.HasProperty("_BumpMap")){
+                m.SetTexture("_BumpMap",cabinBump);m.EnableKeyword("_NORMALMAP");
+                m.SetFloat("_BumpScale",.67f);
+            }
+        }
+        Upholstery(key,p,q,w,h,d,radius,crown,taper);
+    }
+
     // Material identifiers live outside the 24-bit livery palette.
     const int PilotPad=0x4000001, PilotStrap=0x4000002, PilotHide=0x4000003;
     readonly List<Texture2D> seatMaps=new List<Texture2D>(6);
@@ -23,7 +71,34 @@ internal sealed partial class Jet
     }
     void DressPanels(Vector2[] uv,Vector4[] tangent,Vector3[] normals)
     {
-        foreach(var patch in patches)for(int i=patch.first;i<patch.last;i++){
+        foreach(var patch in patches){
+            if(patch.cut==-2){
+                int stride=patch.columns+1;
+                var across=(vertices[patch.first+stride]-vertices[patch.first]).normalized;
+                var span=Vector3.Distance(vertices[patch.first+stride],vertices[patch.first]);
+                float arc=0;
+                for(int j=0;j<stride;j++){
+                    int here=patch.first+j;
+                    if(j>0)arc+=Vector3.Distance(vertices[here],vertices[here-1]);
+                    int prev=j==0?patch.first+stride-2:here-1;
+                    int next=j+1==stride?patch.first+1:here+1;
+                    var edge=(vertices[next]-vertices[prev]).normalized;
+                    for(int row=0;row<2;row++){
+                        int k=here+row*stride;
+                        uv[k]=new Vector2(arc,row*span)*patch.scale;
+                        var t=Vector3.ProjectOnPlane(edge,normals[k]).normalized;
+                        tangent[k]=new Vector4(t.x,t.y,t.z,Vector3.Dot(Vector3.Cross(normals[k],t),across)<0?-1:1);
+                    }
+                }
+                continue;
+            }
+            DressPatch(patch,uv,tangent,normals);
+        }
+        patches.Clear();
+    }
+    void DressPatch(WovenPatch patch,Vector2[] uv,Vector4[] tangent,Vector3[] normals)
+    {
+        for(int i=patch.first;i<patch.last;i++){
             var p=vertices[i]-patch.origin;
             uv[i]=new Vector2(Vector3.Dot(p,patch.right),Vector3.Dot(p,patch.up))*patch.scale;
             if(patch.columns>0){
@@ -42,7 +117,6 @@ internal sealed partial class Jet
             t.Normalize();
             tangent[i]=new Vector4(t.x,t.y,t.z,Vector3.Dot(Vector3.Cross(n,t),patch.up)<0?-1:1);
         }
-        patches.Clear();
     }
 
     // Periodic value noise with smooth, wraparound interpolation. Each octave

@@ -4,7 +4,74 @@ internal sealed partial class Jet
 {
     const int TaxiLens=0xc0c7cd,LandingLens=0xbec7cc,BeaconLens=0xee3434,
         RedLens=0xe63535,GreenLens=0x2feb94,WingStrobe=0xd6dde5;
-    readonly Light[] approach=new Light[3];
+    readonly Light[] approach=new Light[4];
+    bool MaxLamps=>type==Airliner.Max9||type==Airliner.Max8;
+    bool lightsGround=true,tailPulse;
+    const int TailFlash=0xcdfebff;
+    readonly Vector3[] beaconCenters=new Vector3[2];
+    Vector3 aftStrobe;
+    readonly Light[] redSpill=new Light[2];
+
+    // The lamp holder and beam use the same local reference. The taxi and
+    // turnoff assemblies on a retracting strut move with the oleo structure.
+    void GearTurnoffs(Transform parent,Vector3 origin,Vector3 mount)
+    {
+        for(int i=0;i<2;i++){
+            int s=i==0?-1:1;
+            var p=mount+V((jumbo?.243f:.122f)*s,jumbo?.002f:.026f,-.035f);
+            var rotation=Quaternion.Euler(jumbo?7.5f:8,s*(jumbo?65:45),0);
+            var n=rotation*Vector3.forward;
+            Rod(Steel,mount-V(0,0,.073f),p,.043f,12);
+            Rod(Guard,p-n*.049f,p+n*.026f,.069f,18);
+            Rod(Al,p+n*.025f,p+n*.041f,.071f,22);
+            Rod(TurnLens,p+n*.041f,p+n*.049f,.061f,20);
+            var l=new GameObject("Nose gear turnoff "+s).AddComponent<Light>();
+            l.transform.SetParent(parent,false);
+            l.transform.localPosition=p-origin+n*.072f;
+            l.transform.localRotation=rotation;
+            l.type=LightType.Spot;l.range=jumbo?82:68;l.spotAngle=39;
+            l.color=new Color(1,.934f,.832f);l.intensity=3.4f;l.enabled=false;
+            extraBeams[i]=l;
+            ReVehicles.CloudLightBridge.Register(root,l);
+        }
+    }
+
+    void BeaconFixture(Vector3 p,int side)
+    {
+        int slot=side<0?0:1;
+        var n=Vector3.up*side;
+        Rod(Guard,p-n*.013f,p+n*.019f,.10f,24);
+        Rod(Al,p+n*.019f,p+n*.029f,.093f,24);
+        Ball(BeaconLens,p+n*.034f,V(.081f,.048f,.081f),20);
+        var spill=new GameObject(side<0?"Lower beacon":"Upper beacon").AddComponent<Light>();
+        spill.transform.SetParent(root,false);
+        spill.transform.localPosition=beaconCenters[slot]=p+n*.098f;
+        spill.type=LightType.Point;spill.range=side<0?9:5.5f;spill.intensity=1.15f;
+        spill.color=new Color(1,.063f,.024f);
+        spill.renderMode=LightRenderMode.ForceVertex;
+        spill.shadows=LightShadows.None;spill.enabled=false;
+        redSpill[slot]=spill;
+    }
+
+    void TailCluster()
+    {
+        if(a318||a319n){
+            aftStrobe=V(0,.858f,TailShift19-10.342f);
+            return;
+        }
+        float z=jumbo?-34.404f:neo?-16.326f+NeoAft:-20.878f+AftShift;
+        float y=jumbo?2.81f:neo?1.045f:1.18f;
+        for(int side=-1;side<=1;side+=2){
+            var p=jumbo?JumboSide(side,JumboDatum-z,y+.045f,-.012f):Skin(side,z,.216f,.009f);
+            var n=V(side*.48f,0,-.88f);
+            Rod(Al,p-.038f*n,p+.046f*n,.052f,18);
+            Ball(RearWhite,p+.052f*n,V(.041f,.041f,.057f),16);
+        }
+        var b=jumbo?V(0,2.637f,z):Skin(1,z,-Mathf.PI*.5f);
+        aftStrobe=b+V(0,-.041f,-.087f);
+        Rod(Al,b+Vector3.forward*.038f,aftStrobe,.057f,18);
+        Ball(TailFlash,aftStrobe,V(.049f,.045f,.071f),16);
+    }
     bool landingOn,taxiOn,beaconOn,navigationOn,beaconFlash,litGear;
     float blink;
     bool wingFlash;
@@ -39,6 +106,13 @@ internal sealed partial class Jet
             }
         }
         Begin("External lighting fixtures",root,Vector3.zero);
+        TailCluster();
+        if(!jumbo){
+            float crown=neo?4.17f+NeoWing:1.8f;
+            float keel=neo?6.07f+NeoWing:5.46f+WingShift;
+            BeaconFixture(Skin(1,crown,Mathf.PI*.5f),1);
+            BeaconFixture(Skin(1,keel,-Mathf.PI*.5f),-1);
+        }
         float tail=jumbo?-34.46f:neo?-16.2f+NeoAft:-20.42f+AftShift;
         void Optical(int slot,Vector3 p,Vector3 target,int lens,float radius,float angle,float range,Transform parent=null){
             var n=(target-p).normalized;
@@ -62,7 +136,7 @@ internal sealed partial class Jet
             Vector3 wing=jumbo?JumboFoil(s,9.5f,0,0):neo?V(s*6,-.40f,7+NeoWing):V(s*5.2f,-.2f,4.6f+WingShift);
             var p=jumbo?JumboSide(s,17.69f,-.034f,-.034f):Skin(s,12.56f,.074f,.032f);
             Optical(2+i,p,wing,InspectLens,.068f,42,jumbo?28:16);
-            if(approach[i]){
+            if(approach[i]&&!jumbo&&!neo){
                 var lamp=approach[i].transform;
                 var lens=root.InverseTransformPoint(lamp.position)+V(.161f*s,-.045f,.006f);
                 Optical(i,lens,lens+V(.69f*s,-.095f,1),TurnLens,.065f,35,78);
@@ -70,7 +144,6 @@ internal sealed partial class Jet
             if(jumbo){
                 var p1=JumboStab(s,5.54f,.47f,1)+V(0,.022f,0);
                 Optical(4+i,p1,JumboFin(.53f,.48f,s),LogoLamp,.093f,60,14);
-                Ball(RearWhite,V(.197f*s,2.86f,tail+.04f),V(.043f,.044f,.082f),14);
             }else if(!a318&&!a319n){
                 var p1=V(s*3.95f,neo?1.78f:1.54f,tail+2.6f);
                 Optical(4+i,p1,V(0,5.05f,tail+1.9f),LogoLamp,.055f,63,9);
@@ -79,11 +152,12 @@ internal sealed partial class Jet
         Flush();
     }
 
-    internal void ExtendedLights(bool strobe,bool turn,bool inspect,bool logo,float gear)
+    internal void ExtendedLights(bool strobe,bool turn,bool inspect,bool logo,float gear,bool onGround=true)
     {
+        lightsGround=!jumbo||onGround;
         separateStrobes=true;strobesSelected=strobe;logoSelected=logo;
         for(int i=0;i<6;i++){
-            bool wanted=!distant&&(i<2?turn&&gear>.985f:i<4?inspect:logo);
+            bool wanted=!distant&&(i<2?turn&&lightsGround&&gear>.985f:i<4?inspect:logo);
             var l=extraBeams[i];
             if(!l||l.enabled==wanted)continue;
             l.enabled=wanted;
@@ -104,19 +178,29 @@ internal sealed partial class Jet
             count++;
             if(emit(lamp.transform,slot,Vector3.zero,Vector3.forward,lamp.color.linear,lamp.intensity,lamp.range,lamp.spotAngle))accepted++;
         }
-        for(int i=0;i<3;i++)Send(approach[i],i);
+        // Reserve the two high-energy wing landing beams even during a flash.
+        for(int i=0;i<2;i++)Send(approach[i],i);
+        if(tailPulse&&count<6){
+            count++;
+            if(emit(root,14,aftStrobe,Vector3.zero,Color.white,3.3f,37,0))accepted++;
+        }
+        if(beaconFlash)for(int i=0;i<2&&count<6;i++){
+            count++;
+            if(emit(root,15+i,beaconCenters[i],Vector3.zero,new Color(1,.012f,.004f),2.1f,27,0))accepted++;
+        }
+        Send(approach[2],2);Send(approach[3],17);
         for(int i=0;i<6&&count<6;i++)Send(extraBeams[i],3+i);
         Send(a318LeftBeam,12);Send(a318RightBeam,13);
         return accepted;
     }
     void Beam(int index,Transform parent,Vector3 p,float down,float yaw,float range,float angle)
     {
-        var light=new GameObject(index==2?"Taxi beam":"Landing beam").AddComponent<Light>();
+        var light=new GameObject(index>=2?"Taxi beam":"Landing beam").AddComponent<Light>();
         light.transform.SetParent(parent,false);
         light.transform.localPosition=p;
         light.transform.localRotation=Quaternion.Euler(down,yaw,0);
         light.type=LightType.Spot;light.range=range;light.spotAngle=angle;
-        light.intensity=index==2?3.2f:4.5f;
+        light.intensity=index>=2?3.2f:4.5f;
         light.color=new Color(1,.961f,.868f);
         light.shadows=LightShadows.None;light.enabled=false;
         approach[index]=light;
@@ -128,13 +212,22 @@ internal sealed partial class Jet
         Ball(Guard,p,V(.185f,.097f,.123f));
         Ball(LandingLens,p+V(0,-.008f,.07f),V(.153f,.078f,.071f));
         Beam(s<0?0:1,parent,p-origin+V(0,-.017f,.16f),4,s*1.5f,122,24);
+        if(MaxLamps){
+            var taxi=p+V(-s*.205f,-.01f,.069f);
+            Rod(Guard,taxi-Vector3.forward*.092f,taxi,.084f,18);
+            Rod(Al,taxi,taxi+.011f*Vector3.forward,.087f,20);
+            Rod(TaxiLens,taxi+.011f*Vector3.forward,taxi+.022f*Vector3.forward,.075f,20);
+            Beam(s<0?2:3,parent,taxi-origin+Vector3.forward*.054f,6.5f,s*4.6f,66,34);
+        }
     }
     void NoseLamp(Transform parent,Vector3 origin)
     {
+        if(MaxLamps)return;
         var p=V(origin.x,(neo?-3.8f:-3.2f)+.343f+.969f,origin.z+.165f);
         Rod(Guard,p-V(0,0,.081f),p,.071f,18);
         Rod(TaxiLens,p,p+V(0,0,.015f),.058f,18);
         Beam(2,parent,p-origin+V(0,0,.04f),7,0,54,41);
+        if(neo)GearTurnoffs(parent,origin,p);
     }
     void Luminous(int key,bool on,float power)
     {
@@ -144,31 +237,38 @@ internal sealed partial class Jet
     internal void SetLights(bool landing,bool taxi,bool beacon,bool nav,float gear)
     {
         bool down=gear>.985f;
-        if(landing!=landingOn){
-            landingOn=landing;Luminous(LandingLens,landing,2.1f);
+        taxi&=lightsGround;
+        if(landing!=landingOn||jumbo&&litGear!=down){
+            landingOn=landing;Luminous(LandingLens,landing,jumbo&&!down?.92f:2.1f);
+            if(jumbo)for(int i=0;i<2;i++)if(approach[i])approach[i].intensity=down?4.5f:1.95f;
         }
         if(taxiOn!=taxi||litGear!=down){
             taxiOn=taxi;litGear=down;Luminous(TaxiLens,taxi&&down,2.2f);
         }
         if(navigationOn!=nav){
             navigationOn=nav;
-            if(jumbo)Luminous(RearWhite,nav,1.2f);
+            if(!a318&&!a319n)Luminous(RearWhite,nav,1.2f);
             Luminous(RedLens,nav,1.3f);Luminous(GreenLens,nav,1.3f);
         }
         beaconOn=beacon;
-        for(int i=0;i<3;i++){
-            bool on=!distant && (i==2?taxiOn&&litGear:landingOn);
+        for(int i=0;i<approach.Length;i++){
+            bool on=!distant && (i>=2?taxiOn&&litGear:landingOn);
             if(approach[i]&&approach[i].enabled!=on)approach[i].enabled=on;
         }
     }
     void LightStep(float dt)
     {
         blink=Mathf.Repeat(blink+dt,1.22f);
-        bool flash=beaconOn&&blink<.127f;
+        bool flash=beaconOn&&blink>=.553f&&blink<.680f;
+        for(int i=0;i<2;i++)if(redSpill[i]&&redSpill[i].enabled!=(flash&&!distant))
+            redSpill[i].enabled=flash&&!distant;
         if(flash!=beaconFlash){beaconFlash=flash;Luminous(BeaconLens,flash,2.2f);}
         if(separateStrobes||jumbo||ceo||a319n||plainNg||vintage){
-            // Paired white flashes on the wingtip, independent of landing lamps.
-            bool pulse=(separateStrobes?strobesSelected:navigationOn)&&(blink<.059f||(blink>.152f&&blink<.211f));
+            // Synchronized single tail pulse. Airbus wings repeat the pulse.
+            bool selected=separateStrobes?strobesSelected:navigationOn;
+            bool aft=selected&&blink<.059f;
+            if(tailPulse!=aft){tailPulse=aft;if(!a318&&!a319n)Luminous(TailFlash,aft,3.4f);}
+            bool pulse=aft||selected&&neo&&blink>.152f&&blink<.211f;
             if(wingFlash!=pulse){wingFlash=pulse;Luminous(WingStrobe,pulse,3.1f);}
         }
         if(a318||a319n)A318TailLights();

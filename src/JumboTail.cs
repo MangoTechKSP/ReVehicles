@@ -59,7 +59,6 @@ internal sealed partial class Jet
         }
         Grid(Fin,22,2,(u,v)=>JumboFin(1,u*seam,2*v-1),true);
         Grid(Steel,22,2,(u,v)=>JumboFin(u,seam,2*v-1));
-        Ball(BeaconLens,JumboFin(.996f,.473f,0),V(.066f,.053f,.132f),14);
         for(int j=0;j<2;j++){
             float a=j==0?.03f:.532f,b=j==0?.53f:1;
             var p=JumboFin(a,seam,0);

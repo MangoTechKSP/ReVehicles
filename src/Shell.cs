@@ -153,7 +153,6 @@ internal sealed partial class Jet
         if(original||six||cl400||cl500)ClApu();
         else Rod(Steel,V(0,1.19f,-21.06f+AftShift),V(0,1.19f,-20.99f+AftShift),.14f,32);
         if(!original&&!cl500&&!six)Ball(SkinPaint,V(0,1.938f,-3.8f+AftShift),V(.34f,.15f,.8f));
-        Ball(0xee3434,V(0,1.945f,1.8f),V(.08f,.045f,.08f));
         EntryLeaves();
     }
     void Jamb(int s,float entry)

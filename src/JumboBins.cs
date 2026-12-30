@@ -6,10 +6,14 @@ internal sealed partial class Jet
     // Local U runs down the curved front; depth increases away from the
     // viewing aisle. Each lid turns about a longitudinal pin, without a
     // collider, Rigidbody or persistent PartModule of its own.
-    enum JBinKind { Side, Centre, Upper, Nose }
+    enum JBinKind { Side, Centre, Upper, Nose, Shelf, Pivot }
     sealed class JBin
     {
         internal JBinKind kind;
+        internal System.Action build;
+        internal Vector3[] section;
+        internal Vector3 handle,gasMount,gasHead;
+        internal bool Single=>section!=null;
         internal int id,first,last;
         internal float half,depth,drop,lip,direction,angle,travel,velocity;
         internal Vector3 pin;
@@ -20,9 +24,9 @@ internal sealed partial class Jet
         internal Vector3 At(float x,float y,float z)=>pin+V(direction*x,y,z);
         internal Vector3 Shell(float u,float z,float skin=0)=>At(lip*u*u+skin,-drop*u,z);
         internal Quaternion Handle=>Quaternion.Euler(0,0,direction*Mathf.Atan(1.52f*lip/drop)*Mathf.Rad2Deg);
-        internal Vector3 Grip=>Shell(.76f,0)+Handle*V(-direction*.017f,0,0);
-        internal Vector3 GasBase=>At(depth*.644f,kind==JBinKind.Upper?-.193f:-drop*.238f,0);
-        internal Vector3 MovingPin=>Shell(.56f,0,.024f);
+        internal Vector3 Grip=>Single?handle:Shell(.76f,0)+Handle*V(-direction*.017f,0,0);
+        internal Vector3 GasBase=>Single?gasMount:At(depth*.644f,kind==JBinKind.Upper?-.193f:-drop*.238f,0);
+        internal Vector3 MovingPin=>Single?gasHead:Shell(.56f,0,.024f);
         internal Vector3 Rotated(Vector3 point)=>pin+rotation*(point-pin);
     }
 
@@ -96,11 +100,17 @@ internal sealed partial class Jet
         Flush();
         for(int start=first;start<JumboBinCount;start+=18){
             int end=Mathf.Min(start+18,JumboBinCount);
-            var bank=new JBinBank{node=Begin("747 bin doors "+start,parent,Vector3.zero)};
+            var bank=new JBinBank{node=Begin((jumbo?"747 bin doors ":"Overhead doors ")+start,parent,Vector3.zero)};
             jumboBinBanks.Add(bank);
             for(int i=start;i<end;i++){
                 var b=jumboBins[i];
                 b.bank=bank;b.first=vertices.Count;
+                if(b.Single){
+                    b.build();
+                    b.build=null;
+                    b.last=vertices.Count;
+                    continue;
+                }
                 float h=b.half;
                 const int face=0xe2e2df,inside=0xbbbfc2,edge=0x66717d;
                 Grid(face,JBinEdges,2,(u,v)=>b.Shell(u,(2*v-1)*h),b.direction<0);
@@ -134,7 +144,7 @@ internal sealed partial class Jet
             bank.directions=(Vector3[])bank.normal.Clone();
             mesh.RecalculateBounds();
             var bounds=mesh.bounds;
-            bounds.Expand(V(1.04f,.38f,.01f));mesh.bounds=bounds;
+            bounds.Expand(jumbo?V(1.04f,.38f,.01f):V(1.32f,1.14f,.01f));mesh.bounds=bounds;
             bank.node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             bank.node.gameObject.AddComponent<MeshRenderer>().sharedMaterials=coats;
             vertices.Clear();faces.Clear();
@@ -147,6 +157,7 @@ internal sealed partial class Jet
     void JumboStockBin(JBin b)
     {
         if(b.lining)return;
+        if(b.Single){StockShelf(b);return;}
         var saved=current;
         var origin=offset;
         bool finish=cockpitFinish;
@@ -178,7 +189,7 @@ internal sealed partial class Jet
                 int color=variant==0?0x2e405f:variant==1?0x78373c:variant==2?0x68737d:
                     variant==3?0x2d4549:variant==4?0x8a693e:variant==5?0x3b434e:0x262b32;
                 var frame=Quaternion.Euler(0,-90*b.direction,0);
-                Upholstery(color,b.At(depth,y,z),frame,length,height,width,.043f,.004f);
+                WovenPad(color,b.At(depth,y,z),frame,length,height,width,.043f,.004f);
                 float front=depth-width*.5f;
                 for(int n=-1;n<=1;n+=2){
                     float strap=z+n*length*.308f;
@@ -215,6 +226,11 @@ internal sealed partial class Jet
         if(!b.lining)return;
         if(b.lining.gameObject.activeSelf!=(b.travel>0))b.lining.gameObject.SetActive(b.travel>0);
         if(b.travel<=0)return;
+        if(b.kind==JBinKind.Pivot){
+            b.lining.localPosition=b.pin-q*b.pin;
+            b.lining.localRotation=q;
+            return;
+        }
         var span=b.Rotated(b.MovingPin)-b.GasBase;
         b.arms.localPosition=b.GasBase;
         b.arms.localRotation=Quaternion.FromToRotation(Vector3.right,span);
@@ -261,7 +277,7 @@ internal sealed partial class Jet
         float d=JumboSeats.Nose-b.pin.z;
         bool upper=b.kind==JBinKind.Upper;
         float aisle=upper?0:b.kind==JBinKind.Nose?JumboSeats.FirstPath(d):d<31?1.45f:d<35.21f?1.35f:1.28f;
-        var eye=V(aisle*Mathf.Sign(b.pin.x),upper?3.65f:.91f,b.pin.z);
+        var eye=b.Single?V(-.11f*b.direction,.832f,b.pin.z):V(aisle*Mathf.Sign(b.pin.x),upper?3.65f:.91f,b.pin.z);
         ray=new Ray(eye,(b.Rotated(b.Grip)-eye).normalized);
         return true;
     }
@@ -274,7 +290,7 @@ internal sealed partial class Jet
         if(jumboBins==null||!(range>0)||ray.direction.sqrMagnitude<.00001f)return false;
         var gripBounds=new Bounds(Vector3.zero,V(.057f,.091f,.231f));
         foreach(var b in jumboBins){
-            if((ray.origin.y>JumboSeats.Upper)!=(b.kind==JBinKind.Upper))continue;
+            if(jumbo&&(ray.origin.y>JumboSeats.Upper)!=(b.kind==JBinKind.Upper))continue;
             var delta=ray.origin-b.pin;
             if(Mathf.Abs(delta.z)>distance+b.half||delta.sqrMagnitude>(distance+1)*(distance+1))continue;
             // Reject faces that can only be reached through the far wall
@@ -284,6 +300,10 @@ internal sealed partial class Jet
             var start=inv*delta;
             var dir=inv*ray.direction;
             float near=distance;
+            if(b.Single){
+                if(PickShelf(b,start,dir,ref near)){index=b.id;distance=near;}
+                continue;
+            }
             var handle=Quaternion.Inverse(b.Handle);
             if(gripBounds.IntersectRay(new Ray(handle*(start-(b.Grip-b.pin)),handle*dir),out float hit)&&hit>0&&hit<near)
                 near=hit;

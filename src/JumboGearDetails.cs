@@ -68,6 +68,7 @@ internal sealed partial class Jet
                 Ball(TaxiLens,centre+Vector3.forward*.011f,V(.068f,.068f,.015f),18);
             }
             Beam(2,g.arm,light-p+V(0,0,.11f),7,0,65,39);
+            GearTurnoffs(g.arm,p,light);
         }
         g.slide=Begin(label+" sliding piston",g.arm,h,p);
         Rod(Al,h+V(0,.206f,0),h+V(0,1.54f,0),radius*.736f,24);

@@ -57,11 +57,11 @@ internal sealed partial class Jet
         int edge=first?0xb68459:phase==0?0xd6a85e:0xa27c58;
         var q=Quaternion.Euler(-8,0,0);
         Vector3 P(float u,float h,float d)=>V(x,.328f,z-.224f)+q*V(u,h-.328f,d);
-        Upholstery(fabric,V(x,-.058f,z),Quaternion.Euler(-90,0,0),w,.465f,.106f,.054f,.009f);
-        Upholstery(fabric,P(0,.289f,0),q,w,.702f,.105f,.048f,.008f,.018f);
-        Upholstery(fabric,P(0,.612f,.008f),q,w*.974f,.222f,.135f,.032f,0);
+        WovenPad(fabric,V(x,-.058f,z),Quaternion.Euler(-90,0,0),w,.465f,.106f,.054f,.009f);
+        WovenPad(fabric,P(0,.289f,0),q,w,.702f,.105f,.048f,.008f,.018f);
+        WovenPad(fabric,P(0,.612f,.008f),q,w*.974f,.222f,.135f,.032f,0);
         for(int j=-1;j<=1;j+=2){
-            Upholstery(fabric,P(.408f*w*j,.266f,.049f),q,.156f*w,.518f,.091f,.031f,.008f,.064f);
+            WovenPad(fabric,P(.408f*w*j,.266f,.049f),q,.156f*w,.518f,.091f,.031f,.008f,.064f);
             Rod(edge,P(.318f*w*j,.019f,.063f),P(.318f*w*j,.505f,.063f),.0022f,5);
             if(first){
                 Upholstery(0x683629,P(j*.235f,.573f,.094f),q*Quaternion.Euler(0,-j*19,0),.098f,.228f,.089f,.036f,.005f);
@@ -143,22 +143,25 @@ internal sealed partial class Jet
     {
         Vector3 Face(float u,float v)=>V(s*(.535f+.215f*u-.027f*Mathf.Sin(u*Mathf.PI)),
             1.601f-.492f*u,z+(v-.5f)*length);
-        Grid(0xe5ddc9,10,1,Face,s<0);
+        ShelfLeaf(s,z,length*.5f,99f,10,Face,Face(.362f,.5f),()=>{
+            Grid(0xe5ddc9,10,1,Face,s<0);
+            for(int j=0;j<=1;j++)
+                Grid(Birch,10,1,(u,v)=>Face(u,j==0?.01f+.008f*v:.982f+.008f*v)-V(s*.002f,0,0),s<0);
+            var q=Quaternion.Euler(0,0,s*26);
+            var latch=Face(.362f,.5f);
+            Box(0xbbaf96,latch,V(.033f,.109f,.177f),q);
+            Box(0x453a30,latch+q*V(-.019f*s,0,0),V(.016f,.073f,.147f),q);
+            Box(Al,latch+q*V(-.025f*s,-.012f,0),V(.019f,.03f,.126f),q);
+        });
         for(int j=0;j<=1;j++){
             float d=z+(j-.5f)*length;
             Panel(0xc1b79f,Face(0,j),Face(.56f,j),Face(1,j),V(s*1.194f,1.121f,d),true);
             Panel(0xc1b79f,Face(0,j),V(s*1.194f,1.121f,d),V(s*1.117f,1.34f,d),V(s*.904f,1.56f,d),true);
-            Grid(Birch,10,1,(u,v)=>Face(u,j==0?.01f+.008f*v:.982f+.008f*v)-V(s*.002f,0,0),s<0);
         }
         Box(Sand,V(s*1.093f,1.064f,z),V(.707f,.075f,length));
         Box(Oak,V(s*.753f,1.102f,z),V(.049f,.039f,length));
         Box(0xb99b70,V(s*.746f,1.071f,z),V(.03f,.02f,length));
         Box(Reading,V(s*1.438f,1.023f,z),V(.056f,.014f,length-.025f));
-        var q=Quaternion.Euler(0,0,s*26);
-        var latch=Face(.362f,.5f);
-        Box(0xbbaf96,latch,V(.033f,.109f,.177f),q);
-        Box(0x453a30,latch+q*V(-.019f*s,0,0),V(.016f,.073f,.147f),q);
-        Box(Al,latch+q*V(-.025f*s,-.012f,0),V(.019f,.03f,.126f),q);
     }
 
     void OriginalService()

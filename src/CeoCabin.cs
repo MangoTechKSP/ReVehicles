@@ -126,7 +126,14 @@ internal sealed partial class Jet
             float edge=.009f*Mathf.Pow(Mathf.Abs(2*v-1),12);
             return V(s*(.701f+.206f*u*u+edge),1.582f-.48f*u+.025f*u*u,z+(v-.5f)*length);
         }
-        Grid(a319?0xe6e3db:0xe4e2dc,12,6,Leaf,s<0);
+        ShelfLeaf(s,z,length*.5f,110f,12,Leaf,Leaf(.734f,.5f),()=>{
+            Grid(a319?0xe6e3db:0xe4e2dc,12,6,Leaf,s<0);
+            var latch=Leaf(.734f,.5f);
+            var q=Quaternion.Euler(0,0,s*34);
+            Box(Marker,latch,V(.044f,.101f,.263f),q);
+            Box(0xb8bdbd,latch+q*V(-s*.023f,.011f,0),V(.021f,.059f,.233f),q);
+            Box(0xe3e0db,latch+q*V(-s*.035f,-.015f,0),V(.018f,.022f,.192f),q);
+        });
         for(int j=0;j<2;j++){
             var a=Leaf(0,j);var b=Leaf(1,j);
             Panel(0xaab1b6,a,Leaf(.59f,j),b,V(s*1.25f,1.278f,b.z),true);
@@ -137,11 +144,6 @@ internal sealed partial class Jet
         Box(0x959da3,V(s*.893f,1.111f,z),V(.044f,.048f,length));
         Grid(0xdddcd7,5,1,(u,v)=>V(s*(1.47f+.211f*u),1.103f-.215f*u*u,z+(v-.5f)*length),s<0);
         Box(Reading,V(s*1.472f,1.047f,z),V(.044f,.012f,length-.029f));
-        var latch=Leaf(.734f,.5f);
-        var q=Quaternion.Euler(0,0,s*34);
-        Box(Marker,latch,V(.044f,.101f,.263f),q);
-        Box(0xb8bdbd,latch+q*V(-s*.023f,.011f,0),V(.021f,.059f,.233f),q);
-        Box(0xe3e0db,latch+q*V(-s*.035f,-.015f,0),V(.018f,.022f,.192f),q);
         if(!monitor)return;
         // Period drop-down video equipment, latched flush outboard of the PSUs.
         float panel=z+.417f;

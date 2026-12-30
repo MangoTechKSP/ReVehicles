@@ -1,5 +1,13 @@
 # Change log
 
+## 0.0.19-alpha.2 - Moving bins, fabric and aircraft lighting
+
+- Open overhead bins on all 19 aircraft. Both MAX models have pivoting buckets. The other single-aisle layouts use lifting lids, fixed shelves and articulated supports. Bags appear on demand. The 747 retains distinct nose, main, centre and upper bins.
+- Add a shared twill and normal map to selected seat cushions and baggage. Map the side strip by distance around the cushion to preserve yarn scale at the edges.
+- Move 747 runway turnoff beams to the nose gear, angle them 65 degrees outboard and require ground contact for taxi and turnoff lights. Reduce airborne gear-up landing intensity. Move MAX taxi lighting to the wing roots and Airbus turnoff lighting to the nose gear.
+- Separate the wing and tail strobes from the upper and lower red beacons. Add emergency sill lighting to deployed slides. Verify the optional light feed against ReAtmo 1.5.20 receiver source in Unity.
+- See [test results and limitations](docs/validation.md). In-game cloud appearance, real-world photometry, performance and flight qualification remain open. ReCivil currently offers airport and apron selection without numbered gates.
+
 ## 0.0.19-alpha.1 - Boeing 747-400 and ground services
 
 - Add the passenger 747-400 with four independent engine spools, a five-strut undercarriage, body gear steering, a new high-lift schedule, flexible wings and a dedicated flight deck. Choose from 12 liveries.

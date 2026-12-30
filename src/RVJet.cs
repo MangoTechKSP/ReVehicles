@@ -488,7 +488,7 @@ public sealed partial class RVJet : ModuleCommand
             airframe.AirstairsSelected=UseAirstairs;
             airframe.SetEntries(doorL1,doorL2,doorR1,doorR2,entryMask);
             if(!FlightDriver.Pause)airframe.EvacPose(slideMask,Time.deltaTime);
-            airframe.ExtendedLights(strobes,turnoffs,inspection,tailLogo,gear);
+            airframe.ExtendedLights(strobes,turnoffs,inspection,tailLogo,gear,grounded&&contact);
             airframe.SetLights(landingLight,taxiLight,redBeacon,positionLight,gear);
             airframe.SyncCabinLight(cabinLight);
         }

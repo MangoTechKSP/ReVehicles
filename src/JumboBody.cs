@@ -123,7 +123,7 @@ internal sealed partial class Jet
             float y=s<0?JumboKeel(0,JumboDatum-d):new JumboSection(d).top;
             var p=V(0,y,JumboDatum-d);
             Ball(Al,p,V(.111f,.047f,.169f),16);
-            Ball(BeaconLens,p+Vector3.up*s*.037f,V(.079f,.059f,.101f),14);
+            BeaconFixture(p,s);
         }
         Rod(Steel,V(0,2.81f,-34.462f),V(0,2.81f,-34.56f),.186f,28);
         Rod(Rubber,V(0,2.81f,-34.559f),V(0,2.81f,-34.563f),.154f,28);

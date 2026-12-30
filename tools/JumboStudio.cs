@@ -20,7 +20,16 @@ public static partial class Studio
             for(int n=0;n<60;n++)jet.JumboStepBins(.02f);
             if(jet.JumboBinTravel(i)!=0)throw new System.Exception("Hatch failed to close");
         }
-        Debug.Log("RVTEST 747 114 overhead bins, 6 open and relatch samples");
+        for(int i=0;i<jet.JumboBinCount;i++)jet.JumboToggleBin(i);
+        jet.JumboStepBins(2);
+        for(int i=0;i<jet.JumboBinCount;i++){
+            if(!jet.JumboBinProbe(i,out var r)||!jet.JumboFindBin(r,1.7f,out int picked,out _)||picked!=i||jet.JumboBinTravel(i)!=1)
+                throw new System.Exception("Open 747 locker "+i);
+            jet.JumboToggleBin(i);
+        }
+        jet.JumboStepBins(2);
+        for(int i=0;i<jet.JumboBinCount;i++)if(jet.JumboBinTravel(i)!=0)throw new System.Exception("747 locker relatch "+i);
+        Debug.Log("RVTEST 747 114 overhead bins, simultaneous opening, pick and relatch");
     }
 
     static void JumboSlides(Jet jet)
@@ -115,7 +124,7 @@ public static partial class Studio
             if(angle>0)spot++;else flash++;
             return true;
         });
-        if(accepted!=6||flash!=2||spot!=4)throw new System.Exception("747 emitter priority "+accepted+"/"+flash+"/"+spot);
+        if(accepted!=6||flash!=3||spot!=3)throw new System.Exception("747 emitter priority "+accepted+"/"+flash+"/"+spot);
         var lights=Object.FindObjectsOfType<Light>();
         var powers=lights.Select(l=>l.intensity).ToArray();
         var sky=RenderSettings.ambientSkyColor;
@@ -133,7 +142,7 @@ public static partial class Studio
         jet.ExtendedLights(false,false,false,false,1);jet.SetLights(false,false,false,false,1);
         jet.Pose(0,0,0,0,0,0,1,0,parked,.01f);
         if(jet.SubmitCloudLights((a,b,c,d,e,f,g,h)=>true)!=0)throw new System.Exception("Stale lights");
-        Debug.Log("RVTEST 747 clouds 2 strobes, 4 beam candidates, zero after switch-off");
+        Debug.Log("RVTEST 747 clouds 3 strobes, 3 beam candidates, zero after switch-off");
         Shot("apron",new Vector3(-46,8,65),new Vector3(-2,1.94f,3),38);
         Shot("starboard",new Vector3(10,1.8f,21.1f),new Vector3(0,1.35f,21.1f),41);
         Shot("wordmark",new Vector3(-10,1.8f,21.1f),new Vector3(0,1.35f,21.1f),41);

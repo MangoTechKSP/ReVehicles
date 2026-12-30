@@ -73,7 +73,6 @@ internal sealed partial class Jet
         Rod(Dark,V(0,1.06f,-16.513f+NeoAft),V(0,1.06f,-16.51f+NeoAft),.09f,32);
         if(xlr)XlrRadome();
         else Ball(SkinPaint,V(0,2.054f,.55f+NeoWing),V(.4f,.14f,.85f),24);
-        Ball(0xee3434,V(0,2.071f,4.17f+NeoWing),V(.081f,.038f,.071f));
         if(keelDoors)A318Belly();else Ball(Belly,V(0,-1.65f,4.4f+NeoWing),V(1.968f,.566f,4.64f),46);
         for(int n=0;n<3;n++){
             float z=12.73f-n*(a318?4.69f:(a319||a319n)?5.27f:longBus?9.51f:6.34f);

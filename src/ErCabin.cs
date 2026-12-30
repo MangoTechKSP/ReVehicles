@@ -57,7 +57,7 @@ internal sealed partial class Jet
         // between the two shortened banks, clear of the hatch glazing.
         Box(Tray,V(1.526f,.141f,-5.172f),V(.404f,1.236f,.053f));
         Box(Tray,V(1.488f,.837f,-5.172f),V(.326f,.157f,.053f));
-        Upholstery(classic?ClassicHide:ErBlue,V(1.524f,.411f,-5.243f),Quaternion.identity,.386f,.652f,.087f,.048f,0,.13f);
+        WovenPad(classic?ClassicHide:ErBlue,V(1.524f,.411f,-5.243f),Quaternion.identity,.386f,.652f,.087f,.048f,0,.13f);
         Upholstery(ErRed,V(1.49f,.823f,-5.238f),Quaternion.identity,.307f,.152f,.079f,.028f,0);
         Box(Dark,V(1.527f,-.102f,-5.296f),V(.394f,.387f,.074f));
         for(int j=-1;j<=1;j+=2)
@@ -92,7 +92,7 @@ internal sealed partial class Jet
         var q=Quaternion.Euler(-8,0,0);
         Vector3 P(float dx,float h,float d)=>V(x,.328f,z-.224f)+q*V(dx,h-.328f,d);
         var flat=Quaternion.Euler(-90,0,0);
-        Upholstery(classic?ClassicHide:ErBlue,V(x,-.059f,z),flat,w,.46f,.102f,.069f,.007f);
+        WovenPad(classic?ClassicHide:ErBlue,V(x,-.059f,z),flat,w,.46f,.102f,.069f,.007f);
         // Individual cushion crowns and recessed parallel panel seams.
         float seed=x*17.4f+z*4.33f;
         for(int s=-1;s<=1;s+=2){
@@ -100,7 +100,7 @@ internal sealed partial class Jet
                 -.006f+.013f*Mathf.Sin(u*Mathf.PI)*Mathf.Sin(v*Mathf.PI),z+.388f*(v-.5f)),s>0);
             Box(0x6c7682,V(x+s*w*.264f,-.003f,z),V(.002f,.002f,.341f));
         }
-        Upholstery(classic?ClassicHide:ErBlue,P(0,.239f,0),q,w,.627f,.098f,.062f,.006f,.041f);
+        WovenPad(classic?ClassicHide:ErBlue,P(0,.239f,0),q,w,.627f,.098f,.062f,.006f,.041f);
         // Curved side bolsters, lumbar pad and small diagonal gathers from
         // the stitched channels. Vary crease phase without per-seat materials.
         Vector3 Front(float u,float v){

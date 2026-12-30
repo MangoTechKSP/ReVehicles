@@ -82,8 +82,8 @@ internal sealed partial class Jet
         var q=Quaternion.Euler(-8,0,0);
         Vector3 P(float u,float h,float d)=>V(x,.328f,z-.224f)+q*V(u,h-.328f,d);
         int fabric=first?0x673847:0x21375b,face=first?0x794451:0x304972;
-        Upholstery(fabric,V(x,-.058f,z),Quaternion.Euler(-90,0,0),w,.46f,.103f,.058f,.008f);
-        Upholstery(fabric,P(0,.269f,0),q,w,.683f,.093f,.058f,.01f,.031f);
+        WovenPad(fabric,V(x,-.058f,z),Quaternion.Euler(-90,0,0),w,.46f,.103f,.058f,.008f);
+        WovenPad(fabric,P(0,.269f,0),q,w,.683f,.093f,.058f,.01f,.031f);
         // Individually fluted cloth inset, with a stitched border on each side.
         Vector3 Insert(float u,float v){
             float t=2*u-1;
@@ -92,7 +92,7 @@ internal sealed partial class Jet
         }
         Grid(face,20,6,Insert);
         for(int s=-1;s<=1;s+=2){
-            Upholstery(fabric,P(s*w*.403f,.281f,.054f),q,w*.168f,.554f,.095f,.036f,.007f,.066f);
+            WovenPad(fabric,P(s*w*.403f,.281f,.054f),q,w*.168f,.554f,.095f,.036f,.007f,.066f);
             Grid(0x988d8a,1,7,(u,v)=>Insert(s<0?.055f+.005f*u:.94f+.005f*u,v)+q*V(0,0,.0018f));
             if(first)Upholstery(face,P(s*.227f,.567f,.093f),q*Quaternion.Euler(0,-s*21,0),.091f,.203f,.104f,.035f,.007f);
         }
@@ -175,9 +175,16 @@ internal sealed partial class Jet
         // inset release, continuous brightwork and a separate hinge strip.
         Vector3 End(float t,float u)=>V(side*(.63f+.16f*t-.043f*Mathf.Sin(t*Mathf.PI)),
             1.568f-.494f*t,z+(u-.5f)*length);
-        Grid(ClIvory,8,1,End,side<0);
-        if(cl400)FourBinTrim(side,z,length,End);
-        if(cl500)FiveBinTrim(side,z,length,End);
+        ShelfLeaf(side,z,length*.5f,104f,8,End,End(.828f,.5f),()=>{
+            Grid(ClIvory,8,1,End,side<0);
+            if(cl400)FourBinTrim(side,z,length,End);
+            if(cl500)FiveBinTrim(side,z,length,End);
+            var p=End(.828f,.5f);
+            var q=Quaternion.Euler(0,0,side*29);
+            Box(0x655f59,p,V(.046f,.086f,.174f),q);
+            Box(0xd0c9bb,p+q*V(-side*.024f,.011f,0),V(.025f,.046f,.142f),q);
+            Rod(Al,p+q*V(-side*.037f,.009f,-.056f),p+q*V(-side*.037f,.009f,.056f),.008f,8);
+        });
         for(int j=0;j<=1;j++){
             float a=z+(j-.5f)*length;
             Panel(0xb3ad9f,End(0,j),End(.58f,j),End(1,j),V(1.237f*side,1.12f,a),true);
@@ -188,11 +195,6 @@ internal sealed partial class Jet
         Box(Al,V(.733f*side,1.1f,z),V(.019f,.039f,length));
         Box(ClIvory,V(1.097f*side,1.062f,z),V(.684f,.073f,length));
         Box(Reading,V(1.435f*side,1.026f,z),V(.069f,.017f,length-.026f));
-        var p=End(.828f,.5f);
-        var q=Quaternion.Euler(0,0,side*29);
-        Box(0x655f59,p,V(.046f,.086f,.174f),q);
-        Box(0xd0c9bb,p+q*V(-side*.024f,.011f,0),V(.025f,.046f,.142f),q);
-        Rod(Al,p+q*V(-side*.037f,.009f,-.056f),p+q*V(-side*.037f,.009f,.056f),.008f,8);
     }
 
     void ClPsu(int s,int row,float z,int count)

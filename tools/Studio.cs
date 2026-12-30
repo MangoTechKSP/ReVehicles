@@ -12,7 +12,7 @@ public static partial class Studio
     static void Shot(string name,Vector3 eye,Vector3 aim,float fov)
     {
         cam.transform.position=eye;cam.transform.LookAt(aim,name=="steep-key"?Vector3.back:Vector3.up);cam.fieldOfView=fov;
-        if(checksOnly&&!(passageImages&&(name.StartsWith("door-")||prefix=="A321XLR-")))return;
+        if(checksOnly&&!(passageImages&&(name.StartsWith("door-")||name.StartsWith("locker-")||prefix=="A321XLR-")))return;
         var filter=System.Environment.GetEnvironmentVariable("RV_PREVIEW_SHOTS");
         if(!string.IsNullOrWhiteSpace(filter)){
             var views=filter.Split(',');

@@ -204,8 +204,8 @@ internal sealed partial class Jet
             if(lowGear.gameObject.activeSelf!=(gear>.5f))lowGear.gameObject.SetActive(gear>.5f);
             return;
         }
+        if(cabin&&cabin.gameObject.activeInHierarchy)JumboStepBins(dt);
         if(jumbo){
-            if(cabin&&cabin.gameObject.activeInHierarchy)JumboStepBins(dt);
             PoseJumboGear(gear,dt);
             JumboSurfaces(roll,pitch,yaw,flap,spoiler,spool,wings,dt);
             JumboDoorMotion(door);

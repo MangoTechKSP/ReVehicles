@@ -21,6 +21,54 @@ public static partial class Studio
         try{XlrOnly();}finally{checksOnly=false;}
     }
 
+    static void CheckLockers(Jet jet)
+    {
+        int n=jet.JumboBinCount;
+        if(n<18)throw new System.Exception(prefix+" missing lockers "+n);
+        int sample=-1;
+        float nearest=999;
+        void Probe(int i){
+            if(!jet.JumboBinProbe(i,out var ray)||!jet.JumboFindBin(ray,1.85f,out int picked,out _)||picked!=i)
+                throw new System.Exception(prefix+" bin pick "+i+" travel "+jet.JumboBinTravel(i));
+        }
+        for(int i=0;i<n;i++){
+            Probe(i);
+            jet.JumboBinProbe(i,out var ray);
+            float d=Mathf.Abs(ray.origin.z-4.3f);
+            if(ray.direction.x<0&&d<nearest){nearest=d;sample=i;}
+        }
+        if(sample<0)throw new System.Exception(prefix+" no port locker");
+        jet.JumboBinProbe(sample,out var axis);
+        var eye=new Vector3(.19f,.944f,axis.origin.z-1.21f);
+        var target=new Vector3(-.702f,1.278f,axis.origin.z);
+        Shot("locker-closed",eye,target,68);
+        jet.JumboToggleBin(sample);
+        jet.JumboStepBins(.106f);
+        Probe(sample);
+        float mid=jet.JumboBinTravel(sample);
+        jet.JumboToggleBin(sample);jet.JumboStepBins(.001f);
+        if(mid<=0||mid>=1||Mathf.Abs(mid-jet.JumboBinTravel(sample))>.015f)
+            throw new System.Exception(prefix+" abrupt reversal");
+        jet.JumboStepBins(2);
+        for(int i=0;i<n;i++)jet.JumboToggleBin(i);
+        jet.JumboStepBins(2);
+        for(int i=0;i<n;i++){
+            if(jet.JumboBinTravel(i)!=1)throw new System.Exception(prefix+" failed to open "+i);
+            Probe(i);
+            if(i!=sample)jet.JumboToggleBin(i);
+        }
+        jet.JumboStepBins(2);
+        Shot("locker-open",eye,target,68);
+        Shot("locker-aisle",new Vector3(0,.875f,axis.origin.z-1.48f),new Vector3(-.434f,.77f,axis.origin.z+.75f),81);
+        Shot("locker-inner",new Vector3(.161f,1.226f,axis.origin.z-.29f),new Vector3(-.921f,1.318f,axis.origin.z),67);
+        jet.JumboToggleBin(sample);jet.JumboStepBins(2);
+        for(int i=0;i<n;i++){
+            if(jet.JumboBinTravel(i)!=0)throw new System.Exception(prefix+" failed to close "+i);
+            Probe(i);
+        }
+        Debug.Log("RVTEST "+prefix+" lockers "+n+" open, pick, reverse and close");
+    }
+
     static void CheckPassage(Jet jet)
     {
         var d=jet.passage;
@@ -80,6 +128,7 @@ public static partial class Studio
         if(d.Travel!=0||d.Waiting)throw new System.Exception("Door did not relatch");
         Aim(-1);Aim(1);
         if(!jet.jumbo){
+            CheckLockers(jet);
             jet.EvacRestore(15);
             for(int i=0;i<4;i++)if(jet.EvacTravel(i)!=1)throw new System.Exception("Slide "+i);
             jet.EvacPose(0,0);

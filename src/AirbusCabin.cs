@@ -75,17 +75,21 @@ internal sealed partial class Jet
             float f=u*Mathf.PI*.5f;
             return V(side*(.603f+.908f*(1-Mathf.Cos(f))),1.641f-.605f*Mathf.Sin(f),z+(v-.5f)*length);
         }
-        Grid(0xdce1e4,22,3,Point,side<0);
+        Vector3 Door(float u,float v)=>Point(.56f*u,v);
+        Grid(0xdce1e4,10,3,(u,v)=>Point(.56f+.44f*u,v),side<0);
+        ShelfLeaf(side,z,length*.5f,119f,14,Door,Point(.483f,.5f),()=>{
+            Grid(0xdce1e4,14,3,Door,side<0);
+            var handle=Point(.483f,.5f);
+            var q=Quaternion.Euler(0,0,-side*35);
+            Box(0x454e5c,handle,V(.084f,.038f,.262f),q);
+            Box(0xabbac4,handle+q*V(0,-.019f,0),V(.061f,.024f,.228f),q);
+            Box(0xe1e3e4,handle+q*V(.009f*side,-.033f,0),V(.041f,.014f,.197f),q);
+        });
         for(int j=0;j<2;j++){
             Grid(0x949ea8,18,1,(u,v)=>Point(u,j)+V(0,.02f*v,0),side*(j==0?-1:1)<0);
             Panel(Tray,Point(0,j),Point(.45f,j),Point(1,j),V(side*1.19f,1.526f,z+(j-.5f)*(length-.001f)),true);
         }
         Box(0xa4b4be,V(1.516f*side,1.039f,z),V(.22f,.036f,length));
         Box(Diffuser,V(1.571f*side,1.016f,z),V(.031f,.01f,length-.043f));
-        var handle=Point(.56f,.5f);
-        var q=Quaternion.Euler(0,0,-side*29);
-        Box(0x454e5c,handle,V(.084f,.038f,.262f),q);
-        Box(0xabbac4,handle+q*V(0,-.019f,0),V(.061f,.024f,.228f),q);
-        Box(0xe1e3e4,handle+q*V(.009f*side,-.033f,0),V(.041f,.014f,.197f),q);
     }
 }

@@ -19,7 +19,7 @@ public sealed partial class RVJet
         Switch("Runway turnoff",ref turnoffs);
         Switch("Wing inspection",ref inspection);
         Switch("Tail logo",ref tailLogo);
-        GUILayout.Label("Taxi and turnoff beams require gear down.");
+        GUILayout.Label(IsJumbo?"Taxi and turnoff require ground contact and gear down.":"Taxi and turnoff beams require gear down.");
         GUILayout.Label("INTERIOR");
         if(GUILayout.Button("Cabin lights"+(cabinLight?"   ON":"   OFF")))Act(Jet.Command.Lights,1);
         GUILayout.Label(CloudSubmit.Status);

@@ -495,22 +495,23 @@ public sealed partial class RVJet
             }
         }
         int bin=-1;
-        if(jet.jumbo&&jet.JumboFindBin(ray,best,out int handle,out float binDistance)&&binDistance<best){
+        if(jet.JumboFindBin(ray,best,out int handle,out float binDistance)&&binDistance<best){
             best=binDistance;target=6000+handle;seat=-1;bin=handle;
             label=jet.JumboBinOpen(bin)?"Close overhead bin":"Open overhead bin";
         }
         int shade=-1,tray=-1;
         if((jet.xlr||jet.a318||jet.a319n||jet.six||jet.er||jet.classic||jet.vintage)&&jet.FindTray(ray,best,out int traySeat,out float trayDist)&&trayDist>0&&trayDist<best){
-            best=trayDist;tray=traySeat;target=4000+tray;seat=-1;label="Tray table";
+            best=trayDist;bin=-1;tray=traySeat;target=4000+tray;seat=-1;label="Tray table";
         }
         if((jet.xlr||jet.shortBus||jet.six||jet.er||jet.classic||jet.vintage)&&jet.FindShade(ray,best,out int hitShade,out float shadeDist)&&shadeDist>0&&shadeDist<best){
-            shade=hitShade;target=3000+shade;seat=-1;label="Window shade";
+            best=shadeDist;bin=tray=-1;shade=hitShade;target=3000+shade;seat=-1;label="Window shade";
         }
         // The broad walking occluder includes the suite console. In the
         // seated view replace it with the actual front face of this seat's
         // monitor. No ray to another seat can select this display.
-        if(bin<0&&(jet.jumbo||jet.xlr)&&walk.Seat>=2&&jet.PassengerTouch(walk.Seat,ray,1.45f,out float panelHit)){
-            target=5000+walk.Seat;seat=shade=tray=-1;
+        if((jet.jumbo||jet.xlr)&&walk.Seat>=2&&jet.PassengerTouch(walk.Seat,ray,1.45f,out float panelHit)&&
+            (bin<0&&tray<0&&shade<0||panelHit<best)){
+            target=5000+walk.Seat;seat=shade=tray=bin=-1;
             label=jet.PassengerMode==0?"Flight information":jet.PassengerMode==1?"Switch off screen":jet.jumbo?"Reset display":"Welcome screen";
         }
         if(label==null){pressedButton=-1;return;}

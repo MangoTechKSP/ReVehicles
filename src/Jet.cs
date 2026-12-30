@@ -98,6 +98,7 @@ internal sealed partial class Jet
         if(!neo&&!jumbo)DeckMotion();
         BuildDeckDoor();
         Flush();cockpitFinish=false;
+        if(!jumbo&&JumboBinCount>0)JumboFinishBins(0,upperCabin?upperCabin:cabin);
         CabinLighting(true);
         foreach(var child in cabin.GetComponentsInChildren<Transform>(true))child.gameObject.layer=root.gameObject.layer;
         Flush();
@@ -197,6 +198,12 @@ internal sealed partial class Jet
             mesh.normals=normals;flatNormals.Clear();
         }
         if(cockpitFinish)SurfaceUV(mesh,paletteUV);
+        else if(patches.Count>0){
+            var clothUV=paletteUV??new Vector2[vertices.Count];
+            var tangent=new Vector4[vertices.Count];
+            DressPanels(clothUV,tangent,mesh.normals);
+            mesh.uv=clothUV;mesh.tangents=tangent;
+        }
         else if(paletteUV!=null)mesh.uv=paletteUV;
         mesh.RecalculateBounds();
         current.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;

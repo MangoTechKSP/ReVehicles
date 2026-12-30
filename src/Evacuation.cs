@@ -103,6 +103,14 @@ internal sealed partial class Jet
                 var go=new GameObject("Evacuation slide "+i);
                 go.transform.SetParent(root,false);
                 go.layer=root.gameObject.layer;
+                var exit=evacPorts[i];
+                var light=new GameObject("Emergency sill lamp").AddComponent<Light>();
+                light.transform.SetParent(go.transform,false);
+                light.transform.localPosition=exit.Sill+V(.142f*exit.Side,.339f,0);
+                light.transform.localRotation=Quaternion.LookRotation(V(.72f*exit.Side,-.66f,exit.OverWing?-.9f:0));
+                light.type=LightType.Spot;light.spotAngle=80;light.range=8;
+                light.intensity=1.46f;light.color=new Color(1,.928f,.762f);
+                light.renderMode=LightRenderMode.ForceVertex;light.shadows=LightShadows.None;
                 var mesh=new Mesh{name="Inflatable escape system "+i};
                 mesh.MarkDynamic();
                 go.AddComponent<MeshFilter>().sharedMesh=mesh;
@@ -137,7 +145,8 @@ internal sealed partial class Jet
 
         internal EvacBuilder(Jet jet)
         {
-            int[] colors={0xaaaaa3,0x62696b,0xf4ba25,0xe7e4d8,0x22272b,0xbb392b,0xfff4cd};
+            int[] colors={0xaaaaa3,0x62696b,0xf4ba25,0xe7e4d8,0x22272b,0xbb392b,0xdfff4cd};
+            jet.Luminous(colors[Light],true,1.37f);
             Palette=new Material[colors.Length];
             for(int i=0;i<colors.Length;i++){
                 Palette[i]=jet.Paint(colors[i]);

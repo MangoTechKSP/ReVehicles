@@ -11,6 +11,7 @@ internal sealed partial class Jet
         const int n=12;
         int start=vertices.Count;
         var f=Indices(color);
+        bool woven=(color&0xff000000)==0x30000000;
         float w=width*.5f,h=height*.5f,d=depth*.5f;
         radius=Mathf.Min(radius,Mathf.Min(w,h)*.96f);
         float roll=Mathf.Min(radius*.66f,depth*.42f);
@@ -26,7 +27,7 @@ internal sealed partial class Jet
                 float y=(corner>1?-1:1)*(h-radius)+(radius-inset)*Mathf.Sin(angle);
                 x*=1-topTaper*Mathf.Max(0,y/h);
                 vertices.Add(center+q*V(x,y,z)-offset);
-                if(j==0)continue;
+                if(j==0||woven&&j==2)continue;
                 int a=start+n*(j-1)+i,b=start+n*(j-1)+(i+1)%n;
                 f.Add(a);f.Add(b);f.Add(b+n);f.Add(a);f.Add(b+n);f.Add(a+n);
             }
@@ -39,6 +40,21 @@ internal sealed partial class Jet
             int a=start+i,b=start+(i+1)%n;
             f.Add(back);f.Add(b);f.Add(a);
             f.Add(back+1);f.Add(a+3*n);f.Add(b+3*n);
+        }
+        if(woven){
+            // A separate cut for the boxing strip prevents a planar warp
+            // over the cushion edges. The closing seam repeats the first
+            // point with its own UV so the last face never runs backwards.
+            CutCloth(start,center,q,.142f);
+            int strip=vertices.Count;
+            for(int row=0;row<2;row++)for(int i=0;i<=n;i++){
+                vertices.Add(vertices[start+(row+1)*n+i%n]);
+                if(row==0||i==0)continue;
+                int a=strip+i-1,b=a+1;
+                f.Add(a);f.Add(b);f.Add(b+n+1);
+                f.Add(a);f.Add(b+n+1);f.Add(a+n+1);
+            }
+            CutCloth(strip,center,q,.142f,n,-2);
         }
     }
 
@@ -101,9 +117,9 @@ internal sealed partial class Jet
         else if(cl300&&z<16)ClSeat(x,z,w,premium);
         else if(customPadding)ErLeather(x,z,w);
         else{
-            Upholstery(cloth,V(x,-.057f,z),Quaternion.Euler(-90,0,0),w,.46f,.102f,.065f,.006f);
-            Upholstery(cloth,origin,lean,w,.81f,.101f,.086f,.016f,.066f);
-            Upholstery(a318&&z<16?cloth:classic?(seven?0x30443e:0x304657):eight?0x772e42:premium?0x735345:0x3b5269,P(0,.606f,-.081f),lean,w*.84f,.207f,.089f,.05f,.008f);
+            WovenPad(cloth,V(x,-.057f,z),Quaternion.Euler(-90,0,0),w,.46f,.102f,.065f,.006f);
+            WovenPad(cloth,origin,lean,w,.81f,.101f,.086f,.016f,.066f);
+            WovenPad(a318&&z<16?cloth:classic?(seven?0x30443e:0x304657):eight?0x772e42:premium?0x735345:0x3b5269,P(0,.606f,-.081f),lean,w*.84f,.207f,.089f,.05f,.008f);
         }
         if(z>16)return;
         // Loose two-piece lap belt. Each webbing has a shallow crown and a
@@ -202,7 +218,7 @@ internal sealed partial class Jet
         {
             // On the wider seats the table lives in the arm, leaving a tall
             // leather literature pouch and a folding foot bar below it.
-            Upholstery(cloth,P(0,.305f,.082f),lean,w*.85f,.394f,.035f,.038f,0);
+            WovenPad(cloth,P(0,.305f,.082f),lean,w*.85f,.394f,.035f,.038f,0);
             for(int side=-1;side<=1;side+=2)
                 Box(Steel,P(side*.164f,-.055f,.135f),V(.017f,.247f,.024f),Quaternion.Euler(18,0,0));
             Box(Dark,P(0,-.17f,.173f),V(.365f,.031f,.103f),lean);

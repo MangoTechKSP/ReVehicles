@@ -120,7 +120,14 @@ internal sealed partial class Jet
             return V(s*(.653f+.125f*u-.034f*Mathf.Sin(Mathf.PI*u)+bevel),
                      1.547f-.417f*u,z+(v-.5f)*length);
         }
-        Grid(six?0xedece6:seven?0xeae4d6:0xe0dfd9,10,6,Side,s<0);
+        ShelfLeaf(s,z,length*.5f,103f,10,Side,Side(.805f,.5f),()=>{
+            Grid(six?0xedece6:seven?0xeae4d6:0xe0dfd9,10,6,Side,s<0);
+            var q=Quaternion.Euler(0,0,s*27);
+            var latch=Side(.805f,.5f);
+            Box(Marker,latch,V(.042f,.073f,.248f),q);
+            Box(0xabaeae,latch+q*V(-s*.022f,.007f,0),V(.021f,.041f,.212f),q);
+            Box(0xe0dfd9,latch+q*V(-s*.034f,-.008f,0),V(.017f,.014f,.19f),q);
+        });
         for(int j=0;j<2;j++){
             var rim=Side(1,j);
             Panel(0xaaaead,Side(0,j),Side(.52f,j),rim,V(1.282f*s,1.196f,rim.z),true);
@@ -133,15 +140,10 @@ internal sealed partial class Jet
         Box(0x8a9296,V(1.395f*s,1.027f,z),V(.056f,.047f,length));
         Box(Reading,V(1.395f*s,1.001f,z),V(.037f,.009f,length-.03f));
         Grid(Tray,5,1,(u,v)=>V(s*(1.374f+.24f*u),1.064f-.257f*u*u,z+(v-.5f)*length),s<0);
-        var q=Quaternion.Euler(0,0,s*27);
         if(six){
             Box(0x859ba9,V(.754f*s,1.119f,z),V(.022f,.017f,length-.012f));
             Box(0xf6f5ef,V(.751f*s,1.136f,z),V(.023f,.014f,length-.015f));
         }
-        var latch=Side(.805f,.5f);
-        Box(Marker,latch,V(.042f,.073f,.248f),q);
-        Box(0xabaeae,latch+q*V(-s*.022f,.007f,0),V(.021f,.041f,.212f),q);
-        Box(0xe0dfd9,latch+q*V(-s*.034f,-.008f,0),V(.017f,.014f,.19f),q);
     }
 
     void NGLavatory(int s,float low,float high,int number)

@@ -1,5 +1,31 @@
 # Flight readiness
 
+## 0.0.19-alpha.2 - Bins and lighting
+
+### Cabin operation
+
+The offline DoorFleet run exercises 532 movable compartments on the 18 single-aisle aircraft and 114 on the 747. It checks handle selection, simultaneous opening, selection from below and relatching. A sample on each single-aisle aircraft reverses mid-travel. MAX buckets pivot with the luggage. Fixed shelf variants retain their own trim, lamps and latches. The opening angles, bags and hinge stations are model estimates. See [Boeing's comparison of shelf and pivot bins](https://services.boeing.com/insights/737-space-bins-increase-overhead-bin-space-save-airlines-money) and the [Airbus single-aisle cabin reference](https://www.airbus.com/en/newsroom/stories/2021-02-a-step-closer-to-a-brand-new-airspace-cabin-experience).
+
+Each moving mesh holds up to 18 fronts. Only groups with changing positions upload vertex and normal data. Hidden contents are created on first use and reused. Compartments have no separate PartModule, physics body or cargo inventory. A shared pair of mipmapped 192-pixel tiles provides colour and normal detail on selected cushions and soft bags. The separate side strip follows the perimeter length. Actual frame time, texture aliasing under motion and clearances with replacement occupants need flight testing.
+
+### Aircraft lighting
+
+Turnoff lamps now follow the 747 nose strut. Taxi and turnoff lights inhibit off the ground on that model. The MAX taxi pair follows the wing roots. The Airbus nose strut carries the turnoff beams. The simulation distinguishes single Boeing and repeated Airbus wing flashes, one tail flash, opposing position lamps and a separate red pulse at the crown and keel. Lamp fittings, absolute intensity and timings remain approximations. Each pair of 747 wing landing lenses shares one beam. The slide system adds a local emergency lamp when an exit deploys.
+
+The initial 737-800 tail fixture exceeded the length tolerance. The revised mounts sit farther forward, and the same envelope checks ran again. Existing tests also cover cockpit door clearance, slides, landing gear and surface movement. Use the close and distant views in flight to inspect switches and lamp continuity.
+
+### ReAtmo receiver check
+
+The optional editor probe builds the local ReAtmo 1.5.20 CloudLightApi.cs unchanged in a separate Unity project. The tested file SHA-256 was 10c8a7557334906380a7a190ce5f362d658bdbc03150fbddc415bc45afae1948. No ReAtmo code ships in the installation ZIP. Supply only trusted provider source.
+
+```powershell
+.\tools\Preview.ps1 -CloudLightSource ..\ReAtmo\Source\ReAtmo\Clouds\CloudLightApi.cs
+```
+
+The harness creates a real model and Unity camera, supplies test vessel and weather objects and reads the shader globals after executing the receiver command buffer. It checks all 19 types with six input slots, four and two visible slots, gear transitions, white and red pulses, a translation of several kilometres, out-of-range cloud layers, vessel packing, owner changes and switch-off. It does not load the KSP scene or render ReAtmo's cloud shader. Surface brightness, actual cloud scattering and simultaneous FAR operation remain unverified.
+
+The current ReCivil Position API accepts airport and apron choices. A specific gate still needs surveyed stand geometry, collision checks and a provider that accepts the aircraft callbacks. Do not interpret apron selection as a gate reservation.
+
 ## 0.0.19-alpha.1 - Boeing 747-400
 
 Engineering preview. The [aircraft guide](747-400.md) lists parameters, sources and approximations. All images in the 747 gallery are offline Unity renders. The flight displays in the studio use sample telemetry.

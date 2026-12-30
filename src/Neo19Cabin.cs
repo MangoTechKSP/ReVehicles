@@ -93,9 +93,9 @@ internal sealed partial class Jet
         var q=ErLean;
         var origin=V(x,.328f,z-.224f);
         Vector3 P(float u,float h,float d)=>origin+q*V(u,h-.328f,d);
-        Upholstery(N19Fabric,V(x,-.054f,z-.008f),Quaternion.Euler(-90,0,0),w,.428f,.098f,.056f,.005f);
+        WovenPad(N19Fabric,V(x,-.054f,z-.008f),Quaternion.Euler(-90,0,0),w,.428f,.098f,.056f,.005f);
         Upholstery(N19Shell,P(0,.301f,-.029f),q,w,.727f,.048f,.061f,0,.073f);
-        Upholstery(N19Fabric,P(0,.269f,.016f),q,w-.015f,.572f,.063f,.067f,.011f,.08f);
+        WovenPad(N19Fabric,P(0,.269f,.016f),q,w-.015f,.572f,.063f,.067f,.011f,.08f);
         Upholstery(N19Cap,P(0,.602f,.037f),q,w-.058f,.184f,.084f,.045f,.008f,.046f);
         // Piped bolster seams and a stitched two-tone headrest ribbon.
         for(int s=-1;s<=1;s+=2){

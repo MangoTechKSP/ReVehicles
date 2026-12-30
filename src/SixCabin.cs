@@ -67,8 +67,8 @@ internal sealed partial class Jet
         var q=Quaternion.Euler(-8,0,0);
         Vector3 P(float dx,float h,float d)=>V(x,.328f,z-.224f)+q*V(dx,h-.328f,d);
         int fabric=premium?SixLeather:SixCloth;
-        Upholstery(fabric,V(x,-.058f,z),Quaternion.Euler(-90,0,0),w,.462f,.103f,.064f,.008f);
-        Upholstery(fabric,P(0,.267f,0),q,w,.661f,.094f,.057f,.006f,.035f);
+        WovenPad(fabric,V(x,-.058f,z),Quaternion.Euler(-90,0,0),w,.462f,.103f,.064f,.008f);
+        WovenPad(fabric,P(0,.267f,0),q,w,.661f,.094f,.057f,.006f,.035f);
         Vector3 Pad(float u,float v){
             float a=2*u-1;
             float d=.057f+.027f*(1-a*a)*Mathf.Sin(Mathf.PI*v);
@@ -78,7 +78,7 @@ internal sealed partial class Jet
         }
         Grid(premium?SixLeather:0x354c73,10,10,Pad);
         for(int j=-1;j<=1;j+=2){
-            Upholstery(fabric,P(j*w*.404f,.266f,.051f),q,.169f*w,.537f,.093f,.031f,.008f,.062f);
+            WovenPad(fabric,P(j*w*.404f,.266f,.051f),q,.169f*w,.537f,.093f,.031f,.008f,.062f);
             Grid(0x76869b,1,10,(u,v)=>Pad((j>0?.951f:.043f)+.006f*u,v)+q*V(0,0,.0012f));
         }
         if(premium){
@@ -90,7 +90,7 @@ internal sealed partial class Jet
         }else{
             // Padded cloth surround, shallow upper literature recess, card
             // and retaining lip. Leave the rotating tray catch unobstructed.
-            Upholstery(fabric,P(0,.599f,.004f),q,w*.989f,.211f,.143f,.061f,.006f,.064f);
+            WovenPad(fabric,P(0,.599f,.004f),q,w*.989f,.211f,.143f,.061f,.006f,.064f);
             Upholstery(SixBack,P(0,.546f,-.071f),q,w*.844f,.181f,.029f,.045f,0);
             Box(0x212632,P(0,.563f,-.088f),V(.274f,.094f,.011f),q);
             Box(0x92b6c8,P(-.026f,.567f,-.098f),V(.203f,.079f,.007f),q);

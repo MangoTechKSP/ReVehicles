@@ -50,16 +50,20 @@ internal sealed partial class Jet
             return V(side*(.565f*k*k+1.295f*k*u+1.403f*u*u+rim),
                 1.564f*k*k+2.066f*k*u+1.025f*u*u+rim,z+half*v);
         }
-        Grid(max8?0xe5e3dd:0xdbe1e6,16,8,(u,v)=>Edge(u,2*v-1),side<0);
+        Vector3 Bucket(float u,float v)=>Edge(u*.653f,2*v-1);
+        Grid(max8?0xe5e3dd:0xdbe1e6,8,6,(u,v)=>Edge(.653f+.347f*u,2*v-1),side<0);
+        ShelfLeaf(side,z,half,0f,12,Bucket,Edge(.406f,0),()=>{
+            Grid(max8?0xe5e3dd:0xdbe1e6,12,8,Bucket,side<0);
+            var joint=Edge(.406f,0);
+            var q=Quaternion.Euler(0,0,-side*47);
+            Box(Marker,joint+q*V(0,-.009f,0),V(.078f,.026f,.241f),q);
+            Box(0x909ead,joint+q*V(0,-.02f,0),V(.055f,.021f,.212f),q);
+            Box(0xeaeff6,joint+q*V(.014f*side,-.034f,0),V(.032f,.019f,.181f),q);
+        },true);
         for(int t=-1;t<=1;t+=2){
-            Grid(0x9aa5b2,10,1,(u,v)=>Edge(u,t)+V(side*.015f*v,.017f*v,t*.004f*v),t*side<0);
-            Panel(Tray,Edge(0,t),Edge(.43f,t),Edge(1,t),V(side*1.087f,1.415f,z+half*t),true);
+            Grid(0x9aa5b2,7,1,(u,v)=>Edge(.653f+.347f*u,t)+V(side*.015f*v,.017f*v,t*.004f*v),t*side<0);
+            Panel(Tray,Edge(.653f,t),Edge(.84f,t),Edge(1,t),V(side*1.087f,1.415f,z+half*t),true);
         }
-        var joint=Edge(.406f,0);
-        var q=Quaternion.Euler(0,0,-side*47);
-        Box(Marker,joint+q*V(0,-.009f,0),V(.078f,.026f,.241f),q);
-        Box(0x909ead,joint+q*V(0,-.02f,0),V(.055f,.021f,.212f),q);
-        Box(0xeaeff6,joint+q*V(.014f*side,-.034f,0),V(.032f,.019f,.181f),q);
         Grid(Tray,6,3,(u,v)=>V(side*(1.40f+.225f*u),1.024f-.173f*u*u,z+half*(2*v-1)),side<0);
         Box(max8?EightLens:Diffuser,V(1.418f*side,.995f,z),V(.036f,.009f,2*half-.014f));
         Box(0x738499,V(1.388f*side,1.006f,z),V(.014f,.023f,2*half-.012f));

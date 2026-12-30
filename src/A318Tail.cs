@@ -264,7 +264,7 @@ internal sealed partial class Jet
     }
     void A318TailLights()
     {
-        bool pulse=navigationOn&&blink<.059f;
+        bool pulse=tailPulse;
         if(navigationOn!=a318NavLit){a318NavLit=navigationOn;Luminous(A318NavWhite,navigationOn,1.4f);}
         if(pulse!=a318FlashLit){a318FlashLit=pulse;Luminous(A318FlashWhite,pulse,3.4f);}
         bool loaded=(axles[0]&&axles[0].localPosition.y>neutral[0].y-.19f)||
