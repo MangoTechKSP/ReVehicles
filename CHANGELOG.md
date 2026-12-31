@@ -1,5 +1,13 @@
 # Change log
 
+## 0.1.0-alpha.2 - Impact fragmentation, smoke and fire
+
+- Scale tearing, crumpling and debris count with the contact location and impact speed. Give torn panels exposed alloy backs and irregular edges.
+- Flex detached skin under airflow and secondary contacts. Strong contacts leave local dents as the elastic motion settles.
+- Preserve wreckage mass and linear momentum. Let newly separated, overlapping collision hulls clear one another before enabling contact between them.
+- Add ground dust and fine grit. A severe impact with fuel remaining and atmospheric oxygen can ignite up to two moving wreck sections, with wind-drifted smoke and embers.
+- Keep active wreckage emitters and already emitted particles aligned with KSP floating-origin shifts. Standard part destruction events remain available to ReAtmo's optional volumetric explosion renderer.
+
 ## 0.1.0-alpha.1 - Concorde, spatial audio and crash physics
 
 - Add production Concorde with the separate visor and four-position selector, ground droop and load-dependent rise, six elevons per wing and two rudders.

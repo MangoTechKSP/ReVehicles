@@ -167,14 +167,33 @@ public static partial class Studio
         source.velocity=new Vector3(0,-11,17);source.angularVelocity=Vector3.zero;
         var aircraft=new Jet(host.transform,Airliner.Concorde);
         aircraft.CollidersC();
-        var wreck=aircraft.BreakApart(host.transform.TransformPoint(-7,-1,-1),Vector3.up,24,142,source);
-        if(!wreck||wreck.bodies.Count<8||wreck.bodies.Count>ImpactDamage.Regions)
-            throw new Exception("Airframe breakup fragment inventory");
+        Vector3 impact=host.transform.TransformPoint(-6,-1.3f,-2.63f);
+        var light=aircraft.BreakApart(impact,Vector3.up,9,142,source);
+        var wreck=aircraft.BreakApart(impact,Vector3.up,62,142,source);
+        if(!light||!wreck||wreck.bodies.Count<=light.bodies.Count||wreck.bodies.Count>ImpactDamage.Regions+28||
+           wreck.bodies.Count(b=>b.name.Contains("Torn skin"))<4)
+            throw new Exception("Airframe breakup fragment inventory "+(light?light.bodies.Count:-1)+"/"+(wreck?wreck.bodies.Count:-1));
+        WreckEffects.Attach(light,impact,Vector3.up,Vector3.up,Vector3.zero,62,.78f,1.22f,false,true);
+        if(light.effects.Count!=2||light.effects.Any(p=>p.name=="Flame"))throw new Exception("Oxygen-free impact particle routing");
+        UnityEngine.Object.DestroyImmediate(light.gameObject);
+        var sample=wreck.bodies.Select(b=>b.GetComponent<WreckSkin>()).First(panel=>panel);
+        var testMesh=sample.GetComponent<MeshFilter>().sharedMesh;
+        var initialSkin=testMesh.vertices;
+        sample.MarkContact(initialSkin[0],testMesh.normals[0],19f);
+        sample.Step(.04f);
+        float peak=sample.BendMagnitude;
+        for(int i=0;i<100;i++)sample.Step(.04f);
+        if(peak<.012f||sample.BendMagnitude>.01f||Vector3.Distance(testMesh.vertices[0],initialSkin[0])<.035f)
+            throw new Exception("Detached airframe skin did not bend, settle and retain a dent");
+        var dry=aircraft.BreakApart(impact,Vector3.up,9,142,source);
+        WreckEffects.Attach(dry,impact,Vector3.up,Vector3.up,Vector3.zero,62,0,1.22f,true,true);
+        if(dry.effects.Count!=2||dry.effects.Any(p=>p.name=="Flame"))throw new Exception("Fuel-free impact particle routing");
+        UnityEngine.Object.DestroyImmediate(dry.gameObject);
         if(Mathf.Abs(wreck.bodies.Sum(b=>b.mass)-source.mass)>.08f)throw new Exception("Airframe breakup mass budget");
         Vector3 momentum=wreck.bodies.Aggregate(Vector3.zero,(sum,b)=>sum+b.mass*b.velocity);
         if((momentum-source.mass*source.velocity).magnitude>.1f)throw new Exception("Airframe breakup momentum transfer");
         if(wreck.bodies.Any(b=>!b.GetComponent<BoxCollider>()||!b.GetComponent<MeshFilter>().sharedMesh||
-            b.GetComponent<MeshFilter>().sharedMesh.vertexCount<18))throw new Exception("Airframe breakup render and contact geometry");
+            b.GetComponent<MeshFilter>().sharedMesh.vertexCount<15))throw new Exception("Airframe breakup render and contact geometry");
         var body=wreck.bodies.First(b=>b.name.EndsWith("CentreShell"));
         Vector3 before=body.position;
         host.SetActive(false);
@@ -182,13 +201,31 @@ public static partial class Studio
         try{
             Physics.autoSimulation=false;
             Physics.SyncTransforms();
-            for(int i=0;i<24;i++)Physics.Simulate(.02f);
+            for(int i=0;i<24;i++){Physics.Simulate(.02f);wreck.ReleaseSeparatedContacts();}
             if(before.y-body.position.y<2.1f||body.position.z-before.z<1.4f)
                 throw new Exception("Airframe breakup gravity and inherited velocity");
-            Shot("wreckage",new Vector3(-28f,8.5f,28),new Vector3(0,8.7f,1.5f),59);
-            for(int i=0;i<220;i++)Physics.Simulate(.02f);
+            var dustPoint=new Vector3(-6,ConcordeSystems.Ground+.18f,6);
+            for(int i=0;i<18;i++){Physics.Simulate(.02f);wreck.ReleaseSeparatedContacts();}
+            WreckEffects.Attach(wreck,dustPoint,Vector3.up,Vector3.up,new Vector3(4.2f,0,-1),62,.78f,1.22f,true,true);
+            if(wreck.effects.Count!=7||wreck.effects.Count(p=>p.name=="Flame"&&p.transform.parent.GetComponent<Rigidbody>())!=2||
+               wreck.effects.Sum(p=>p.main.maxParticles)>590)
+                throw new Exception("Fueled impact dust, smoke, flame or particle budget");
+            foreach(var p in wreck.effects)p.Simulate(0,false,true,false);
+            for(int i=0;i<60;i++){
+                Physics.Simulate(.02f);wreck.ReleaseSeparatedContacts();
+                wreck.KeepPlumesUpright();
+                foreach(var panel in wreck.bodies.Select(b=>b.GetComponent<WreckSkin>()))if(panel)panel.Step(.02f);
+                foreach(var p in wreck.effects)p.Simulate(.02f,false,false,false);
+                if(i==23)Shot("wreckage",new Vector3(-31,9.9f,33),new Vector3(0,3,12),57);
+                if(i==53)Shot("impact-fire",new Vector3(-37,7.9f,46),new Vector3(-1,1.9f,24),58);
+            }
+            if(wreck.effects.Where(p=>p.name=="Dust"||p.name=="Smoke"||p.name=="Flame").Any(p=>p.particleCount==0))throw new Exception("Impact particles failed to emit");
+            for(int i=0;i<160;i++){Physics.Simulate(.02f);wreck.ReleaseSeparatedContacts();}
             if(wreck.bodies.Any(b=>b.position.y<ConcordeSystems.Ground-2.5f))
-                throw new Exception("Airframe breakup stable runway contact");
+                throw new Exception("Airframe breakup stable runway contact "+string.Join(", ",
+                    wreck.bodies.Where(b=>b.position.y<ConcordeSystems.Ground-2.5f).Select(b=>b.name+" at "+b.position)));
+            Debug.Log($"RVTEST severe crash {wreck.bodies.Count} contact bodies, {wreck.effects.Count} emitters, "+
+                $"{wreck.effects.Sum(p=>p.particleCount)} live particles");
         }finally{
             Physics.autoSimulation=automatic;
             UnityEngine.Object.DestroyImmediate(wreck.gameObject);

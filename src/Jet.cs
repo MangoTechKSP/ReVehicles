@@ -381,23 +381,29 @@ internal sealed partial class Jet
     }
     internal void Release()
     {
+        void ReleaseAsset(UnityEngine.Object asset)
+        {
+            if(!asset)return;
+            if(Application.isPlaying)UnityEngine.Object.Destroy(asset);
+            else UnityEngine.Object.DestroyImmediate(asset);
+        }
         ReVehicles.CloudLightBridge.Unregister(root);
-        foreach(var mesh in contactMeshes)if(mesh)UnityEngine.Object.Destroy(mesh);
+        foreach(var mesh in contactMeshes)if(mesh)ReleaseAsset(mesh);
         contactMeshes.Clear();
-        if(root)foreach(var mf in root.GetComponentsInChildren<MeshFilter>(true))UnityEngine.Object.Destroy(mf.sharedMesh);
-        foreach(var coat in deckSurfaces.Values)if(coat)UnityEngine.Object.Destroy(coat);
-        if(matteMaterial)UnityEngine.Object.Destroy(matteMaterial);
-        if(palette)UnityEngine.Object.Destroy(palette);
-        if(grain)UnityEngine.Object.Destroy(grain);
-        if(grainNormal)UnityEngine.Object.Destroy(grainNormal);
-        foreach(var map in seatMaps)if(map)UnityEngine.Object.Destroy(map);
-        if(passengerPage)UnityEngine.Object.Destroy(passengerPage);
-        if(passengerGlass)UnityEngine.Object.Destroy(passengerGlass);
-        if(atlas)UnityEngine.Object.Destroy(atlas);
-        if(glassMat)UnityEngine.Object.Destroy(glassMat);
-        if(hudGlass789)UnityEngine.Object.Destroy(hudGlass789);
-        foreach(var tint in tintMaterials789)if(tint)UnityEngine.Object.Destroy(tint);
-        foreach(var m in mats.Values)UnityEngine.Object.Destroy(m);
-        if(root)UnityEngine.Object.Destroy(root.gameObject);
+        if(root)foreach(var mf in root.GetComponentsInChildren<MeshFilter>(true))ReleaseAsset(mf.sharedMesh);
+        foreach(var coat in deckSurfaces.Values)if(coat)ReleaseAsset(coat);
+        if(matteMaterial)ReleaseAsset(matteMaterial);
+        if(palette)ReleaseAsset(palette);
+        if(grain)ReleaseAsset(grain);
+        if(grainNormal)ReleaseAsset(grainNormal);
+        foreach(var map in seatMaps)if(map)ReleaseAsset(map);
+        if(passengerPage)ReleaseAsset(passengerPage);
+        if(passengerGlass)ReleaseAsset(passengerGlass);
+        if(atlas)ReleaseAsset(atlas);
+        if(glassMat)ReleaseAsset(glassMat);
+        if(hudGlass789)ReleaseAsset(hudGlass789);
+        foreach(var tint in tintMaterials789)if(tint)ReleaseAsset(tint);
+        foreach(var m in mats.Values)ReleaseAsset(m);
+        if(root)ReleaseAsset(root.gameObject);
     }
 }

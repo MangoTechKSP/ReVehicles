@@ -24,6 +24,8 @@ Use the light panel to select exterior groups separately. On the 747, 757, 767, 
 
 The production Concorde has an independent visor and droop nose, twelve elevons coupled in pairs, four Olympus 593 engines and a 100-seat cabin with two passenger zones. Seven paint options include four period-inspired finishes. The engine audio follows each intake and exhaust. The walkthrough has its own positioned door, gear, switch and warning sounds.
 
+The fleet shares a contact-driven wreckage system. Hard impacts buckle and tear nearby skin and scatter separate rigid bodies. Torn panels bend as they tumble and can retain dents from further impacts. Ground contacts can raise dust. A sufficiently severe impact with fuel and oxygen can produce fire and dark smoke on moving wreckage. [Unity breakup](Pics/Concorde-wreckage.png) · [Smoke and fire](Pics/Concorde-impact-fire.png)
+
 ## Airbus A330-300 engineering preview
 
 ![Airbus A330-300 in Unity](Pics/A330-300-apron.png)

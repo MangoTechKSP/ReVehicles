@@ -1,5 +1,15 @@
 # Flight readiness
 
+## 0.1.0-alpha.2 - Impact fragmentation, smoke and fire
+
+- The Unity Concorde fixture checks that a severe strike produces more collidable fragments than a weak strike at the same point. The severe test produced 28 bodies, including more than four detached skin patches. It checked retained render geometry, aggregate mass, linear momentum, gravity, forward motion and runway contact.
+- The skin check applies a secondary strike to a detached sheet. The mesh bends, springs toward rest and retains a local dent.
+- The fueled ground-impact fixture emitted dust, grit, embers and two independently positioned flame and smoke pairs. Removing the fuel or oxygen kept the two terrain effects and suppressed the sustained fire. The fixture capped the seven emitters at 570 particles in total.
+- Reviewed the local ReAtmo blast receiver. It pairs the unmodified stock explosion and part-death events. With volumetric explosions enabled, ReAtmo can supply the initial fireball while the wreckage provides the localized dust and sustained sources. There is no direct dependency or second blast submission.
+- The [NTSB American 383 investigation](https://www.ntsb.gov/investigations/AccidentReports/Reports/AAR1801.pdf#page=32) describes localized tearing and fuel-fed fire after structural damage. It informed the effect separation. Fragment masses, tearing thresholds and ignition strength use gameplay estimates.
+
+The preview uses approximate rigid debris hulls and short-lived particle effects. Unity covered rendering and a fixed-step runway fixture. KSP 1.12.5 flight, live crash dispatch, floating-origin shifts and in-game frame time still need a permitted test.
+
 ## 0.1.0-alpha.1 - Concorde, spatial audio and crash physics
 
 - Unity measured 62.1048 m length, 25.5858 m span and 11.4013 m height. At the ground-load pose the delta wing tips flex downward. The fixed-load test drove 1,510 kN through the wing model and measured more than 0.515 m of symmetric rise relative to that pose. Checks verified all 12 elevons, two rudders, eight intake ramps and eight TRA28 buckets.

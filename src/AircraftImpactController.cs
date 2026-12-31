@@ -12,6 +12,7 @@ public sealed partial class RVJet
     }
     ImpactSample pendingImpact,lastImpact;
     Bounds impactBounds;
+    float lastImpactTime=float.NegativeInfinity;
     bool hasImpactBounds,fragmented;
 
     void InitialiseDamage()
@@ -36,14 +37,17 @@ public sealed partial class RVJet
         float tangent=Vector3.ProjectOnPlane(relative,normal).magnitude;
         float severity=ImpactDamage.Impact(normalSpeed,tangent,equivalentImpulse,part.crashTolerance,wheel);
         if(severity<=pendingImpact.Severity)return;
-        pendingImpact=new ImpactSample{Severity=severity,Speed=normalSpeed,Point=point,Normal=normal,Wheel=wheel};
+        float speed=Mathf.Max(normalSpeed,equivalentImpulse*.65f)+Mathf.Min(tangent*.29f,normalSpeed*.76f);
+        pendingImpact=new ImpactSample{Severity=severity,Speed=speed,Point=point,Normal=normal,Wheel=wheel};
     }
 
     void OnCollisionEnter(Collision collision)
     {
         if(!HighLogic.LoadedSceneIsFlight||!model||!vessel||vessel.packed||!part.Rigidbody||collision.contactCount==0)return;
         var other=collision.rigidbody;
-        if(!IsWheelSurface(collision.collider,other))return;
+        var otherPart=other?other.GetComponentInParent<Part>():null;
+        if(otherPart&&otherPart.vessel==vessel)return;
+        if(!collision.collider||collision.collider.transform.IsChildOf(part.transform))return;
         float kick=collision.impulse.magnitude/Mathf.Max(1,part.Rigidbody.mass);
         for(int i=0;i<collision.contactCount;i++){
             var contact=collision.GetContact(i);
@@ -55,7 +59,7 @@ public sealed partial class RVJet
     {
         if(pendingImpact.Severity<=0)return false;
         var hit=pendingImpact;pendingImpact=default(ImpactSample);
-        lastImpact=hit;
+        lastImpact=hit;lastImpactTime=Time.time;
         if(!hasImpactBounds&&Airframe.Find(model,out var jet))hasImpactBounds=jet.WreckBounds(out impactBounds);
         Vector3 local=model.InverseTransformPoint(hit.Point);
         var region=hasImpactBounds?ImpactDamage.Locate(local.x,local.z,impactBounds.max.z,impactBounds.min.z,impactBounds.extents.x):
@@ -85,7 +89,8 @@ public sealed partial class RVJet
     void WreckageOnDeath(Part dying)
     {
         if(dying!=part||fragmented||!HighLogic.LoadedSceneIsFlight||!vessel||vessel.packed||!part.Rigidbody)return;
-        var hit=pendingImpact.Severity>0?pendingImpact:lastImpact;
+        var hit=pendingImpact.Severity>0?pendingImpact:
+            Time.time-lastImpactTime<2.5f?lastImpact:default(ImpactSample);
         if(hit.Severity==0){
             hit.Point=part.Rigidbody.worldCenterOfMass;
             hit.Normal=vessel.upAxis;
@@ -99,7 +104,14 @@ public sealed partial class RVJet
         if(fragmented||!model||!Airframe.Find(model,out var jet))return;
         fragmented=true;
         var wreck=jet.BreakApart(hit.Point,hit.Normal,hit.Speed,part.Rigidbody.mass,part.Rigidbody);
-        if(wreck)wreck.gameObject.AddComponent<FlightWreckage>().Initialise(wreck,
+        if(!wreck)return;
+        var fuel=part.Resources["LiquidFuel"];
+        float fraction=fuel!=null&&fuel.maxAmount>0?(float)(fuel.amount/fuel.maxAmount):0;
+        Vector3 up=vessel.upAxis;
+        bool surface=hit.Severity>0&&(hit.Wheel||Vector3.Dot(hit.Normal,up)>.35f);
+        WreckEffects.Attach(wreck,hit.Point,hit.Normal,up,ambientWind,hit.Speed,fraction,(float)vessel.atmDensity,
+            vessel.mainBody.atmosphereContainsOxygen,surface);
+        wreck.gameObject.AddComponent<FlightWreckage>().Initialise(wreck,
             vessel.mainBody,hit.Point,hit.Speed,Mathf.Clamp01(GameSettings.SHIP_VOLUME));
     }
 }
@@ -110,7 +122,8 @@ internal sealed class FlightWreckage : MonoBehaviour
     CelestialBody planet;
     Vector3d referencePlanet;
     Vector3[] referenceBodies;
-    Vector3 referenceSound;
+    Vector3 referenceSound,referencePlume;
+    ParticleSystem.Particle[] particles;
 
     internal void Initialise(AirframeDebris cluster,CelestialBody world,Vector3 impact,float speed,float gain)
     {
@@ -140,6 +153,7 @@ internal sealed class FlightWreckage : MonoBehaviour
             if(wreck.bodies[i])referenceBodies[i]=wreck.bodies[i].position;
         var sound=transform.Find("Airframe impact sound");
         if(sound)referenceSound=sound.position;
+        if(wreck.impactAnchor)referencePlume=wreck.impactAnchor.position;
     }
     void FixedUpdate()
     {
@@ -162,6 +176,15 @@ internal sealed class FlightWreckage : MonoBehaviour
         }
         var sound=transform.Find("Airframe impact sound");
         if(sound&&!AlreadyShifted(sound.position-referenceSound))sound.position+=delta;
+        if(wreck.impactAnchor&&!AlreadyShifted(wreck.impactAnchor.position-referencePlume))wreck.impactAnchor.position+=delta;
+        foreach(var plume in wreck.effects){
+            if(!plume)continue;
+            int capacity=plume.main.maxParticles;
+            if(particles==null||particles.Length<capacity)particles=new ParticleSystem.Particle[capacity];
+            int count=plume.GetParticles(particles);
+            for(int i=0;i<count;i++)particles[i].position+=delta;
+            if(count!=0)plume.SetParticles(particles,count);
+        }
         RememberFrame();
     }
     void OnDestroy()=>GameEvents.onFloatingOriginShift.Remove(Shift);
