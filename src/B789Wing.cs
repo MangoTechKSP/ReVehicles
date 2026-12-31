@@ -34,13 +34,13 @@ internal sealed partial class Jet
             Mathf.InverseLerp(wingPlan789[i-1,0],wingPlan789[i,0],x));
     }
     static float Chord789(float x)=>Plan789(x,2)-Plan789(x,1);
-    static Vector3 Foil789(int side,float x,float t,int face)
+    Vector3 Foil789(int side,float x,float t,int face)
     {
         float u=Mathf.InverseLerp(2.885f,30.06f,x),c=Chord789(x);
         float thickness=(.124f-.054f*u)*c*2.15f*Mathf.Sqrt(t)*(1-t);
         float body=-.94f+2.42f*Mathf.Pow(u,1.51f)+.49f*Mathf.Pow(u,7);
         float washout=-.36f*(t-.28f)*u*u;
-        return V(side*x,body+.137f*Mathf.Sin(Mathf.PI*t)+washout+face*thickness,Boeing789.Z(Plan789(x,1)+t*c));
+        return V(side*x,body+.137f*Mathf.Sin(Mathf.PI*t)+washout+face*thickness,Boeing789.Z(MainWingStation787(Plan789(x,1)+t*c)));
     }
     Vector3 SmoothFoil789(int side,float x,float t,int face)
     {

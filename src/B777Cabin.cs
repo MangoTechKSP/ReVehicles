@@ -23,7 +23,7 @@ internal sealed partial class Jet
     internal static float Floor777(float z,bool shorter)=>shorter
         ?Boeing777.Floor+.18f*Mathf.InverseLerp(47.90f,49.54f,Boeing772.Station(z)):Floor77w(Boeing777.Station(z));
     float CabinFloor777(float station)=>Floor777(Z777(station),short777);
-    Vector3 CabinetOrigin(float x,float station)=>b789?V(x,Floor789(Boeing789.Z(station)),Boeing789.Z(station)):
+    Vector3 CabinetOrigin(float x,float station)=>dreamliner?V(x,Floor787(Boeing789.Z(station)),Boeing789.Z(station)):
         V(x,CabinFloor777(station),Z777(station));
 
     internal static bool WithinCabin77w(Vector3 p,bool shorter=false)
@@ -150,7 +150,7 @@ internal sealed partial class Jet
     {
         int hand=center?-side:side;
         float x=center?.824f:1.506f,hinge=center?1.902f:1.764f,floor=center?1.575f:1.306f;
-        float back=center?side*.072f:b789?Skin789(side,Boeing789.Station(z)+width*.5f,hinge+.092f,.173f).x:
+        float back=center?side*.072f:dreamliner?Skin789(side,Boeing789.Station(z)+width*.5f,hinge+.092f,.173f).x:
             BodySkin777(side,Station777(z)+width*.5f,hinge+.092f,.185f).x;
         Vector3 Leaf(float u,float v)=>V(side*x+hand*(center?.234f:.305f)*u*u,
             Mathf.Lerp(hinge,floor,u)+.021f*u*u,z+(v-.5f)*width);

@@ -9,7 +9,7 @@ internal sealed partial class Jet
     };
     const int Darkest789=4;
     readonly Material[] tintMaterials789=new Material[5];
-    readonly byte[] tint789=new byte[Windows789.Length*2];
+    readonly byte[] tint789;
     Transform glassControls789;
     MeshRenderer[] windowGlazing789;
 
@@ -43,7 +43,7 @@ internal sealed partial class Jet
     internal bool PickTint789(Ray ray,float limit,out int index,out float hit)
     {
         index=-1;hit=limit;
-        if(!b789||!glassControls789||!glassControls789.gameObject.activeInHierarchy)return false;
+        if(!dreamliner||!glassControls789||!glassControls789.gameObject.activeInHierarchy)return false;
         for(int i=0;i<tint789.Length;i++){
             float station=Windows789[i%Windows789.Length];
             if(Mathf.Abs(Boeing789.Z(station)-ray.origin.z)>limit+.06f)continue;

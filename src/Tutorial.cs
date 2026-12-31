@@ -87,7 +87,7 @@ public sealed partial class RVJet
             guideScroll = Vector2.zero;
         }
         int col = guideChinese ? 0 : 2;
-        var pages=IsJumbo?JumboPages:Is789?Pages789:Is777?Pages777:IsTwinBoeing?Pages757:airbus?AirbusPages:GuidePages;
+        var pages=IsJumbo?JumboPages:Is787?Pages789:Is777?Pages777:IsTwinBoeing?Pages757:airbus?AirbusPages:GuidePages;
         int count = pages.GetLength(0);
         GUI.Label(new Rect(14, 25, w-112, 30), (guideIndex+1) + " / " + count + "   " +
             (IsIntercontinental&&guideIndex==0?(guideChinese?"747-8 入门":"747-8 basics"):IsTwinBoeing&&guideIndex==0?JetModel.Title(aircraft)+(guideChinese?" 入门":" basics"):
@@ -312,12 +312,12 @@ public sealed partial class RVJet
 
     static readonly string[,] Pages789=
     {
-        {"787-9 入门","在 SPH 单独放置飞机并分配飞行员。机上有两个驾驶位和 {0} 个客座。打开驾驶舱面板，检查刹车、舱门和起飞重量。",
-         "787-9 basics","Place the aircraft alone in the SPH and assign a pilot. There are two pilot stations and {0} passenger seats. Check brakes, doors and takeoff weight."},
+        {"787 Dreamliner 入门","在 SPH 单独放置飞机并分配飞行员。机上有两个驾驶位和 {0} 个客座。打开驾驶舱面板，检查刹车、舱门和起飞重量。",
+         "787 Dreamliner basics","Place the aircraft alone in the SPH and assign a pilot. There are two pilot stations and {0} passenger seats. Check brakes, doors and takeoff weight."},
         {"舱内漫游与调光","选择 Explore cabin，再点 Walk。WASD 移动，Q/E 调整视点高度，右键或中键拖动视角。驾驶舱门默认关闭。窗下按钮左击变暗、右击变亮，支持五档。点击座位、屏幕和行李架把手使用。",
          "Cabin, windows and flight deck","Select Explore cabin, then Walk. Use WASD, Q/E for eye height and right or middle drag to look. The flight deck door starts closed. Click a window switch with the left or right button to darken or lighten it across five levels. Click the seats, screens and bin handles to use them."},
-        {"发动机、襟翼与抬头显示","关闭舱门并收好滑梯后，用两侧燃油开关启动。两侧 HUD 键分别折叠对应的抬头显示器。稳定离地后可接通 AP，调整高度、航向和地速。787-9 的起飞襟翼含 5、10、15、17、18、20 档。",
-         "Engines, flaps and head-up displays","Close the doors and service any deployed slides before starting. Check both fuel switches. Each HUD key folds its own combiner. Engage AP in stable flight to hold altitude, heading and ground speed. The 787-9 includes flap 5, 10, 15, 17, 18 and 20 takeoff detents."},
+        {"发动机、襟翼与抬头显示","关闭舱门并收好滑梯后，用两侧燃油开关启动。两侧 HUD 键分别折叠对应的抬头显示器。稳定离地后可接通 AP，调整高度、航向和地速。787 的起飞襟翼含 5、10、15、17、18、20 档。",
+         "Engines, flaps and head-up displays","Close the doors and service any deployed slides before starting. Check both fuel switches. Each HUD key folds its own combiner. Engage AP in stable flight to hold altitude, heading and ground speed. The 787 includes flap 5, 10, 15, 17, 18 and 20 takeoff detents."},
         {"地面服务和灯具","停车、设刹车并等待风扇降速后，在 Ground services / slides 开门或布置滑梯。1 号门和 3 号门使用单道滑梯，2 号门和 4 号门使用双道滑梯。机场菜单可从 ReCivil 支持的停机坪和跑道出发。",
          "Ground services and lights","Park, set the brakes and wait for fan spool-down before operating the exits. Doors 1 and 3 have single-lane slides. Doors 2 and 4 have double-lane slides. The airport menu lists supported ReCivil runway and apron starts."}
     };

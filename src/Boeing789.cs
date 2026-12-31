@@ -73,10 +73,10 @@ internal static class Boeing789
     internal static float Thrust(float rpm,float rho,float mach)=>
         EngineRating*rpm*rpm*(float)Math.Pow(Unit(rho/1.225f),.76f)*(1-.231f*Unit(mach));
     internal static double Fuel(float thrust,float mach,float dt)=>thrust<=0||dt<=0?0:thrust*(.0082+.00612*Unit(mach))*dt/5;
-    internal static float Suspension(float share,float compression,float rate)
+    internal static float Suspension(float share,float compression,float rate,float dryMass=Dry,float rampMass=Ramp)
     {
         if(share<=0||compression<=0)return 0;
-        const float dry=Dry*9.81f,ramp=Ramp*9.81f;
+        float dry=dryMass*9.81f,ramp=rampMass*9.81f;
         float spring=compression<.112f?dry*compression/.112f:dry+(ramp-dry)*(compression-.112f)/.191f;
         float beyond=Math.Max(0,compression-.303f);
         return share*Math.Max(0,Math.Min(3.72f*ramp,spring+10200*beyond+26200*beyond*beyond-1010*rate));

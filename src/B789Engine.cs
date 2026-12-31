@@ -10,7 +10,9 @@ internal sealed partial class Jet
         {1.191f,1.699f},{1.87f,1.686f},{2.62f,1.657f},{3.44f,1.592f},
         {4.13f,1.489f},{4.68f,1.386f},{4.99f,1.316f}
     };
-    static Vector3 Lip789(int side)=>V(Boeing789.EngineX*side,Boeing789.EngineY,Boeing789.Z(Boeing789.EngineStation));
+    float EngineOffset787=>short787?Boeing788.EngineX:Boeing789.EngineX;
+    Vector3 Lip789(int side)=>V(EngineOffset787*side,short787?Boeing788.EngineY:Boeing789.EngineY,
+        Boeing789.Z(short787?Boeing788.EngineStation:Boeing789.EngineStation));
 
     void GEnx789(int side,Transform spar,Vector3 origin)
     {
@@ -73,12 +75,12 @@ internal sealed partial class Jet
             Grid(0x8e9aa2,31,22,(u,v)=>{
                 float d=1.023f+4.37f*u;
                 Vector3 mount=Ring(Mathf.PI*.5f,d,CowlRadius789(d)-.075f);
-                var wing=Foil789(side,Boeing789.EngineX,.119f+.47f*u,-1);
+                var wing=Foil789(side,EngineOffset787,.119f+.47f*u,-1);
                 return Vector3.Lerp(mount,wing,v)+V(face*.278f*Mathf.Pow(Mathf.Sin(Mathf.PI*u),.75f)*
                     (1+.47f*Mathf.Sin(Mathf.PI*v)),0,0);
             },face>0);
         }
-        Rod(Steel,lip+V(0,1.59f,-2.28f),Foil789(side,Boeing789.EngineX,.365f,-1),.138f,24);
+        Rod(Steel,lip+V(0,1.59f,-2.28f),Foil789(side,EngineOffset787,.365f,-1),.138f,24);
         Flush();
 
         fan789[id]=Begin("GEnx-1B 18 composite blades "+side,spar,lip,origin);

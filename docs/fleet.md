@@ -46,7 +46,7 @@ Each row is one aircraft. The order prioritizes the first pair, then common deri
 | 25 | P2 | [777-300ER](777-300ER.md) | 80-130 | GE90-115B, six-wheel trucks, 212 seats in four cabins and ten exits. [Engineering preview](validation.md#0025-alpha1---boeing-777-300er) |
 | 26 | P2 | [777-200ER](777-200ER.md) | 46-78 | PW4090, 60.93 m wing, eight doors and 276 Polaris-layout seats. [Engineering preview](validation.md#0026-alpha1---boeing-777-200er) |
 | 27 | P2 | [787-9](787-9.md) | 85-135 | GEnx chevrons, composite wing response, five-level window tints, dual HUDs and 257 seats. [Engineering preview](validation.md#0027-alpha1---boeing-787-9) |
-| 28 | P2 | 787-8 | 35-58 | Short fuselage, cabin modules and rotation |
+| 28 | P2 | [787-8](787-8.md) | 35-58 | Short body, 78H cabin, 22.78 m wheelbase and GEnx-1B70. [Engineering preview](validation.md#0028-alpha1---boeing-787-8) |
 | 29 | P2 | 787-10 | 35-60 | Stretch and semi-levered main gear |
 | 30 | P2 | A330-300 | 70-115 | Widebody control surfaces, gear and cabin |
 | 31 | P2 | A330-200 | 32-55 | Shorter aft barrel and vertical stabilizer |

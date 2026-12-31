@@ -104,7 +104,7 @@ internal static class ModelTests
                 Check(!JetModel.WalkClear(type,0,3.65f,28.2f),"747 pedestal stop");
                 continue;
             }
-            if(type==Airliner.B789){
+            if(JetModel.Is787(type)){
                 var door=new DeckPassage(type);
                 Check(JetModel.WalkClear(type,0,1.11f,door.StandZ),"787 pilot stand point");
                 Check(!JetModel.WalkClear(type,.706f,1.01f,Boeing789Seats.PilotZ),"787 pilot seat exclusion");
@@ -293,7 +293,7 @@ internal static class ModelTests
         foreach(Airliner type in Enum.GetValues(typeof(Airliner))){
             Check(JetModel.Resolve(type.ToString(),false,false,false)==type,"type round trip");
             float nose=JetModel.NoseStation(type),main=JetModel.MainStation(type);
-            Near((JetModel.Center(type)-main)/(nose-main),JetModel.IsJumbo(type)?.07f:type==Airliner.B789?Boeing789.NoseShare:JetModel.Is777(type)?Boeing777.NoseShare:JetModel.Is767(type)?Boeing767.NoseShare:JetModel.Is757(type)?Boeing757.NoseShare:1f/9,1e-5,"wheel balance by type");
+            Near((JetModel.Center(type)-main)/(nose-main),JetModel.IsJumbo(type)?.07f:type==Airliner.B788?Boeing788.NoseShare:type==Airliner.B789?Boeing789.NoseShare:JetModel.Is777(type)?Boeing777.NoseShare:JetModel.Is767(type)?Boeing767.NoseShare:JetModel.Is757(type)?Boeing757.NoseShare:1f/9,1e-5,"wheel balance by type");
             var labels=new System.Collections.Generic.HashSet<string>();
             var positions=new System.Collections.Generic.HashSet<Tuple<float,float>>();
             int capacity=JetModel.Capacity(type);
@@ -315,12 +315,13 @@ internal static class ModelTests
             Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
             Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
         }
-        Check(total==4933,"all twenty-seven cabin manifests");
+        Check(total==5176,"all twenty-eight cabin manifests");
         Check757();
         Check767();
         Check777();
         Check772();
         Check789();
+        Check788();
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
         for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
         Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
@@ -342,8 +343,36 @@ internal static class ModelTests
             Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
             Near(sink,0,.001,"737-800W settled sink rate");
         }
-        Console.WriteLine("PASS twenty-seven typed variants, legacy configuration, 4933 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+        Console.WriteLine("PASS twenty-eight typed variants, legacy configuration, 5176 seat labels, 737-800W cabin, takeoff thrust and nine drops");
     }
+    static void Check788()
+    {
+        const Airliner type=Airliner.B788;
+        Near(JetModel.NoseStation(type)-JetModel.MainStation(type),22.78,.0001,"787-8 wheelbase");
+        Near(2*Boeing788.Axle,1.4605,.0001,"787-8 bogie axle separation");
+        Near(2*Boeing788.MainHalfWheels,1.2954,.0001,"787-8 bogie tire centers");
+        Near(2*Boeing788.MainRadius,1.27,.0001,"787-8 tire diameter");
+        Near(Boeing788.FuelUnits*5,101343,.001,"787-8 fuel mass");
+        Near(JetModel.TakeoffThrust(type),2*69800*.00444822161526,.001,"787-8 rated takeoff thrust");
+        Near(Boeing788.Suspension(1,.303f,0),Boeing788.Ramp*9.81,.001,"787-8 ramp gear load");
+        Check(Boeing788.Entry(0)==6.30f&&Boeing788.Entry(4)==15.32f&&
+            Boeing788.Entry(5)==32.39f&&Boeing788.Entry(1)==43.56f,"787-8 independent doors");
+        for(float station=0;station<=Boeing788.Length;station+=.097f)
+            Near(Boeing788.ShellStation(Boeing788.ShellTemplate(station)),station,.000016,"787-8 shell profile bijection");
+        int plus=0;
+        for(int i=2;i<Boeing788Seats.Capacity;i++)if(Boeing788Seats.Plus(i))plus++;
+        Check(plus==36&&Boeing788Seats.Label(30)=="20A"&&Boeing788Seats.Label(51)=="30A"&&
+            Boeing788Seats.Label(244)=="53F","787-8 asymmetric 243-seat manifest");
+        foreach(float mass in new[]{Boeing788.Dry,Boeing788.Landing,Boeing788.Ramp}){
+            float depth=.034f,rate=2.69f,peak=0;
+            for(int step=0;step<300;step++){
+                rate+=(9.81f-Boeing788.Suspension(1,depth,-rate)/mass)*.005f;
+                depth=Math.Max(0,depth+rate*.005f);peak=Math.Max(peak,depth);
+            }
+            Check(peak>.12f&&peak<.68f&&Math.Abs(rate)<.19f,"787-8 touchdown at supported masses");
+        }
+    }
+
     static void Check789()
     {
         const Airliner type=Airliner.B789;

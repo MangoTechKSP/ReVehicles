@@ -2,20 +2,20 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
-    static Vector3 Stab789(int side,float x,float t,int face)
+    Vector3 Stab789(int side,float x,float t,int face)
     {
         float u=x/9.905f,c=Mathf.Lerp(7.685f,2.34f,u);
         float d=Mathf.Lerp(52.72f,60.23f,u);
         float section=c*Mathf.Lerp(.072f,.039f,u)*2.18f*Mathf.Sqrt(t)*(1-t);
-        return V(side*x,1.213f+.568f*u+face*section,Boeing789.Z(d+t*c));
+        return V(side*x,1.213f+.568f*u+face*section,Boeing789.Z(d+t*c-(short787?6.09f:0)));
     }
-    static Vector3 Fin789(float height,float t,int face)
+    Vector3 Fin789(float height,float t,int face)
     {
         float leading=Mathf.Lerp(49.36f,59.92f,height)-1.48f*Mathf.Pow(Mathf.Clamp01(1-3.1f*height),2.12f);
         float trailing=Mathf.Lerp(60.28f,Boeing789.Length,height);
         float thickness=(trailing-leading)*Mathf.Lerp(.091f,.054f,height)*2.21f*Mathf.Sqrt(t)*(1-t);
-        float y=Mathf.Lerp(2.398f,Boeing789.Ground+Boeing789.Height,height);
-        return V(face*thickness,y,Boeing789.Z(Mathf.Lerp(leading,trailing,t)));
+        float y=Mathf.Lerp(2.398f,DreamlinerGround+(short787?Boeing788.Height:Boeing789.Height),height);
+        return V(face*thickness,y,Boeing789.Z(Mathf.Lerp(leading,trailing,t)-(short787?6.09f:0)));
     }
     void Tail789()
     {
@@ -50,7 +50,7 @@ internal sealed partial class Jet
         for(int s=-1;s<=1;s+=2){
             int side=s;
             Grid(Belly,48,25,(u,v)=>{
-                float station=19.75f+22.61f*u;
+                float station=MainWingStation787(19.75f+22.61f*u);
                 var skin=Skin789(side,station,-2.862f+.74f*v,-.013f);
                 float rise=Mathf.Pow(Mathf.Sin(Mathf.PI*u),1.88f)*Mathf.Sin(Mathf.PI*.86f*v);
                 return skin+V(side*1.301f*rise,.744f*rise*v,0);

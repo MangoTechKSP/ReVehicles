@@ -48,7 +48,7 @@ internal static class GateAdapter
     static string AirportUnderNose(Transform root,Airliner type)
     {
         if(surface==null)return null;
-        float ground=type==Airliner.B789?Boeing789.Ground:JetModel.Is777(type)?Boeing777.Ground:JetModel.Is767(type)?Boeing767.Ground:JetModel.Is757(type)?Boeing757.Ground:JetModel.IsJumbo(type)?-5.48f:JetModel.IsAirbus(type)?-3.8f:-3.2f;
+        float ground=type==Airliner.B788?Boeing788.Ground:type==Airliner.B789?Boeing789.Ground:JetModel.Is777(type)?Boeing777.Ground:JetModel.Is767(type)?Boeing767.Ground:JetModel.Is757(type)?Boeing757.Ground:JetModel.IsJumbo(type)?-5.48f:JetModel.IsAirbus(type)?-3.8f:-3.2f;
         var origin=root.TransformPoint(0,ground+1,JetModel.NoseStation(type));
         var hits=Physics.RaycastAll(origin,-root.up,1.6f*Mathf.Abs(root.lossyScale.y),
             Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
@@ -168,6 +168,7 @@ public static class ReVehiclesGateApi
             case Airliner.B753:length=Boeing757Long.Length;span=Boeing757Long.Span;height=Boeing757Long.Height;break;
             case Airliner.B772:length=Boeing772.Length;span=Boeing772.Span;height=Boeing772.Height;break;
             case Airliner.B789:length=Boeing789.Length;span=Boeing789.Span;height=Boeing789.Height;break;
+            case Airliner.B788:length=Boeing788.Length;span=Boeing789.Span;height=Boeing788.Height;break;
             case Airliner.B77W:length=Boeing777.Length;span=Boeing777.Span;height=Boeing777.Height;break;
             case Airliner.B762:length=Boeing767Short.Length;span=Boeing767Short.Span;height=Boeing767.Height;break;
             case Airliner.B763:length=Boeing767.Length;span=Boeing767.Span;height=Boeing767.Height;break;

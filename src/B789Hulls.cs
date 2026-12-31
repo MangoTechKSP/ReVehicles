@@ -13,6 +13,7 @@ internal sealed partial class Jet
         }
         void Barrel(float a,float b,float y,float radius)
         {
+            a=ShellStation787(a);b=ShellStation787(b);
             var t=Node("787 pressure shell collider",V(0,y,Boeing789.Z((a+b)*.5f)));
             var c=t.gameObject.AddComponent<CapsuleCollider>();
             c.direction=2;c.radius=radius;c.height=b-a;
@@ -51,7 +52,7 @@ internal sealed partial class Jet
                 int row=j;
                 Vector3 P(float u,float a)
                 {
-                    float d=Mathf.Lerp(sections789[row-1,0],sections789[row,0],u);
+                    float d=Mathf.Lerp(ShellStation787(sections789[row-1,0]),ShellStation787(sections789[row,0]),u);
                     float mid=Section789(d,2),limit=Section789(d,a<0?3:4);
                     return Skin789(side,d,Mathf.Lerp(mid,limit,Mathf.Abs(Mathf.Sin(a))));
                 }
@@ -82,11 +83,11 @@ internal sealed partial class Jet
             bool nose=gear.Side==0;
             Rod(Steel,gear.Wheel,gear.Pivot,.130f,9);
             for(int row=0;row<(nose?1:2);row++){
-                float z=nose?0:row==0?Boeing789.Axle:-Boeing789.Axle;
+                float z=nose?0:row==0?MainAxle787:-MainAxle787;
                 for(int side=-1;side<=1;side+=2){
-                    var p=gear.Wheel+V(side*(nose?Boeing789.NoseHalfWheels:Boeing789.MainHalfWheels),0,z);
-                    float width=nose?.2032f:.2667f;
-                    Rod(Rubber,p-Vector3.right*width,p+Vector3.right*width,nose?Boeing789.NoseRadius:Boeing789.MainRadius,12);
+                    var p=gear.Wheel+V(side*(nose?Boeing789.NoseHalfWheels:MainWheels787),0,z);
+                    float width=nose?.2032f:MainTireWidth787;
+                    Rod(Rubber,p-Vector3.right*width,p+Vector3.right*width,nose?Boeing789.NoseRadius:MainRadius787,12);
                 }
             }
         }

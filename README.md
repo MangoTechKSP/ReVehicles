@@ -2,7 +2,7 @@
 
 **[Download an install ZIP from Releases](https://github.com/MangoTechKSP/ReVehicles/releases)**. Choose the attached `ReVehicles-*.zip`. Extract it beside `KSP_x64.exe` to merge `GameData`. If you are already in `GameData`, copy only the `ReVehicles` folder. GitHub's automatic source archives do not contain the built plugin.
 
-Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W, Airbus A320-214, Boeing 737-700, Airbus A319-112, Boeing 737-900ERW, Airbus A321-231, Boeing 737-300, Boeing 737-400, Boeing 737-500, Boeing 737-600, Boeing 737-200 Advanced, Airbus A318-112, Airbus A319neo (A319-151N), Airbus A321XLR (A321-253NY), Boeing 747-400, Boeing 747-8 Intercontinental, Boeing 757-200, Boeing 757-300, Boeing 767-300ER, Boeing 767-200ER, Boeing 777-300ER, Boeing 777-200ER and Boeing 787-9.
+Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W, Airbus A320-214, Boeing 737-700, Airbus A319-112, Boeing 737-900ERW, Airbus A321-231, Boeing 737-300, Boeing 737-400, Boeing 737-500, Boeing 737-600, Boeing 737-200 Advanced, Airbus A318-112, Airbus A319neo (A319-151N), Airbus A321XLR (A321-253NY), Boeing 747-400, Boeing 747-8 Intercontinental, Boeing 757-200, Boeing 757-300, Boeing 767-300ER, Boeing 767-200ER, Boeing 777-300ER, Boeing 777-200ER, Boeing 787-9 and Boeing 787-8.
 
 **Engineering preview.** No in-game qualification yet. Do not rely on these builds for a career save. See [flight readiness](docs/validation.md) and the [fleet plan](docs/fleet.md).
 
@@ -10,11 +10,19 @@ Each aircraft has one PART and one controller derived from ModuleCommand. Its ri
 
 ## Cabins and night operations
 
-Select Explore cabin and Walk. Look up and click the local handle or lid. Click again to reverse direction. The 737 MAX bucket carries its contents down, while installed fixed shelves on the other single-aisle models stay in place. The 747 has 114 opening compartments across two decks. The 747-8 adds 126 and the 757-200 adds 50. The 757-300 adds 56 and the 767-300ER adds 84. The 767-200ER adds 70, the 777-300ER adds 118, the 777-200ER adds 112 and the 787-9 adds 122. The fleet has 1,384. Stowage is visual and does not change payload.
+Select Explore cabin and Walk. Look up and click the local handle or lid. Click again to reverse direction. The 737 MAX bucket carries its contents down, while installed fixed shelves on the other single-aisle models stay in place. The 747 has 114 opening compartments across two decks. The 747-8 adds 126 and the 757-200 adds 50. The 757-300 adds 56 and the 767-300ER adds 84. The 767-200ER adds 70, the 777-300ER adds 118, the 777-200ER adds 112 the 787-9 adds 122 and the 787-8 adds 108. The fleet has 1,492. Stowage is visual and does not change payload.
 
 [737 MAX 9 pivot bucket](Pics/737-9-locker-inner.png) | [A320neo shelf](Pics/A320neo-locker-open.png) | [737-800 aisle](Pics/737-800-locker-aisle.png) | [737-200 trim](Pics/737-200-locker-open.png) | [747 upper deck](Pics/747-400-upper.png)
 
 Use the light panel to select exterior groups separately. On the 747, 757, 767, 777 and 787, taxi and runway turnoff beams need ground contact. ReAtmo 1.5.20 provides an optional receiver for nearby cloud illumination. An accepted signal indicates that the receiver collected a sample. The renderer also checks camera visibility, cloud-layer height and quality settings. See the [integration checks](docs/validation.md#0019-alpha2---bins-and-lighting).
+
+## Boeing 787-8 engineering preview
+
+![Boeing 787-8 in Unity](Pics/787-8-apron.png)
+
+[Flight deck](Pics/787-8-deck.png) · [Polaris](Pics/787-8-business.png) · [Premium Plus](Pics/787-8-premium.png) · [Main truck](Pics/787-8-truck.png) · [Aircraft guide](docs/787-8.md)
+
+The 56.72 m Dreamliner uses GEnx-1B70 engines, a 22.78 m wheelbase and a 243-passenger cabin with two aisles. Each electronic window saves its own tint. Eight independent exits serve the full-length walkthrough.
 
 ## Boeing 787-9 engineering preview
 

@@ -44,7 +44,7 @@ internal sealed partial class Jet
     {
         if(jumbo){JumboResetContacts(dt);return;}
         if(b777){ClearGearContacts77w(dt);return;}
-        if(b789){ClearGear789(dt);return;}
+        if(dreamliner){ClearGear789(dt);return;}
         if(sevenFiftySeven||b767){Reset757Contacts(dt);return;}
         for(int i=0;i<3;i++){
             spin[i]=Mathf.Repeat(spin[i]+rate[i]*dt,360);
@@ -208,7 +208,7 @@ internal sealed partial class Jet
             return;
         }
         if(cabin&&cabin.gameObject.activeInHierarchy)JumboStepBins(dt);
-        if(b789){
+        if(dreamliner){
             PoseGear789(gear,dt);PoseWing789(roll,pitch,yaw,flap,spoiler,wings,dt);PoseGEnx789(dt);
             if(cabin&&cabin.gameObject.activeInHierarchy)PoseDeck789(pitch,roll,gear,spoiler,flap);
             return;

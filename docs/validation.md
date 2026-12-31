@@ -1,5 +1,14 @@
 # Flight readiness
 
+## 0.0.28-alpha.1 - Boeing 787-8
+
+- Unity measured 56.7200 m length, 60.1200 m span and 16.9213 m height on the gear. The check verified both fan models, the 22.78 m wheelbase, 1.4605 m main truck axle spacing, the high-lift surfaces and 81 actuator positions.
+- Both 787 variants passed tire-to-door and tire-to-roof clearance checks at full retraction. The short cabin passed both aisles, four crossings and all 243 seat departures. The editor exercised all passenger displays, 108 bins, 120 window controls, the closed flight deck door and eight slides.
+- ModelTests covered 28 variants and 5,176 passenger places. GuidanceTests covered 32 787-8 cases and 724 prior reduced-order cases. The ReAtmo receiver harness exercised light intake and culling for all 28 variants. The 30-file ZIP passed reproducibility, clean and upgrade extraction and ten invalid archives.
+- Unity counted 406,476 exterior vertices, 5,918 distant vertices and 985,381 in the fully exercised interior. Geometry generation is deferred until the walkthrough or an open cabin is visible.
+
+KSP was not launched. Flight, frame time, live mod combinations, save and reload, and populated native or replacement crew still need a permitted 1.12.5 test. The aerodynamic model, the stowed bogie angle, ground contact and some internal furnishing stations use estimates. See the [787-8 guide](787-8.md).
+
 ## 0.0.27-alpha.1 - Boeing 787-9
 
 - Unity 2019.4 measured 62.8100 m length, 60.1200 m span and 17.0213 m height. Checks covered the 25.83 m wheelbase, both GEnx intake rotors, collisions, gear travel, ten flap detents, slat travel and wing bend.

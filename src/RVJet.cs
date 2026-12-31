@@ -283,7 +283,7 @@ public sealed partial class RVJet : ModuleCommand
         acf=aircraft==Airliner.A321Acf||aircraft==Airliner.A321Xlr;
         LoadXlr();
         max8=aircraft==Airliner.Max8;
-        detent=Is789?Mathf.Clamp(detent,0,Boeing789.LastFlap):IsJumbo||IsTwinBoeing?Mathf.Clamp(detent,0,6):airbus?Mathf.Clamp(detent,0,4):JetModel.RestoreFlaps(detent,namedFlaps);
+        detent=Is787?Mathf.Clamp(detent,0,Boeing789.LastFlap):IsJumbo||IsTwinBoeing?Mathf.Clamp(detent,0,6):airbus?Mathf.Clamp(detent,0,4):JetModel.RestoreFlaps(detent,namedFlaps);
         lastLever=detent;
         cleanOne=JetModel.HasSlatsOnly(aircraft)?Mathf.Clamp01(cleanOne):0;
         namedFlaps=true;
@@ -299,7 +299,7 @@ public sealed partial class RVJet : ModuleCommand
         model = Airframe.Install(part,aircraft);
         if(model&&Airframe.Find(model,out var initial)){
         if(initial.dualVhf)RestoreRadios(initial);
-            if(Is789)initial.RestoreTint789(windowTint789);
+            if(Is787)initial.RestoreTint789(windowTint789);
             if(initial.jumbo)RestoreQuad(initial);
             if(initial.jumbo||initial.er||initial.plainNg||initial.vintage)initial.NGStandbyKHz=ngStandby;
             if(initial.cl400){
@@ -368,7 +368,7 @@ public sealed partial class RVJet : ModuleCommand
     [KSPEvent(guiActive = true, guiName = "Toggle speed brakes")]
     public void SpeedBrakes() { if(!WingSlides)spoilers=!spoilers; }
     [KSPEvent(guiActive = true, guiName = "Extend flaps")]
-    public void Extend() => SelectFlapDetent(Math.Min(Is789?Boeing789.LastFlap:IsJumbo||IsTwinBoeing?6:airbus?4:8,detent+1));
+    public void Extend() => SelectFlapDetent(Math.Min(Is787?Boeing789.LastFlap:IsJumbo||IsTwinBoeing?6:airbus?4:8,detent+1));
     [KSPEvent(guiActive = true, guiName = "Retract flaps")]
     public void RetractFlaps() => SelectFlapDetent(Math.Max(0,detent-1));
 
@@ -435,7 +435,7 @@ public sealed partial class RVJet : ModuleCommand
         if (GUILayout.Button("Speed brakes " + brakeSetting)) SpeedBrakes();
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("-")) RetractFlaps();
-        string setting=JetModel.HasSlatsOnly(aircraft)&&detent==1&&!slatsOnly?"1+F":(IsJumbo?JumboModel.Positions:Is789?Boeing789.Flaps:Is777?Boeing777.Flaps:Is767?Boeing767.Flaps:IsTwinBoeing?Boeing757.Flaps:airbus?JetModel.AirbusPositions:JetModel.Positions)[detent];
+        string setting=JetModel.HasSlatsOnly(aircraft)&&detent==1&&!slatsOnly?"1+F":(IsJumbo?JumboModel.Positions:Is787?Boeing789.Flaps:Is777?Boeing777.Flaps:Is767?Boeing767.Flaps:IsTwinBoeing?Boeing757.Flaps:airbus?JetModel.AirbusPositions:JetModel.Positions)[detent];
         bool moving=Mathf.Abs(flap-FlapCommand)>.001f||
             JetModel.HasSlatsOnly(aircraft)&&detent==1&&Mathf.Abs(cleanOne-(slatsOnly?1:0))>.001f;
         if(xlrFuel!=null&&(detent==2||detent==3))setting+=(xlrDeparting?" TO ":" APPR ")+JetModel.XlrTrailing(flap,cleanOne,xlrTakeoffMix).ToString("F0")+"°";
@@ -555,19 +555,21 @@ public sealed partial class RVJet : ModuleCommand
         runwaySpeed=IsJumbo||IsTwinBoeing||aircraft==Airliner.A321Xlr?0:float.PositiveInfinity;
         if(Airframe.Find(model,out var rig)){
             rig.ResetContacts(dt);
-            if(rig.jumbo||rig.b777||rig.b789||rig.b767||rig.sevenFiftySeven||rig.plainNg||rig.er||rig.vintage||rig.neoSystems)rig.leverThrust=c.mainThrottle;
+            if(rig.jumbo||rig.b777||rig.dreamliner||rig.b767||rig.sevenFiftySeven||rig.plainNg||rig.er||rig.vintage||rig.neoSystems)rig.leverThrust=c.mainThrottle;
         }
         if(gear>.99f&&IsJumbo){
             for(int i=0;i<5;i++)Wheel(rb,v,f,u,IsIntercontinental?Intercontinental.GearX(i):JumboModel.Track(i),
                 IsIntercontinental?Intercontinental.GearZ(i):JumboModel.Station(i),JumboModel.Share(i),c.yaw,i);
-        }else if(gear>.99f&&Is789){
+        }else if(gear>.99f&&Is787){
             float steer=Boeing789.NoseSteer(c.yaw,v.magnitude);
-            Wheel(rb,v,f,u,0,Boeing789.NoseZ,Boeing789.NoseShare,steer,axle77w:0);
-            const float share=(1-Boeing789.NoseShare)*.25f;
+            float noseShare=Is788?Boeing788.NoseShare:Boeing789.NoseShare;
+            Wheel(rb,v,f,u,0,Boeing789.NoseZ,noseShare,steer,axle77w:0);
+            float share=(1-noseShare)*.25f,main=JetModel.MainStation(aircraft);
+            float axle=Is788?Boeing788.Axle:Boeing789.Axle;
             for(int side=-1;side<=1;side+=2){
                 float x=side*Boeing789.MainTrack*.5f;
-                Wheel(rb,v,f,u,x,Boeing789.MainZ+Boeing789.Axle,share,0,axle77w:0);
-                Wheel(rb,v,f,u,x,Boeing789.MainZ-Boeing789.Axle,share,0,axle77w:1);
+                Wheel(rb,v,f,u,x,main+axle,share,0,axle77w:0);
+                Wheel(rb,v,f,u,x,main-axle,share,0,axle77w:1);
             }
         }else if(gear>.99f&&Is777){
             float taxiSpeed=v.magnitude;
@@ -625,7 +627,7 @@ public sealed partial class RVJet : ModuleCommand
             else if(detent!=0)cleanOne=JetModel.Approach(cleanOne,slatsOnly?1:0,dt,6);
             lastLever=detent;
         }
-        float flapTarget=Is789?Boeing789.FlapTarget(detent,flap,cas757,(float)vessel.altitude):Is777?Boeing777.FlapTarget(detent,flap,cas757,(float)vessel.altitude):FlapCommand;
+        float flapTarget=Is787?Boeing789.FlapTarget(detent,flap,cas757,(float)vessel.altitude):Is777?Boeing777.FlapTarget(detent,flap,cas757,(float)vessel.altitude):FlapCommand;
         flap = JetModel.Approach(flap, flapTarget, dt, IsJumbo?36:IsTwinBoeing?30:24);
         if (!vessel.mainBody.atmosphereContainsOxygen || rho < .02f) engine = false;
         float throttle=c.mainThrottle;
@@ -706,14 +708,14 @@ public sealed partial class RVJet : ModuleCommand
                 rig.Rotation77w=!Is772&&groundSpoilers&&throttle>=.55f&&runwaySpeed>30?pitch:0;
             }
         }
-        float port=Is789?Boeing789.Spoiler(spoiler,surfaceRoll,-1,groundSpoilers):Is777?Boeing777.Spoiler(spoiler,surfaceRoll,-1,groundSpoilers):Is767?Boeing767.Spoiler(spoiler,surfaceRoll,-1,groundSpoilers):IsTwinBoeing?Boeing757.Spoiler(spoiler,surfaceRoll,-1,groundSpoilers):JetModel.Spoiler(spoiler,surfaceRoll,-1);
-        float starboard=Is789?Boeing789.Spoiler(spoiler,surfaceRoll,1,groundSpoilers):Is777?Boeing777.Spoiler(spoiler,surfaceRoll,1,groundSpoilers):Is767?Boeing767.Spoiler(spoiler,surfaceRoll,1,groundSpoilers):IsTwinBoeing?Boeing757.Spoiler(spoiler,surfaceRoll,1,groundSpoilers):JetModel.Spoiler(spoiler,surfaceRoll,1);
+        float port=Is787?Boeing789.Spoiler(spoiler,surfaceRoll,-1,groundSpoilers):Is777?Boeing777.Spoiler(spoiler,surfaceRoll,-1,groundSpoilers):Is767?Boeing767.Spoiler(spoiler,surfaceRoll,-1,groundSpoilers):IsTwinBoeing?Boeing757.Spoiler(spoiler,surfaceRoll,-1,groundSpoilers):JetModel.Spoiler(spoiler,surfaceRoll,-1);
+        float starboard=Is787?Boeing789.Spoiler(spoiler,surfaceRoll,1,groundSpoilers):Is777?Boeing777.Spoiler(spoiler,surfaceRoll,1,groundSpoilers):Is767?Boeing767.Spoiler(spoiler,surfaceRoll,1,groundSpoilers):IsTwinBoeing?Boeing757.Spoiler(spoiler,surfaceRoll,1,groundSpoilers):JetModel.Spoiler(spoiler,surfaceRoll,1);
         float symmetric=(port+starboard)*.5f;
         float highLift=EffectiveFlap;
         float liftSpoiler=aircraft==Airliner.A318?steep.AerodynamicFraction(symmetric):symmetric;
-        float cl = IsJumbo?JumboModel.Lift(alpha,flap,liftSpoiler):Is789?Boeing789.Lift(alpha,flap,liftSpoiler):Is777?Boeing777.Lift(alpha,flap,liftSpoiler):Is767?Boeing767.Lift(alpha,flap,liftSpoiler):IsTwinBoeing?Boeing757.Lift(alpha,flap,liftSpoiler):JetModel.Lift(alpha, highLift, liftSpoiler);
+        float cl = IsJumbo?JumboModel.Lift(alpha,flap,liftSpoiler):Is787?Boeing789.Lift(alpha,flap,liftSpoiler):Is777?Boeing777.Lift(alpha,flap,liftSpoiler):Is767?Boeing767.Lift(alpha,flap,liftSpoiler):IsTwinBoeing?Boeing757.Lift(alpha,flap,liftSpoiler):JetModel.Lift(alpha, highLift, liftSpoiler);
         float drag = IsJumbo?JumboModel.Drag(cl,flap,symmetric,gear,alpha,quadMach,IsIntercontinental):
-            Is789?Boeing789.Drag(cl,flap,symmetric,gear,alpha,mach757):Is777?Boeing777.Drag(cl,flap,symmetric,gear,alpha,mach757,Is772):Is767?Boeing767.Drag(cl,flap,symmetric,gear,alpha,mach757,Is762):
+            Is788?Boeing788.Drag(cl,flap,symmetric,gear,alpha,mach757):Is787?Boeing789.Drag(cl,flap,symmetric,gear,alpha,mach757):Is777?Boeing777.Drag(cl,flap,symmetric,gear,alpha,mach757,Is772):Is767?Boeing767.Drag(cl,flap,symmetric,gear,alpha,mach757,Is762):
             IsTwinBoeing?Boeing757.Drag(cl,flap,symmetric,gear,alpha,mach757,Is757Long):JetModel.Drag(cl, highLift, symmetric, gear, alpha,aircraft);
         if(aircraft==Airliner.A318)drag+=steep.ExtraDrag(symmetric);
         float lift = axialLoad * cl;
@@ -736,7 +738,7 @@ public sealed partial class RVJet : ModuleCommand
         rb.AddTorque(axialLoad * (f * rollMoment
             + r * (IsJumbo?JumboModel.PitchMoment(surfacePitch,alpha,Vector3.Dot(w,r),rate):JetModel.PitchMoment(surfacePitch, alpha, Vector3.Dot(w, r), rate))
             + u * (IsJumbo?JumboModel.YawMoment(surfaceYaw,beta,Vector3.Dot(w,u),rate):JetModel.YawMoment(surfaceYaw, beta, Vector3.Dot(w, u), rate))));
-        alert=JetModel.Annunciation(alpha>(IsJumbo?JumboModel.StallAngle(flap):Is789?Boeing789.Stall(flap):Is777?Boeing777.Stall(flap):Is767?Boeing767.Stall(flap):IsTwinBoeing?Boeing757.Stall(flap):JetModel.StallAngle(highLift))&&forward>25,
+        alert=JetModel.Annunciation(alpha>(IsJumbo?JumboModel.StallAngle(flap):Is787?Boeing789.Stall(flap):Is777?Boeing777.Stall(flap):Is767?Boeing767.Stall(flap):IsTwinBoeing?Boeing757.Stall(flap):JetModel.StallAngle(highLift))&&forward>25,
             !contact&&vessel.radarAltitude<150&&vessel.verticalSpeed< -2&&gear<.99f,
             erSkidAlert>0||Is757Long&&skidAlert753>0,door>0,engine);
         if(IsJumbo&&alert!="STALL"&&alert!="GEAR"){
@@ -745,7 +747,7 @@ public sealed partial class RVJet : ModuleCommand
             else if(engine&&quadCutoff!=0)alert="ENG SHUTDOWN";
         }
         if(IsTwinBoeing&&alert!="STALL"&&alert!="GEAR"){
-            string limit=Is789?Boeing789.Limit(cas757,mach757,gear,flap):Is777?Boeing777.Limit(cas757,mach757,gear,flap):Is767?Boeing767.Limit(cas757,mach757,gear,flap):Boeing757.Limit(cas757,mach757,gear,flap);
+            string limit=Is787?Boeing789.Limit(cas757,mach757,gear,flap):Is777?Boeing777.Limit(cas757,mach757,gear,flap):Is767?Boeing767.Limit(cas757,mach757,gear,flap):Boeing757.Limit(cas757,mach757,gear,flap);
             if(limit!=null)alert=limit;
             else if(engine&&cutoff757!=0)alert="ENG SHUTDOWN";
         }
@@ -845,9 +847,9 @@ public sealed partial class RVJet : ModuleCommand
     void Wheel(Rigidbody rb, Vector3 velocity, Vector3 f, Vector3 u,
         float x, float y, float share, float steering,int group=-1,int axle77w=-1)
     {
-        Vector3 origin = model.TransformPoint(x, group>=0?-3.98f:Is789?Boeing789.Ground+2.11f:Is777?Boeing777.Ground+2.33f:Is767?Boeing767.Ground+1.94f:IsTwinBoeing?Boeing757.Ground+1.78f:airbus?-2.30f:-1.7f, y);
+        Vector3 origin = model.TransformPoint(x, group>=0?-3.98f:Is787?(Is788?Boeing788.Ground:Boeing789.Ground)+2.11f:Is777?Boeing777.Ground+2.33f:Is767?Boeing767.Ground+1.94f:IsTwinBoeing?Boeing757.Ground+1.78f:airbus?-2.30f:-1.7f, y);
         float scale = Mathf.Abs(model.lossyScale.y);
-        float rayLength = Is789?2.222f:Is777?2.465f:Is767?2.06f:IsTwinBoeing?1.89f:1.7f;
+        float rayLength = Is787?2.222f:Is777?2.465f:Is767?2.06f:IsTwinBoeing?1.89f:1.7f;
         float d = rayLength * scale;
         int n = Physics.RaycastNonAlloc(origin, -u, hits, d, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         int nearest = -1;
@@ -885,7 +887,7 @@ public sealed partial class RVJet : ModuleCommand
         if(Airframe.Find(model,out var rig)){
             float speed=Vector3.Dot(local,ahead)/scale;
             if(group>=0)rig.JumboContact(group,1.5f-d/scale,angle,speed);
-            else if(Is789)rig.Contact789(x==0?1:x<0?0:2,axle77w,2.11f-d/scale,angle,speed);
+            else if(Is787)rig.Contact789(x==0?1:x<0?0:2,axle77w,2.11f-d/scale,angle,speed);
             else if(axle77w>=0)rig.Contact77w(x==0?1:x<0?0:2,axle77w,2.33f-d/scale,angle,speed);
             else if(IsTwinBoeing)rig.Wheel757(x==0?1:x<0?0:2,(Is767?1.94f:1.78f)-d/scale,angle,speed);
             else rig.Contact(x==0?1:x<0?0:2,1.5f-d/scale,angle,speed);

@@ -13,6 +13,13 @@ internal sealed partial class Jet
     }
     readonly GearLeg789[] legs789=new GearLeg789[3];
 
+    float MainRadius787=>short787?Boeing788.MainRadius:Boeing789.MainRadius;
+    float MainTireWidth787=>short787?Boeing788.MainHalfWidth:.2667f;
+    float MainWheels787=>short787?Boeing788.MainHalfWheels:Boeing789.MainHalfWheels;
+
+    internal static float MainBaySkin787(float x)=>-2.937f+.62f*
+        Mathf.Pow(Mathf.Clamp01((Mathf.Abs(x)-.23f)/3.43f),2.40f);
+
     void BuildGear789()
     {
         for(int side=-1;side<=1;side+=2)Bay789(side);
@@ -23,29 +30,65 @@ internal sealed partial class Jet
     void Bay789(int side)
     {
         bool nose=side==0;
-        float radius=nose?Boeing789.NoseRadius:Boeing789.MainRadius;
-        var wheel=V(side*Boeing789.MainTrack*.5f,Boeing789.Ground+radius,nose?Boeing789.NoseZ:Boeing789.MainZ);
-        var pivot=V(wheel.x,nose?-2.413f:-1.634f,wheel.z+(nose?.142f:.206f));
+        float radius=nose?Boeing789.NoseRadius:MainRadius787;
+        var wheel=V(side*Boeing789.MainTrack*.5f,DreamlinerGround+radius,nose?Boeing789.NoseZ:JetModel.MainStation(type));
+        var pivot=V(nose?0:side*4.0f,nose?-2.413f:-1.85f,wheel.z+(nose?.142f:.206f));
         var leg=new GearLeg789{Side=side,Wheel=wheel,Pivot=pivot};
         legs789[side+1]=leg;
-        float fore=Boeing789.Z(nose?3.77f:29.71f),aft=Boeing789.Z(nose?7.04f:34.01f);
-        float x=nose?0:side*1.89f,width=nose?1.62f:2.95f,z=(fore+aft)*.5f;
-        float roof=nose?-1.81f:-1.28f,belly=nose?-2.668f:-2.93f;
+        float fore=Boeing789.Z(nose?3.77f:MainWingStation787(29.71f)),aft=Boeing789.Z(nose?7.04f:MainWingStation787(34.01f));
+        float x=nose?0:side*1.91f,width=nose?1.62f:3.35f,z=(fore+aft)*.5f;
+        float roof=nose?-1.81f:-.408f;
+        float Skin(float xPosition)=>nose?-2.668f+.091f*(xPosition*xPosition):MainBaySkin787(xPosition);
+        if(!nose){
+            Begin("787 main gear trunnion fairing "+side,root,Vector3.zero);
+            Grid(Belly,25,33,(u,v)=>{
+                float w=Mathf.Lerp(3.579f,4.79f,u);
+                float d=Boeing789.Station(Mathf.Lerp(fore+.44f,aft-.37f,v));
+                float chord=Mathf.InverseLerp(MainWingStation787(Plan789(w,1)),
+                    MainWingStation787(Plan789(w,2)),d);
+                float wing=Foil789(side,w,chord,-1).y;
+                float rootBlend=Mathf.SmoothStep(0,1,u);
+                float edgeBlend=Mathf.SmoothStep(0,1,Mathf.Min(v,1-v)*9.7f);
+                float depth=Mathf.Lerp(MainBaySkin787(w)-.011f,wing,rootBlend)-.196f*Mathf.Sin(Mathf.PI*u);
+                return V(side*w,Mathf.Lerp(wing,depth,edgeBlend),Boeing789.Z(d));
+            },side>0);
+            Grid(Belly,17,27,(u,v)=>{
+                float w=side*Mathf.Lerp(0,.245f,u);
+                float d=Mathf.Lerp(fore+.315f,aft-.315f,v);
+                float lip=Mathf.SmoothStep(0,1,Mathf.Min(v,1-v)*14);
+                return V(w,Mathf.Lerp(-2.665f,MainBaySkin787(w),lip),d);
+            },side>0);
+        }
         Begin("787 wheel well "+side,root,Vector3.zero);
-        Box(0x788072,V(x,roof,z),V(width,.084f,fore-aft));
+        Box(0x788072,V(x,roof,z),V(width,.071f,fore-aft));
         for(int i=0;i<2;i++){
-            Box(0x7d877b,V(x+(i-.5f)*width,(roof+belly)*.5f,z),V(.037f,roof-belly,fore-aft));
-            Box(0x778073,V(x,(roof+belly)*.5f,i==0?fore:aft),V(width,roof-belly,.059f));
+            float edge=x+(i-.5f)*width;
+            float lip=Skin(edge)+.068f;
+            Box(0x798377,V(edge,(roof+lip)*.5f,z),V(.034f,roof-lip,fore-aft));
+            Grid(0x768074,19,2,(u,v)=>{
+                float w=x+width*(u-.5f);
+                return V(w,Mathf.Lerp(Skin(w)+.068f,roof,v),i==0?fore:aft);
+            },i==0);
         }
         for(int i=0;i<8;i++)
-            Box(0x99a092,V(x,roof-.090f,Mathf.Lerp(aft+.055f,fore-.057f,i/7f)),V(width,.112f,.058f));
+            Box(0x949d94,V(x,roof-.046f,Mathf.Lerp(aft+.055f,fore-.057f,i/7f)),V(width,.062f,.044f));
         for(int j=0;j<2;j++){
-            float edge=x+(j-.5f)*width;
-            leg.Doors[j]=Begin("787 wheel bay leaf "+side+" "+j,root,V(edge,belly,z));
-            CastPanel(Belly,V((edge+x)*.5f,belly,z),V(width*.5f-.026f,.081f,fore-aft-.045f),
-                Quaternion.identity,.033f);
-            for(int i=0;i<6;i++)
-                Box(0x929a91,V((edge+x)*.5f,belly+.048f,Mathf.Lerp(aft+.12f,fore-.11f,i/5f)),V(width*.43f,.067f,.064f));
+            float edge=x+(j-.5f)*width,center=(edge+x)*.5f;
+            leg.Doors[j]=Begin("787 wheel bay leaf "+side+" "+j,root,V(edge,Skin(edge),z));
+            for(int face=0;face<2;face++){
+                int layer=face;
+                Grid(face==0?Belly:0x8b968b,22,7,(u,v)=>{
+                    float w=Mathf.Lerp(edge,x,.007f+.986f*u);
+                    return V(w,Skin(w)+.052f*layer,Mathf.Lerp(aft+.021f,fore-.021f,v));
+                },(j==1)==(face==0));
+            }
+            for(int k=0;k<6;k++){
+                float rail=Mathf.Lerp(aft+.13f,fore-.13f,k/5f);
+                float a=Mathf.Lerp(edge,x,.09f),b=Mathf.Lerp(edge,x,.91f);
+                Rod(0x707b73,V(a,Skin(a)+.081f,rail),V(center,Skin(center)+.081f,rail),.029f,11);
+                Rod(0x707b73,V(center,Skin(center)+.081f,rail),V(b,Skin(b)+.081f,rail),.029f,11);
+            }
+            Rod(0x717f83,V(edge,Skin(edge)+.038f,aft+.09f),V(edge,Skin(edge)+.038f,fore-.09f),.032f,12);
         }
 
         leg.Strut=Begin("787 trunnion "+side,root,pivot);
@@ -53,6 +96,17 @@ internal sealed partial class Jet
         Rod(0x848e94,pivot,wheel+Vector3.up*.726f,nose?.127f:.242f,32);
         Rod(Al,pivot+V(.209f,-.09f,.06f),wheel+V(.106f,.601f,.192f),nose?.032f:.053f,17);
         Rod(0x565e67,pivot+V(-.160f,-.146f,-.077f),wheel+V(-.077f,.709f,-.117f),.028f,18);
+        if(!nose){
+            var door=pivot+V(side*.294f,-.502f,-.132f);
+            CastPanel(Belly,door,V(.071f,1.018f,1.032f),Quaternion.Euler(4,0,-side*5),.034f);
+            CastPanel(0x79857d,door-V(side*.041f,0,0),V(.032f,.883f,.921f),Quaternion.Euler(4,0,-side*5),.016f);
+            for(int k=0;k<3;k++){
+                var a=pivot+V(side*.115f,-.093f-k*.038f,-.149f-k*.058f);
+                var b=wheel+V(side*.187f,.691f+k*.044f,-.145f-k*.033f);
+                Rod(k==1?0x77888f:0x33383c,a,b,.0127f,12);
+                Rod(Al,b,b-V(0,.072f,0),.019f,12);
+            }
+        }
         leg.Barrel=Begin("787 chrome shock strut "+side,leg.Strut,wheel,pivot);
         Rod(Steel,wheel+Vector3.up*.840f,wheel+Vector3.up*.098f,nose?.092f:.176f,33);
         Rod(Al,wheel+Vector3.up*.379f,wheel+Vector3.up*.269f,nose?.143f:.223f,25);
@@ -72,7 +126,7 @@ internal sealed partial class Jet
                 Rod(0x424d54,wheel+V(-.199f,.219f,j*.279f),wheel+V(.201f,.236f,j*.279f),.025f,11);
         }else Rod(0x808991,wheel,wheel+V(0,.292f,.052f),.150f,25);
         for(int i=0;i<(nose?1:2);i++){
-            var axle=wheel+Vector3.forward*(nose?0:i==0?Boeing789.Axle:-Boeing789.Axle);
+            var axle=wheel+Vector3.forward*(nose?0:i==0?MainAxle787:-MainAxle787);
             leg.Axle[i]=Begin("787 axle "+side+" "+i,leg.Truck,axle,wheel);
             WheelPair789(axle,radius,nose);
         }
@@ -84,7 +138,7 @@ internal sealed partial class Jet
 
     void WheelPair789(Vector3 axle,float radius,bool nose)
     {
-        float half=nose?Boeing789.NoseHalfWheels:Boeing789.MainHalfWheels,width=nose?.2032f:.2667f;
+        float half=nose?Boeing789.NoseHalfWheels:MainWheels787,width=nose?.2032f:MainTireWidth787;
         Rod(Steel,axle-Vector3.right*(half+.142f),axle+Vector3.right*(half+.142f),nose?.098f:.139f,22);
         for(int side=-1;side<=1;side+=2){
             var w=axle+V(side*half,0,0);
@@ -133,17 +187,17 @@ internal sealed partial class Jet
             float door=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.04f,.245f,travel))*
                 (1-.91f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.79f,.997f,travel)));
             for(int j=0;j<2;j++)
-                gear.Doors[j].localRotation=Quaternion.Euler(0,0,(j==0?1:-1)*(nose?1:gear.Side)*94*door);
+                gear.Doors[j].localRotation=Quaternion.Euler(0,0,(j==0?-1:1)*94*door);
             float down=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.19f,.814f,travel));
-            gear.Strut.localRotation=Quaternion.AngleAxis((1-down)*(nose?-87:-gear.Side*99),nose?Vector3.right:Vector3.forward);
+            gear.Strut.localRotation=Quaternion.AngleAxis((1-down)*(nose?-87:-gear.Side*117.6f),nose?Vector3.right:Vector3.forward);
             float compression=nose?gear.Compression[0]:Mathf.Max(gear.Compression[0],gear.Compression[1]);
             gear.Barrel.localPosition=gear.Wheel-gear.Pivot+V(0,down*compression,0);
             gear.Steering.localRotation=Quaternion.Euler(0,nose?gear.Steer*down:0,0);
             if(!nose){
-                float pitch=Mathf.Atan2(gear.Compression[1]-gear.Compression[0],2*Boeing789.Axle)*Mathf.Rad2Deg;
-                gear.Truck.localRotation=Quaternion.Euler(Mathf.Lerp(-22,Mathf.Clamp(-pitch,-10,8),down),0,0);
+                float pitch=Mathf.Atan2(gear.Compression[1]-gear.Compression[0],2*MainAxle787)*Mathf.Rad2Deg;
+                gear.Truck.localRotation=Quaternion.Euler(Mathf.Lerp(0,Mathf.Clamp(-pitch,-10,8),down),0,0);
             }
-            float radius=nose?Boeing789.NoseRadius:Boeing789.MainRadius;
+            float radius=nose?Boeing789.NoseRadius:MainRadius787;
             for(int i=0;i<(nose?1:2);i++){
                 gear.Spin[i]=Mathf.Repeat(gear.Spin[i]+gear.Rolling[i]*dt*Mathf.Rad2Deg/radius,360);
                 gear.Axle[i].localRotation=Quaternion.Euler(gear.Spin[i],0,0);

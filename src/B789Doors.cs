@@ -17,14 +17,14 @@ internal sealed partial class Jet
             return false;
         }
     }
-    internal Vector3 EntrySill789(int i)=>Skin789(Boeing789.Side(i),Boeing789.Entry(i),Boeing789.Sill(i));
+    internal Vector3 EntrySill789(int i)=>Skin789(Boeing789.Side(i),EntryStation787(i),Boeing789.Sill(i));
     internal Vector3 DoorPanel789(int index)=>doors789[index].Leaf.localPosition;
 
     void Entry789(int index)
     {
         int side=Boeing789.Side(index);
         string name=Boeing789.Doors[index];
-        float station=Boeing789.Entry(index),sill=Boeing789.Sill(index);
+        float station=EntryStation787(index),sill=Boeing789.Sill(index);
         const float half=Boeing789.DoorWidth*.5f,height=Boeing789.DoorHeight;
         Vector3 P(float z,float y,float inset)=>Skin789(side,station+z,sill+y,inset);
         Begin("787 entry surround "+name,root,Vector3.zero);

@@ -222,9 +222,9 @@ internal static class PassageTests
         Console.WriteLine(JetModel.Title(type)+": "+(capacity-2)+" stand points, two aisles, "+cross.Length+" crossings and flight deck access.");
     }
 
-    static void Walk789()
+    static void Walk787(Airliner type)
     {
-        const Airliner type=Airliner.B789;
+        bool shortBody=type==Airliner.B788;
         var passage=new DeckPassage(type);
         float entry=Boeing789.Z(6.30f),stand=passage.StandZ;
         Walk(type,passage,entry,stand,1.11f,3.1f,20,true);
@@ -235,18 +235,20 @@ internal static class PassageTests
             Walk(type,passage,Boeing789Seats.PilotZ,entry,y,3.1f,hz);
         }
         foreach(int side in new[]{-1,1}){
-            for(int i=0;i<=4680;i++)
+            for(int i=0;i<=(shortBody?4090:4680);i++)
                 Require(JetModel.WalkClear(type,side*Boeing789Seats.Aisle,1.11f,Boeing789.Z(6.30f+i*.01f)),
-                    type,"787-9 continuous aisle");
-            foreach(float station in new[]{6.30f,18.36f,35.43f,49.66f})
+                    type,"787 continuous aisle");
+            foreach(float station in shortBody?new[]{6.30f,15.32f,32.39f,43.56f}:new[]{6.30f,18.36f,35.43f,49.66f})
                 for(int i=0;i<=103;i++)Require(JetModel.WalkClear(type,side*i*.01f,1.13f,Boeing789.Z(station)),
-                    type,"787-9 door crossing");
+                    type,"787 door crossing");
         }
-        for(int i=2;i<Boeing789Seats.Capacity;i++){
-            Boeing789Seats.Seat(i,out _,out float z);
-            Require(JetModel.WalkClear(type,Boeing789Seats.SeatAisle(i),1.13f,z),type,"787-9 seat stand "+Boeing789Seats.Label(i));
+        int capacity=JetModel.Capacity(type);
+        for(int i=2;i<capacity;i++){
+            JetModel.Seat(type,i,out _,out float z);
+            float aisle=shortBody?Boeing788Seats.SeatAisle(i):Boeing789Seats.SeatAisle(i);
+            Require(JetModel.WalkClear(type,aisle,1.13f,z),type,"787 seat stand "+JetModel.SeatLabel(type,i));
         }
-        Console.WriteLine("787-9: 257 stand points, two aisles, four crossings and flight deck access.");
+        Console.WriteLine(JetModel.Title(type)+": "+(capacity-2)+" stand points, two aisles, four crossings and flight deck access.");
     }
 
     internal static void Run()
@@ -258,7 +260,7 @@ internal static class PassageTests
                 continue;
             }
             if(JetModel.Is777(type)){Walk777(type);continue;}
-            if(type==Airliner.B789){Walk789();continue;}
+            if(JetModel.Is787(type)){Walk787(type);continue;}
             if(JetModel.Is767(type)){Walk767(type);continue;}
             aircraft++;
             var d = new DeckPassage(type);

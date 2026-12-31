@@ -4,22 +4,31 @@ using UnityEngine;
 
 public static partial class Studio
 {
-    public static void Study789()
+    public static void Study789()=>StudyDreamliner(Airliner.B789);
+    public static void Study788()=>StudyDreamliner(Airliner.B788);
+
+    static void StudyDreamliner(Airliner type)
     {
+        bool shortBody=type==Airliner.B788;
+        string title=JetModel.Title(type);
+        float baseline=shortBody?Boeing788.Ground:Boeing789.Ground;
+        float height=shortBody?Boeing788.Height:Boeing789.Height;
+        float length=shortBody?Boeing788.Length:Boeing789.Length;
+        int seats=JetModel.Capacity(type);
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
         var ground=SetupScene();
-        ground.transform.position=Vector3.up*(Boeing789.Ground-.014f);
-        prefix="787-9-";
-        var host=new GameObject("787-9 assembly");
-        var jet=new Jet(host.transform,Airliner.B789);
+        ground.transform.position=Vector3.up*(baseline-.014f);
+        prefix=title+"-";
+        var host=new GameObject(title+" assembly");
+        var jet=new Jet(host.transform,type);
         var idle=new JetModel.WingResponse();
         jet.Pose(0,0,0,0,0,0,1,0,idle,0);
         var meters=jet.root.GetComponentsInChildren<MeshFilter>();
         var extent=meters[0].GetComponent<MeshRenderer>().bounds;
         foreach(var m in meters)extent.Encapsulate(m.GetComponent<MeshRenderer>().bounds);
-        Debug.Log("RVTEST 787-9 exterior "+extent.size.ToString("F4")+" vertices "+meters.Sum(m=>m.sharedMesh.vertexCount));
-        if(Mathf.Abs(extent.size.x-Boeing789.Span)>.09f||Mathf.Abs(extent.size.z-Boeing789.Length)>.12f||
-           Mathf.Abs(extent.size.y-Boeing789.Height)>.12f)throw new Exception("787-9 outer dimensions "+extent.size);
+        Debug.Log("RVTEST "+title+" exterior "+extent.size.ToString("F4")+" vertices "+meters.Sum(m=>m.sharedMesh.vertexCount));
+        if(Mathf.Abs(extent.size.x-Boeing789.Span)>.09f||Mathf.Abs(extent.size.z-length)>.12f||
+           Mathf.Abs(extent.size.y-height)>.12f)throw new Exception(title+" outer dimensions "+extent.size);
         jet.Colliders789();
         var nodes=jet.root.GetComponentsInChildren<Transform>();
         if(nodes.Count(n=>n.name.StartsWith("GEnx-1B 18 composite blades"))!=2||
@@ -27,13 +36,14 @@ public static partial class Studio
            nodes.Count(n=>n.name.StartsWith("787 flap "))!=12||
            nodes.Count(n=>n.name.StartsWith("787 spoiler "))!=14||
            nodes.Count(n=>n.name.StartsWith("787 axle "))!=5)
-            throw new Exception("787-9 fan, high lift or axle inventory");
+            throw new Exception(title+" fan, high lift or axle inventory");
         Vector3 nose=nodes.First(n=>n.name=="787 axle 0 0").position;
         for(int s=-1;s<=1;s+=2){
             Vector3 front=nodes.First(n=>n.name=="787 axle "+s+" 0").position;
             Vector3 back=nodes.First(n=>n.name=="787 axle "+s+" 1").position;
-            if(Mathf.Abs(nose.z-(front.z+back.z)*.5f-25.83f)>.012f)
-                throw new Exception("787-9 wheelbase");
+            if(Mathf.Abs(nose.z-(front.z+back.z)*.5f-(shortBody?22.78f:25.83f))>.012f||
+                Mathf.Abs(front.z-back.z-(shortBody?1.4605f:1.5113f))>.006f)
+                throw new Exception(title+" wheelbase or bogie spacing");
         }
         Shot("apron",new Vector3(-55,12,69),new Vector3(0,1.33f,0),34);
         Shot("profile",new Vector3(-96,3.3f,0),new Vector3(0,2.3f,.26f),39);
@@ -41,8 +51,24 @@ public static partial class Studio
         var intake=nodes.First(n=>n.name=="GEnx-1B 18 composite blades -1").position;
         Shot("genx",intake+new Vector3(-4.31f,.45f,6.43f),intake-Vector3.forward*.63f,50);
         Shot("chevrons",intake+new Vector3(-5.26f,1.03f,-9.89f),intake-Vector3.forward*4.54f,47);
-        Shot("truck",new Vector3(-8.6f,-2.90f,-5.54f),new Vector3(-4.91f,-3.41f,-.60f),56);
+        var gearShift=Vector3.forward*(shortBody?3.05f:0);
+        Shot("truck",new Vector3(-8.6f,-2.90f,-5.54f)+gearShift,new Vector3(-4.91f,-3.41f,-.60f)+gearShift,56);
         var stressed=new JetModel.WingResponse{left=2.91f,right=2.34f};
+        jet.Pose(0,0,0,0,0,0,0,0,idle,0);
+        for(int side=-1;side<=1;side+=2)
+        for(int axle=0;axle<2;axle++){
+            var wheel=nodes.First(n=>n.name=="787 axle "+side+" "+axle).GetComponent<MeshFilter>();
+            if(!wheel)throw new Exception(title+" missing stowed wheel mesh");
+            float clearance=float.PositiveInfinity,roof=float.PositiveInfinity;
+            foreach(var vertex in wheel.sharedMesh.vertices){
+                var p=wheel.transform.TransformPoint(vertex);
+                clearance=Mathf.Min(clearance,p.y-Jet.MainBaySkin787(p.x));
+                roof=Mathf.Min(roof,-.443f-p.y);
+            }
+            if(clearance<.008f||roof<.008f)
+                throw new Exception(title+" wheel bay clearance "+clearance.ToString("F4")+" roof "+roof.ToString("F4"));
+        }
+        Shot("retracted",new Vector3(-13,-8,-4)+gearShift,new Vector3(-2.26f,-2.12f,-.44f)+gearShift,55);
         for(int step=0;step<=80;step++){
             float progress=step/80f;
             jet.Pose(.18f,.16f,.14f,progress,.32f,0,progress,0,stressed,.02f);
@@ -67,59 +93,59 @@ public static partial class Studio
             Shot(name,new Vector3(x,1.156f,Boeing789.Z(a)),new Vector3(towards,.859f,Boeing789.Z(b)),79);
         }
         CabinShot("business",8.31f,13.01f,-1.039f,-.34f);
-        CabinShot("premium",24.74f,27.69f,-1.047f,.23f);
-        CabinShot("economy",41.46f,45.31f,-1.047f,.39f);
-        CabinShot("galley",50.83f,52.69f,-1.035f,.174f);
-        if(jet.JumboBinCount!=122)throw new Exception("787-9 overhead bin inventory "+jet.JumboBinCount);
+        CabinShot("premium",shortBody?18.88f:24.74f,shortBody?21.82f:27.69f,-1.047f,.23f);
+        CabinShot("economy",shortBody?34.29f:41.46f,shortBody?38.34f:45.31f,-1.047f,.39f);
+        CabinShot("galley",shortBody?44.95f:50.83f,shortBody?46.82f:52.69f,-1.035f,.174f);
+        if(jet.JumboBinCount!=(shortBody?108:122))throw new Exception(title+" overhead bin inventory "+jet.JumboBinCount);
         jet.ToggleHud789(0);
         var heading=jet.root.Find("Cabin/787 flight deck/787 HUD hinge -1/787 combiner -1");
         if(!heading||Quaternion.Angle(heading.localRotation,Quaternion.identity)<87)
-            throw new Exception("787-9 HUD hinge");
+            throw new Exception(title+" HUD hinge");
         jet.ToggleHud789(0);
 
         foreach(var m in jet.root.Find("Cabin").GetComponentsInChildren<MeshFilter>()){
             var local=jet.root.worldToLocalMatrix*m.transform.localToWorldMatrix;
-            int failures=m.sharedMesh.vertices.Count(v=>!Jet.WithinCabin789(local.MultiplyPoint3x4(v)));
-            if(failures!=0)throw new Exception("787-9 cabin outside shell "+m.name+" "+failures);
+            int failures=m.sharedMesh.vertices.Count(v=>!jet.WithinCabin789(local.MultiplyPoint3x4(v)));
+            if(failures!=0)throw new Exception(title+" cabin outside shell "+m.name+" "+failures);
         }
         CheckPassage(jet);
         jet.ConfigureView(false);
-        for(int i=2;i<Boeing789Seats.Capacity;i++){
-            Boeing789Seats.Seat(i,out float x,out float z);
-            var eye=new Vector3(x,Jet.Floor789(z)+1.13f,z)+Quaternion.Euler(0,Boeing789Seats.Yaw(i),0)*Vector3.forward*.13f;
+        for(int i=2;i<seats;i++){
+            JetModel.Seat(type,i,out float x,out float z);
+            var eye=new Vector3(x,jet.Floor787(z)+1.13f,z)+Quaternion.Euler(0,JetModel.SeatYaw(type,i),0)*Vector3.forward*.13f;
             if(!jet.DisplayAxis(i,out var screen,out _)||!jet.PassengerTouch(i,new Ray(eye,(screen-eye).normalized),1.46f,out _))
-                throw new Exception("787-9 screen "+Boeing789Seats.Label(i));
+                throw new Exception(title+" screen "+JetModel.SeatLabel(type,i));
         }
         var window=jet.WindowButton789(4);
         var ray=new Ray(window+Vector3.right*.54f,Vector3.left);
         if(!jet.PickTint789(ray,.8f,out int index,out _)||index!=4)
-            throw new Exception("787-9 window selection");
+            throw new Exception(title+" window selection");
         for(int i=0;i<4;i++)jet.AdjustTint789(index,1);
         string record=jet.SaveTint789();
         jet.ResetTint789(0);
         jet.RestoreTint789(record);
         if(jet.WindowTint789(index)!=4||jet.WindowTint789(index+1)!=0)
-            throw new Exception("787-9 window tint save");
+            throw new Exception(title+" window tint save");
         var tint=jet.root.Find("Cabin/787 electronic window controls/787 variable tint "+index);
         if(!tint||!tint.GetComponent<MeshRenderer>().enabled)
-            throw new Exception("787-9 dimming state");
+            throw new Exception(title+" dimming state");
         Shot("dimming",window+new Vector3(1.01f,.292f,-.309f),window+new Vector3(-.03f,.416f,.11f),75);
 
         for(int i=0;i<8;i++)jet.PoseEntry789(i,1);
         jet.EvacRestore(255);
         for(int i=0;i<8;i++){
             var slide=jet.root.Find("Evacuation slide "+i);
-            if(!slide||jet.EvacTravel(i)!=1||Mathf.Abs(slide.GetComponent<MeshFilter>().sharedMesh.bounds.min.y-Boeing789.Ground)>.30f)
-                throw new Exception("787-9 slide "+i);
+            if(!slide||jet.EvacTravel(i)!=1||Mathf.Abs(slide.GetComponent<MeshFilter>().sharedMesh.bounds.min.y-baseline)>.30f)
+                throw new Exception(title+" slide "+i);
         }
         Shot("slides",new Vector3(-46,23,35),new Vector3(0,-.45f,.334f),61);
         jet.EvacPose(0,0);
         int cabin=jet.root.Find("Cabin").GetComponentsInChildren<MeshFilter>().Sum(m=>m.sharedMesh.vertexCount);
         jet.Range(80,false);
         var low=jet.root.Find("Distant shell");
-        if(!low||!low.gameObject.activeSelf)throw new Exception("787-9 distant geometry");
+        if(!low||!low.gameObject.activeSelf)throw new Exception(title+" distant geometry");
         int far=low.GetComponentsInChildren<MeshFilter>().Sum(m=>m.sharedMesh.vertexCount);
-        Debug.Log("RVTEST 787-9 257 passenger places, "+jet.JumboBinCount+" bins, "+jet.WindowCount789+
+        Debug.Log("RVTEST "+title+" "+(seats-2)+" passenger places, "+jet.JumboBinCount+" bins, "+jet.WindowCount789+
             " window dimmers and eight slides; cabin "+cabin+" distant "+far+" vertices");
         jet.Release();
         UnityEngine.Object.DestroyImmediate(host);

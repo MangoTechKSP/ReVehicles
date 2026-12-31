@@ -1,5 +1,11 @@
 # Change log
 
+## 0.0.28-alpha.1 - Boeing 787-8
+
+- Add the short Boeing 787-8 with GEnx-1B70 engines, 243 passenger places, independent cabin dimming and eight deployable slides.
+- Reshape the Dreamliner wheel bay leaves, update the main truck stow position and make the door swing symmetric.
+- Add the 78H cabin guide, reference links and Unity previews.
+
 ## 0.0.27-alpha.1 - Boeing 787-9
 
 - Add the 787-9 with GEnx-1B74/75 engines, an elastic composite wing, ten flap selector positions and four-wheel main bogies.

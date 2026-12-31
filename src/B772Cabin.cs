@@ -70,9 +70,9 @@ internal sealed partial class Jet
     {
         JetModel.Seat(type,index,out float x,out float z);
         var q=Quaternion.Euler(0,JetModel.SeatYaw(type,index),0);
-        float floor=b789?Floor789(z):Floor777(z,true);
+        float floor=dreamliner?Floor787(z):Floor777(z,true);
         int side=x<0?-1:1;
-        int table=Mathf.Abs(x)>(b789?Boeing789Seats.Aisle:1.16f)?-side:side;
+        int table=Mathf.Abs(x)>(dreamliner?Boeing789Seats.Aisle:1.16f)?-side:side;
         Vector3 P(float u,float v,float w)=>V(x,floor,z)+q*V(u,v,w);
 
         CastPanel(0x515562,P(0,.177f,.096f),V(.682f,.348f,.835f),q,.069f);

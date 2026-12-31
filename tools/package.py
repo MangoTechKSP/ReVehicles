@@ -18,6 +18,7 @@ short767=cfg.with_name('767-200ER.cfg')
 boeing777=cfg.with_name('777-300ER.cfg')
 short777=cfg.with_name('777-200ER.cfg')
 boeing789=cfg.with_name('787-9.cfg')
+boeing788=cfg.with_name('787-8.cfg')
 a319=cfg.with_name('A319-112.cfg')
 original=cfg.with_name('737-200.cfg')
 six=cfg.with_name('737-600.cfg')
@@ -30,7 +31,7 @@ seven=cfg.with_name('737-700.cfg')
 ng=cfg.with_name('737-800.cfg')
 ceo=cfg.with_name('A320-214.cfg')
 max8=cfg.with_name('737-8.cfg')
-parts=[(cfg,'RV737MAX9',180),(airbus,'RVA320NEO',176),(max8,'RV737MAX8',164),(acf,'RVA321NEO',208),(ng,'RV737800',162),(ceo,'RVA320214',152),(seven,'RV737700',130),(a319,'RVA319112',126),(er,'RV737900ER',206),(classic,'RVA321231',187),(cl300,'RV737300',130),(four,'RV737400',148),(five,'RV737500',110),(six,'RV737600',110),(original,'RV737200',104),(a318,'RVA318112',109),(neo19,'RVA319NEO',158),(xlr,'RVA321XLR',184),(jumbo,'RV747400',301),(longJumbo,'RV7478I',366),(boeing757,'RV757200',195),(long757,'RV757300',236),(boeing767,'RV767300ER',218),(short767,'RV767200ER',176),(boeing777,'RV777300ER',214),(short777,'RV777200ER',278),(boeing789,'RV7879',259)]
+parts=[(cfg,'RV737MAX9',180),(airbus,'RVA320NEO',176),(max8,'RV737MAX8',164),(acf,'RVA321NEO',208),(ng,'RV737800',162),(ceo,'RVA320214',152),(seven,'RV737700',130),(a319,'RVA319112',126),(er,'RV737900ER',206),(classic,'RVA321231',187),(cl300,'RV737300',130),(four,'RV737400',148),(five,'RV737500',110),(six,'RV737600',110),(original,'RV737200',104),(a318,'RVA318112',109),(neo19,'RVA319NEO',158),(xlr,'RVA321XLR',184),(jumbo,'RV747400',301),(longJumbo,'RV7478I',366),(boeing757,'RV757200',195),(long757,'RV757300',236),(boeing767,'RV767300ER',218),(short767,'RV767200ER',176),(boeing777,'RV777300ER',214),(short777,'RV777200ER',278),(boeing789,'RV7879',259),(boeing788,'RV7878',245)]
 expected={part for part,_,_ in parts}
 if set(cfg.parent.rglob('*.cfg'))!=expected:
     raise ValueError("Part catalogue and install manifest differ")
@@ -55,6 +56,7 @@ for part,identifier,capacity in parts:
     assert ('variant = B77W' in text)==(part==boeing777)
     assert ('variant = B772' in text)==(part==short777)
     assert ('variant = B789' in text)==(part==boeing789)
+    assert ('variant = B788' in text)==(part==boeing788)
     assert ('variant = A321Xlr' in text)==(part==xlr)
     assert ('variant = A321Ceo' in text)==(part==classic)
     assert ('variant = B732' in text)==(part==original)
