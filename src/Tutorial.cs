@@ -87,18 +87,21 @@ public sealed partial class RVJet
             guideScroll = Vector2.zero;
         }
         int col = guideChinese ? 0 : 2;
-        var pages=IsJumbo?JumboPages:Is757?Pages757:airbus?AirbusPages:GuidePages;
+        var pages=IsJumbo?JumboPages:IsTwinBoeing?Pages757:airbus?AirbusPages:GuidePages;
         int count = pages.GetLength(0);
         GUI.Label(new Rect(14, 25, w-112, 30), (guideIndex+1) + " / " + count + "   " +
-            (IsIntercontinental&&guideIndex==0?(guideChinese?"747-8 入门":"747-8 basics"):Is757&&guideIndex==0?JetModel.Title(aircraft)+(guideChinese?" 入门":" basics"):
+            (IsIntercontinental&&guideIndex==0?(guideChinese?"747-8 入门":"747-8 basics"):IsTwinBoeing&&guideIndex==0?JetModel.Title(aircraft)+(guideChinese?" 入门":" basics"):
             airbus&&guideIndex==0&&guideChinese?JetModel.Title(aircraft)+" 入门":pages[guideIndex,col]), guideTitle);
         float innerWidth = Mathf.Max(1, w-52);
         string guideText=pages[guideIndex,col+1];
-        if(Is757&&guideIndex==0)guideText=string.Format(System.Globalization.CultureInfo.InvariantCulture,
+        if(IsTwinBoeing&&guideIndex==0)guideText=string.Format(System.Globalization.CultureInfo.InvariantCulture,
             guideText,JetModel.Capacity(aircraft)-2);
-        if(Is757Long&&guideIndex==3)guideText+=guideChinese?
+        if((Is757Long||Is767)&&guideIndex==3)guideText+=guideChinese?
             "\n\n同侧两个翼上出口共用一副离翼滑梯。展开前请收扰流板并回中操纵。":
             "\n\nThe two hatches on each wing share one off-wing slide. Stow spoilers and centre the controls first.";
+        if(Is767&&guideIndex==1)guideText+=guideChinese?
+            "\n\n767 客舱有左右两条通道。登机口和舱区分隔处可横穿，翼上出口位于客舱中部。主舱门先向内解锁，再向上收入舱顶。":
+            "\n\nThe 767 has two aisles. Use the cross-aisles at the vestibules and cabin dividers. The overwing exits are in the middle of the cabin. The main doors move inward before rising into the ceiling.";
         var body = new GUIContent(guideText);
         if(IsIntercontinental){
             if(guideIndex==0)body.text=guideChinese

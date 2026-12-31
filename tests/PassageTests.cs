@@ -156,6 +156,36 @@ internal static class PassageTests
         Console.WriteLine(JetModel.Title(t)+": "+(JetModel.Capacity(t)-2)+
             " stand points, two aisles, five crossings, eight stair round trips and isolated flight deck door.");
     }
+    static void Walk763()
+    {
+        const Airliner type=Airliner.B763;
+        var door=new DeckPassage(type);
+        float vestibule=Boeing767.Z(5.70f);
+        Walk(type,door,vestibule,door.StandZ,.94f,3.1f,20,true);
+        Walk(type,door,door.StandZ,vestibule,.94f,3.1f,20,true);
+        Motion(type,door,.94f);
+        foreach(int hz in new[]{20,30,60,120}){
+            float height=Walk(type,door,vestibule,24.73f,.94f,3.1f,hz);
+            Walk(type,door,24.73f,vestibule,height,3.1f,hz);
+        }
+        for(int s=-1;s<=1;s+=2){
+            for(int i=0;i<=3912;i++){
+                float z=Boeing767.Z(5.70f+i*.01f);
+                Require(JetModel.WalkClear(type,s*.963f,.94f,z)&&door.Admits(s*.963f,.94f,z),type,"aisle "+z);
+            }
+            foreach(float station in new[]{5.70f,14.84f,18.65f,42.23f,44.11f}){
+                float z=Boeing767.Z(station);
+                for(int i=0;i<=97;i++)
+                    Require(JetModel.WalkClear(type,s*i*.01f,.94f,z),type,"cross-aisle "+station);
+            }
+        }
+        for(int i=2;i<Boeing767Seats.Capacity;i++){
+            Boeing767Seats.Seat(i,out _,out float z);
+            Require(JetModel.WalkClear(type,Boeing767Seats.Aisle(i),.94f,z),type,"stand "+Boeing767Seats.Label(i));
+        }
+        Console.WriteLine("767-300ER: 216 stand points, two continuous aisles, five crossings and flight deck access.");
+    }
+
     internal static void Run()
     {
         int aircraft = 0, routes = 0, stops = 0, seats = 0, ramps = 0;
@@ -164,6 +194,7 @@ internal static class PassageTests
                 JumboPassage(type);
                 continue;
             }
+            if(type==Airliner.B763){Walk763();continue;}
             aircraft++;
             var d = new DeckPassage(type);
             bool bus = JetModel.IsAirbus(type);

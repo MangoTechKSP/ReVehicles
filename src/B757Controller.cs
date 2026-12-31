@@ -2,7 +2,8 @@ using UnityEngine;
 
 public sealed partial class RVJet
 {
-    bool Is757=>JetModel.Is757(aircraft);
+    bool Is767=>aircraft==Airliner.B763;
+    bool IsTwinBoeing=>JetModel.Is757(aircraft)||Is767;
     bool Is757Long=>aircraft==Airliner.B753;
     int ExitMask757=>Is757Long?4095:255;
     [KSPField(isPersistant=true)] public int cutoff757;
@@ -15,7 +16,7 @@ public sealed partial class RVJet
 
     void FuelSwitch757(int side)
     {
-        if(!Is757)return;
+        if(!IsTwinBoeing)return;
         cutoff757^=1<<side;
         if(cutoff757!=0&&AutopilotOn)director.Disconnect("Fuel switch");
     }
@@ -56,8 +57,12 @@ public sealed partial class RVJet
     void Sync757(Jet jet)
     {
         if(jet==null)return;
-        for(int i=0;i<entryNames.Length;i++)jet.EntryPose757(i,LeafTravel(i));
+        for(int i=0;i<entryNames.Length;i++){
+            if(Is767)jet.PoseEntry763(i,LeafTravel(i));
+            else jet.EntryPose757(i,LeafTravel(i));
+        }
         jet.N1757[0]=spool757L;jet.N1757[1]=spool757R;
+        jet.AirKnots763=cas757;
         jet.Power757Cutoff=cutoff757;
     }
 
@@ -70,8 +75,8 @@ public sealed partial class RVJet
             bool available=engine&&(cutoff757&(1<<i))==0;
             float rpm=JumboModel.Spool(i+1,i==0?spool757L:spool757R,available,throttle,dt);
             if(i==0)n1Left=rpm;else n1Right=rpm;
-            force757[i]=available?Boeing757.Thrust(rpm,rho,mach757,Is757Long):0;
-            demand757[i]=Boeing757.Fuel(force757[i],mach757,dt);
+            force757[i]=available?(Is767?Boeing767.Thrust(rpm,rho,mach757):Boeing757.Thrust(rpm,rho,mach757,Is757Long)):0;
+            demand757[i]=Is767?Boeing767.Fuel(force757[i],mach757,dt):Boeing757.Fuel(force757[i],mach757,dt);
             total+=demand757[i];
         }
         spool757L=n1Left;spool757R=n1Right;
@@ -81,7 +86,7 @@ public sealed partial class RVJet
         if(total>0&&fuel<.999f)engine=false;
         if(supplied>0)part.AddThermalFlux(JetModel.HeatKw(supplied,dt));
         for(int i=0;i<2;i++)jet.FuelFlow757[i]=JumboModel.FuelFlow(demand757[i]*fuel,dt);
-        float arm=Is757Long?Boeing757Long.EngineX:Boeing757.EngineX;
+        float arm=Is767?Boeing767.EngineX:Is757Long?Boeing757Long.EngineX:Boeing757.EngineX;
         body.AddTorque(model.up*((force757[0]-force757[1])*arm*fuel));
         return (force757[0]+force757[1])*fuel;
     }

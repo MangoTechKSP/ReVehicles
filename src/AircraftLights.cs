@@ -55,6 +55,17 @@ internal sealed partial class Jet
 
     void TailCluster()
     {
+        if(b767){
+            float tailZ=Boeing767.Z(54.138f);
+            for(int side=-1;side<=1;side+=2){
+                var mount=V(.128f*side,1.587f,tailZ);
+                Rod(Al,mount+Vector3.forward*.067f,mount,.047f,18);
+                Ball(RearWhite,mount-Vector3.forward*.032f,V(.041f,.034f,.052f),18);
+            }
+            aftStrobe=V(0,1.307f,tailZ+.071f);
+            Ball(TailFlash,aftStrobe,V(.053f,.043f,.074f),18);
+            return;
+        }
         if(sevenFiftySeven){
             for(int side=-1;side<=1;side+=2){
                 var lens=Skin757(side,ShipStation757(46.83f),1.25f,-.034f);
@@ -117,7 +128,7 @@ internal sealed partial class Jet
         }
         Begin("External lighting fixtures",root,Vector3.zero);
         TailCluster();
-        if(!jumbo&&!sevenFiftySeven){
+        if(!jumbo&&!sevenFiftySeven&&!b767){
             float crown=neo?4.17f+NeoWing:1.8f;
             float keel=neo?6.07f+NeoWing:5.46f+WingShift;
             BeaconFixture(Skin(1,crown,Mathf.PI*.5f),1);
@@ -143,10 +154,10 @@ internal sealed partial class Jet
         }
         for(int i=0;i<2;i++){
             int s=i==0?-1:1;
-            Vector3 wing=sevenFiftySeven?Foil757(s,6.6f,.071f,1):jumbo?JumboFoil(s,9.5f,0,0):neo?V(s*6,-.40f,7+NeoWing):V(s*5.2f,-.2f,4.6f+WingShift);
-            var p=sevenFiftySeven?Skin757(s,ShipStation757(14.91f),.302f,-.047f):jumbo?JumboSide(s,17.69f,-.034f,-.034f):Skin(s,12.56f,.074f,.032f);
+            Vector3 wing=b767?Foil763(s,8.72f,.071f,1):sevenFiftySeven?Foil757(s,6.6f,.071f,1):jumbo?JumboFoil(s,9.5f,0,0):neo?V(s*6,-.40f,7+NeoWing):V(s*5.2f,-.2f,4.6f+WingShift);
+            var p=b767?Skin763(s,16.31f,.268f,-.05f):sevenFiftySeven?Skin757(s,ShipStation757(14.91f),.302f,-.047f):jumbo?JumboSide(s,17.69f,-.034f,-.034f):Skin(s,12.56f,.074f,.032f);
             Optical(2+i,p,wing,InspectLens,.068f,42,jumbo?28:16);
-            if(approach[i]&&!jumbo&&!neo&&!sevenFiftySeven){
+            if(approach[i]&&!jumbo&&!neo&&!sevenFiftySeven&&!b767){
                 var lamp=approach[i].transform;
                 var lens=root.InverseTransformPoint(lamp.position)+V(.161f*s,-.045f,.006f);
                 Optical(i,lens,lens+V(.69f*s,-.095f,1),TurnLens,.065f,35,78);
@@ -154,6 +165,9 @@ internal sealed partial class Jet
             if(jumbo){
                 var p1=JumboStab(s,5.54f,.47f,1)+V(0,.022f,0);
                 Optical(4+i,p1,JumboFin(.53f,.48f,s),LogoLamp,.093f,60,14);
+            }else if(b767){
+                var lens=Stab763(s,3.84f,.405f,1)+V(0,.023f,0);
+                Optical(4+i,lens,Fin763(.54f,.52f,s),LogoLamp,.078f,61,13);
             }else if(sevenFiftySeven){
                 var lens=Stab757(s,3.24f,.421f,1)+V(0,.019f,0);
                 Optical(4+i,lens,Fin757(.552f,.51f,s),LogoLamp,.069f,63,11);
@@ -167,7 +181,7 @@ internal sealed partial class Jet
 
     internal void ExtendedLights(bool strobe,bool turn,bool inspect,bool logo,float gear,bool onGround=true)
     {
-        lightsGround=(!jumbo&&!sevenFiftySeven)||onGround;
+        lightsGround=(!jumbo&&!sevenFiftySeven&&!b767)||onGround;
         separateStrobes=true;strobesSelected=strobe;logoSelected=logo;
         for(int i=0;i<6;i++){
             bool wanted=!distant&&(i<2?turn&&lightsGround&&gear>.985f:i<4?inspect:logo);

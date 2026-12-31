@@ -310,6 +310,7 @@ public static partial class Studio
     {
         Study757();
         Study753();
+        Study763();
         JumboOnly();
         IntercontinentalStudy();
         XlrOnly();

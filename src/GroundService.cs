@@ -10,7 +10,8 @@ public sealed partial class RVJet
     string serviceNote="",airportCode="";
     Vector2 panelScroll;
     bool SlidesOut=>slideMask!=0;
-    bool WingSlides=>IsJumbo&&(slideMask&0x90)!=0||Is757Long&&(slideMask&0xf00)!=0;
+    int WingExitMask=>IsJumbo?0x90:Is757Long?0xf00:Is767?0xf0:0;
+    bool WingSlides=>(slideMask&WingExitMask)!=0;
     float LeafTravel(int k)
     {
         switch(k){
@@ -28,16 +29,16 @@ public sealed partial class RVJet
         if(!vessel||vessel.packed||!contact||!grounded||vessel.srfSpeed>=.1||gear<.999f||retract)
             return "Park on the ground with the landing gear down.";
         if(!vessel.ActionGroups[KSPActionGroup.Brakes])return "Set the parking brake.";
-        if(engine||spool>=.02f||(Is757&&(spool757L>=.02f||spool757R>=.02f))||vessel.ctrlState.mainThrottle>=.01f)return "Stop engines and close throttle.";
+        if(engine||spool>=.02f||(IsTwinBoeing&&(spool757L>=.02f||spool757R>=.02f))||vessel.ctrlState.mainThrottle>=.01f)return "Stop engines and close throttle.";
         if(UseAirstairs&&(slideSelection&1)!=0)return "Stow and deselect the integral stairs first.";
-        if((IsJumbo&&(slideSelection&0x90)!=0||Is757Long&&(slideSelection&0xf00)!=0)&&
+        if((slideSelection&WingExitMask)!=0&&
             (spoiler>.001f||spoilers||Mathf.Abs(surfaceRoll)>.01f))
             return "Retract spoilers and centre the controls for the wing exits.";
         return null;
     }
     void RestoreSlides(Jet jet)
     {
-        slideMask&=jet.jumbo?1023:jet.sevenFiftySeven?ExitMask757:15;
+        slideMask&=jet.jumbo?1023:IsTwinBoeing?ExitMask757:15;
         if(!HighLogic.LoadedSceneIsFlight||gear<.999f||retract)slideMask=0;
         if(!SlidesOut)return;
         for(int i=0;i<entryNames.Length;i++)if(LeafTravel(i)<.985f)slideMask&=~(1<<i);

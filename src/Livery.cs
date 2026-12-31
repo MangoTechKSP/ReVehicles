@@ -38,6 +38,7 @@ internal sealed partial class Jet
     {
         Vector3 Surface(float x,float y){
             float advance=x+.133f*y-2.081f;
+            if(b767)return Skin763(s,10.69f-s*1.62f*advance,1.18f+y*1.06f,-.012f);
             if(sevenFiftySeven)return Skin757(s,9.33f-s*1.361f*advance,1.109f+y*.94f,-.012f);
             if(jumbo)return JumboSide(s,14.14f-s*advance*1.672f,1.017f+y*1.272f,-.009f);
             return Skin(s,(original||six||cl500?11.27f:10.13f)+s*advance,.49f+y*.49f,.009f);

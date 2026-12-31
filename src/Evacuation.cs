@@ -6,6 +6,7 @@ internal sealed partial class Jet
     // Reference the fixed door opening rather than the moving leaf.
     internal Vector3 EntrySill(int index)
     {
+        if(b767)return Skin763(Boeing767.Side(index),Boeing767.Entry(index),Boeing767.Sill(index));
         if(sevenFiftySeven)return Skin757(DoorSide757(index),DoorStation757(index),DoorSill757(index));
         if(!jumbo)return Skin(index<2?-1:1,DoorStation(index),-.25f);
         float z=JumboExitZ(index);
@@ -13,11 +14,16 @@ internal sealed partial class Jet
     }
     void DirectEvacLayout()
     {
-        var ports=new EvacExit[sevenFiftySeven?Doors757.Length:4];
+        var ports=new EvacExit[b767?Boeing767.Doors.Length:sevenFiftySeven?Doors757.Length:4];
         for(int i=0;i<ports.Length;i++){
             var p=EntrySill(i);
-            float ground=sevenFiftySeven?Boeing757.Ground:neo?-3.80f:-3.20f;
-            int side=sevenFiftySeven?DoorSide757(i):i<2?-1:1;
+            float ground=b767?Boeing767.Ground:sevenFiftySeven?Boeing757.Ground:neo?-3.80f:-3.20f;
+            int side=b767?Boeing767.Side(i):sevenFiftySeven?DoorSide757(i):i<2?-1:1;
+            if(b767&&i>=4){
+                ports[i]=new EvacExit(V(side*2.84f,.20f,Boeing767.Z(23.22f)),
+                    side,ground,11.10f,0,true,-2.48f,2.84f,5.45f);
+                continue;
+            }
             if(long757&&i>=8){
                 // The two hatches above each wing lead to a common escape
                 // slide. Its girt and run-out align with the trailing edge.
@@ -60,7 +66,7 @@ internal sealed partial class Jet
     internal bool EvacMovingOrDeployed=>evacActive!=0;
     internal float EvacTravel(int index)
     {
-        if(long757&&index>=8)index&=~1;
+        if(long757&&index>=8||b767&&index>=4)index&=~1;
         if(evacUnits==null || (uint)index>=(uint)evacUnits.Length || (evacActive&(1<<index))==0)return 0;
         return evacUnits[index].Time;
     }
@@ -95,6 +101,9 @@ internal sealed partial class Jet
             if(jumbo)JumboEvacLayout();else DirectEvacLayout();
         }
         activeMask&=(int)((1u<<evacPorts.Length)-1u);
+        if(b767){
+            activeMask=(activeMask|(activeMask&0xa0)>>1)&~0xa0;
+        }
         if(long757){
             if((activeMask&(3<<8))!=0)activeMask|=1<<8;
             if((activeMask&(3<<10))!=0)activeMask|=1<<10;

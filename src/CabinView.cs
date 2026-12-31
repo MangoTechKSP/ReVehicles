@@ -22,6 +22,7 @@ internal sealed class CabinView
     Airliner aircraft;
     DeckPassage passage;
     bool jumbo=>JetModel.IsJumbo(aircraft);
+    bool b767=>aircraft==Airliner.B763;
     bool intercontinental=>aircraft==Airliner.B748;
     // The first main-deck cross aisle lies directly under the flight-deck
     // door. A lower-deck walker must never stop its swing on the upper deck.
@@ -81,6 +82,8 @@ internal sealed class CabinView
         Seat = seat;
         if(jumbo)eye=seat<0?new Vector3(-1.45f,JumboSeats.Main+1.39f,JumboSeats.Nose-(intercontinental?Intercontinental.Door(1):18.8f)):
             new Vector3(seat==0?-.585f:.585f,3.42f,29.295f);
+        else if(b767)eye=seat<0?new Vector3(-.963f,.94f,Boeing767.Z(5.70f)):
+            new Vector3(seat==0?-.618f:.618f,.85f,Boeing767Seats.PilotZ);
         else if(JetModel.Is757(aircraft)){
             float shift=aircraft==Airliner.B753?Boeing757Long.NoseShift:0;
             eye=seat<0?new Vector3(0,.93f,Boeing757.Z(5.05f)+shift):
@@ -146,6 +149,9 @@ internal sealed class CabinView
                 float floor=intercontinental?IntercontinentalSeats.Floor(Seat):JumboSeats.Floor(Seat);
                 eye=new Vector3(aisle,floor+1.39f,z);
             }
+        }else if(b767){
+            if(Seat<2)eye=new Vector3(0,.94f,passage.StandZ);
+            else if(JetModel.Seat(aircraft,Seat,out _,out float z))eye=new Vector3(Boeing767Seats.Aisle(Seat),.94f,z);
         }else if(JetModel.Is757(aircraft))eye=new Vector3(0,.93f,Seat<2?passage.StandZ:eye.z);
         else eye = Seat<2 ? new Vector3(0,airbus?.61f:1,passage.StandZ) : new Vector3(0,1,eye.z);
         Seat = -1;

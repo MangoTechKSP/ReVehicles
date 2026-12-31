@@ -13,6 +13,11 @@ internal sealed partial class Jet
             for(int i=0;i<rows.Length-1;i++)rows[i]=cabin.Find("757 passenger seating section "+i);
             rows[rows.Length-1]=cabin.Find("757 passenger displays");
         }
+        if(rows==null&&b767){
+            rows=new Transform[7];
+            for(int i=0;i<rows.Length-1;i++)rows[i]=cabin.Find("767 passenger seats "+i);
+            rows[rows.Length-1]=cabin.Find("767 passenger monitors");
+        }
         if(rows==null){
             var left=cabin.Find("Seating -1");
             var right=cabin.Find("Seating 1");

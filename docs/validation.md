@@ -1,5 +1,16 @@
 # Flight readiness
 
+## 0.0.23-alpha.1 - Boeing 767-300ER
+
+- The Unity 2019.4 assembly measured 54.9400 m long, 50.8809 m across the installed winglets and 15.8516 m tall on its gear. It checked the 22.76 m wheelbase, two 38-blade fans, twelve slats, twelve spoilers, collision hulls and 61 actuator positions.
+- The walkthrough suite checked both aisles, five crossings, flight deck door clearance and 216 seat departure points. The Unity scene exercised 216 screen touches, 84 overhead bins, eight individual exits, independent inboard spoiler overrides and six slide meshes, including the two shared off-wing units.
+- ModelTests checked the 23 airframes and 4,014 seat labels, plus the 767's ground load, calibrated limits and speedbrake schedule. GuidanceTests ran 32 767-300ER cases and 564 earlier reduced-order guidance cases. LinkTests exercised ReAtmo and FAR interfaces with test providers. The Unity cloud receiver accepted, prioritized and culled aircraft light samples for all 23 variants.
+- Asset inventory in Unity was approximately 399,400 exterior vertices, 782,000 cabin vertices with lockers stocked for testing, and 4,810 for the distant airframe. Cabin construction is deferred and its renderers are disabled when the sealed aircraft is viewed from outside. Baggage is generated on first opening. The counts describe mesh inventory and do not measure game frame time.
+
+KSP was not launched locally. Vessel placement, rolling and flight on the actual KSP rigidbody, save and reload, native and replacement crew, daylight and night cloud scattering, and combined FAR, ReAtmo, ReCam and ReCivil runs still need in-game checks. Door and system geometry includes estimated internal stations and some decorative controls. Airport runway and apron starts use the available ReCivil interface. Numbered gates and jet bridges require provider support.
+
+See the [767-300ER aircraft guide](767-300ER.md).
+
 ## 0.0.22-alpha.1 - Boeing 757-300
 
 ### Offline verification

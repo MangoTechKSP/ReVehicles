@@ -20,6 +20,10 @@ internal sealed class DeckPassage
             Wall=26.335f;Floor=2.26f;Header=4.14f;Direction=1;Station=Wall+.006f;
             return;
         }
+        if(type==Airliner.B763){
+            Wall=Boeing767Seats.DeckWall;Floor=Boeing767.Floor;Header=1.46f;Direction=-1;Station=Wall-.026f;
+            return;
+        }
         if(JetModel.Is757(type)){
             Wall=type==Airliner.B753?Boeing757Long.DeckWall:Boeing757Seats.DeckWall;Floor=Boeing757.Floor;Header=1.418f;Direction=-1;Station=Wall-.026f;
             return;
@@ -41,7 +45,7 @@ internal sealed class DeckPassage
     {
         if(Floor>2)return y;
         bool airbus=Floor<-.6f;
-        float limit=airbus?16.52f:Direction<0?16.56f:15.5f;
+        float limit=Wall>23?Wall-.24f:airbus?16.52f:Direction<0?16.56f:15.5f;
         float level=airbus?JetModel.WalkHeight(y,from,to):y;
         if(to<=from){
             // Crouching on the ramp must not leave the camera below

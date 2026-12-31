@@ -1,5 +1,12 @@
 # Change log
 
+## 0.0.23-alpha.1 - Boeing 767-300ER
+
+- Add the 54.94 m Boeing 767-300ER with a 50.88 m installed span, two CF6-80C2B6F engines and ten wheels on three articulated gear units.
+- Add a dual-aisle 216-seat cabin, four galleys, six lavatories, 84 opening bins, working seat screens and a separate clickable flight deck.
+- Add eight individual exits with overhead main doors and six deployable slides. Each wing shares one slide between its two hatches.
+- Add type-specific airspeed limits, outboard aileron lockout, winglet speedbrake load relief, high-lift motion, airport dimensions and light placement. Retain twelve selectable paints and distance-based rendering. See the [aircraft guide](docs/767-300ER.md).
+
 ## 0.0.22-alpha.1 - Boeing 757-300
 
 - Add the 54.43 m 757-300 with PW2043 engines, 22.35 m wheelbase and a retractable tail skid with modeled ground contact and a service action.

@@ -6,7 +6,7 @@ internal sealed partial class Jet
     // Retain the original skin, trim and latch geometry. The sampled section
     // is shared by the moulded inner face, edge returns and picking tests.
     void ShelfLeaf(int side,float z,float half,float angle,int steps,
-        System.Func<float,float,Vector3> face,Vector3 grip,System.Action draw,bool pivot=false)
+        System.Func<float,float,Vector3> face,Vector3 grip,System.Action draw,bool pivot=false,Vector2? structure=null)
     {
         if(jumboBins==null){
             jumboBins=new List<JBin>(40);
@@ -17,6 +17,11 @@ internal sealed partial class Jet
             direction=side,half=half,pin=pin,handle=grip,angle=pivot?-54f:angle,
             gasMount=V(side*1.059f,1.304f,z),gasHead=face(.51f,.5f)+V(side*.021f,0,0),
             section=new Vector3[steps+1]};
+        if(structure.HasValue){
+            var lining=structure.Value;
+            b.StockX=(lining.x+face(1,.5f).x)*.5f;
+            b.gasMount=V(Mathf.Lerp(grip.x,lining.x,.64f),Mathf.Lerp(grip.y,lining.y,.69f),z);
+        }
         jumboBins.Add(b);
         for(int i=0;i<=steps;i++)b.section[i]=face((float)i/steps,.5f)-pin;
         b.build=()=>{
@@ -45,10 +50,11 @@ internal sealed partial class Jet
             }
         };
         // Dark backing and top liner prevent a view through to the outer skin.
-        float wall=pivot?1.135f:1.213f;
+        float wall=structure.HasValue?structure.Value.x:side*(pivot?1.135f:1.213f);
+        float roof=structure.HasValue?structure.Value.y:1.39f;
         float floor=face(1,.5f).y;
-        Box(0x848d97,V(side*wall,(floor+1.371f)*.5f,z),V(.021f,1.398f-floor,2*half));
-        Panel(0x9aa4ad,V(side*wall,1.39f,z-half),V(side*wall,1.39f,z+half),
+        Box(0x848d97,V(wall,(floor+roof-.019f)*.5f,z),V(.021f,roof-floor+.008f,2*half));
+        Panel(0x9aa4ad,V(wall,roof,z-half),V(wall,roof,z+half),
             V(side*(Mathf.Abs(face(0,.5f).x)+.025f),pin.y+(pivot?.469f:0),z+half),
             V(side*(Mathf.Abs(face(0,.5f).x)+.025f),pin.y+(pivot?.469f:0),z-half),true);
     }
@@ -102,7 +108,7 @@ internal sealed partial class Jet
                 float rise=scoop?.163f:neo&&!ceo?.162f:.202f;
                 float y=(scoop?1.203f:floor+.017f)+rise*.5f;
                 int color=v==0?0x943c40:v==1?0x3d5352:v==2?0x233e64:v==3?0x967054:v==4?0x595469:0x26303b;
-                Vector3 P(float u,float a,float t)=>V(s*(x+u),y+a,z+t);
+                Vector3 P(float u,float a,float t)=>V((b.StockX??s*x)+s*u,y+a,z+t);
                 WovenPad(color,P(0,0,0),Quaternion.Euler(0,-90*s,0),len,rise,w,.029f,.003f);
                 for(int k=-1;k<=1;k+=2){
                     float left=k*len*.34f;

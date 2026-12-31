@@ -15,15 +15,20 @@ internal sealed partial class Jet
 
     void Undercarriage757()
     {
+        string family=b767?"767":"757";
         for(int i=0;i<3;i++){
             int side=i-1;
             bool nose=side==0;
-            float radius=nose?Boeing757.NoseWheelRadius:Boeing757.MainWheelRadius;
-            var hub=V(side*Boeing757.MainTrack*.5f,Boeing757.Ground+radius,nose?(long757?Boeing757Long.NoseZ:Boeing757.NoseZ):(long757?Boeing757Long.MainZ:Boeing757.MainZ));
-            var pivot=V(hub.x,nose?-1.598f:-.991f,hub.z+(nose?-.104f:.181f));
+            float radius=b767?(nose?Boeing767.NoseRadius:Boeing767.MainRadius):
+                nose?Boeing757.NoseWheelRadius:Boeing757.MainWheelRadius;
+            float z=nose?JetModel.NoseStation(type):JetModel.MainStation(type);
+            var hub=V(side*(b767?Boeing767.MainTrack:Boeing757.MainTrack)*.5f,
+                (b767?Boeing767.Ground:Boeing757.Ground)+radius,z);
+            float pivotY=b767?(nose?-2.072f:-1.365f):nose?-1.598f:-.991f;
+            var pivot=V(hub.x,pivotY,hub.z+(nose?-.104f:.181f));
             var leg=legs757[i]=new GearUnit757{Side=side,Radius=radius,Trunnion=pivot,WheelCenter=hub};
-            BuildWell757(leg);
-            leg.Arm=Begin(nose?"757 nose trunnion":"757 main trunnion "+side,root,pivot);
+            if(b767)GearWell763(leg);else BuildWell757(leg);
+            leg.Arm=Begin(family+(nose?" nose trunnion":" main trunnion "+side),root,pivot);
             Rod(Steel,pivot-V(.21f,0,0),pivot+V(.21f,0,0),nose?.131f:.202f,24);
             Rod(0x8797a4,pivot,hub+V(0,.608f,0),nose?.116f:.197f,24);
             Rod(0xc3c8cc,pivot-V(0,.093f,0),hub+V(0,.883f,0),nose?.153f:.224f,24);
@@ -33,7 +38,7 @@ internal sealed partial class Jet
                 Rod(0x252c32,ring+V(.116f,0,.05f),ring+V(.092f,-.422f,.063f),.009f,9);
             }
             Vector3 collar=hub+V(0,nose?.782f:1.066f,0);
-            leg.Slide=Begin(nose?"757 nose oleo":"757 main oleo "+side,leg.Arm,hub,pivot);
+            leg.Slide=Begin(family+(nose?" nose oleo":" main oleo "+side),leg.Arm,hub,pivot);
             Rod(Al,collar,hub+V(0,.13f,0),nose?.088f:.133f,26);
             Rod(Steel,hub+V(0,.175f,0),hub+V(0,.25f,0),nose?.146f:.202f,24);
             Rod(0xa6a9a9,hub+V(0,.075f,0),hub+V(0,.193f,0),nose?.120f:.186f,24);
@@ -48,9 +53,9 @@ internal sealed partial class Jet
                 Beam(2,leg.Slide,p-hub+V(0,0,.049f),7,0,71,38);
                 GearTurnoffs(leg.Slide,hub,p);
             }
-            leg.Yoke=Begin(nose?"757 steerable collar":"757 truck yoke "+side,leg.Slide,hub,hub);
+            leg.Yoke=Begin(family+(nose?" steerable collar":" truck yoke "+side),leg.Slide,hub,hub);
             Rod(Al,hub+V(0,-.056f,.016f),hub+V(0,.314f,0),nose?.091f:.146f,16);
-            leg.Truck=Begin("757 bogie "+side,leg.Yoke,hub,hub);
+            leg.Truck=Begin(family+" bogie "+side,leg.Yoke,hub,hub);
             if(!nose){
                 CastPanel(0x7f8a90,hub+V(0,.076f,0),V(.309f,.213f,1.48f),Quaternion.identity,.078f);
                 for(int n=-1;n<=1;n+=2){
@@ -61,8 +66,8 @@ internal sealed partial class Jet
             }
             int count=nose?1:2;
             for(int j=0;j<count;j++){
-                Vector3 axle=hub+V(0,0,nose?0:(2*j-1)*Boeing757.MainAxle);
-                leg.Wheels[j]=Begin("757 axle "+side+" "+j,leg.Truck,axle,hub);
+                Vector3 axle=hub+V(0,0,nose?0:(2*j-1)*(b767?Boeing767.MainAxle:Boeing757.MainAxle));
+                leg.Wheels[j]=Begin(family+" axle "+side+" "+j,leg.Truck,axle,hub);
                 BuildTire757(axle,nose,radius);
             }
             for(int j=0;j<2;j++){
@@ -82,8 +87,9 @@ internal sealed partial class Jet
 
     void BuildTire757(Vector3 center,bool nose,float radius)
     {
-        float half=nose?Boeing757.NoseWheelHalfTrack:Boeing757.MainWheelHalfTrack;
-        float band=nose?Boeing757.NoseTyreHalfWidth:Boeing757.MainTyreHalfWidth;
+        float half=b767?(nose?Boeing767.NoseWheelX:Boeing767.MainWheelX):
+            nose?Boeing757.NoseWheelHalfTrack:Boeing757.MainWheelHalfTrack;
+        float band=b767?(nose?.1778f:.2286f):nose?Boeing757.NoseTyreHalfWidth:Boeing757.MainTyreHalfWidth;
         Rod(Steel,center-V(half+.143f,0,0),center+V(half+.143f,0,0),nose?.088f:.122f,26);
         for(int s=-1;s<=1;s+=2){
             Vector3 p=center+Vector3.right*s*half;

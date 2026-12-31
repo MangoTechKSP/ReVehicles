@@ -17,6 +17,7 @@ internal sealed partial class Jet
         internal int id,first,last;
         internal float half,depth,drop,lip,direction,angle,travel,velocity;
         internal Vector3 pin;
+        internal float? StockX;
         internal Quaternion rotation=Quaternion.identity;
         internal bool open;
         internal Transform lining,arms;
@@ -140,6 +141,7 @@ internal sealed partial class Jet
                 coats[slot++]=Paint(entry.Key);
             }
             mesh.RecalculateNormals();
+            ApplyFlatNormals(mesh);
             bank.normal=mesh.normals;
             bank.directions=(Vector3[])bank.normal.Clone();
             mesh.RecalculateBounds();
