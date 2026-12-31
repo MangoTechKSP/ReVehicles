@@ -643,7 +643,7 @@ public sealed partial class RVJet : ModuleCommand
             steepStatus=steep.Cue.Length==0?steep.Status:steep.Cue;
         }
         float brakeTarget=ordinary?1:0;
-        if(Is767&&ordinary)
+        if(aircraft==Airliner.B763&&ordinary)
             brakeTarget=Boeing767.SpeedBrakeLimit(cas757,(float)vessel.GetTotalMass(),flap,loadedMains==3);
         spoiler=JetModel.Approach(spoiler,brakeTarget,dt,steep.Ground?.55f:1.4f);
         // Wheels and door interlocks use planet-relative velocity. Only
@@ -677,7 +677,7 @@ public sealed partial class RVJet : ModuleCommand
         float liftSpoiler=aircraft==Airliner.A318?steep.AerodynamicFraction(symmetric):symmetric;
         float cl = IsJumbo?JumboModel.Lift(alpha,flap,liftSpoiler):Is767?Boeing767.Lift(alpha,flap,liftSpoiler):IsTwinBoeing?Boeing757.Lift(alpha,flap,liftSpoiler):JetModel.Lift(alpha, highLift, liftSpoiler);
         float drag = IsJumbo?JumboModel.Drag(cl,flap,symmetric,gear,alpha,quadMach,IsIntercontinental):
-            Is767?Boeing767.Drag(cl,flap,symmetric,gear,alpha,mach757):
+            Is767?Boeing767.Drag(cl,flap,symmetric,gear,alpha,mach757,Is762):
             IsTwinBoeing?Boeing757.Drag(cl,flap,symmetric,gear,alpha,mach757,Is757Long):JetModel.Drag(cl, highLift, symmetric, gear, alpha,aircraft);
         if(aircraft==Airliner.A318)drag+=steep.ExtraDrag(symmetric);
         float lift = axialLoad * cl;

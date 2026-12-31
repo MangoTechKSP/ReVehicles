@@ -47,7 +47,7 @@ public static partial class Studio
         jet.ShowCabin(true);
         foreach(var interior in jet.root.Find("Cabin").GetComponentsInChildren<MeshFilter>()){
             var transform=jet.root.worldToLocalMatrix*interior.transform.localToWorldMatrix;
-            int outside=interior.sharedMesh.vertices.Count(v=>!Jet.WithinCabin763(transform.MultiplyPoint3x4(v)));
+            int outside=interior.sharedMesh.vertices.Count(v=>!jet.WithinCabin763(transform.MultiplyPoint3x4(v)));
             if(outside>0)throw new System.Exception("767 interior breaks pressure shell "+interior.name+" "+outside);
         }
         for(int i=0;i<8;i++)jet.PoseEntry763(i,1);

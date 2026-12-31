@@ -13,77 +13,88 @@ internal sealed partial class Jet
         Matrix4x4 toMesh=toRoot.inverse;
         for(int i=0;i<vertices.Count;i++){
             var p=toRoot.MultiplyPoint3x4(vertices[i]);
-            float d=Boeing767.Station(p.z);
-            if(d>=4.5f&&d<=42&&Mathf.Abs(p.x)<1.6f&&p.y>=-.55f&&p.y<=1.68f)continue;
-            float y=Mathf.Clamp(p.y,Profile763(d,3)+.075f,Profile763(d,4)-.075f);
+            float d=Station763(p.z);
+            if(d>=4.5f&&d<=BodyStation763(42)&&Mathf.Abs(p.x)<1.6f&&p.y>=-.55f&&p.y<=1.68f)continue;
+            float y=Mathf.Clamp(p.y,BodyProfile763(d,3)+.075f,BodyProfile763(d,4)-.075f);
             float width=Skin763(1,d,y,.095f).x;
             if(y!=p.y||Mathf.Abs(p.x)>width)
                 vertices[i]=toMesh.MultiplyPoint3x4(V(Mathf.Clamp(p.x,-width,width),y,p.z));
         }
     }
 
-    internal static bool WithinCabin763(Vector3 p)
+    internal bool WithinCabin763(Vector3 p)
     {
-        float d=Boeing767.Station(p.z);
-        return p.y>=Profile763(d,3)-.008f&&p.y<=Profile763(d,4)+.008f&&Mathf.Abs(p.x)<=Skin763(1,d,p.y,-.014f).x;
+        float d=Station763(p.z);
+        return p.y>=BodyProfile763(d,3)-.008f&&p.y<=BodyProfile763(d,4)+.008f&&Mathf.Abs(p.x)<=Skin763(1,d,p.y,-.014f).x;
     }
 
     void Cabin763()
     {
         float floor=Boeing767.Floor;
         Begin("767 twin-aisle floor",cabin,Vector3.zero);
-        for(int i=0;i<84;i++){
+        int floorSections=short767?71:84;
+        for(int i=0;i<floorSections;i++){
             float d=3.58f+.495f*i,end=d+.495f;
             float a=Skin763(1,d,floor,.097f).x,b=Skin763(1,end,floor,.097f).x;
-            Panel(Carpet763,V(-a,floor,Boeing767.Z(d)),V(a,floor,Boeing767.Z(d)),
-                V(b,floor,Boeing767.Z(end)),V(-b,floor,Boeing767.Z(end)));
+            Panel(Carpet763,V(-a,floor,Z763(d)),V(a,floor,Z763(d)),
+                V(b,floor,Z763(end)),V(-b,floor,Z763(end)));
         }
         for(int side=-1;side<=1;side+=2){
             float x=side*.963f;
-            Box(0x2b394a,V(x,floor+.011f,Boeing767.Z(25.6f)),V(.495f,.017f,38.3f));
+            float aisleMid=Z763(short767?22.55f:25.6f),aisleLength=short767?31.72f:38.3f;
+            Box(0x2b394a,V(x,floor+.011f,aisleMid),V(.495f,.017f,aisleLength));
             for(int i=-1;i<=1;i+=2)
-                Box(0x99978c,V(x+i*.257f,floor+.014f,Boeing767.Z(25.6f)),V(.017f,.018f,38.31f));
+                Box(0x99978c,V(x+i*.257f,floor+.014f,aisleMid),V(.017f,.018f,aisleLength+.01f));
             for(int station=0;station<3;station++){
-                float d=station==0?5.70f:station==1?42.55f:22.63f;
-                Box(0x8d9798,V(side*1.747f,floor+.018f,Boeing767.Z(d)),V(1.162f,.027f,station==2?1.47f:1.08f));
-                Legend("EXIT",V(side*1.752f,1.738f,Boeing767.Z(d)),.075f,Reading,0,side*90);
+                float d=station<2?ExitStation763(station):short767?19.71f:22.63f;
+                Box(0x8d9798,V(side*1.747f,floor+.018f,Z763(d)),V(1.162f,.027f,station==2?1.47f:1.08f));
+                Legend("EXIT",V(side*1.752f,1.738f,Z763(d)),.075f,Reading,0,side*90);
             }
-            CabinetPartition763(V(side*1.051f,.571f,Boeing767Seats.DeckWall),V(1.385f,2.014f,.075f));
-            for(int i=0;i<2;i++){
-                float d=i==0?14.86f:18.48f;
-                CabinetPartition763(V(side*1.95f,.507f,Boeing767.Z(d)),V(.719f,1.92f,.076f));
-                Rod(Al,V(side*1.578f,-.379f,Boeing767.Z(d)),V(side*1.578f,1.43f,Boeing767.Z(d)),.017f,12);
+            CabinetPartition763(V(side*1.051f,.571f,passage.Wall),V(1.385f,2.014f,.075f));
+            for(int i=0;i<(short767?1:2);i++){
+                float d=short767?13.52f:i==0?14.86f:18.48f;
+                CabinetPartition763(V(side*1.95f,.507f,Z763(d)),V(.719f,1.92f,.076f));
+                Rod(Al,V(side*1.578f,-.379f,Z763(d)),V(side*1.578f,1.43f,Z763(d)),.017f,12);
             }
         }
         Begin("767 galley, lavatory and service trim",cabin,Vector3.zero);
         Galley763(1.59f,4.18f,3,90);
-        Galley763(-1.79f,15.29f,2,-90);
-        Galley763(1.79f,15.29f,2,90);
-        Galley763(0,44.56f,4,180);
-        const float rear=44.99f;
+        if(short767)Galley763(1.79f,17.44f,2,90);
+        else{
+            Galley763(-1.79f,15.29f,2,-90);
+            Galley763(1.79f,15.29f,2,90);
+        }
+        Galley763(0,short767?38.10f:44.56f,4,180);
+        float rear=short767?38.56f:44.99f;
         for(int side=-1;side<=1;side+=2)
             Grid(Partition763,14,16,(u,v)=>{
                 var envelope=Skin763(side,rear,Mathf.Lerp(-.45f,2.381f,v),.111f);
                 return V(envelope.x*u,envelope.y,envelope.z);
             },side<0);
         Lav763(-1.71f,4.66f,-90);
-        Lav763(-1.80f,6.25f,-90);
-        Lav763(0,22.24f,0);
-        Lav763(0,23.49f,180);
-        Lav763(-1.62f,43.25f,-90);
-        Lav763(1.62f,43.25f,90);
-        CeoJumpseat(-1.95f,Boeing767.Z(5.103f));
-        CeoJumpseat(1.95f,Boeing767.Z(6.041f),true);
-        CeoJumpseat(-1.97f,Boeing767.Z(41.98f));
-        CeoJumpseat(1.97f,Boeing767.Z(41.98f));
+        if(short767){
+            Lav763(0,17.98f,0);
+            Lav763(-1.65f,17.48f,-90);
+            Lav763(-1.62f,36.92f,-90);
+        }else{
+            Lav763(-1.80f,6.25f,-90);
+            Lav763(0,22.24f,0);
+            Lav763(0,23.49f,180);
+            Lav763(-1.62f,43.25f,-90);
+            Lav763(1.62f,43.25f,90);
+        }
+        CeoJumpseat(-1.95f,Z763(5.103f));
+        CeoJumpseat(1.95f,Z763(6.041f),true);
+        CeoJumpseat(-1.97f,Z763(BodyStation763(41.98f)));
+        CeoJumpseat(1.97f,Z763(BodyStation763(41.98f)));
 
         upperCabin=Begin("767 twin-aisle cabin crown",cabin,Vector3.zero);
-        for(int j=0;j<80;j++){
-            float d=5.95f+.474f*j,z=Boeing767.Z(d);
+        for(int j=0;j<(short767?68:80);j++){
+            float d=5.95f+.474f*j,z=Z763(d);
             Grid(Liner763,16,3,(u,v)=>{
                 float x=(u*2-1)*1.57f;
                 return V(x,1.651f+.206f*Mathf.Clamp01(1-Mathf.Abs(x)/.74f)-.247f*Mathf.Clamp01((Mathf.Abs(x)-1.17f)/.47f),z-.474f*v);
-            });
+            },true);
             for(int s=-1;s<=1;s+=2){
                 Box(Cove,V(s*1.174f,1.659f,z-.237f),V(.072f,.029f,.473f));
                 Box(Diffuser,V(s*1.207f,1.626f,z-.237f),V(.047f,.016f,.474f));
@@ -93,27 +104,37 @@ internal sealed partial class Jet
         for(int side=-1;side<=1;side+=2){
             void Bays(float from,float to,int count,bool center){
                 float length=(to-from)/count;
-                for(int i=0;i<count;i++)Locker763(side,Boeing767.Z(from+(i+.5f)*length),length-.018f,center);
+                for(int i=0;i<count;i++)Locker763(side,Z763(from+(i+.5f)*length),length-.018f,center);
             }
-            Bays(6.43f,14.10f,6,false);
-            Bays(15.88f,20.88f,4,false);
-            Bays(23.78f,41.66f,13,false);
-            Bays(8.07f,13.60f,3,true);
-            Bays(16.08f,21.21f,4,true);
-            Bays(24.61f,40.97f,12,true);
+            if(short767){
+                Bays(6.57f,13.28f,5,false);
+                Bays(14.05f,17.12f,3,false);
+                Bays(20.23f,35.36f,11,false);
+                Bays(7.56f,13.13f,4,true);
+                Bays(14.47f,16.71f,2,true);
+                Bays(20.51f,35.26f,10,true);
+            }else{
+                Bays(6.43f,14.10f,6,false);
+                Bays(15.88f,20.88f,4,false);
+                Bays(23.78f,41.66f,13,false);
+                Bays(8.07f,13.60f,3,true);
+                Bays(16.08f,21.21f,4,true);
+                Bays(24.61f,40.97f,12,true);
+            }
         }
 
-        displays=new SeatDisplay[Boeing767Seats.Capacity];
-        for(int chunk=0;chunk<6;chunk++){
-            int start=2+chunk*36;
+        int capacity=JetModel.Capacity(type);
+        displays=new SeatDisplay[capacity];
+        for(int start=2;start<capacity;start+=36){
+            int chunk=(start-2)/36;
             Begin("767 passenger seats "+chunk,cabin,Vector3.zero);
-            for(int i=start;i<Mathf.Min(start+36,Boeing767Seats.Capacity);i++){
-                if(i<Boeing767Seats.PremiumStart)Suite763(i);
+            for(int i=start;i<Mathf.Min(start+36,capacity);i++){
+                if(!short767&&i<Boeing767Seats.PremiumStart)Suite763(i);
                 else Recliner763(i);
             }
         }
         Begin("767 passenger monitors",cabin,Vector3.zero);
-        for(int i=2;i<Boeing767Seats.Capacity;i++)Display763(i);
+        for(int i=2;i<capacity;i++)Display763(i);
         Flush();
         Deck763();
     }
@@ -123,7 +144,7 @@ internal sealed partial class Jet
         int direction=center?-side:side;
         float y=center?1.739f:1.659f,x=center?.681f:1.284f;
         float lip=center?.188f:.254f;
-        float d=Boeing767.Station(z)+length*.5f;
+        float d=Station763(z)+length*.5f;
         float wall=center?side*.095f:Skin763(side,d,y+.112f,.172f).x;
         float floor=center?1.548f:1.287f;
         Vector3 Leaf(float u,float v)=>V(side*x+direction*lip*u*u,Mathf.Lerp(y,floor,u)+.026f*u*u,z+(v-.5f)*length);
@@ -152,7 +173,7 @@ internal sealed partial class Jet
     void Galley763(float x,float station,int carts,float heading)
     {
         var frame=Quaternion.Euler(0,heading,0);
-        Vector3 P(float a,float y,float z)=>V(x,Boeing767.Floor,Boeing767.Z(station))+frame*V(a,y,z);
+        Vector3 P(float a,float y,float z)=>V(x,Boeing767.Floor,Z763(station))+frame*V(a,y,z);
         float width=carts*.337f+.161f;
         CastPanel(Partition763,P(0,1.066f,0),V(width,2.156f,.694f),frame,.042f);
         Box(0x485360,P(0,.069f,-.349f),V(width-.027f,.127f,.021f),frame);
@@ -178,7 +199,7 @@ internal sealed partial class Jet
     void Lav763(float x,float station,float heading)
     {
         var q=Quaternion.Euler(0,heading,0);
-        Vector3 P(float a,float y,float z)=>V(x,Boeing767.Floor,Boeing767.Z(station))+q*V(a,y,z);
+        Vector3 P(float a,float y,float z)=>V(x,Boeing767.Floor,Z763(station))+q*V(a,y,z);
         CastPanel(0xd4d5d0,P(0,1.047f,0),V(1.206f,2.106f,.986f),q,.042f);
         CastPanel(0xc4c5c0,P(0,1.036f,-.504f),V(.816f,1.958f,.049f),q,.031f);
         for(int side=-1;side<=1;side+=2)

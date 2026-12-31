@@ -1,5 +1,16 @@
 # Flight readiness
 
+## 0.0.24-alpha.1 - Boeing 767-200ER
+
+- Unity 2019.4 measured 48.5100 m fuselage length, 47.5700 m span and 15.8516 m height. The editor verified the 19.69 m wheelbase, original wingtips, CF6-80C2B4F fit and 81 actuator positions.
+- The 174-seat cabin passed its two aisle routes, cross-cabin paths and seat departures. The editor confirmed all 174 passenger screens, 70 opening bins, six exterior exits, the flight deck hinge and six independently serviced slides.
+- ModelTests covered 24 airframes and 4,188 passenger positions with distinct labels within each cabin. GuidanceTests completed 32 767-200ER trials and 596 earlier trials in the reduced-order plant. LinkTests exercised the ReAtmo and FAR adapter contracts with test providers. The ReAtmo receiver harness accepted, sorted and culled light samples for all 24 variants.
+- The preview counted about 365,000 vertices outside, about 652,000 in the fully exercised cabin and 4,490 in the distant model. The walkthrough remains loaded on demand.
+
+KSP was not launched. Physical handling, live aircraft and lighting integration, native and replaced crew in a populated vessel, save and reload, and frame timing still need a permitted 1.12.5 installation. The cabin service fixtures and motion schedules include estimated dimensions.
+
+See the [767-200ER aircraft guide](767-200ER.md).
+
 ## 0.0.23-alpha.1 - Boeing 767-300ER
 
 - The Unity 2019.4 assembly measured 54.9400 m long, 50.8809 m across the installed winglets and 15.8516 m tall on its gear. It checked the 22.76 m wheelbase, two 38-blade fans, twelve slats, twelve spoilers, collision hulls and 61 actuator positions.

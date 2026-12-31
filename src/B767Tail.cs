@@ -2,17 +2,17 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
-    static Vector3 Stab763(int side,float x,float t,float face)
+    Vector3 Stab763(int side,float x,float t,float face)
     {
         float span=x/9.31f,lead=Mathf.Lerp(46.28f,52.64f,span),chord=Mathf.Lerp(5.51f,1.62f,span);
         float width=chord*(.105f-.058f*span)*2.1f*Mathf.Sqrt(t)*(1-t);
-        return V(x*side,1.388f+.802f*span+width*face,Boeing767.Z(lead+t*chord));
+        return V(x*side,1.388f+.802f*span+width*face,Z763(BodyStation763(lead+t*chord)));
     }
-    static Vector3 Fin763(float span,float chord,float side)
+    Vector3 Fin763(float span,float chord,float side)
     {
         float lead=40.44f+11.92f*span-1.95f*Mathf.Pow(Mathf.Max(0,1-2.6f*span),2.9f);
         float aft=Mathf.Lerp(51.83f,54.94f,span);
-        float z=Boeing767.Z(Mathf.Lerp(lead,aft,chord));
+        float z=Z763(BodyStation763(Mathf.Lerp(lead,aft,chord)));
         float y=Mathf.Lerp(2.378f,Boeing767.Ground+Boeing767.Height,span);
         float thickness=(aft-lead)*Mathf.Lerp(.107f,.061f,span)*Mathf.Sqrt(chord)*(1-chord);
         return V(side*thickness,y,z);

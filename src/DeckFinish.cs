@@ -30,6 +30,7 @@ internal sealed partial class Jet
     {
         if(key==PilotPad||key==PilotStrap||key==PilotHide)return Textile(key);
         if(key!=JWalnut&&key!=JUmber&&key!=JSand&&key!=BusBlue&&key!=BusFrame&&key!=BusTrim&&key!=Slate&&key!=Guard&&key!=Plate&&
+            key!=Panel763&&key!=Console763&&key!=Brow763&&key!=0x9b8c79&&
             key!=Bakelite&&key!=Trim&&key!=Knob&&key!=0x34424d&&key!=0x2d3842&&key!=0x626975&&
             key!=0x4e5966&&key!=0x435e73&&key!=0x343a41&&key!=0x363d44)return Paint(key);
         if(deckSurfaces.TryGetValue(key,out var coat))return coat;

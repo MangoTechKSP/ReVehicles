@@ -6,12 +6,12 @@ internal sealed partial class Jet
 
     void Door763(int index)
     {
-        int side=Boeing767.Side(index);
-        float station=Boeing767.Entry(index),height=Boeing767.DoorHeight(index);
+        int side=ExitSide763(index);
+        float station=ExitStation763(index),height=ExitHeight763(index);
         float sill=Boeing767.Sill(index),half=Boeing767.DoorWidth(index)*.5f;
         bool hatch=index>=4;
         Vector3 P(float z,float y,float inside)=>Skin763(side,station+z,sill+y,inside);
-        Begin("767 sealed door frame "+Boeing767.Doors[index],root,Vector3.zero);
+        Begin("767 sealed door frame "+JetModel.EntryNames(type)[index],root,Vector3.zero);
         for(int e=-1;e<=1;e+=2){
             int sign=e;
             Grid(SkinPaint,5,24,(u,v)=>P(sign*(half+.043f*u),v*(height+.065f),0),side<0);
@@ -35,7 +35,7 @@ internal sealed partial class Jet
         }
 
         var pivot=closed763[index]=P(0,height*.50f,.023f);
-        var leaf=exits763[index]=Begin("767 "+(hatch?"escape hatch ":"overhead door ")+Boeing767.Doors[index],root,pivot);
+        var leaf=exits763[index]=Begin("767 "+(hatch?"escape hatch ":"overhead door ")+JetModel.EntryNames(type)[index],root,pivot);
         for(int i=0;i<2;i++){
             int shell=i;
             Grid(i==0?SkinPaint:0xdcdedb,20,24,(u,v)=>{
@@ -61,7 +61,7 @@ internal sealed partial class Jet
                 Rod(0x63717d,pack+V(-side*.121f,-.106f,s*.164f),pack+V(-side*.137f,.126f,s*.158f),.015f,10);
         }
         var grip=P(0,hatch?.73f:1.127f,.117f);
-        handles763[index]=Begin("767 internal release "+Boeing767.Doors[index],leaf,grip,pivot);
+        handles763[index]=Begin("767 internal release "+JetModel.EntryNames(type)[index],leaf,grip,pivot);
         Rod(Steel,grip,grip-V(side*.082f,0,0),.025f,12);
         Box(0x8b3e35,grip-V(side*.079f,0,0),V(.036f,.089f,.268f));
         Flush();
@@ -69,10 +69,10 @@ internal sealed partial class Jet
 
     internal void PoseEntry763(int index,float travel)
     {
-        if((uint)index>=8||!exits763[index])return;
+        if((uint)index>=(uint)ExitCount763||!exits763[index])return;
         travel=Mathf.Clamp01(travel);
         entry763[index]=travel;
-        int side=Boeing767.Side(index);
+        int side=ExitSide763(index);
         float unlock=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.185f,travel));
         float slide=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.17f,1,travel));
         if(index>=4){

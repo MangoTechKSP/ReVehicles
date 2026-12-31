@@ -6,7 +6,7 @@ internal sealed partial class Jet
     {
         int side=leg.Side;
         bool nose=side==0;
-        float near=Boeing767.Z(nose?2.65f:24.53f),far=Boeing767.Z(nose?6.10f:29.41f);
+        float near=Z763(BodyStation763(nose?2.65f:24.53f)),far=Z763(BodyStation763(nose?6.10f:29.41f));
         float left=nose?-.702f:side*.37f,right=nose?.702f:side*2.88f;
         float roof=nose?-1.652f:-1.086f,bottom=nose?-2.555f:-2.787f;
         float middle=(left+right)*.5f,z=(near+far)*.5f,width=Mathf.Abs(right-left);
@@ -48,7 +48,7 @@ internal sealed partial class Jet
         Begin("767 wing-to-body fairing",root,Vector3.zero);
         for(int side=-1;side<=1;side+=2){
             Grid(Belly,43,14,(u,v)=>{
-                float d=16.64f+17.74f*u;
+                float d=Mathf.Lerp(BodyStation763(16.64f),BodyStation763(34.38f),u);
                 float span=Mathf.Pow(Mathf.Sin(Mathf.PI*u),1.48f);
                 var inner=Skin763(side,d,-2.41f+.36f*v,-.012f);
                 float x=inner.x+side*span*.974f*Mathf.Sin(v*Mathf.PI*.81f);
@@ -56,7 +56,7 @@ internal sealed partial class Jet
                 return V(x,y,inner.z);
             },side<0);
             Grid(0x6a7781,32,3,(u,v)=>{
-                float d=16.66f+17.70f*u;
+                float d=Mathf.Lerp(BodyStation763(16.66f),BodyStation763(34.36f),u);
                 return Skin763(side,d,-2.412f+.026f*v,-.019f);
             },side<0);
         }

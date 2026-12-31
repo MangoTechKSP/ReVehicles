@@ -21,6 +21,7 @@ internal sealed partial class Jet
         int index=side<0?0:1,heat=HotCf6+index;
         hot763[index]=Paint(heat);hot763[index].EnableKeyword("_EMISSION");
         hot763[index].SetColor("_EmissionColor",Color.black);
+        string engine=short767?"CF6-80C2B4F":"CF6-80C2B6F";
         var lip=Lip763(side);
         Vector3 Ring(float a,float d,float r)=>lip+V(Mathf.Cos(a)*r,Mathf.Sin(a)*r,-d);
         Vector3 Skin(float angle,float k,float offset=0){
@@ -35,7 +36,7 @@ internal sealed partial class Jet
             Grid(paint,segments,3,(u,v)=>Ring(Tau*u,Mathf.Lerp(front,aft,v),Mathf.Lerp(r0,r1,v)),(aft>=front)!=inside);
         }
 
-        Begin("CF6-80C2B6F fan nacelle "+side,parent,lip,origin);
+        Begin(engine+" fan nacelle "+side,parent,lip,origin);
         for(int i=0;i<cowl763.GetLength(0)-1;i++){
             int k=i;
             Grid(i<3?InletMetal:Cowl,96,i<4?8:5,(u,v)=>Skin(Tau*u,k+v),true);
@@ -100,7 +101,7 @@ internal sealed partial class Jet
             Grid(0x656f76,30,2,(u,v)=>Pylon(u,from+.009f*v)+V(0,.004f,0),true);
         }
 
-        fans763[index]=Begin("CF6-80C2B6F 38-blade rotor "+side,parent,lip,origin);
+        fans763[index]=Begin(engine+" 38-blade rotor "+side,parent,lip,origin);
         for(int blade=0;blade<38;blade++){
             float theta=Tau*blade/38;
             Vector3 Blade(float chord,float span,int face){

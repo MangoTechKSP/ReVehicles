@@ -7,6 +7,7 @@ internal sealed class DeckPassage
 {
     internal const float Half=.316f, Width=2*Half;
     internal readonly float Wall, Floor, Header, Direction, Station;
+    readonly bool wideDeck;
     internal bool Requested { get; private set; }
     internal float Travel { get; private set; }
     internal bool Waiting { get; private set; }
@@ -20,8 +21,9 @@ internal sealed class DeckPassage
             Wall=26.335f;Floor=2.26f;Header=4.14f;Direction=1;Station=Wall+.006f;
             return;
         }
-        if(type==Airliner.B763){
-            Wall=Boeing767Seats.DeckWall;Floor=Boeing767.Floor;Header=1.46f;Direction=-1;Station=Wall-.026f;
+        if(JetModel.Is767(type)){
+            wideDeck=true;
+            Wall=type==Airliner.B762?Boeing767Short.DeckWall:Boeing767Seats.DeckWall;Floor=Boeing767.Floor;Header=1.46f;Direction=-1;Station=Wall-.026f;
             return;
         }
         if(JetModel.Is757(type)){
@@ -45,7 +47,7 @@ internal sealed class DeckPassage
     {
         if(Floor>2)return y;
         bool airbus=Floor<-.6f;
-        float limit=Wall>23?Wall-.24f:airbus?16.52f:Direction<0?16.56f:15.5f;
+        float limit=wideDeck||Wall>23?Wall-.24f:airbus?16.52f:Direction<0?16.56f:15.5f;
         float level=airbus?JetModel.WalkHeight(y,from,to):y;
         if(to<=from){
             // Crouching on the ramp must not leave the camera below

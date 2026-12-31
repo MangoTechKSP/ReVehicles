@@ -42,7 +42,7 @@ Each row is one aircraft. The order prioritizes the first pair, then common deri
 | 21 | P2 | [757-200](757-200.md) | 70-110 | PW2037, blended winglets, 193-seat cabin, independent fuel switches and eight exits. [Engineering preview](validation.md#0021-alpha1---boeing-757-200) |
 | 22 | P2 | [757-300](757-300.md) | 28-48 | PW2043, 234 seats, retracting tail skid and paired wing exits. [Engineering preview](validation.md#0022-alpha1---boeing-757-300) |
 | 23 | P2 | [767-300ER](767-300ER.md) | 65-100 | CF6 twin, 216 seats, overhead plug doors and off-wing slides. [Engineering preview](validation.md#0023-alpha1---boeing-767-300er) |
-| 24 | P2 | 767-200ER | 26-46 | Shorter barrel, exits and balance |
+| 24 | P2 | [767-200ER](767-200ER.md) | 26-46 | Factory wingtips, CF6-80C2B4F, 174 seats and single overwing exit per side. [Engineering preview](validation.md#0024-alpha1---boeing-767-200er) |
 | 25 | P2 | 777-300ER | 80-130 | GE90 scale, six-wheel trucks and main gear steering |
 | 26 | P2 | 777-200ER | 46-78 | Early wing and powerplant, shorter cabin |
 | 27 | P2 | 787-9 | 85-135 | Composite wing response, variable tint and twin aisles |

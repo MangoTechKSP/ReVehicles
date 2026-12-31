@@ -51,8 +51,8 @@ internal sealed class NativeCrew
     {
         // Match the vertical scale and longitudinal shift of the 747 chair
         // about its deck. The Kerbal snapshot itself retains its native scale.
-        if(aircraft==Airliner.B763&&seat<2)
-            return new Vector3(seat==0?-.618f:.618f,.077f,Boeing767Seats.PilotZ-.13f);
+        if(JetModel.Is767(aircraft)&&seat<2)
+            return new Vector3(seat==0?-.618f:.618f,.077f,(aircraft==Airliner.B762?Boeing767Short.PilotZ:Boeing767Seats.PilotZ)-.13f);
         if(JetModel.Is757(aircraft)&&seat<2)
             return new Vector3(seat==0?-.535f:.535f,.07f,(aircraft==Airliner.B753?Boeing757Long.PilotZ:Boeing757Seats.PilotZ)-.13f);
         if(JetModel.IsJumbo(aircraft)&&seat<2)

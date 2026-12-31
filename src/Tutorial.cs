@@ -96,7 +96,7 @@ public sealed partial class RVJet
         string guideText=pages[guideIndex,col+1];
         if(IsTwinBoeing&&guideIndex==0)guideText=string.Format(System.Globalization.CultureInfo.InvariantCulture,
             guideText,JetModel.Capacity(aircraft)-2);
-        if((Is757Long||Is767)&&guideIndex==3)guideText+=guideChinese?
+        if((Is757Long||Is767&&!Is762)&&guideIndex==3)guideText+=guideChinese?
             "\n\n同侧两个翼上出口共用一副离翼滑梯。展开前请收扰流板并回中操纵。":
             "\n\nThe two hatches on each wing share one off-wing slide. Stow spoilers and centre the controls first.";
         if(Is767&&guideIndex==1)guideText+=guideChinese?

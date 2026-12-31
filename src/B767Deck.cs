@@ -9,11 +9,27 @@ internal sealed partial class Jet
 
     void Deck763()
     {
+        int firstSwitch=switches.Count;
         var deck=Begin("767 flight deck",cabin,Vector3.zero);
+        Vector3 shift=short767?Vector3.back*Boeing767Short.ForePlug:Vector3.zero;
+        deck.localPosition=shift;
         cockpitFinish=true;
         Box(0x414b50,V(0,-.474f,24.657f),V(2.63f,.047f,2.132f));
         for(int side=-1;side<=1;side+=2){
-            Grid(0x817971,17,13,(u,v)=>Skin763(side,Mathf.Lerp(2.39f,3.77f,u),Mathf.Lerp(-.447f,1.13f,v),.147f),side>0);
+            for(int i=0;i<3;i++){
+                int pane=i;
+                float start=pane763[pane,0],end=pane763[pane+1,0];
+                Vector3 TrimBand(float u,float v,bool upper)
+                {
+                    float d=Mathf.Lerp(start,end,u);
+                    float edge=Mathf.Lerp(pane763[pane,upper?2:1],pane763[pane+1,upper?2:1],u);
+                    float y=upper?Mathf.Lerp(edge,Profile763(d,4)-.121f,v):Mathf.Lerp(-.447f,edge,v);
+                    return DeckSkin763(side,d,y,.182f);
+                }
+                Grid(0x817971,12,12,(u,v)=>TrimBand(u,v,false),side>0);
+                Grid(0x9b8c79,12,9,(u,v)=>TrimBand(u,v,true),side>0);
+            }
+            Grid(0x817971,8,14,(u,v)=>DeckSkin763(side,Mathf.Lerp(3.64f,3.83f,u),Mathf.Lerp(-.447f,1.622f,v),.176f),side>0);
             CastPanel(0x7f786d,V(side*1.184f,-.052f,24.74f),V(.283f,.549f,1.404f),Quaternion.Euler(0,side*6,0),.044f);
             CastPanel(0x544e49,V(side*1.224f,.228f,24.589f),V(.203f,.045f,1.008f),Quaternion.Euler(0,side*5,0),.018f);
             for(int i=0;i<8;i++){
@@ -33,42 +49,35 @@ internal sealed partial class Jet
 
         // Inner crown and thick insulated windshield surrounds.
         for(int side=-1;side<=1;side+=2){
-            Vector3 Header(float u,float v){
-                float d=Mathf.Lerp(2.24f,3.77f,u);
-                var corner=Skin763(side,d,1.107f,.111f);
-                return V(corner.x*v,Mathf.Lerp(1.769f,corner.y,v*v),corner.z);
-            }
-            Grid(0xa59d8b,19,14,Header,side<0);
             for(int i=0;i<3;i++){
                 float d=2.47f+.56f*i;
-                var low=Skin763(side,d,.545f+.062f*i,.137f);
-                var high=Skin763(side,d,1.037f+.032f*i,.108f);
+                var low=DeckSkin763(side,d,.545f+.062f*i,.137f);
+                var high=DeckSkin763(side,d,1.037f+.032f*i,.108f);
                 var roof=high+V(-side*.096f,.082f,.005f);
                 Rod(Brow763,low,high,.032f,14);
                 Rod(0x867b69,low+V(-side*.032f,.021f,0),roof,.019f,12);
             }
             for(int i=0;i<4;i++){
-                var fastener=Skin763(side,2.43f+.277f*i,1.108f,.148f);
+                var fastener=DeckSkin763(side,2.43f+.277f*i,1.108f,.148f);
                 Rod(0x7d7467,fastener,fastener+V(-side*.009f,-.007f,0),.012f,11);
             }
         }
         for(int side=-1;side<=1;side+=2){
-            Vector3 Frame(float t)=>V(side*1.45f*t,1.43f-.267f*t*t,25.355f-.443f*t*t);
-            for(int i=0;i<12;i++){
-                float a=(float)i/12,b=(i+1)/12f;
-                Rod(0x8b7e6d,Frame(a),Frame(b),.052f,13);
-                Rod(Brow763,Frame(a)-V(0,.043f,0),Frame(b)-V(0,.043f,0),.024f,12);
-            }
-            Grid(0xa49883,17,8,(u,v)=>Vector3.Lerp(
-                Frame(u)+V(0,.038f,0),V(side*1.21f*u,1.795f-.094f*u*u,24.62f-.246f*u*u),v),side<0);
+            Vector3 Frame(float t)=>V(side*1.37f*t,1.299f-.188f*t*t,25.105f-.249f*t*t);
+            Grid(0x8b7e6d,25,14,(u,v)=>{
+                float a=Tau*v;
+                return Frame(u)+V(0,.056f*Mathf.Cos(a),.034f*Mathf.Sin(a));
+            },side>0);
+            Grid(0xa49883,21,10,(u,v)=>Vector3.Lerp(
+                Frame(u)+V(0,.048f,.012f),V(side*1.19f*u,1.733f-.115f*u*u,24.43f-.18f*u*u),v),side>0);
             Rod(0x938571,Frame(1),V(side*1.48f,.746f,24.805f),.045f,15);
             Rod(Brow763,V(0,.856f,25.52f),V(side*1.45f,.73f,24.805f),.041f,16);
         }
-        Rod(0x968876,V(0,.853f,25.53f),V(0,1.44f,25.355f),.037f,18);
+        Rod(0x968876,V(0,.853f,25.53f),V(0,1.307f,25.101f),.037f,18);
         CastPanel(0x4f4942,V(0,.074f,25.623f),V(2.49f,1.2f,.111f),Quaternion.identity,.08f);
         for(int side=-1;side<=1;side+=2){
-            var wall=V(side*1.183f,.277f,25.281f);
-            CastPanel(0x7c7064,wall,V(.313f,.505f,.55f),Quaternion.Euler(0,side*14,0),.042f);
+            var wall=V(side*1.208f,.188f,25.371f);
+            CastPanel(0x7c7064,wall,V(.264f,.438f,.419f),Quaternion.Euler(0,side*14,0),.042f);
             for(int j=0;j<3;j++){
                 float h=.04f*j;
                 Rod(0x65594f,wall+V(-side*.147f,h,-.183f),wall+V(-side*.147f,h,.14f),.010f,12);
@@ -140,17 +149,17 @@ internal sealed partial class Jet
             Push757(V(s*.12f,.189f,24.104f),V(.084f,.032f,.066f),0x627178,s<0?"TUNE":"SEND",s<0?Command.RadioUp:Command.Send);
         }
 
-        CastPanel(Console763,V(0,1.683f,24.608f),V(.681f,.129f,1.028f),Quaternion.Euler(12,0,0),.045f);
+        CastPanel(Console763,V(0,1.559f,24.608f),V(.681f,.129f,1.028f),Quaternion.Euler(12,0,0),.045f);
         for(int row=0;row<7;row++)for(int col=-1;col<=1;col++){
             float z=24.182f+.131f*row;
-            var p=V(col*.166f,1.622f-.022f*row,z);
+            var p=V(col*.166f,1.498f-.022f*row,z);
             CastPanel(0x4f514e,p,V(.142f,.021f,.115f),Quaternion.Euler(12,0,0),.009f);
             Rod(Al,p-V(.034f,.014f,0),p-V(.041f,.064f,.026f),.008f,11);
             Box(0xbbb7aa,p-V(.04f,.064f,.027f),V(.024f,.019f,.021f));
         }
-        Push757(V(-.158f,1.574f,24.264f),V(.091f,.043f,.066f),0x655b54,"BEACON",Command.Beacon);
-        Push757(V(.158f,1.575f,24.264f),V(.095f,.045f,.065f),0x665a54,"STROBE",Command.Strobe757);
-        Push757(V(.160f,1.555f,24.408f),V(.092f,.043f,.066f),0x676365,"WING",Command.Inspect757);
+        Push757(V(-.158f,1.450f,24.264f),V(.091f,.043f,.066f),0x655b54,"BEACON",Command.Beacon);
+        Push757(V(.158f,1.451f,24.264f),V(.095f,.045f,.065f),0x665a54,"STROBE",Command.Strobe757);
+        Push757(V(.160f,1.431f,24.408f),V(.092f,.043f,.066f),0x676365,"WING",Command.Inspect757);
         Flush();
 
         for(int s=-1;s<=1;s+=2){
@@ -219,6 +228,11 @@ internal sealed partial class Jet
         Flush();
         cockpitFinish=false;
         AddScreens(deck);
+        if(short767)for(int i=firstSwitch;i<switches.Count;i++){
+            var button=switches[i];
+            button.shift+=shift;
+            switches[i]=button;
+        }
     }
 
     void Bezel763(Vector3 p,float w,float h)

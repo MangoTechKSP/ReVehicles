@@ -56,7 +56,7 @@ internal sealed partial class Jet
     void TailCluster()
     {
         if(b767){
-            float tailZ=Boeing767.Z(54.138f);
+            float tailZ=Z763(BodyStation763(54.138f));
             for(int side=-1;side<=1;side+=2){
                 var mount=V(.128f*side,1.587f,tailZ);
                 Rod(Al,mount+Vector3.forward*.067f,mount,.047f,18);
@@ -155,7 +155,7 @@ internal sealed partial class Jet
         for(int i=0;i<2;i++){
             int s=i==0?-1:1;
             Vector3 wing=b767?Foil763(s,8.72f,.071f,1):sevenFiftySeven?Foil757(s,6.6f,.071f,1):jumbo?JumboFoil(s,9.5f,0,0):neo?V(s*6,-.40f,7+NeoWing):V(s*5.2f,-.2f,4.6f+WingShift);
-            var p=b767?Skin763(s,16.31f,.268f,-.05f):sevenFiftySeven?Skin757(s,ShipStation757(14.91f),.302f,-.047f):jumbo?JumboSide(s,17.69f,-.034f,-.034f):Skin(s,12.56f,.074f,.032f);
+            var p=b767?Skin763(s,short767?13.24f:16.31f,.268f,-.05f):sevenFiftySeven?Skin757(s,ShipStation757(14.91f),.302f,-.047f):jumbo?JumboSide(s,17.69f,-.034f,-.034f):Skin(s,12.56f,.074f,.032f);
             Optical(2+i,p,wing,InspectLens,.068f,42,jumbo?28:16);
             if(approach[i]&&!jumbo&&!neo&&!sevenFiftySeven&&!b767){
                 var lamp=approach[i].transform;

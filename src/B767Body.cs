@@ -3,7 +3,17 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
-    internal bool b767=>type==Airliner.B763;
+    internal bool b767=>JetModel.Is767(type);
+    internal bool short767=>type==Airliner.B762;
+    internal int ExitCount763=>short767?6:8;
+    internal float ExitStation763(int i)=>short767?Boeing767Short.Entry(i):Boeing767.Entry(i);
+    internal int ExitSide763(int i)=>short767?Boeing767Short.Side(i):Boeing767.Side(i);
+    internal float ExitHeight763(int i)=>short767?Boeing767Short.DoorHeight(i):Boeing767.DoorHeight(i);
+    float Z763(float station)=>short767?Boeing767Short.Z(station):Boeing767.Z(station);
+    float Station763(float z)=>short767?Boeing767Short.Station(z):Boeing767.Station(z);
+    float BodyStation763(float reference)=>short767?Boeing767Short.FromReference(reference):reference;
+    float ReferenceStation763(float station)=>short767?Boeing767Short.Reference(station):station;
+    float BodyProfile763(float station,int c)=>Profile763(ReferenceStation763(station),c);
     readonly Transform[] exits763=new Transform[8],handles763=new Transform[8];
     readonly Vector3[] closed763=new Vector3[8];
     readonly float[] entry763=new float[8];
@@ -36,24 +46,30 @@ internal sealed partial class Jet
         float n=span*(body763[next,c]-a)/(body763[next,0]-body763[lower,0]);
         return Mathf.Clamp(Mathf.Lerp(a,b,t*t*(3-2*t))+t*(1-t)*((1-t)*m-t*n),Mathf.Min(a,b),Mathf.Max(a,b));
     }
-    static Vector3 Skin763(int side,float d,float y,float inset=0)
+    Vector3 Skin763(int side,float station,float y,float inset=0)=>
+        SampleSkin763(side,ReferenceStation763(station),Z763(station),y,inset);
+
+    static Vector3 DeckSkin763(int side,float station,float y,float inset=0)=>
+        SampleSkin763(side,station,Boeing767.Z(station),y,inset);
+
+    static Vector3 SampleSkin763(int side,float d,float z,float y,float inset)
     {
         float center=Profile763(d,2),cap=Profile763(d,y>center?4:3);
         float u=Mathf.Clamp((y-center)/(cap-center),-1,1);
         float shape=Mathf.Pow(Mathf.Max(0,1-u*u),u>0?.50f:.55f);
         float x=(Profile763(d,1)-inset)*shape;
-        return V(side*Mathf.Max(0,x),Mathf.Lerp(center,cap,Mathf.Abs(u))-inset*u,Boeing767.Z(d));
+        return V(side*Mathf.Max(0,x),Mathf.Lerp(center,cap,Mathf.Abs(u))-inset*u,z);
     }
 
-    static float[] Windows763(int side)
+    float[] Windows763(int side)
     {
         var d=new List<float>();
         for(int i=0;i<70;i++){
             float station=6.87f+.56f*i;
-            if(station>41.67f)break;
+            if(station>BodyStation763(41.67f))break;
             bool clear=true;
-            for(int exit=0;exit<8;exit++)
-                if(Boeing767.Side(exit)==side&&Mathf.Abs(station-Boeing767.Entry(exit))<Boeing767.DoorWidth(exit)*.5f+.34f)
+            for(int exit=0;exit<ExitCount763;exit++)
+                if(ExitSide763(exit)==side&&Mathf.Abs(station-ExitStation763(exit))<Boeing767.DoorWidth(exit)*.5f+.34f)
                     clear=false;
             if(clear)d.Add(station);
         }
@@ -64,12 +80,13 @@ internal sealed partial class Jet
     {
         for(int side=-1;side<=1;side+=2){
             var windows=Windows763(side);
-            var cuts=new SortedSet<float>{0,1.93f,2.41f,2.95f,3.64f,2.66f,6.10f,24.53f,29.41f,54.24f};
-            for(int k=1;k*.29f<54.24f;k++)cuts.Add(k*.29f);
-            for(int k=0;k<body763.GetLength(0);k++)cuts.Add(body763[k,0]);
+            float bayStart=BodyStation763(24.53f),bayEnd=BodyStation763(29.41f),tail=BodyStation763(54.24f);
+            var cuts=new SortedSet<float>{0,1.93f,2.41f,2.95f,3.64f,2.66f,6.10f,bayStart,bayEnd,tail};
+            for(int k=1;k*.29f<tail;k++)cuts.Add(k*.29f);
+            for(int k=0;k<body763.GetLength(0);k++)cuts.Add(BodyStation763(body763[k,0]));
             foreach(float d in windows){cuts.Add(d-.218f);cuts.Add(d+.218f);}
-            for(int i=0;i<8;i++)if(Boeing767.Side(i)==side){
-                float d=Boeing767.Entry(i),width=Boeing767.DoorWidth(i)*.5f+.043f;
+            for(int i=0;i<ExitCount763;i++)if(ExitSide763(i)==side){
+                float d=ExitStation763(i),width=Boeing767.DoorWidth(i)*.5f+.043f;
                 cuts.Add(d-width);cuts.Add(d+width);
             }
             float prior=0;
@@ -78,13 +95,13 @@ internal sealed partial class Jet
                 if(b-prior<.0001f)continue;
                 float a=prior,station=(a+b)*.5f;
                 prior=b;
-                int profileBands=station<6.7f||station>39.5f?3:1;
+                int profileBands=station<6.7f||station>BodyStation763(39.5f)?3:1;
                 void Band(int color,float min,float max,int rings)
                 {
-                    if(Profile763(station,4)<=min||Profile763(station,3)>=max)return;
+                    if(BodyProfile763(station,4)<=min||BodyProfile763(station,3)>=max)return;
                     Vector3 P(float u,float v,float inset){
                         float d=Mathf.Lerp(a,b,u);
-                        float low=Profile763(d,3),high=Profile763(d,4);
+                        float low=BodyProfile763(d,3),high=BodyProfile763(d,4);
                         float y0=Mathf.Max(min,low),y1=Mathf.Min(max,high);
                         float y=Mathf.Lerp(y0,y1,v);
                         if(y0==low)y=y1-(y1-y0)*Mathf.Cos(v*Mathf.PI*.5f);
@@ -92,20 +109,20 @@ internal sealed partial class Jet
                         return Skin763(side,d,y,inset);
                     }
                     Grid(color,profileBands,rings,(u,v)=>P(u,v,0),side<0);
-                    if(max>Boeing767.Floor&&station>3.78f&&station<45.16f)
+                    if(max>Boeing767.Floor&&station>3.78f&&station<BodyStation763(45.16f))
                         Grid(0xe1e0dc,profileBands,rings,(u,v)=>P(u,v,.155f),side>0);
                 }
                 int exit=-1;
-                for(int i=0;i<8;i++)
-                    if(Boeing767.Side(i)==side&&Mathf.Abs(station-Boeing767.Entry(i))<Boeing767.DoorWidth(i)*.5f+.043f)exit=i;
+                for(int i=0;i<ExitCount763;i++)
+                    if(ExitSide763(i)==side&&Mathf.Abs(station-ExitStation763(i))<Boeing767.DoorWidth(i)*.5f+.043f)exit=i;
                 bool glass=System.Array.Exists(windows,d=>Mathf.Abs(station-d)<.218f)||station>1.93f&&station<3.64f;
-                bool well=station>2.66f&&station<6.10f||station>24.53f&&station<29.41f;
+                bool well=station>2.66f&&station<6.10f||station>bayStart&&station<bayEnd;
                 Band(Belly,well?-2.492f:-8,-1.594f,14);
                 Band(StripePaint,-1.594f,-1.55f,2);
                 Band(SkinPaint,-1.55f,Boeing767.Sill(0),7);
                 if(exit>=0){
                     if(exit>=4)Band(SkinPaint,Boeing767.Sill(0),Boeing767.Sill(exit),6);
-                    Band(SkinPaint,Boeing767.Sill(exit)+Boeing767.DoorHeight(exit)+.065f,9,13);
+                    Band(SkinPaint,Boeing767.Sill(exit)+ExitHeight763(exit)+.065f,9,13);
                 }else{
                     Band(SkinPaint,Boeing767.Sill(0),.51f,7);
                     if(!glass)Band(SkinPaint,.51f,1.12f,5);
@@ -114,11 +131,12 @@ internal sealed partial class Jet
             }
             foreach(float d in windows)PassengerWindow763(side,d);
             Windshield763(side);
-            for(int i=0;i<8;i++)if(Boeing767.Side(i)==side)Door763(i);
+            for(int i=0;i<ExitCount763;i++)if(ExitSide763(i)==side)Door763(i);
             Begin("767 titles and access plates "+side,root,Vector3.zero);
             Titles(side);
             for(int frame=0;frame<26;frame++){
                 float d=7.37f+frame*1.52f;
+                if(d>BodyStation763(45.37f))break;
                 Grid(0xc5cbd0,1,9,(u,v)=>Skin763(side,d+.006f*u,-1.421f+2.77f*v,-.0038f),side<0);
                 for(int i=0;i<5;i++){
                     var p=Skin763(side,d,-1.391f+.148f*i,-.005f);
@@ -127,18 +145,18 @@ internal sealed partial class Jet
             }
             if(side>0){
                 Cargo763(12.08f,1.79f,1.69f);
-                Cargo763(37.19f,1.79f,1.69f);
-                Cargo763(40.64f,.96f,1.08f);
+                Cargo763(BodyStation763(37.19f),1.79f,1.69f);
+                Cargo763(BodyStation763(40.64f),.96f,1.08f);
             }
             var pitot=Skin763(side,3.66f,.276f,-.048f);
             Rod(Al,pitot,pitot+V(side*.154f,-.067f,.189f),.015f,10);
             Rod(Steel,pitot+V(side*.154f,-.067f,.189f),pitot+V(side*.151f,-.066f,.387f),.011f,9);
         }
         Begin("767 APU and anti-collision fixtures",root,Vector3.zero);
-        Rod(0x889297,V(0,1.447f,Boeing767.Z(54.24f)),V(0,1.447f,Boeing767.Z(54.301f)),.093f,24);
-        Rod(0x28323c,V(0,1.447f,Boeing767.Z(54.3f)),V(0,1.447f,Boeing767.Z(54.306f)),.066f,24);
-        BeaconFixture(Skin763(1,14.51f,2.612f),1);
-        BeaconFixture(Skin763(1,17.14f,-2.787f),-1);
+        Rod(0x889297,V(0,1.447f,Z763(BodyStation763(54.24f))),V(0,1.447f,Z763(BodyStation763(54.301f))),.093f,24);
+        Rod(0x28323c,V(0,1.447f,Z763(BodyStation763(54.3f))),V(0,1.447f,Z763(BodyStation763(54.306f))),.066f,24);
+        BeaconFixture(Skin763(1,short767?11.44f:14.51f,2.612f),1);
+        BeaconFixture(Skin763(1,BodyStation763(17.14f),-2.787f),-1);
     }
 
     void PassengerWindow763(int side,float d)
@@ -163,9 +181,11 @@ internal sealed partial class Jet
         Ring(0xd9dcda,1,.155f,true,.875f,.164f,true);
     }
 
+    static readonly float[,] pane763={{1.93f,.513f,.548f},{2.47f,.527f,1.026f},{3.03f,.581f,1.099f},{3.64f,.67f,1.101f}};
+
     void Windshield763(int side)
     {
-        float[,] pane={{1.93f,.513f,.548f},{2.47f,.527f,1.026f},{3.03f,.581f,1.099f},{3.64f,.67f,1.101f}};
+        var pane=pane763;
         for(int i=0;i<3;i++){
             float from=pane[i,0],to=pane[i+1,0];
             Vector3 P(float u,float v,float inset){

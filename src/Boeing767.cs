@@ -15,7 +15,7 @@ internal static class Boeing767
     internal const float MainRadius=.5842f,NoseRadius=.4699f;
     internal const float EngineX=7.92f,EngineStation=18.54f,EngineY=-2.526f;
     internal const float FanRadius=93*.0254f*.5f,EngineRating=60030*.00444822161526f;
-    internal const float BodyDrag=.0228f,Vmo=360f,Mmo=.86f;
+    internal const float BodyDrag=.0228f,ShortDrag=.0213f,Vmo=360f,Mmo=.86f;
     internal static readonly string[] Doors={"1L","2L","1R","2R","OW1L","OW2L","OW1R","OW2R"};
     internal static readonly string[] Flaps={"UP","1","5","15","20","25","30"};
     internal static float Z(float station)=>Datum-station;
@@ -59,10 +59,10 @@ internal static class Boeing767
         float cap=demand>=0?MaxLift(flap):1.15f;
         return Math.Max(-cap,Math.Min(cap,demand))*(1-.69f*Unit(spoiler))/(1+.78f*Math.Max(0,Math.Abs(demand)-cap));
     }
-    internal static float Drag(float lift,float flap,float spoiler,float gear,float alpha,float mach)
+    internal static float Drag(float lift,float flap,float spoiler,float gear,float alpha,float mach,bool shorter=false)
     {
         float wave=Math.Max(0,mach-.795f);
-        return BodyDrag+Area*lift*lift/((float)Math.PI*.83f*WingSpan*WingSpan)+Sample(flapDrag,flap)+
+        return (shorter?ShortDrag:BodyDrag)+Area*lift*lift/((float)Math.PI*.83f*WingSpan*WingSpan)+Sample(flapDrag,flap)+
             .143f*Unit(spoiler)+.029f*Unit(gear)+.43f*alpha*alpha+1.61f*wave*wave;
     }
     internal static int Vfe(float f)=>vfe[Math.Max(0,Math.Min(6,(int)Math.Ceiling(6*Unit(f)-.00001f)))];
@@ -82,15 +82,16 @@ internal static class Boeing767
         return Math.Max(brake,.74f*Unit((roll*side-.048f)/.952f));
     }
 
-    internal static float Thrust(float rpm,float density,float mach)=>
-        EngineRating*rpm*rpm*(float)Math.Pow(Unit(density/1.225f),.90f)*(1-.255f*Unit(mach));
+    internal static float Thrust(float rpm,float density,float mach,bool shorter=false)=>
+        (shorter?Boeing767Short.EngineRating:EngineRating)*rpm*rpm*(float)Math.Pow(Unit(density/1.225f),.90f)*(1-.255f*Unit(mach));
     internal static double Fuel(float thrust,float mach,float dt)=>thrust<=0||dt<=0?0:thrust*(.0104+.0065*Unit(mach))*dt/5;
-    internal static float Suspension(float share,float compression,float rate)
+    internal static float Suspension(float share,float compression,float rate,bool shorter=false)
     {
         if(share<=0||compression<=0)return 0;
-        float empty=Dry*9.81f;
-        float spring=compression<.12f?empty*compression/.12f:empty+(Ramp-Dry)*9.81f*(compression-.12f)/.205f;
+        float dry=shorter?Boeing767Short.Dry:Dry,ramp=shorter?Boeing767Short.Ramp:Ramp;
+        float empty=dry*9.81f;
+        float spring=compression<.12f?empty*compression/.12f:empty+(ramp-dry)*9.81f*(compression-.12f)/.205f;
         float beyond=Math.Max(0,compression-.325f);
-        return share*Math.Max(0,Math.Min(3.6f*Ramp*9.81f,spring+6400*beyond+15000*beyond*beyond-720*rate));
+        return share*Math.Max(0,Math.Min(3.6f*ramp*9.81f,spring+6400*beyond+15000*beyond*beyond-720*rate));
     }
 }

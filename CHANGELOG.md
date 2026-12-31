@@ -1,5 +1,11 @@
 # Change log
 
+## 0.0.24-alpha.1 - Boeing 767-200ER
+
+- Add the 48.51 m 767-200ER with CF6-80C2B4F engines, original flush wingtips and the 19.69 m wheelbase.
+- Add the 174-seat BusinessFirst and economy cabin with 70 opening overhead bins, working seat screens and six independent emergency slides.
+- Refit the 767 family's inner windshield liner and instrument panel finishes. Retain the twelve paints, openable deck door, wing deformation, per-side hatch override and optional lighting receiver integration.
+
 ## 0.0.23-alpha.1 - Boeing 767-300ER
 
 - Add the 54.94 m Boeing 767-300ER with a 50.88 m installed span, two CF6-80C2B6F engines and ten wheels on three articulated gear units.

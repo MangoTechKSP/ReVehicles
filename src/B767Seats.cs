@@ -40,11 +40,13 @@ internal sealed partial class Jet
 
     void Recliner763(int i)
     {
-        Boeing767Seats.Seat(i,out float x,out float z);
-        bool premium=i<Boeing767Seats.ComfortStart,comfort=!premium&&i<Boeing767Seats.MainStart;
-        float width=premium?.517f:.469f,half=width*.5f;
+        JetModel.Seat(type,i,out float x,out float z);
+        bool business=short767&&i<Boeing767Short.FirstEconomy;
+        bool premium=short767?business:i<Boeing767Seats.ComfortStart;
+        bool comfort=!short767&&!premium&&i<Boeing767Seats.MainStart;
+        float width=business?.5334f:premium?.517f:short767?.455f:.469f,half=width*.5f;
         Vector3 P(float a,float y,float d)=>V(x+a,Boeing767.Floor+y,z+d);
-        var tilt=Quaternion.Euler(premium?-12:-7,0,0);
+        var tilt=Quaternion.Euler(business?-16:premium?-12:-7,0,0);
         for(int side=-1;side<=1;side+=2){
             float edge=side*half;
             var foot=P(edge*.83f,.037f,.121f);
@@ -54,11 +56,11 @@ internal sealed partial class Jet
             CastPanel(0x596775,P(edge,.611f,.029f),V(premium?.081f:.043f,.035f,.367f),Quaternion.identity,.014f);
             Box(0x293541,P(edge*.86f,.553f,.171f),V(.022f,.038f,.043f));
         }
-        int fabric=premium?PremiumCloth763:Cloth763;
+        int fabric=business?0x374562:premium?PremiumCloth763:short767?0x334b55:Cloth763;
         WovenPad(fabric,P(0,.404f,.036f),Quaternion.Euler(-90,0,0),width,.442f,.105f,.052f,.007f);
         WovenPad(fabric,P(0,.709f,-.186f),tilt,width,.626f,.124f,.055f,.009f,.051f);
         Upholstery(SeatPlastic763,P(0,.701f,-.243f),tilt,width-.006f,.658f,.058f,.054f,.009f,.061f);
-        int head=comfort?0x9a3643:0x3b546e;
+        int head=business?0x555b70:comfort?0x9a3643:short767?0x405e6b:0x3b546e;
         WovenPad(head,P(0,.989f,-.167f),tilt,width*.83f,premium?.267f:.228f,.121f,.046f,.012f,.036f);
         for(int side=-1;side<=1;side+=2)
             WovenPad(head,P(side*width*.33f,.984f,-.117f),Quaternion.Euler(-8,side*27,0),
@@ -78,21 +80,31 @@ internal sealed partial class Jet
             Rod(Al,foot-V(.231f,0,0),foot+V(.231f,0,0),.016f,11);
             Upholstery(PremiumCloth763,foot+V(0,-.073f,.169f),Quaternion.Euler(26,0,0),.397f,.216f,.064f,.037f,.004f);
         }
-        Legend(Boeing767Seats.Label(i),P(0,1.063f,-.241f),.026f,0xe5e5de);
+        if(business){
+            var mount=P(0,.263f,.212f);
+            Rod(0x718088,mount+V(-.197f,0,0),mount+V(.197f,0,0),.024f,14);
+            WovenPad(fabric,P(0,.178f,.307f),Quaternion.Euler(42,0,0),.442f,.296f,.069f,.037f,.006f);
+            var pocket=P(0,.762f,-.335f);
+            Rod(0x596779,pocket+V(-.183f,0,0),pocket+V(.183f,0,0),.009f,13);
+            Box(0xb2b7b7,P(half*.97f,.633f,.184f),V(.037f,.019f,.096f));
+            for(int k=0;k<3;k++)Box(0x485065,P(half*.97f,.646f,.153f+.03f*k),V(.021f,.01f,.018f));
+        }
+        Legend(JetModel.SeatLabel(type,i),P(0,1.063f,-.241f),.026f,0xe5e5de);
     }
 
     void Display763(int i)
     {
-        Boeing767Seats.Seat(i,out float x,out float z);
-        bool suite=i<Boeing767Seats.PremiumStart,premium=i<Boeing767Seats.ComfortStart;
+        JetModel.Seat(type,i,out float x,out float z);
+        bool suite=!short767&&i<Boeing767Seats.PremiumStart;
+        bool premium=short767?i<Boeing767Short.FirstEconomy:i<Boeing767Seats.ComfortStart;
         float width=suite?.352f:premium?.282f:.236f;
-        Vector3 p=V(x,suite?.492f:.404f,z+(suite?.72f:.426f));
+        Vector3 p=V(x,suite?.492f:.404f,z+(suite?.72f:short767&&premium?.578f:.426f));
         Quaternion q=Quaternion.Euler(suite?11:17,0,0);
         bool backrest=false;
         if(!suite)for(int j=i-1;j>=2;j--){
-            Boeing767Seats.Seat(j,out float from,out float ahead);
+            JetModel.Seat(type,j,out float from,out float ahead);
             if(ahead-z>1.13f)break;
-            if(j<Boeing767Seats.PremiumStart||ahead-z<.63f||Mathf.Abs(from-x)>.014f)continue;
+            if(!short767&&j<Boeing767Seats.PremiumStart||ahead-z<.63f||Mathf.Abs(from-x)>.014f)continue;
             p=V(x,.397f,ahead-.323f);q=Quaternion.Euler(-7,0,0);
             backrest=true;break;
         }

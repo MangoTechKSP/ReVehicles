@@ -49,7 +49,7 @@ internal sealed partial class Jet
         var previous=root;
         Vector3 origin=Vector3.zero;
         for(int i=0;i<edges763.Length-1;i++){
-            float start=edges763[i],end=edges763[i+1],chord=Chord763((start+end)*.5f);
+            float start=edges763[i],end=short767&&i==5?23.47f:edges763[i+1],chord=Chord763((start+end)*.5f);
             Vector3 pivot=Foil763(side,start,.32f,0);
             var section=JointSurface763("767 elastic wing section "+side+" "+i,previous,origin,pivot,
                 Foil763(side,end,.32f,0),side,Surface763.Spar,start,end-start,chord);
@@ -117,7 +117,26 @@ internal sealed partial class Jet
             }
             if(i==1)Engine763(side,section,pivot);
         }
-        Winglet763(side,previous,origin);
+        if(short767)PlainTip762(side,previous,origin);else Winglet763(side,previous,origin);
+    }
+
+    void PlainTip762(int side,Transform spar,Vector3 origin)
+    {
+        var pivot=Foil763(side,23.47f,0,0);
+        Begin("767-200ER flush wing cap "+side,spar,pivot,origin);
+        Vector3 Point(float u,float t,int face)
+        {
+            float span=23.47f+(Boeing767.TipRoot-23.47f)*u*Mathf.Pow(Mathf.Max(0,Mathf.Sin(Mathf.PI*t)),.36f);
+            Vector3 p=Foil763(side,span,t,0);
+            return p+Vector3.up*(Foil763(side,span,t,face).y-p.y)*Mathf.Sqrt(Mathf.Max(0,1-u*u));
+        }
+        foreach(int face in new[]{-1,1})
+            Grid(Tip,15,28,(u,v)=>Point(u,v,face),side!=face);
+        var nav=Point(.58f,.20f,0);
+        Ball(side<0?RedLens:GreenLens,nav,V(.069f,.059f,.132f),19);
+        var flash=Point(.64f,.59f,0);
+        Ball(WingStrobe,flash,V(.066f,.050f,.094f),17);
+        Rod(0x626b71,Point(.4f,.96f,0),Point(.4f,.96f,0)+V(0,0,-.232f),.007f,8);
     }
 
     static Vector3 Tip763(int side,float rise,float t,float face)
@@ -175,8 +194,8 @@ internal sealed partial class Jet
                     position+=V(0,-.056f*node.Chord*throwFraction,-.078f*node.Chord*throwFraction);
                     break;
                 case Surface763.Spoiler:
-                    int hatch=side<0?4:6;
-                    bool protectedExit=node.HatchOverride&&(entry763[hatch]>.04f||entry763[hatch+1]>.04f);
+                    int hatch=side<0?4:short767?5:6;
+                    bool protectedExit=node.HatchOverride&&(entry763[hatch]>.04f||!short767&&entry763[hatch+1]>.04f);
                     angle=protectedExit?0:53*Boeing767.Spoiler(brake,roll,side,Ground763);
                     break;
                 case Surface763.AileronInner:angle=22*roll*side-8*throwFraction;break;

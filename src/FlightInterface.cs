@@ -242,9 +242,12 @@ public sealed partial class RVJet
         }
         if(Is767){
             for(int s=-1;s<=1;s+=2)
-                Block(new Vector3(s*1.162f,.51f,Boeing767Seats.DeckWall),new Vector3(1.63f,1.89f,.055f));
-            foreach(float station in new[]{22.24f,23.49f})
-                Block(new Vector3(0,.51f,Boeing767.Z(station)),new Vector3(1.43f,1.89f,1.02f));
+                Block(new Vector3(s*1.162f,.51f,Is762?Boeing767Short.DeckWall:Boeing767Seats.DeckWall),new Vector3(1.63f,1.89f,.055f));
+            if(Is762)Block(new Vector3(0,.51f,Boeing767Short.Z(17.98f)),new Vector3(1.43f,1.89f,1.02f));
+            else{
+                Block(new Vector3(0,.51f,Boeing767.Z(22.24f)),new Vector3(1.43f,1.89f,1.02f));
+                Block(new Vector3(0,.51f,Boeing767.Z(23.49f)),new Vector3(1.43f,1.89f,1.02f));
+            }
             return distance;
         }
         if(IsTwinBoeing){
@@ -482,9 +485,9 @@ public sealed partial class RVJet
         }else if((jet.sevenFiftySeven||jet.b767)){
             for(int k=0;k<entryNames.Length;k++){
                 var sill=jet.EntrySill(k);
-                int side=Is767?Boeing767.Side(k):Is757Long?Boeing757Long.Side(k):Boeing757.Side(k);
+                int side=Is767?jet.ExitSide763(k):Is757Long?Boeing757Long.Side(k):Boeing757.Side(k);
                 if(Mathf.Abs(ray.origin.z-sill.z)>.93f||ray.direction.x*side<.001f)continue;
-                float height=Is767?Boeing767.DoorHeight(k):Is757Long?Boeing757Long.DoorHeight(k):Boeing757.DoorHeight(k);
+                float height=Is767?jet.ExitHeight763(k):Is757Long?Boeing757Long.DoorHeight(k):Boeing757.DoorHeight(k);
                 float width=Is767?Boeing767.DoorWidth(k):Is757Long?Boeing757Long.DoorWidth(k):Boeing757.DoorWidth(k);
                 Vector3 center=sill+new Vector3(-side*.12f,height*.52f,Requested(k)&&!Is767?width*.43f:0);
                 if(Hit(center,new Vector3(.26f,Requested(k)&&!Is767?.56f:height,Requested(k)&&!Is767?.19f:width))){
@@ -511,7 +514,7 @@ public sealed partial class RVJet
             }
         }
         float forward=(jet.sevenFiftySeven||jet.b767)?jet.passage.Wall:jet.original?15.30f:jet.six||jet.cl500?15.17f:jet.cl400?14.65f:jet.er?ErSeats.FrontLav:jet.seven||jet.cl300?SevenSeats.FrontLav:jet.ng?NGSeats.FrontLav:airbus?15.22f:max8?14.73f:14.22f;
-        float rear=jet.b767?Boeing767.Z(Boeing767Seats.AftWall):jet.sevenFiftySeven?(Is757Long?Boeing757Long.Z(Boeing757Long.AftWall):Boeing757.Z(Boeing757Seats.AftWall)):jet.xlr?XlrSeats.RearLav:jet.original?OriginalSeats.RearPartition:jet.six?SixSeats.RearLav:jet.cl500?FiveSeats.RearLav:jet.cl400?FourSeats.RearLav:jet.classic?ClassicSeats.RearLav:jet.er?ErSeats.RearLav:jet.a318?A318Seats.RearPartition:jet.a319n?Neo19Seats.RearPartition:jet.a319?A319Seats.RearPartition:jet.seven||jet.cl300?SevenSeats.RearLav:jet.ng?NGSeats.RearLav:jet.ceo?CeoSeats.RearLav:acf?-14.65f:airbus?-7.60f:max8?-9.89f:-12.06f;
+        float rear=jet.short767?Boeing767Short.Z(Boeing767Short.AftWall):jet.b767?Boeing767.Z(Boeing767Seats.AftWall):jet.sevenFiftySeven?(Is757Long?Boeing757Long.Z(Boeing757Long.AftWall):Boeing757.Z(Boeing757Seats.AftWall)):jet.xlr?XlrSeats.RearLav:jet.original?OriginalSeats.RearPartition:jet.six?SixSeats.RearLav:jet.cl500?FiveSeats.RearLav:jet.cl400?FourSeats.RearLav:jet.classic?ClassicSeats.RearLav:jet.er?ErSeats.RearLav:jet.a318?A318Seats.RearPartition:jet.a319n?Neo19Seats.RearPartition:jet.a319?A319Seats.RearPartition:jet.seven||jet.cl300?SevenSeats.RearLav:jet.ng?NGSeats.RearLav:jet.ceo?CeoSeats.RearLav:acf?-14.65f:airbus?-7.60f:max8?-9.89f:-12.06f;
         if((jet.jumbo||ray.origin.z<forward&&ray.origin.z>rear)&&walk.Seat<0){
             int capacity=JetModel.Capacity(aircraft),firstEconomy=JetModel.FirstEconomy(aircraft);
             for(int i=2;i<capacity;i++){

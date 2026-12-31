@@ -2,10 +2,11 @@ using UnityEngine;
 
 public sealed partial class RVJet
 {
-    bool Is767=>aircraft==Airliner.B763;
+    bool Is762=>aircraft==Airliner.B762;
+    bool Is767=>JetModel.Is767(aircraft);
     bool IsTwinBoeing=>JetModel.Is757(aircraft)||Is767;
     bool Is757Long=>aircraft==Airliner.B753;
-    int ExitMask757=>Is757Long?4095:255;
+    int ExitMask757=>Is757Long?4095:Is762?63:255;
     [KSPField(isPersistant=true)] public int cutoff757;
     [KSPField(isPersistant=true)] public float spool757L,spool757R;
     [KSPField(isPersistant=true)] public float overwing753L1,overwing753L2,overwing753R1,overwing753R2;
@@ -29,7 +30,7 @@ public sealed partial class RVJet
         GUILayout.EndHorizontal();
         for(int row=4;row<entryNames.Length;row+=4){
             GUILayout.BeginHorizontal();
-            for(int i=row;i<row+4;i++)
+            for(int i=row;i<Mathf.Min(row+4,entryNames.Length);i++)
                 if(GUILayout.Button(entryNames[i]+(Requested(i)?" -":" +")))ToggleEntry(i);
             GUILayout.EndHorizontal();
         }
@@ -75,7 +76,7 @@ public sealed partial class RVJet
             bool available=engine&&(cutoff757&(1<<i))==0;
             float rpm=JumboModel.Spool(i+1,i==0?spool757L:spool757R,available,throttle,dt);
             if(i==0)n1Left=rpm;else n1Right=rpm;
-            force757[i]=available?(Is767?Boeing767.Thrust(rpm,rho,mach757):Boeing757.Thrust(rpm,rho,mach757,Is757Long)):0;
+            force757[i]=available?(Is767?Boeing767.Thrust(rpm,rho,mach757,Is762):Boeing757.Thrust(rpm,rho,mach757,Is757Long)):0;
             demand757[i]=Is767?Boeing767.Fuel(force757[i],mach757,dt):Boeing757.Fuel(force757[i],mach757,dt);
             total+=demand757[i];
         }

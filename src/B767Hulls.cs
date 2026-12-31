@@ -14,7 +14,8 @@ internal sealed partial class Jet
         }
         void Section(float a,float b,float y,float radius)
         {
-            var shape=Place("767 fuselage collider",V(0,y,Boeing767.Z((a+b)*.5f))).gameObject.AddComponent<CapsuleCollider>();
+            a=BodyStation763(a);b=BodyStation763(b);
+            var shape=Place("767 fuselage collider",V(0,y,Z763((a+b)*.5f))).gameObject.AddComponent<CapsuleCollider>();
             shape.direction=2;
             shape.radius=radius;
             shape.height=b-a;
@@ -54,8 +55,8 @@ internal sealed partial class Jet
                 int section=j;
                 Vector3 Point(float u,float angle)
                 {
-                    float d=Mathf.Lerp(body763[section-1,0],body763[section,0],u);
-                    float center=Profile763(d,2),rim=Profile763(d,angle<0?3:4);
+                    float d=Mathf.Lerp(BodyStation763(body763[section-1,0]),BodyStation763(body763[section,0]),u);
+                    float center=BodyProfile763(d,2),rim=BodyProfile763(d,angle<0?3:4);
                     return Skin763(side,d,Mathf.Lerp(center,rim,Mathf.Abs(Mathf.Sin(angle))));
                 }
                 Grid(SkinPaint,2,9,(u,v)=>Point(u,Mathf.Lerp(-.49f,Mathf.PI*.5f,v)),side<0);
@@ -68,7 +69,7 @@ internal sealed partial class Jet
             foreach(int face in new[]{-1,1}){
                 Grid(Al,12,6,(u,v)=>Foil763(side,Mathf.Lerp(2.49f,Boeing767.TipRoot,u),v,face),side!=face);
                 Grid(Al,8,5,(u,v)=>Stab763(side,9.31f*u,v,face),side!=face);
-                Grid(Tip,7,4,(u,v)=>Tip763(side,u,v,face),side!=face);
+                if(!short767)Grid(Tip,7,4,(u,v)=>Tip763(side,u,v,face),side!=face);
             }
             Grid(Fin,9,6,(u,v)=>Fin763(u,v,side),side>0);
             Vector3 lip=Lip763(side);
