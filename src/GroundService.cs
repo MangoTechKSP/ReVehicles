@@ -10,10 +10,11 @@ public sealed partial class RVJet
     string serviceNote="",airportCode="";
     Vector2 panelScroll;
     bool SlidesOut=>slideMask!=0;
-    int WingExitMask=>Is772?0xa0:Is777?0x120:IsJumbo?0x90:Is757Long?0xf00:Is762?0x30:Is767?0xf0:0;
+    int WingExitMask=>Is388?(1<<5)|(1<<8)|(1<<11)|(1<<14):Is772?0xa0:Is777?0x120:IsJumbo?0x90:Is757Long?0xf00:Is762?0x30:Is767?0xf0:0;
     bool WingSlides=>(slideMask&WingExitMask)!=0;
     float LeafTravel(int k)
     {
+        if(Is388)return entryPosition388[k];
         switch(k){
             case 0:return doorL1;case 1:return doorL2;case 2:return doorR1;case 3:return doorR2;
             case 4:return doorL3;case 5:return doorL4;case 6:return doorL5;
@@ -38,7 +39,7 @@ public sealed partial class RVJet
     }
     void RestoreSlides(Jet jet)
     {
-        slideMask&=jet.jumbo?1023:IsTwinBoeing?ExitMask757:15;
+        slideMask&=Is388?65535:jet.concorde?63:jet.jumbo?1023:IsTwinBoeing?ExitMask757:15;
         if(!HighLogic.LoadedSceneIsFlight||gear<.999f||retract)slideMask=0;
         if(!SlidesOut)return;
         for(int i=0;i<entryNames.Length;i++)if(LeafTravel(i)<.985f)slideMask&=~(1<<i);

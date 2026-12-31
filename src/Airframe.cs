@@ -18,7 +18,20 @@ internal static class Airframe
         foreach(var c in stockColliders)c.enabled=false;
         foreach(var t in jet.root.GetComponentsInChildren<Transform>())t.gameObject.layer=part.gameObject.layer;
         bool airbus=JetModel.IsAirbus(type),acf=jet.acf;
-        if(jet.jumbo){
+        if(jet.a388){
+            for(int d=4;d<=65;d+=4){
+                var half=jet.HullSection388(d);
+                Hull(jet.root,new Vector3(0,half.y,Airbus380.Z(d)),new Vector3(half.x,half.z,3.98f));
+            }
+            for(int i=0;i<4;i++){
+                float x=Airbus380.EngineX(i)*(i<2?-1:1);
+                Hull(jet.root,new Vector3(x,Airbus380.EngineY(i),Airbus380.Z(Airbus380.EngineStation(i)+2.5f)),new Vector3(2.84f,2.62f,4.81f));
+            }
+            foreach(int side in new[]{-1,1}){
+                Hull(jet.root,new Vector3(side*12.4f,-.55f,Airbus380.Z(31.5f)),new Vector3(17.7f,.71f,8.24f),Quaternion.Euler(0,side*23,side*6));
+                Hull(jet.root,new Vector3(side*28.3f,1.03f,Airbus380.Z(40.9f)),new Vector3(17.5f,.39f,4.82f),Quaternion.Euler(0,side*31,side*5));
+            }
+        }else if(jet.jumbo){
             jet.JumboHulls();
         }else if(jet.concorde){
             jet.CollidersC();
@@ -81,7 +94,13 @@ internal static class Airframe
             var placement=new GameObject("Gear placement bounds").transform;
             placement.SetParent(jet.root,false);
             placement.gameObject.layer=jet.root.gameObject.layer;
-            if(jet.jumbo){
+            if(jet.a388){
+                for(int i=0;i<5;i++){
+                    float length=(Airbus380.Axles(i)-1)*Airbus380.AxlePitch(i)+.36f;
+                    Hull(placement,new Vector3(Airbus380.GearX(i),Airbus380.Ground+.049f,Airbus380.GearZ(i)),
+                        new Vector3(.49f,.098f,length));
+                }
+            }else if(jet.jumbo){
                 for(int i=0;i<5;i++){
                     Hull(placement,new Vector3(jet.intercontinental?Intercontinental.GearX(i):JumboModel.Track(i),-5.43f,
                         jet.intercontinental?Intercontinental.GearZ(i):JumboModel.Station(i)),new Vector3(.32f,.10f,i==0?.19f:1.48f));
@@ -140,12 +159,12 @@ internal static class Airframe
         Vector3 midpoint=j.original?root.TransformPoint(0,0,21.06f-JetModel.OriginalLength*.5f):j.six?root.TransformPoint(0,0,21.06f-JetModel.SixLength*.5f):j.clSeries?root.TransformPoint(0,0,21.06f-(j.cl500?JetModel.FiveLength:j.cl400?JetModel.FourLength:JetModel.ClLength)*.5f):j.a318?root.TransformPoint(0,0,21.06f-JetModel.A318Length*.5f):(j.a319||j.a319n)?root.TransformPoint(0,0,21.06f-JetModel.A319Length*.5f):j.seven?root.TransformPoint(0,0,JetModel.SevenTailShift*.5f):j.longBus?root.TransformPoint(0,0,-1.195f):j.shortBoeing?root.TransformPoint(0,0,1.325f):root.position;
         float range=cam?Vector3.Distance(cam.transform.position,midpoint):float.PositiveInfinity;
         float height=cam?(cam.orthographic?cam.orthographicSize:range*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f)):0;
-        float halfExtent=j.concorde?ConcordeSystems.Datum:j.a333?Airbus333.Datum:j.dreamliner?(j.stretch787?Boeing78X.Length-Boeing789.Datum:Boeing789.Datum):j.b777?Mathf.Max(j.Datum777,(j.short777?Boeing772.Length:Boeing777.Length)-j.Datum777):j.short767?Boeing767Short.Length*.5f:j.b767?Boeing767.Datum:j.sevenFiftySeven?(j.long757?Boeing757Long.Length:Boeing757.Length)*.5f:j.jumbo?(j.intercontinental?Intercontinental.Length:JumboModel.Length)*.5f:j.original?JetModel.OriginalLength*.5f:j.clSeries?(j.cl500?JetModel.FiveLength:j.cl400?JetModel.FourLength:JetModel.ClLength)*.5f:j.er?JetModel.ErLength*.5f:j.a319n?JetModel.Neo19Span*.5f:j.shortBus?JetModel.A319Span*.5f:j.plainNg?JetModel.SevenSpan*.5f:j.longBus?22.255f:j.shortBoeing?19.735f:21.06f;
+        float halfExtent=j.a388?Airbus380.Datum:j.concorde?ConcordeSystems.Datum:j.a333?Airbus333.Datum:j.dreamliner?(j.stretch787?Boeing78X.Length-Boeing789.Datum:Boeing789.Datum):j.b777?Mathf.Max(j.Datum777,(j.short777?Boeing772.Length:Boeing777.Length)-j.Datum777):j.short767?Boeing767Short.Length*.5f:j.b767?Boeing767.Datum:j.sevenFiftySeven?(j.long757?Boeing757Long.Length:Boeing757.Length)*.5f:j.jumbo?(j.intercontinental?Intercontinental.Length:JumboModel.Length)*.5f:j.original?JetModel.OriginalLength*.5f:j.clSeries?(j.cl500?JetModel.FiveLength:j.cl400?JetModel.FourLength:JetModel.ClLength)*.5f:j.er?JetModel.ErLength*.5f:j.a319n?JetModel.Neo19Span*.5f:j.shortBus?JetModel.A319Span*.5f:j.plainNg?JetModel.SevenSpan*.5f:j.longBus?22.255f:j.shortBoeing?19.735f:21.06f;
         float pixels=cam&&height>.001f?halfExtent*cam.pixelHeight/height:float.PositiveInfinity;
         j.Range(pixels,exploring);
         // All passenger panes are opaque on their exterior faces. Avoid
         // allocating the large two-deck interior on a sealed, parked 747.
-        bool visible=exploring||(j.jumbo?range<39&&j.JumboOpen:j.concorde?range<28&&j.ConcordeOpen:j.a333?range<34&&j.EntryOpen333:j.dreamliner?range<36&&j.EntryOpen789:j.b777?range<39&&j.EntryOpen77w:j.b767?range<32&&j.EntryOpen763:j.sevenFiftySeven?range<28&&j.EntryOpen757:range<25);
+        bool visible=exploring||(j.a388?range<42&&j.EntryOpen388:j.jumbo?range<39&&j.JumboOpen:j.concorde?range<28&&j.ConcordeOpen:j.a333?range<34&&j.EntryOpen333:j.dreamliner?range<36&&j.EntryOpen789:j.b777?range<39&&j.EntryOpen77w:j.b767?range<32&&j.EntryOpen763:j.sevenFiftySeven?range<28&&j.EntryOpen757:range<25);
         j.ShowCabin(visible);
         if(visible&&!exploring)j.ConfigureView(false);
     }

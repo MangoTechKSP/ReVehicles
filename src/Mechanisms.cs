@@ -42,6 +42,7 @@ internal sealed partial class Jet
     }
     internal void ResetContacts(float dt)
     {
+        if(a388){ClearGear388(dt);return;}
         if(jumbo){JumboResetContacts(dt);return;}
         if(b777){ClearGearContacts77w(dt);return;}
         if(dreamliner){ClearGear789(dt);return;}
@@ -210,6 +211,11 @@ internal sealed partial class Jet
             return;
         }
         if(cabin&&cabin.gameObject.activeInHierarchy)JumboStepBins(dt);
+        if(a388){
+            Pose388Doors();Pose388Gear(gear,dt);PoseWing388(pitch,roll,yaw,flap,spoiler,wings);Pose388Engines(dt);
+            if(cabin&&cabin.gameObject.activeInHierarchy)PoseDeck388(roll,pitch,gear,flap,spoiler);
+            return;
+        }
         if(concorde){
             GearPoseC(gear,dt);PoseC(pitch,roll,yaw,wings,dt);
             if(cabin&&cabin.gameObject.activeInHierarchy){ConcordeDeckPose(pitch,roll);StepTrays(dt);}

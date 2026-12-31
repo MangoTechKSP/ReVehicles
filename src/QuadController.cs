@@ -3,6 +3,9 @@ using UnityEngine;
 
 public sealed partial class RVJet
 {
+    bool Is388=>aircraft==Airliner.A388;
+    bool IsQuad=>Is388||IsJumbo||IsConcorde;
+    readonly float[] entryPosition388=new float[Airbus380.ExitCount];
     bool IsJumbo=>JetModel.IsJumbo(aircraft);
     bool IsIntercontinental=>aircraft==Airliner.B748;
     bool JumboGuidancePower=>engine&&quadCutoff==0&&
@@ -13,7 +16,7 @@ public sealed partial class RVJet
     readonly float[] quadForce=new float[4];
     readonly double[] quadDemand=new double[4];
     float quadCas,quadMach;
-    float FlapCommand=>IsConcorde?0:Is333?Airbus333.FlapTarget(detent,slatsOnly):Is787?Boeing789.Target(detent):IsJumbo||IsTwinBoeing?JumboModel.FlapTarget(detent):airbus?detent*.25f:JetModel.FlapTarget(detent);
+    float FlapCommand=>IsConcorde?0:Is388?Airbus380.FlapTarget(detent,slatsOnly):Is333?Airbus333.FlapTarget(detent,slatsOnly):Is787?Boeing789.Target(detent):IsJumbo||IsTwinBoeing?JumboModel.FlapTarget(detent):airbus?detent*.25f:JetModel.FlapTarget(detent);
 
     void RestoreQuad(Jet jet)
     {
@@ -24,6 +27,10 @@ public sealed partial class RVJet
         doorL3=Safe(doorL3);doorL4=Safe(doorL4);doorL5=Safe(doorL5);
         doorR3=Safe(doorR3);doorR4=Safe(doorR4);doorR5=Safe(doorR5);
         if(IsJumbo)AdvanceQuadExits(0);
+        else if(Is388){
+            for(int i=0;i<entryPosition388.Length;i++)entryPosition388[i]=Requested(i)?1:0;
+            Sync388(jet);
+        }
         else SyncConcorde(jet);
         QuadSignals(jet);
     }
@@ -49,7 +56,7 @@ public sealed partial class RVJet
     }
     void QuadFuelSwitch(int index)
     {
-        if((!IsJumbo&&!IsConcorde)||index<0||index>3)return;
+        if(!IsQuad||index<0||index>3)return;
         quadCutoff^=1<<index;
         if(AutopilotOn&&quadCutoff!=0)director.Disconnect("Fuel switch");
     }
@@ -59,11 +66,29 @@ public sealed partial class RVJet
         for(int i=0;i<4;i++)
             if(GUILayout.Button((i+1)+((quadCutoff&(1<<i))!=0?" CUT":" RUN")))QuadFuelSwitch(i);
         GUILayout.EndHorizontal();
-        GUILayout.BeginHorizontal();
-        for(int k=4;k<10;k++)
-            if(GUILayout.Button(entryNames[k]+(Requested(k)?" -":" +")))ToggleEntry(k);
-        GUILayout.EndHorizontal();
+        for(int start=4;start<entryNames.Length;start+=6){
+            GUILayout.BeginHorizontal();
+            for(int k=start;k<Math.Min(start+6,entryNames.Length);k++)
+                if(GUILayout.Button(entryNames[k]+(Requested(k)?" -":" +")))ToggleEntry(k);
+            GUILayout.EndHorizontal();
+        }
     }
+    void AdvanceExits388(float dt)
+    {
+        for(int i=0;i<entryPosition388.Length;i++){
+            entryPosition388[i]=JetModel.LeafStep(entryPosition388[i],entryMask,i,dt);
+            door=Mathf.Max(door,entryPosition388[i]);
+        }
+    }
+
+    void Sync388(Jet jet)
+    {
+        QuadSignals(jet);
+        jet.Mach388=quadMach;jet.Reverse388=reverse.Extension;
+        jet.GroundSpoilers388=contact&&loadedMains==3;
+        Array.Copy(entryPosition388,jet.entryTravel388,entryPosition388.Length);
+    }
+
     float QuadPower(Jet jet,Rigidbody body,float throttle,float rho,float dt)
     {
         if(jet==null){engine=false;return 0;}
@@ -71,11 +96,13 @@ public sealed partial class RVJet
         float sum=0;
         for(int i=0;i<4;i++){
             bool running=engine&&(quadCutoff&(1<<i))==0;
-            float n=JumboModel.Spool(i,jet.jumboN1[i],running,throttle,dt);
+            float n=Is388?JetModel.Approach(jet.jumboN1[i],running?.205f+.795f*throttle:0,dt,7.4f):
+                JumboModel.Spool(i,jet.jumboN1[i],running,throttle,dt);
             jet.jumboN1[i]=n;
             sum+=n;
-            quadForce[i]=running?JumboModel.EngineThrust(n,rho,quadMach,IsIntercontinental):0;
-            quadDemand[i]=JumboModel.FuelDemand(quadForce[i],dt,quadMach,IsIntercontinental);
+            quadForce[i]=running?(Is388?Airbus380.Thrust(n,rho,quadMach):JumboModel.EngineThrust(n,rho,quadMach,IsIntercontinental)):0;
+            quadDemand[i]=Is388?Airbus380.Fuel(quadForce[i],dt,quadMach):JumboModel.FuelDemand(quadForce[i],dt,quadMach,IsIntercontinental);
+            if(Is388&&Airbus380.Reverses(i))quadForce[i]=reverse.Axial(quadForce[i]);
             total+=quadDemand[i];
         }
         quadN1A=jet.jumboN1[0];quadN1B=jet.jumboN1[1];
@@ -87,7 +114,7 @@ public sealed partial class RVJet
         if(supplied>0)part.AddThermalFlux(JetModel.HeatKw(supplied,dt));
         for(int i=0;i<4;i++)jet.jumboFlow[i]=JumboModel.FuelFlow(quadDemand[i]*fraction,dt);
         // Pair differences keep symmetric thrust exactly torque-free.
-        float arm(int index)=>IsIntercontinental?Intercontinental.EngineSpan(index):JumboModel.EngineX(index);
+        float arm(int index)=>Is388?Airbus380.EngineX(index):IsIntercontinental?Intercontinental.EngineSpan(index):JumboModel.EngineX(index);
         float yaw=(quadForce[0]-quadForce[3])*arm(3)+(quadForce[1]-quadForce[2])*arm(2);
         body.AddTorque(model.up*(yaw*fraction));
         return (quadForce[0]+quadForce[3]+quadForce[1]+quadForce[2])*fraction;

@@ -53,7 +53,7 @@ Each row is one aircraft. The order prioritizes the first pair, then common deri
 | 32 | P2 | A330-900 | 45-80 | Trent 7000, wingtip and Airspace cabin |
 | 33 | P2 | A340-300 | 75-120 | Four engines and center gear |
 | 34 | P2 | A340-600 | 75-125 | Stretched fuselage, larger wing and four-wheel center bogie |
-| 35 | P2 | A380-800 | 130-210 | Two complete decks, stairs, body gear and cabin culling |
+| 35 | P2 | [A380-841](A380-841.md) | 130-210 | Engineering preview. Original 38A cabin, two stairways, four Trent 970-84s, five landing gear assemblies and cabin culling |
 | 36 | P2 | A350-900 | 85-135 | Wing twist, deck and Trent XWB |
 | 37 | P3 | 707-320B | 80-130 | Early jet wing, vents, JT3D and flight engineer station |
 | 38 | P3 | 727-200 Advanced | 85-140 | S-duct, T-tail, aft stairs and triple-slotted flaps |

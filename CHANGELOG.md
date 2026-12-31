@@ -1,5 +1,13 @@
 # Change log
 
+## 0.1.1-alpha.1 - Airbus A380-841
+
+- Add the A380-841 with four Trent 970-84 engines, reverse on the two inboard engines and spatial engine sound.
+- Model the dual passenger decks, 469 labeled seats, 122 opening bins, front and aft stairs, 16 plug doors and escape slides.
+- Add the eight flight display positions with selectable ECAM pages, dual pilot viewpoints, basic autopilot controls and a normally closed deck door.
+- Couple elastic wings and independently controlled surfaces to aerodynamic load. Simulate the five gear assemblies, taxi steering and contact response.
+- Add a separate distance mesh and build interior geometry on demand. Add a bilingual aircraft guide.
+
 ## 0.1.0-alpha.2 - Impact fragmentation, smoke and fire
 
 - Scale tearing, crumpling and debris count with the contact location and impact speed. Give torn panels exposed alloy backs and irregular edges.

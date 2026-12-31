@@ -1,5 +1,15 @@
 # Flight readiness
 
+## 0.1.1-alpha.1 - Airbus A380-841
+
+- Unity measured approximately 72.8 m length, 79.9 m span and 24.2 m height. The rig check counted four engines, 22 tires, six ailerons, 16 spoilers and 16 exit doors.
+- ModelTests exercised the dry and ramp oleo loads, low-speed body-gear steering, inboard reverse, flap and speed limits, and static and loaded wing bend. Walkthrough checks covered all 469 seat departures and both stair runs across 32 airframes and 6,345 passenger positions.
+- Unity counted 257 main-deck seats, 212 upper-deck seats, 122 bins and 16 slide deployments. It also measured 786,164 close exterior vertices, 9,854 distant vertices and approximately 1.49 million interior vertices generated on demand.
+- LinkTests checked optional FAR and ReAtmo behavior. The Unity harness submitted and culled lamp samples through the current ReAtmo receiver for all 32 typed aircraft.
+- The 34-file package passed reproducibility, clean and upgrade extraction and ten malformed-archive checks.
+
+KSP 1.12.5 was not launched. In-game flight and gear contact, populated native crew, custom terrain, mod combinations, positional mix and frame time still need a permitted test. The A380’s systems are reduced-order estimates. Full FMS and OIS, individual overhead system functions and further cockpit and cabin refitting remain open. See the [A380-841 aircraft guide](A380-841.md).
+
 ## 0.1.0-alpha.2 - Impact fragmentation, smoke and fire
 
 - The Unity Concorde fixture checks that a severe strike produces more collidable fragments than a weak strike at the same point. The severe test produced 28 bodies, including more than four detached skin patches. It checked retained render geometry, aggregate mass, linear momentum, gravity, forward motion and runway contact.

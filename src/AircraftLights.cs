@@ -55,6 +55,13 @@ internal sealed partial class Jet
 
     void TailCluster()
     {
+        if(a388){
+            var tail=X388(0,1.927f,72.72f);
+            Ball(RearWhite,tail,V(.061f,.042f,.056f),21);
+            aftStrobe=tail+V(0,.131f,.034f);
+            Ball(TailFlash,aftStrobe,V(.062f,.045f,.058f),21);
+            return;
+        }
         if(concorde){
             var lens=C(0,.207f,ConcordeSystems.Length-.037f);
             Ball(RearWhite,lens,V(.042f,.033f,.043f),18);
@@ -168,7 +175,10 @@ internal sealed partial class Jet
         }
         Begin("External lighting fixtures",root,Vector3.zero);
         TailCluster();
-        if(!concorde&&!jumbo&&!sevenFiftySeven&&!b767&&!b777&&!dreamliner&&!a333){
+        if(a388){
+            BeaconFixture(X388(0,Shell388(26.69f,4),26.69f),1);
+            BeaconFixture(X388(0,Shell388(17.49f,3),17.49f),-1);
+        }else if(!concorde&&!jumbo&&!sevenFiftySeven&&!b767&&!b777&&!dreamliner&&!a333){
             float crown=neo?4.17f+NeoWing:1.8f;
             float keel=neo?6.07f+NeoWing:5.46f+WingShift;
             BeaconFixture(Skin(1,crown,Mathf.PI*.5f),1);
@@ -194,15 +204,18 @@ internal sealed partial class Jet
         }
         for(int i=0;i<2;i++){
             int s=i==0?-1:1;
-            Vector3 wing=concorde?FoilC(s,6.074f,.151f,1):a333?Foil333(s,Airbus333.EngineX,.073f,1):dreamliner?Foil789(s,9.91f,.073f,1):b777?Foil77w(s,10.66f,.078f,1):b767?Foil763(s,8.72f,.071f,1):sevenFiftySeven?Foil757(s,6.6f,.071f,1):jumbo?JumboFoil(s,9.5f,0,0):neo?V(s*6,-.40f,7+NeoWing):V(s*5.2f,-.2f,4.6f+WingShift);
-            var p=concorde?SkinC(s,14.66f,.427f,-.040f):a333?Skin333(s,18.78f,-.115f,-.037f):dreamliner?Skin789(s,17.55f,.181f,-.039f):b777?BodySkin777(s,WingStation777(22.82f),.203f,-.054f):b767?Skin763(s,short767?13.24f:16.31f,.268f,-.05f):sevenFiftySeven?Skin757(s,ShipStation757(14.91f),.302f,-.047f):jumbo?JumboSide(s,17.69f,-.034f,-.034f):Skin(s,12.56f,.074f,.032f);
+            Vector3 wing=a388?Foil388(s,Airbus380.InnerEngine,.119f,1):concorde?FoilC(s,6.074f,.151f,1):a333?Foil333(s,Airbus333.EngineX,.073f,1):dreamliner?Foil789(s,9.91f,.073f,1):b777?Foil77w(s,10.66f,.078f,1):b767?Foil763(s,8.72f,.071f,1):sevenFiftySeven?Foil757(s,6.6f,.071f,1):jumbo?JumboFoil(s,9.5f,0,0):neo?V(s*6,-.40f,7+NeoWing):V(s*5.2f,-.2f,4.6f+WingShift);
+            var p=a388?Skin388(s,17.81f,-.44f,-.036f):concorde?SkinC(s,14.66f,.427f,-.040f):a333?Skin333(s,18.78f,-.115f,-.037f):dreamliner?Skin789(s,17.55f,.181f,-.039f):b777?BodySkin777(s,WingStation777(22.82f),.203f,-.054f):b767?Skin763(s,short767?13.24f:16.31f,.268f,-.05f):sevenFiftySeven?Skin757(s,ShipStation757(14.91f),.302f,-.047f):jumbo?JumboSide(s,17.69f,-.034f,-.034f):Skin(s,12.56f,.074f,.032f);
             Optical(2+i,p,wing,InspectLens,.068f,42,jumbo?28:16);
-            if(approach[i]&&!concorde&&!jumbo&&!neo&&!sevenFiftySeven&&!b767&&!b777&&!dreamliner){
+            if(approach[i]&&!a388&&!concorde&&!jumbo&&!neo&&!sevenFiftySeven&&!b767&&!b777&&!dreamliner){
                 var lamp=approach[i].transform;
                 var lens=root.InverseTransformPoint(lamp.position)+V(.161f*s,-.045f,.006f);
                 Optical(i,lens,lens+V(.69f*s,-.095f,1),TurnLens,.065f,35,78);
             }
-            if(concorde){
+            if(a388){
+                var lens=X388(s*5.46f,3.02f,61.82f);
+                Optical(4+i,lens,X388(.13f*s,10.22f,64.91f),LogoLamp,.088f,61,19);
+            }else if(concorde){
                 var lens=SkinC(s,52.84f,.762f,-.030f);
                 Optical(4+i,lens,TailC(s,.52f,.55f),LogoLamp,.061f,64,13);
             }else if(a333){
@@ -233,7 +246,7 @@ internal sealed partial class Jet
 
     internal void ExtendedLights(bool strobe,bool turn,bool inspect,bool logo,float gear,bool onGround=true)
     {
-        lightsGround=(!concorde&&!jumbo&&!sevenFiftySeven&&!b767&&!b777&&!dreamliner&&!a333)||onGround;
+        lightsGround=(!a388&&!concorde&&!jumbo&&!sevenFiftySeven&&!b767&&!b777&&!dreamliner&&!a333)||onGround;
         separateStrobes=true;strobesSelected=strobe;logoSelected=logo;
         for(int i=0;i<6;i++){
             bool wanted=!distant&&(i<2?turn&&lightsGround&&gear>.985f:i<4?inspect:logo);

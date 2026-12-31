@@ -27,6 +27,12 @@ internal sealed class DeckPassage
             Direction=1;Station=Wall+.006f;
             return;
         }
+        if(type==Airliner.A388){
+            wideDeck=true;
+            Wall=Airbus380.Bulkhead;Floor=Airbus380.PilotFloor;Header=Floor+1.908f;
+            Direction=1;Station=Wall+.006f;
+            return;
+        }
         if(type==Airliner.A333){
             wideDeck=true;
             Wall=Airbus333Seats.DeckWall;Floor=Airbus333.Floor(Wall);Header=Floor+1.932f;

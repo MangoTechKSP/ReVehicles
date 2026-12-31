@@ -314,6 +314,25 @@ internal static class PassageTests
             if(JetModel.Is787(type)){Walk787(type);continue;}
             if(type==Airliner.Concorde){WalkConcorde();continue;}
             if(type==Airliner.A333){Walk333();continue;}
+            if(type==Airliner.A388){
+                for(int i=2;i<A388Seats.Capacity;i++){
+                    var place=A388Seats.Seat(i);
+                    Require(JetModel.WalkClear(type,place.Aisle,place.Y+1.37f,place.Z),type,"38A passenger aisle");
+                }
+                foreach(bool rearStair in new[]{false,true}){
+                    float start=rearStair?A388Seats.AftStart:A388Seats.FrontStart,end=rearStair?A388Seats.AftEnd:A388Seats.FrontEnd;
+                    float y=Airbus380.MainFloor+1.39f,old=start;
+                    for(int i=1;i<=120;i++){
+                        float next=start+(end-start)*i/120f,x=A388Seats.StairX(rearStair,i/120f);
+                        y=A388Seats.WalkHeight(x,y,old,next);
+                        Require(A388Seats.Clear(x,y,Airbus380.Z(next)),type,"38A stair passage");
+                        old=next;
+                    }
+                    Require(Math.Abs(y-Airbus380.UpperFloor-1.39f)<.004f,type,"38A stair vertical clearance");
+                }
+                Console.WriteLine("A380-841: 469 seat departures and two stair runs.");
+                continue;
+            }
             if(JetModel.Is767(type)){Walk767(type);continue;}
             aircraft++;
             var d = new DeckPassage(type);

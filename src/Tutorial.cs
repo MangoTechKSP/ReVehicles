@@ -65,6 +65,13 @@ public sealed partial class RVJet
         {"客舱与机组","用 Explore cabin 走动，按住右键转视角。默认关闭的驾驶舱门可以从两侧打开。机体面板可直接切换到飞行工程师座位。","Cabin and crew","Use Explore cabin to move and hold the right mouse button to look. Open the normally closed flight deck door from either side. The aircraft panel also opens the flight engineer view."}
     };
 
+    static readonly string[,] A380Pages={
+        {"驾驶舱与起动","在飞机库内单独放置 A380-841 并指派飞行员。关闭舱门，设置停车刹车。在机体面板检查四台发动机的燃油开关。","Flight deck and start","Place the A380-841 alone in the SPH and assign a pilot. Close the entrances and set the parking brake. Check all four fuel switches in the aircraft panel."},
+        {"客舱与登机","选择 Explore cabin。Walk 模式用 WASD 走动，按住鼠标右键改变视角。前后楼梯连接上下客舱，驾驶舱门默认关闭，可从两侧开启。","Cabin and boarding","Select Explore cabin. Use WASD in Walk mode and drag with the right mouse button to look. The forward and aft stairs link the decks. Open the normally closed flight deck door from either side."},
+        {"地面与反推","飞机共有五组起落架。低速时机身主轮后轴随前轮转向。内侧两台发动机有反推。滑梯须在停机、放轮并设好刹车后通过地面服务展开。","Ground operation","Five landing-gear assemblies support the aircraft. The body-gear rear axles steer at taxi speed. The inboard engines carry the reversers. Deploy slides through Ground services with the aircraft stopped, gear down and parking brake set."},
+        {"飞行与仪表","遮光罩可调整空速、航向、高度并启用模组自动驾驶。下方舱门、飞行操纵和起落架按钮切换相应 ECAM 页面。","Flight controls and displays","Use the glareshield to select speed, heading and altitude and engage the simulation autopilot. Use the ECAM keys to view the door, flight control and wheel indications."}
+    };
+
     void DrawTutorial()
     {
         if (!tutorialVisible) return;
@@ -95,8 +102,9 @@ public sealed partial class RVJet
             guideScroll = Vector2.zero;
         }
         int col = guideChinese ? 0 : 2;
-        var pages=IsConcorde?ConcordePages:IsJumbo?JumboPages:Is787?Pages789:Is777?Pages777:IsTwinBoeing?Pages757:airbus?AirbusPages:GuidePages;
+        var pages=Is388?A380Pages:IsConcorde?ConcordePages:IsJumbo?JumboPages:Is787?Pages789:Is777?Pages777:IsTwinBoeing?Pages757:airbus?AirbusPages:GuidePages;
         int count = pages.GetLength(0);
+        guideIndex=Mathf.Clamp(guideIndex,0,count-1);
         GUI.Label(new Rect(14, 25, w-112, 30), (guideIndex+1) + " / " + count + "   " +
             (IsIntercontinental&&guideIndex==0?(guideChinese?"747-8 入门":"747-8 basics"):IsTwinBoeing&&guideIndex==0?JetModel.Title(aircraft)+(guideChinese?" 入门":" basics"):
             airbus&&guideIndex==0&&guideChinese?JetModel.Title(aircraft)+" 入门":pages[guideIndex,col]), guideTitle);

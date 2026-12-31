@@ -7,6 +7,10 @@ internal sealed partial class Jet
     internal void ConfigureView(bool flightDeck)
     {
         if(!cabin)return;
+        if(a388){
+            foreach(var deck in decks388)if(deck&&deck.gameObject.activeSelf==flightDeck)deck.gameObject.SetActive(!flightDeck);
+            return;
+        }
         if(upperCabin && upperCabin.gameObject.activeSelf==flightDeck)upperCabin.gameObject.SetActive(!flightDeck);
         if(rows==null&&concorde){
             int sections=(ConcordeSystems.Passengers+15)/16;

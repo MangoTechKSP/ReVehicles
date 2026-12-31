@@ -21,6 +21,7 @@ boeing789=cfg.with_name('787-9.cfg')
 boeing788=cfg.with_name('787-8.cfg')
 boeing78x=cfg.with_name('787-10.cfg')
 a330=cfg.with_name('A330-300.cfg')
+a380=cfg.with_name('A380-841.cfg')
 concorde=cfg.with_name('Concorde.cfg')
 a319=cfg.with_name('A319-112.cfg')
 original=cfg.with_name('737-200.cfg')
@@ -34,7 +35,7 @@ seven=cfg.with_name('737-700.cfg')
 ng=cfg.with_name('737-800.cfg')
 ceo=cfg.with_name('A320-214.cfg')
 max8=cfg.with_name('737-8.cfg')
-parts=[(cfg,'RV737MAX9',180),(airbus,'RVA320NEO',176),(max8,'RV737MAX8',164),(acf,'RVA321NEO',208),(ng,'RV737800',162),(ceo,'RVA320214',152),(seven,'RV737700',130),(a319,'RVA319112',126),(er,'RV737900ER',206),(classic,'RVA321231',187),(cl300,'RV737300',130),(four,'RV737400',148),(five,'RV737500',110),(six,'RV737600',110),(original,'RV737200',104),(a318,'RVA318112',109),(neo19,'RVA319NEO',158),(xlr,'RVA321XLR',184),(jumbo,'RV747400',301),(longJumbo,'RV7478I',366),(boeing757,'RV757200',195),(long757,'RV757300',236),(boeing767,'RV767300ER',218),(short767,'RV767200ER',176),(boeing777,'RV777300ER',214),(short777,'RV777200ER',278),(boeing789,'RV7879',259),(boeing788,'RV7878',245),(boeing78x,'RV78710',320),(a330,'RVA330300',284),(concorde,'RVConcorde',103)]
+parts=[(cfg,'RV737MAX9',180),(airbus,'RVA320NEO',176),(max8,'RV737MAX8',164),(acf,'RVA321NEO',208),(ng,'RV737800',162),(ceo,'RVA320214',152),(seven,'RV737700',130),(a319,'RVA319112',126),(er,'RV737900ER',206),(classic,'RVA321231',187),(cl300,'RV737300',130),(four,'RV737400',148),(five,'RV737500',110),(six,'RV737600',110),(original,'RV737200',104),(a318,'RVA318112',109),(neo19,'RVA319NEO',158),(xlr,'RVA321XLR',184),(jumbo,'RV747400',301),(longJumbo,'RV7478I',366),(boeing757,'RV757200',195),(long757,'RV757300',236),(boeing767,'RV767300ER',218),(short767,'RV767200ER',176),(boeing777,'RV777300ER',214),(short777,'RV777200ER',278),(boeing789,'RV7879',259),(boeing788,'RV7878',245),(boeing78x,'RV78710',320),(a330,'RVA330300',284),(concorde,'RVConcorde',103),(a380,'RVA380841',471)]
 expected={part for part,_,_ in parts}
 if set(cfg.parent.rglob('*.cfg'))!=expected:
     raise ValueError("Part catalogue and install manifest differ")
@@ -63,6 +64,7 @@ for part,identifier,capacity in parts:
     assert ('variant = B78X' in text)==(part==boeing78x)
     assert ('variant = A333' in text)==(part==a330)
     assert ('variant = Concorde' in text)==(part==concorde)
+    assert ('variant = A388' in text)==(part==a380)
     assert ('variant = A321Xlr' in text)==(part==xlr)
     assert ('variant = A321Ceo' in text)==(part==classic)
     assert ('variant = B732' in text)==(part==original)

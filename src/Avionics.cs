@@ -49,7 +49,8 @@ internal sealed partial class Jet
     {
         // One additional atlas column for the two independent CDU pages and
         // integrated standby display. No additional renderer or material.
-        if(er||six||maxPanel)W=1440;
+        if(a388)W=1600;
+        else if(er||six||maxPanel)W=1440;
         var verts=new List<Vector3>();var uv=new List<Vector2>();var indices=new List<int>();
         void Surface(Vector3 p,float w,float h,int x,int y,int width,int height,Quaternion angle)
         {
@@ -63,7 +64,8 @@ internal sealed partial class Jet
         }
         void Screen(Vector3 p,float w,float h,int x,int y,int width,int height,float tilt=0)=>
             Surface(p,w,h,x,y,width,height,Quaternion.Euler(tilt,0,0));
-        if(a333)Screens333(Screen);
+        if(a388)Screens388(Screen);
+        else if(a333)Screens333(Screen);
         else if(dreamliner){
             Maps789(Screen);
             foreach(int side in new[]{-1,1}){
@@ -245,7 +247,8 @@ internal sealed partial class Jet
                     Word(335,43,caution.Substring(0,Mathf.Min(caution.Length,16)).ToUpperInvariant(),warningOn?0xff3923:Ca,2);
             }
             if(warningOn||cautionOn)Word(499,8,warningOn?"STALL":caution=="GEAR"?"GEAR":transit?"TRANSIT":"DOOR",warningOn?0xff3923:Ca,2);
-            if(neo)AirbusInstruments(n1,ap,vs);
+            if(neo&&!a388)AirbusInstruments(n1,ap,vs);
+            if(a388)Ecam388();
             if(a333)Ecam333();
             if(twinRmp)A319Readouts(frequency,ft,heading,pitch,sin,cos);
         }

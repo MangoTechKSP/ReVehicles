@@ -8,6 +8,7 @@ internal sealed partial class Jet
     {
         if(concorde)return SkinC(ConcordeSystems.Side(index),ConcordeSystems.Exit(index),SillC(index));
         if(a333)return EntrySill333(index);
+        if(a388)return EntrySill388(index);
         if(dreamliner)return EntrySill789(index);
         if(b777)return EntrySill77w(index);
         if(b767)return Skin763(ExitSide763(index),ExitStation763(index),Boeing767.Sill(index));
@@ -18,13 +19,20 @@ internal sealed partial class Jet
     }
     void DirectEvacLayout()
     {
-        var ports=new EvacExit[concorde?ConcordeSystems.Doors.Length:a333||dreamliner?8:b777?ExitCount777:b767?ExitCount763:sevenFiftySeven?Doors757.Length:4];
+        var ports=new EvacExit[a388?Airbus380.ExitCount:concorde?ConcordeSystems.Doors.Length:a333||dreamliner?8:b777?ExitCount777:b767?ExitCount763:sevenFiftySeven?Doors757.Length:4];
         for(int i=0;i<ports.Length;i++){
             var p=EntrySill(i);
-            float ground=concorde?ConcordeSystems.Ground:a333?Airbus333.Ground:dreamliner?DreamlinerGround:b777?Boeing777.Ground:b767?Boeing767.Ground:sevenFiftySeven?Boeing757.Ground:neo?-3.80f:-3.20f;
-            int side=concorde?ConcordeSystems.Side(i):a333?Airbus333.Side(i):dreamliner?Boeing789.Side(i):b777?ExitSide777(i):b767?ExitSide763(i):sevenFiftySeven?DoorSide757(i):i<2?-1:1;
+            float ground=a388?Airbus380.Ground:concorde?ConcordeSystems.Ground:a333?Airbus333.Ground:dreamliner?DreamlinerGround:b777?Boeing777.Ground:b767?Boeing767.Ground:sevenFiftySeven?Boeing757.Ground:neo?-3.80f:-3.20f;
+            int side=a388?Airbus380.Side(i):concorde?ConcordeSystems.Side(i):a333?Airbus333.Side(i):dreamliner?Boeing789.Side(i):b777?ExitSide777(i):b767?ExitSide763(i):sevenFiftySeven?DoorSide757(i):i<2?-1:1;
             if(concorde){
                 ports[i]=new EvacExit(p,side,ground,1.44f*(p.y-ground),i==4||i==5?.45f:0,singleLane:true);
+                continue;
+            }
+            if(a388){
+                bool wing=i==5||i==8||i==11||i==14;
+                float drop=p.y-ground;
+                ports[i]=new EvacExit(p,side,ground,1.52f*drop+(wing?2.41f:0),wing?0:.55f,
+                    wing,wingEdge:Airbus380.Upper(i)?-6.72f:-8.10f,wingStart:4.8f,outboardGain:wing?4.24f:0);
                 continue;
             }
             if(a333){

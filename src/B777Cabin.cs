@@ -177,10 +177,11 @@ internal sealed partial class Jet
         }
     }
 
-    void Galley77w(float x,float station,int carts,int direction)
+    void Galley77w(float x,float station,int carts,int direction,Vector3? origin=null)
     {
         var q=Quaternion.Euler(0,direction,0);
-        Vector3 P(float a,float y,float z)=>CabinetOrigin(x,station)+q*V(a,y,z);
+        Vector3 cabinet=origin??CabinetOrigin(x,station);
+        Vector3 P(float a,float y,float z)=>cabinet+q*V(a,y,z);
         float w=carts*.347f+.202f;
         CastPanel(PanelCabin77w,P(0,1.142f,0),V(w,2.292f,.755f),q,.046f);
         CastPanel(0x8c8c86,P(0,1.052f,-.413f),V(w+.054f,.055f,.205f),q,.023f);
@@ -201,10 +202,11 @@ internal sealed partial class Jet
         }
     }
 
-    void Lav77w(float x,float station,int direction,bool wide)
+    void Lav77w(float x,float station,int direction,bool wide,Vector3? origin=null)
     {
         var q=Quaternion.Euler(0,direction,0);
-        Vector3 P(float a,float y,float z)=>CabinetOrigin(x,station)+q*V(a,y,z);
+        Vector3 cabinet=origin??CabinetOrigin(x,station);
+        Vector3 P(float a,float y,float z)=>cabinet+q*V(a,y,z);
         float w=wide?1.66f:1.124f,d=wide?.632f:.491f;
         CastPanel(PanelCabin77w,P(0,1.076f,0),V(w,2.159f,2*d),q,.041f);
         CastPanel(0xd6d2c7,P(0,1.060f,-d-.012f),V(wide?1.06f:.796f,2.021f,.052f),q,.028f);

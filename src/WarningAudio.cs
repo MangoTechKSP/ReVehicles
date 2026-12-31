@@ -10,7 +10,14 @@ public sealed partial class RVJet
     readonly AudioClip[] warningSamples=new AudioClip[(int)WarningSignal.Cue.ConcordeBuzzer+1];
     WarningSignal.Cue sounding;
     bool audioUnavailable;
-    string acknowledgedConcordeAlert;
+    string acknowledgedConcordeAlert,acknowledged388;
+
+    void Acknowledge388()
+    {
+        if(alert=="STALL"||alert=="OVERSPEED"||alert=="GEAR")return;
+        acknowledged388=alert;
+        SilenceWarnings();
+    }
 
     void AcknowledgeConcordeWarning(int channel)
     {
@@ -49,7 +56,7 @@ public sealed partial class RVJet
         SilenceWarnings();
         if(warningSpeaker){
             warningSpeaker.clip=null;
-            if(IsConcorde)Destroy(warningSpeaker.gameObject);
+            if(IsConcorde||Is388)Destroy(warningSpeaker.gameObject);
             else Destroy(warningSpeaker);
         }
         foreach(var sample in warningSamples)if(sample)Destroy(sample);
@@ -57,10 +64,13 @@ public sealed partial class RVJet
     void UpdateWarnings(bool allowed)
     {
         if(IsConcorde&&acknowledgedConcordeAlert!=alert)acknowledgedConcordeAlert=null;
+        if(Is388&&acknowledged388!=alert)acknowledged388=null;
         float gain=Mathf.Clamp01(GameSettings.SHIP_VOLUME)*(IsConcorde?(walk.Active?.54f:.047f):(walk.Active?.32f:.15f));
-        var cue=WarningSignal.Select(alert,airbus,allowed&&!audioUnavailable,
-            !auralWarnings||gain<=0||IsConcorde&&acknowledgedConcordeAlert==alert,
-            FlightDriver.Pause||Time.timeScale<=0,IsConcorde);
+        bool muted=!auralWarnings||gain<=0||IsConcorde&&acknowledgedConcordeAlert==alert||Is388&&acknowledged388==alert;
+        bool paused=FlightDriver.Pause||Time.timeScale<=0;
+        var cue=WarningSignal.Select(alert,airbus,allowed&&!audioUnavailable,muted,paused,IsConcorde);
+        if(Is388&&allowed&&!audioUnavailable&&!muted&&!paused&&(alert=="OVERSPEED"||alert=="ENG SHUTDOWN"))
+            cue=WarningSignal.Cue.Chime;
         if(cue==WarningSignal.Cue.Silence){SilenceWarnings();return;}
         if(!warningSpeaker){
             if(IsConcorde){
@@ -68,6 +78,11 @@ public sealed partial class RVJet
                 warningSpeaker=ConcordeSpeaker("Concorde flight deck warning sounder",
                     new Vector3(0,1.24f,ConcordeSystems.Pilot+.51f),1,30,true);
                 warningSpeaker.minDistance=1.30f;
+            }else if(Is388){
+                if(!model)return;
+                warningSpeaker=ConcordeSpeaker("A380 instrument panel warning sounder",
+                    new Vector3(.154f,1.035f,Airbus380.Z(3.87f)),1.05f,31,true);
+                warningSpeaker.minDistance=1.25f;
             }else{
                 warningSpeaker=gameObject.AddComponent<AudioSource>();
                 warningSpeaker.spatialBlend=0;

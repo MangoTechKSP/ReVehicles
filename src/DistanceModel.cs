@@ -24,6 +24,7 @@ internal sealed partial class Jet
         if(dreamliner){Distant789();return;}
         if(concorde){DistantC();return;}
         if(a333){Distant333();return;}
+        if(a388){Distant388();return;}
         if(b777){Distant77w();return;}
         if(b767){Distant763();return;}
         if(sevenFiftySeven){Distant757();return;}

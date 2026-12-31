@@ -82,12 +82,12 @@ public sealed partial class RVJet
         var camera=walk.ViewCamera.transform;
         if(j.concorde)j.ConcordePassengerInfo(alt,speed);
         j.ConfigureView(j.jumbo?camera.localPosition.y>2.26f&&camera.localPosition.z>26.35f&&
-            (camera.localRotation*Vector3.forward).z>.80f:camera.localPosition.z>((j.concorde||j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner)?j.passage.Wall:airbus?17.13f:j.er?ErSeats.FrontBulkhead:JetModel.ShortBoeing(aircraft)?MaxEightSeats.FrontBulkhead:16f) && (camera.localRotation*Vector3.forward).z>.82f);
+            (camera.localRotation*Vector3.forward).z>.80f:camera.localPosition.z>((j.concorde||j.a388||j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner)?j.passage.Wall:airbus?17.13f:j.er?ErSeats.FrontBulkhead:JetModel.ShortBoeing(aircraft)?MaxEightSeats.FrontBulkhead:16f) && (camera.localRotation*Vector3.forward).z>.82f);
         if((j.jumbo||j.xlr||(j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner))&&j.PassengerMode!=0)RefreshPassengerScreen(j);
-        if(j.jumbo?(camera.localPosition.y<=2.26f||camera.localPosition.z<24.9f):camera.localPosition.z<((j.concorde||j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner)?j.passage.Wall:13))return;
+        if(j.jumbo?(camera.localPosition.y<=2.26f||camera.localPosition.z<24.9f):camera.localPosition.z<((j.concorde||j.a388||j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner)?j.passage.Wall:13))return;
         Vector3 up=vessel.upAxis,north=vessel.north;
         float hdg=Mathf.Repeat(Vector3.SignedAngle(north,Vector3.ProjectOnPlane(model.forward,up),up),360);
-        if(j.jumbo||(j.concorde||j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner)||JetModel.HasSlatsOnly(aircraft)||j.plainNg||j.er||j.vintage)j.equivalentKnots=PanelAirKnots;
+        if(j.jumbo||(j.concorde||j.a388||j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner)||JetModel.HasSlatsOnly(aircraft)||j.plainNg||j.er||j.vintage)j.equivalentKnots=PanelAirKnots;
         if(airbus)j.AirbusPilotSide=walk.Seat==1?1:0;
         j.PanelState(gear,flap,spoiler,door,engine,cabinLight,vessel.ActionGroups[KSPActionGroup.Brakes],alert,erSkidAlert>0||(j.cl400&&fourInspection)||(Is757Long&&crush753>0));
         if(j.jumbo)j.DrawJumbo(speed,alt,vs,pitch,bank,hdg,SelectedSpeed,SelectedAltitude,SelectedHeading,AutopilotOn,spool,frequency);
@@ -132,6 +132,7 @@ public sealed partial class RVJet
                 if(Airframe.Find(model,out var deck)){
                     if(deck.enhancedDeck)deck.SelectCeoPage(action);
                     else if(deck.a333)deck.SelectEcam333(action);
+                    else if(deck.a388)deck.SelectEcam388(action);
                 }
                 break;
             case Jet.Command.EcamToConfig:case Jet.Command.EcamAll:
@@ -160,6 +161,9 @@ public sealed partial class RVJet
             case Jet.Command.Navigation:ToggleNavigation();break;
             case Jet.Command.Guide:OpenTutorial();break;
             case Jet.Command.Disconnect:if(AutopilotOn)ToggleAutopilot();break;
+            case Jet.Command.MasterAcknowledge388:
+                if(Is388)Acknowledge388();
+                break;
             case Jet.Command.Panel:Panel();break;
             case Jet.Command.Gear:Gear();break;
             case Jet.Command.Hud789L:case Jet.Command.Hud789R:
