@@ -140,7 +140,7 @@ internal sealed partial class Jet
                 lamp.transform.localPosition=V(0,deck?1.31f:1.51f,Z757(deck?2.65f:start-3.1f*i));
             }
             if(dreamliner)lamp.transform.localPosition=i==lightCount-1?V(0,1.61f,Boeing789.Z(3.42f)):
-                V(0,1.79f,Boeing789.Z(ShellStation787(52.08f)-(short787?2.27f:2.64f)*i));
+                V(0,1.79f,Boeing789.Z(Mathf.Lerp(EndCabin787-1.14f,7.20f,(float)i/(lightCount-2))));
             if(b777)lamp.transform.localPosition=i==lightCount-1?V(0,1.47f,Z777(3.17f)):
                 V(0,1.54f,Z777((short777?51.47f:62.46f)-i*2.83f));
             if(b767)lamp.transform.localPosition=i==lightCount-1?V(0,1.27f,Z763(2.70f)):V(0,1.51f,Z763((short767?37.9f:44.2f)-i*2.80f));

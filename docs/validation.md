@@ -1,5 +1,14 @@
 # Flight readiness
 
+## 0.0.29-alpha.1 - Boeing 787-10
+
+- Unity measured 68.3000 m length, 60.1200 m span and 17.0213 m height. The checks covered the 28.88 m wheelbase, the main truck axle spacing, fan count, collisions, high-lift inventory and stowed wheel clearance. Each side showed the expected rise and longitudinal offset at the 22.4-degree semi-levered truck tilt.
+- ModelTests exercised 64 semi-levered gear lock cases, tilt and release at four time steps, two aisles, four crossings and all 318 stand points. They verified 5,494 passenger places across 29 variants. The editor checked the seat screens, 144 bins, 164 saved-tint window controls, eight slides and the closed flight deck door on the stretch. Both earlier 787 variants passed the assembly and walkthrough regression checks.
+- GuidanceTests exercised 32 787-10 reduced-order cases and 756 earlier cases. LinkTests exercised both FAR and ReAtmo contracts. The Unity ReAtmo receiver harness covered all 29 variants.
+- The Unity meshes contain 453,954 exterior vertices, 1,245,537 interior vertices after the full cabin exercises and 6,270 distant vertices. The walkthrough geometry builds on demand, with separate culling for passenger blocks and display surfaces. The 31 install files passed reproducibility, clean and upgrade extraction and ten malformed archives.
+
+KSP 1.12.5 was not launched. Live runway loads and liftoff, flight with the populated cabin, save and reload, frame time and combined-provider behavior remain to be checked in a permitted installation. The semi-levered gear models the contact positions and actuator travel with estimated thresholds and without a hydraulic network. See the [787-10 guide](787-10.md).
+
 ## 0.0.28-alpha.1 - Boeing 787-8
 
 - Unity measured 56.7200 m length, 60.1200 m span and 16.9213 m height on the gear. The check verified both fan models, the 22.78 m wheelbase, 1.4605 m main truck axle spacing, the high-lift surfaces and 81 actuator positions.

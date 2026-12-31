@@ -63,7 +63,7 @@ internal sealed class NativeCrew
             return new Vector3(seat==0?-.585f:.585f,JumboSeats.Upper+.573f*(1.16f/1.27f),29.175f);
         if(seat<2)return JetModel.IsAirbus(aircraft)?new Vector3(seat==0?-.53f:.53f,-.247f,18.53f):new Vector3(seat==0?-.52f:.52f,.093f,17.4f);
         JetModel.Seat(aircraft,seat,out float x,out float z);
-        if(JetModel.Is787(aircraft))return new Vector3(x,Jet.Floor789(z,aircraft==Airliner.B788)+.501f,z);
+        if(JetModel.Is787(aircraft))return new Vector3(x,Jet.Floor789(z,aircraft)+.501f,z);
         if(JetModel.Is777(aircraft))return new Vector3(x,Jet.Floor777(z,aircraft==Airliner.B772)+.513f,z);
         return new Vector3(x,JetModel.IsJumbo(aircraft)?(aircraft==Airliner.B748?IntercontinentalSeats.Floor(seat):JumboSeats.Floor(seat))+.513f:.033f,z);
     }

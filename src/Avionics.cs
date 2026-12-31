@@ -129,7 +129,7 @@ internal sealed partial class Jet
         Word(345,249,ap?"CMD":"OFF",ap?Cg:Ca,3);
         Word(444,306,dualVhf&&transmitTwo?"REVEHICLES   COM 2":"REVEHICLES   COM 1",Cw,2);
         Word(445,288,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Cc,2);
-        Word(445,271,enhancedDeck?CeoType+" "+CeoEngineType:ng?NgModel+" "+NgPowerplant:dreamliner?(short787?"787-8 GENX-1B70":"787-9 GENX-1B74"):b777?(short777?"777-200ER PW4090":"777-300ER GE90-115B"):short767?"767-200ER CF6-80C2":b767?"767-300ER CF6-80C2":sevenFiftySeven?(long757?"757-300     PW2043":"757-200     PW2037"):max8?"737-8      LEAP 1B":"737-9      LEAP 1B",Cg,2);
+        Word(445,271,enhancedDeck?CeoType+" "+CeoEngineType:ng?NgModel+" "+NgPowerplant:dreamliner?(stretch787?"787-10 GENX-1B76":short787?"787-8 GENX-1B70":"787-9 GENX-1B74"):b777?(short777?"777-200ER PW4090":"777-300ER GE90-115B"):short767?"767-200ER CF6-80C2":b767?"767-300ER CF6-80C2":sevenFiftySeven?(long757?"757-300     PW2043":"757-200     PW2037"):max8?"737-8      LEAP 1B":"737-9      LEAP 1B",Cg,2);
         Word(445,251,"ATC        REQUEST",Cw,2);
         bool transit=indicatedGear>.001f && indicatedGear<.999f;
         bool cautionOn=caution=="GEAR" || indicatedDoor>.01f || transit || skidLamp;

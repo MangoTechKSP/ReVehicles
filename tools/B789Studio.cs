@@ -6,14 +6,15 @@ public static partial class Studio
 {
     public static void Study789()=>StudyDreamliner(Airliner.B789);
     public static void Study788()=>StudyDreamliner(Airliner.B788);
+    public static void Study78X()=>StudyDreamliner(Airliner.B78X);
 
     static void StudyDreamliner(Airliner type)
     {
-        bool shortBody=type==Airliner.B788;
+        bool shortBody=type==Airliner.B788,stretch=type==Airliner.B78X;
         string title=JetModel.Title(type);
         float baseline=shortBody?Boeing788.Ground:Boeing789.Ground;
         float height=shortBody?Boeing788.Height:Boeing789.Height;
-        float length=shortBody?Boeing788.Length:Boeing789.Length;
+        float length=stretch?Boeing78X.Length:shortBody?Boeing788.Length:Boeing789.Length;
         int seats=JetModel.Capacity(type);
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
         var ground=SetupScene();
@@ -41,7 +42,7 @@ public static partial class Studio
         for(int s=-1;s<=1;s+=2){
             Vector3 front=nodes.First(n=>n.name=="787 axle "+s+" 0").position;
             Vector3 back=nodes.First(n=>n.name=="787 axle "+s+" 1").position;
-            if(Mathf.Abs(nose.z-(front.z+back.z)*.5f-(shortBody?22.78f:25.83f))>.012f||
+            if(Mathf.Abs(nose.z-(front.z+back.z)*.5f-(stretch?28.88f:shortBody?22.78f:25.83f))>.012f||
                 Mathf.Abs(front.z-back.z-(shortBody?1.4605f:1.5113f))>.006f)
                 throw new Exception(title+" wheelbase or bogie spacing");
         }
@@ -51,7 +52,7 @@ public static partial class Studio
         var intake=nodes.First(n=>n.name=="GEnx-1B 18 composite blades -1").position;
         Shot("genx",intake+new Vector3(-4.31f,.45f,6.43f),intake-Vector3.forward*.63f,50);
         Shot("chevrons",intake+new Vector3(-5.26f,1.03f,-9.89f),intake-Vector3.forward*4.54f,47);
-        var gearShift=Vector3.forward*(shortBody?3.05f:0);
+        var gearShift=Vector3.forward*(stretch?-3.05f:shortBody?3.05f:0);
         Shot("truck",new Vector3(-8.6f,-2.90f,-5.54f)+gearShift,new Vector3(-4.91f,-3.41f,-.60f)+gearShift,56);
         var stressed=new JetModel.WingResponse{left=2.91f,right=2.34f};
         jet.Pose(0,0,0,0,0,0,0,0,idle,0);
@@ -62,13 +63,35 @@ public static partial class Studio
             float clearance=float.PositiveInfinity,roof=float.PositiveInfinity;
             foreach(var vertex in wheel.sharedMesh.vertices){
                 var p=wheel.transform.TransformPoint(vertex);
-                clearance=Mathf.Min(clearance,p.y-Jet.MainBaySkin787(p.x));
-                roof=Mathf.Min(roof,-.443f-p.y);
+                clearance=Mathf.Min(clearance,p.y-Jet.MainBaySkin787(p.x,stretch));
+                roof=Mathf.Min(roof,(stretch?-.427f:-.443f)-p.y);
             }
             if(clearance<.008f||roof<.008f)
                 throw new Exception(title+" wheel bay clearance "+clearance.ToString("F4")+" roof "+roof.ToString("F4"));
         }
         Shot("retracted",new Vector3(-13,-8,-4)+gearShift,new Vector3(-2.26f,-2.12f,-.44f)+gearShift,55);
+        if(stretch){
+            jet.SemiLeverTilt78X=Boeing78X.TakeoffTilt;
+            jet.Pose(0,0,0,0,0,0,1,0,idle,0);
+            Boeing78X.AxleOffsets(Boeing78X.TakeoffTilt,out float longitudinal,out float rise);
+            for(int side=-1;side<=1;side+=2){
+                var fore=nodes.First(n=>n.name=="787 axle "+side+" 0").position;
+                var aft=nodes.First(n=>n.name=="787 axle "+side+" 1").position;
+                var barrel=nodes.FirstOrDefault(n=>n.name=="787-10 SLG hydraulic barrel "+side);
+                var piston=nodes.FirstOrDefault(n=>n.name=="787-10 SLG telescopic piston "+side);
+                if(Mathf.Abs(fore.y-aft.y-2*rise)>.004f||Mathf.Abs(fore.z-aft.z-2*longitudinal)>.004f||
+                    !barrel||!piston||piston.localScale.z<=barrel.localScale.z)
+                    throw new Exception(title+" semi-levered landing gear");
+            }
+            var rear=nodes.First(n=>n.name=="787 axle -1 1").position;
+            host.transform.position=Vector3.up*(Boeing789.Ground+Boeing789.MainRadius-rear.y);
+            var axis=Vector3.right;
+            host.transform.RotateAround(rear+host.transform.position-Vector3.up*Boeing789.MainRadius,axis,-8.3f);
+            Shot("rotation",new Vector3(-11.9f,-2.79f,-5.64f)+gearShift,
+                rear+new Vector3(0,.46f,-.092f),47);
+            host.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);
+            jet.SemiLeverTilt78X=0;
+        }
         for(int step=0;step<=80;step++){
             float progress=step/80f;
             jet.Pose(.18f,.16f,.14f,progress,.32f,0,progress,0,stressed,.02f);
@@ -93,10 +116,10 @@ public static partial class Studio
             Shot(name,new Vector3(x,1.156f,Boeing789.Z(a)),new Vector3(towards,.859f,Boeing789.Z(b)),79);
         }
         CabinShot("business",8.31f,13.01f,-1.039f,-.34f);
-        CabinShot("premium",shortBody?18.88f:24.74f,shortBody?21.82f:27.69f,-1.047f,.23f);
-        CabinShot("economy",shortBody?34.29f:41.46f,shortBody?38.34f:45.31f,-1.047f,.39f);
-        CabinShot("galley",shortBody?44.95f:50.83f,shortBody?46.82f:52.69f,-1.035f,.174f);
-        if(jet.JumboBinCount!=(shortBody?108:122))throw new Exception(title+" overhead bin inventory "+jet.JumboBinCount);
+        CabinShot("premium",stretch?22.76f:shortBody?18.88f:24.74f,stretch?26.33f:shortBody?21.82f:27.69f,-1.047f,.23f);
+        CabinShot("economy",stretch?44.24f:shortBody?34.29f:41.46f,stretch?48.42f:shortBody?38.34f:45.31f,-1.047f,.39f);
+        CabinShot("galley",stretch?56.36f:shortBody?44.95f:50.83f,stretch?58.11f:shortBody?46.82f:52.69f,-1.035f,.174f);
+        if(jet.JumboBinCount!=(stretch?144:shortBody?108:122))throw new Exception(title+" overhead bin inventory "+jet.JumboBinCount);
         jet.ToggleHud789(0);
         var heading=jet.root.Find("Cabin/787 flight deck/787 HUD hinge -1/787 combiner -1");
         if(!heading||Quaternion.Angle(heading.localRotation,Quaternion.identity)<87)

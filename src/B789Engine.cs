@@ -10,9 +10,9 @@ internal sealed partial class Jet
         {1.191f,1.699f},{1.87f,1.686f},{2.62f,1.657f},{3.44f,1.592f},
         {4.13f,1.489f},{4.68f,1.386f},{4.99f,1.316f}
     };
-    float EngineOffset787=>short787?Boeing788.EngineX:Boeing789.EngineX;
+    float EngineOffset787=>stretch787?Boeing78X.EngineX:short787?Boeing788.EngineX:Boeing789.EngineX;
     Vector3 Lip789(int side)=>V(EngineOffset787*side,short787?Boeing788.EngineY:Boeing789.EngineY,
-        Boeing789.Z(short787?Boeing788.EngineStation:Boeing789.EngineStation));
+        Boeing789.Z(stretch787?Boeing78X.EngineStation:short787?Boeing788.EngineStation:Boeing789.EngineStation));
 
     void GEnx789(int side,Transform spar,Vector3 origin)
     {

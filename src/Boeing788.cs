@@ -18,17 +18,8 @@ internal static class Boeing788
 
     // Reinsert the removed plugs when sampling the common pressure-shell sections.
     // The flight deck, wing span and tail chord retain their own dimensions.
-    internal static float ShellTemplate(float station)=>ChangeBarrel(station,7.92f,15.32f,34.01f-3.04f,43.56f,3.04f,6.10f);
-    internal static float ShellStation(float station)=>ChangeBarrel(station,7.92f,18.36f,34.01f,49.66f,-3.04f,-6.10f);
-    static float ChangeBarrel(float station,float first,float forward,float aft,float last,float plug,float total)
-    {
-        if(station<=first)return station;
-        if(station<forward)return station+plug*(station-first)/(forward-first);
-        if(station<=aft)return station+plug;
-        if(station<last)return station+plug+(total-plug)*(station-aft)/(last-aft);
-        return station+total;
-    }
-
+    internal static float ShellTemplate(float station)=>Boeing789.ChangeBarrel(station,7.92f,15.32f,34.01f-3.04f,43.56f,3.04f,6.10f);
+    internal static float ShellStation(float station)=>Boeing789.ChangeBarrel(station,7.92f,18.36f,34.01f,49.66f,-3.04f,-6.10f);
     internal static float Thrust(float rpm,float density,float mach)=>
         Boeing789.Thrust(rpm,density,mach)*(EngineRating/Boeing789.EngineRating);
     internal static float Drag(float lift,float flap,float spoiler,float gear,float alpha,float mach)=>

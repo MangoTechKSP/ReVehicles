@@ -6,12 +6,13 @@ internal sealed partial class Jet
 {
     internal bool dreamliner=>JetModel.Is787(type);
     internal bool short787=>type==Airliner.B788;
+    internal bool stretch787=>type==Airliner.B78X;
     internal float DreamlinerGround=>short787?Boeing788.Ground:Boeing789.Ground;
     internal float MainAxle787=>short787?Boeing788.Axle:Boeing789.Axle;
-    internal float EndCabin787=>short787?Boeing788Seats.AftWall:Boeing789Seats.AftWall;
-    float ShellStation787(float station)=>short787?Boeing788.ShellStation(station):station;
-    float MainWingStation787(float station)=>short787?station-3.04f:station;
-    float EntryStation787(int index)=>short787?Boeing788.Entry(index):Boeing789.Entry(index);
+    internal float EndCabin787=>stretch787?Boeing78XSeats.AftWall:short787?Boeing788Seats.AftWall:Boeing789Seats.AftWall;
+    float ShellStation787(float station)=>stretch787?Boeing78X.ShellStation(station):short787?Boeing788.ShellStation(station):station;
+    float MainWingStation787(float station)=>stretch787?station+3.05f:short787?station-3.04f:station;
+    float EntryStation787(int index)=>stretch787?Boeing78X.Entry(index):short787?Boeing788.Entry(index):Boeing789.Entry(index);
     const float TemplateHullEnd787=62.00f;
     float HullEnd789=>ShellStation787(TemplateHullEnd787);
     const float WindowY789=.858f,WindowHalf789=.204f,WindowRise789=.340f;
@@ -31,7 +32,8 @@ internal sealed partial class Jet
 
     float Section789(float station,int column)
     {
-        if(short787)station=Boeing788.ShellTemplate(station);
+        if(stretch787)station=Boeing78X.ShellTemplate(station);
+        else if(short787)station=Boeing788.ShellTemplate(station);
         int last=sections789.GetLength(0)-1,upper=1;
         while(upper<last&&station>sections789[upper,0])upper++;
         int lower=upper-1,previous=Math.Max(0,lower-1),next=Math.Min(last,upper+1);
@@ -85,15 +87,16 @@ internal sealed partial class Jet
         return p;
     }
 
-    static readonly float[] longWindows787=BuildWindows789(false),shortWindows787=BuildWindows789(true);
-    float[] Windows789=>short787?shortWindows787:longWindows787;
-    static float[] BuildWindows789(bool shortBody)
+    static readonly float[] baseWindows787=BuildWindows789(49.12f,Boeing789.Entry),
+        shortWindows787=BuildWindows789(43.01f,Boeing788.Entry),stretchWindows787=BuildWindows789(54.64f,Boeing78X.Entry);
+    float[] Windows789=>stretch787?stretchWindows787:short787?shortWindows787:baseWindows787;
+    static float[] BuildWindows789(float end,Func<int,float> entry)
     {
         var windows=new List<float>();
-        for(int i=0;7.41f+i*.534f<(shortBody?43.01f:49.12f);i++){
+        for(int i=0;7.41f+i*.534f<end;i++){
             float station=7.41f+i*.534f;
             bool door=false;
-            for(int j=0;j<8;j++)if(Math.Abs(station-(shortBody?Boeing788.Entry(j):Boeing789.Entry(j)))<.91f)door=true;
+            for(int j=0;j<8;j++)if(Math.Abs(station-entry(j))<.91f)door=true;
             if(!door)windows.Add(station);
         }
         return windows.ToArray();
@@ -165,8 +168,8 @@ internal sealed partial class Jet
             }
             if(side>0){
                 Cargo789(1,11.00f,2.65f,1.702f);
-                Cargo789(1,short787?37.21f:43.31f,2.65f,1.702f);
-            }else Cargo789(-1,short787?41.66f:47.75f,1.17f,1.071f);
+                Cargo789(1,stretch787?46.36f:short787?37.21f:43.31f,2.65f,1.702f);
+            }else Cargo789(-1,stretch787?53.24f:short787?41.66f:47.75f,1.17f,1.071f);
         }
         Begin("787 tailcone and beacons",root,Vector3.zero);
         float tail=Boeing789.Z(HullEnd789);

@@ -26,6 +26,15 @@ internal static class Boeing789
 
     internal static float Z(float station)=>Datum-station;
     internal static float Station(float z)=>Datum-z;
+    internal static float ChangeBarrel(float station,float first,float forward,float aft,float last,float plug,float total)
+    {
+        if(station<=first)return station;
+        if(station<forward)return station+plug*(station-first)/(forward-first);
+        if(station<=aft)return station+plug;
+        if(station<last)return station+plug+(total-plug)*(station-aft)/(last-aft);
+        return station+total;
+    }
+
     internal static int Side(int i)=>i==0||i==1||i==4||i==5?-1:1;
     internal static float Entry(int i)=>i==0||i==2?6.30f:i==4||i==6?18.36f:i==5||i==7?35.43f:49.66f;
     internal static float Sill(int i)=>i==1||i==3?Floor+.139f:Floor+.035f;

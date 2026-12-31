@@ -40,7 +40,8 @@ internal sealed partial class Jet
         float thickness=(.124f-.054f*u)*c*2.15f*Mathf.Sqrt(t)*(1-t);
         float body=-.94f+2.42f*Mathf.Pow(u,1.51f)+.49f*Mathf.Pow(u,7);
         float washout=-.36f*(t-.28f)*u*u;
-        return V(side*x,body+.137f*Mathf.Sin(Mathf.PI*t)+washout+face*thickness,Boeing789.Z(MainWingStation787(Plan789(x,1)+t*c)));
+        float rake=stretch787?.6f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(24.05f,30.06f,x)):0;
+        return V(side*x,body+.137f*Mathf.Sin(Mathf.PI*t)+washout+face*thickness,Boeing789.Z(MainWingStation787(Plan789(x,1)+t*c)+rake));
     }
     Vector3 SmoothFoil789(int side,float x,float t,int face)
     {

@@ -138,7 +138,7 @@ internal sealed class CabinView
         if (!Show(model, -1)) return false;
         Seat = index;
         heading=JetModel.SeatYaw(aircraft,index);
-        float seatedHeight=jumbo?(intercontinental?IntercontinentalSeats.Floor(index):JumboSeats.Floor(index))+1.13f:dreamliner?Jet.Floor789(z,aircraft==Airliner.B788)+1.13f:b777?Jet.Floor777(z,short777)+1.13f:.65f;
+        float seatedHeight=jumbo?(intercontinental?IntercontinentalSeats.Floor(index):JumboSeats.Floor(index))+1.13f:dreamliner?Jet.Floor789(z,aircraft)+1.13f:b777?Jet.Floor777(z,short777)+1.13f:.65f;
         eye = new Vector3(x,seatedHeight,z)+Quaternion.Euler(0,heading,0)*Vector3.forward*.13f;
         elevation = jumbo?9:0;
         Position();
@@ -160,8 +160,8 @@ internal sealed class CabinView
         }else if(dreamliner){
             if(Seat<2)eye=new Vector3(0,1.11f,passage.StandZ);
             else if(JetModel.Seat(aircraft,Seat,out _,out float z))
-                eye=new Vector3(aircraft==Airliner.B788?Boeing788Seats.SeatAisle(Seat):Boeing789Seats.SeatAisle(Seat),
-                    Jet.Floor789(z,aircraft==Airliner.B788)+1.39f,z);
+                eye=new Vector3(aircraft==Airliner.B78X?Boeing78XSeats.SeatAisle(Seat):aircraft==Airliner.B788?Boeing788Seats.SeatAisle(Seat):Boeing789Seats.SeatAisle(Seat),
+                    Jet.Floor789(z,aircraft)+1.39f,z);
         }else if(b777){
             if(Seat<2)eye=new Vector3(0,.88f,passage.StandZ);
             else if(JetModel.Seat(aircraft,Seat,out float x,out float z))

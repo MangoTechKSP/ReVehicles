@@ -1,5 +1,11 @@
 # Change log
 
+## 0.0.29-alpha.1 - Boeing 787-10
+
+- Add the stretched Dreamliner with GEnx-1B76 engines, a 28.88 m wheelbase and the 318-seat United 78J cabin.
+- Model the semi-levered gear actuator and couple its tilt to the fore and aft wheel contacts during rotation, touchdown and stow.
+- Add 164 saved window tints, 144 opening bins and eight deployable slides to the stretch.
+
 ## 0.0.28-alpha.1 - Boeing 787-8
 
 - Add the short Boeing 787-8 with GEnx-1B70 engines, 243 passenger places, independent cabin dimming and eight deployable slides.

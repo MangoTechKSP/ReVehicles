@@ -293,7 +293,7 @@ internal static class ModelTests
         foreach(Airliner type in Enum.GetValues(typeof(Airliner))){
             Check(JetModel.Resolve(type.ToString(),false,false,false)==type,"type round trip");
             float nose=JetModel.NoseStation(type),main=JetModel.MainStation(type);
-            Near((JetModel.Center(type)-main)/(nose-main),JetModel.IsJumbo(type)?.07f:type==Airliner.B788?Boeing788.NoseShare:type==Airliner.B789?Boeing789.NoseShare:JetModel.Is777(type)?Boeing777.NoseShare:JetModel.Is767(type)?Boeing767.NoseShare:JetModel.Is757(type)?Boeing757.NoseShare:1f/9,1e-5,"wheel balance by type");
+            Near((JetModel.Center(type)-main)/(nose-main),JetModel.IsJumbo(type)?.07f:type==Airliner.B78X?Boeing78X.NoseShare:type==Airliner.B788?Boeing788.NoseShare:type==Airliner.B789?Boeing789.NoseShare:JetModel.Is777(type)?Boeing777.NoseShare:JetModel.Is767(type)?Boeing767.NoseShare:JetModel.Is757(type)?Boeing757.NoseShare:1f/9,1e-5,"wheel balance by type");
             var labels=new System.Collections.Generic.HashSet<string>();
             var positions=new System.Collections.Generic.HashSet<Tuple<float,float>>();
             int capacity=JetModel.Capacity(type);
@@ -315,13 +315,14 @@ internal static class ModelTests
             Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
             Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
         }
-        Check(total==5176,"all twenty-eight cabin manifests");
+        Check(total==5494,"all twenty-nine cabin manifests");
         Check757();
         Check767();
         Check777();
         Check772();
         Check789();
         Check788();
+        Check78X();
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
         for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
         Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
@@ -343,8 +344,43 @@ internal static class ModelTests
             Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
             Near(sink,0,.001,"737-800W settled sink rate");
         }
-        Console.WriteLine("PASS twenty-eight typed variants, legacy configuration, 5176 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+        Console.WriteLine("PASS twenty-nine typed variants, legacy configuration, 5494 seat labels, 737-800W cabin, takeoff thrust and nine drops");
     }
+    static void Check78X()
+    {
+        const Airliner type=Airliner.B78X;
+        Near(JetModel.NoseStation(type)-JetModel.MainStation(type),28.88,.0001,"787-10 wheelbase");
+        Near(JetModel.TakeoffThrust(type),2*76100*.00444822161526,.001,"787-10 takeoff rating");
+        Near(Boeing78X.Suspension(1,.303f,0),Boeing78X.Ramp*9.81,.001,"787-10 ramp load");
+        Check(Boeing78X.Entry(0)==6.30f&&Boeing78X.Entry(4)==21.41f&&
+            Boeing78X.Entry(5)==38.48f&&Boeing78X.Entry(1)==55.14f,"787-10 door stations");
+        for(float s=0;s<=Boeing789.Length;s+=.113f)
+            Near(Boeing78X.ShellTemplate(Boeing78X.ShellStation(s)),s,.000019,"787-10 pressure shell stations");
+        int plus=0;
+        for(int i=2;i<Boeing78XSeats.Capacity;i++)if(Boeing78XSeats.Plus(i))plus++;
+        Check(plus==54&&Boeing78XSeats.Label(46)=="20A"&&Boeing78XSeats.Label(67)=="30A"&&
+            Boeing78XSeats.Label(319)=="60F","787-10 318-passenger manifest");
+        for(int mask=0;mask<64;mask++){
+            bool Want(int flag)=>(mask&(1<<flag))!=0;
+            Check(Boeing78X.RotationLock(Want(0),Want(1),Want(2),!Want(3),Want(4)?76:50,Want(5)?.85f:.55f)==(mask==63),
+                "787-10 SLG interlocks");
+        }
+        foreach(float dt in new[]{.01f,.02f,.05f,.08f}){
+            float a=0;
+            for(float elapsed=0;elapsed<1;elapsed+=dt)
+                a=Boeing78X.AdvanceTilt(a,true,true,true,10.2f,dt);
+            Near(a,Boeing78X.TakeoffTilt,.0001,"787-10 rotation tilt");
+            Boeing78X.AxleOffsets(a,out float longitudinal,out float rise);
+            Check(longitudinal>.689f&&longitudinal<.701f&&rise>.281f&&rise<.299f,"787-10 rear axle pivot");
+            a=Boeing78X.AdvanceTilt(a,true,true,false,4,dt);
+            Check(a<Boeing78X.TakeoffTilt,"787-10 landing strut unlocks");
+            for(float elapsed=0;elapsed<1;elapsed+=dt)
+                a=Boeing78X.AdvanceTilt(a,false,false,false,4,dt);
+            Near(a,0,.0001,"787-10 clears the tilt before stowing");
+        }
+        Console.WriteLine("PASS 787-10 semi-levered gear, 64 lock gates, rotation at four time steps and 318 passenger labels");
+    }
+
     static void Check788()
     {
         const Airliner type=Airliner.B788;

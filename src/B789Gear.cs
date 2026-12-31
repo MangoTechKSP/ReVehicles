@@ -5,6 +5,7 @@ internal sealed partial class Jet
     sealed class GearLeg789
     {
         internal Transform Strut,Barrel,Steering,Truck,Upper,Lower;
+        internal Transform[] SemiLever;
         internal readonly Transform[] Axle=new Transform[2],Doors=new Transform[2];
         internal readonly float[] Compression=new float[2],Rolling=new float[2],Spin=new float[2];
         internal Vector3 Pivot,Wheel;
@@ -12,13 +13,17 @@ internal sealed partial class Jet
         internal float Steer;
     }
     readonly GearLeg789[] legs789=new GearLeg789[3];
+    internal float SemiLeverTilt78X;
 
     float MainRadius787=>short787?Boeing788.MainRadius:Boeing789.MainRadius;
     float MainTireWidth787=>short787?Boeing788.MainHalfWidth:.2667f;
     float MainWheels787=>short787?Boeing788.MainHalfWheels:Boeing789.MainHalfWheels;
 
-    internal static float MainBaySkin787(float x)=>-2.937f+.62f*
-        Mathf.Pow(Mathf.Clamp01((Mathf.Abs(x)-.23f)/3.43f),2.40f);
+    internal static float MainBaySkin787(float x,bool stretch=false)
+    {
+        float span=Mathf.Clamp01((Mathf.Abs(x)-.23f)/3.43f);
+        return -2.937f+.62f*Mathf.Pow(span,2.40f)-(stretch?.14f*Mathf.Sin(span*2.54f):0);
+    }
 
     void BuildGear789()
     {
@@ -32,13 +37,13 @@ internal sealed partial class Jet
         bool nose=side==0;
         float radius=nose?Boeing789.NoseRadius:MainRadius787;
         var wheel=V(side*Boeing789.MainTrack*.5f,DreamlinerGround+radius,nose?Boeing789.NoseZ:JetModel.MainStation(type));
-        var pivot=V(nose?0:side*4.0f,nose?-2.413f:-1.85f,wheel.z+(nose?.142f:.206f));
+        var pivot=V(nose?0:side*4.0f,nose?-2.413f:stretch787?-1.70f:-1.85f,wheel.z+(nose?.142f:.206f));
         var leg=new GearLeg789{Side=side,Wheel=wheel,Pivot=pivot};
         legs789[side+1]=leg;
         float fore=Boeing789.Z(nose?3.77f:MainWingStation787(29.71f)),aft=Boeing789.Z(nose?7.04f:MainWingStation787(34.01f));
         float x=nose?0:side*1.91f,width=nose?1.62f:3.35f,z=(fore+aft)*.5f;
-        float roof=nose?-1.81f:-.408f;
-        float Skin(float xPosition)=>nose?-2.668f+.091f*(xPosition*xPosition):MainBaySkin787(xPosition);
+        float roof=nose?-1.81f:stretch787?-.356f:-.408f;
+        float Skin(float xPosition)=>nose?-2.668f+.091f*(xPosition*xPosition):MainBaySkin787(xPosition,stretch787);
         if(!nose){
             Begin("787 main gear trunnion fairing "+side,root,Vector3.zero);
             Grid(Belly,25,33,(u,v)=>{
@@ -49,14 +54,14 @@ internal sealed partial class Jet
                 float wing=Foil789(side,w,chord,-1).y;
                 float rootBlend=Mathf.SmoothStep(0,1,u);
                 float edgeBlend=Mathf.SmoothStep(0,1,Mathf.Min(v,1-v)*9.7f);
-                float depth=Mathf.Lerp(MainBaySkin787(w)-.011f,wing,rootBlend)-.196f*Mathf.Sin(Mathf.PI*u);
+                float depth=Mathf.Lerp(Skin(w)-.011f,wing,rootBlend)-.196f*Mathf.Sin(Mathf.PI*u);
                 return V(side*w,Mathf.Lerp(wing,depth,edgeBlend),Boeing789.Z(d));
             },side>0);
             Grid(Belly,17,27,(u,v)=>{
                 float w=side*Mathf.Lerp(0,.245f,u);
                 float d=Mathf.Lerp(fore+.315f,aft-.315f,v);
                 float lip=Mathf.SmoothStep(0,1,Mathf.Min(v,1-v)*14);
-                return V(w,Mathf.Lerp(-2.665f,MainBaySkin787(w),lip),d);
+                return V(w,Mathf.Lerp(-2.665f,Skin(w),lip),d);
             },side>0);
         }
         Begin("787 wheel well "+side,root,Vector3.zero);
@@ -134,6 +139,17 @@ internal sealed partial class Jet
         Rod(Al,pivot,pivot+Vector3.right,.050f,18);
         leg.Lower=Begin("787 lower torque link "+side,leg.Strut,pivot,pivot);
         Rod(Al,pivot,pivot+Vector3.right,.044f,18);
+        if(stretch787&&!nose){
+            leg.SemiLever=new Transform[2];
+            leg.SemiLever[0]=Begin("787-10 SLG hydraulic barrel "+side,leg.Strut,pivot,pivot);
+            Rod(0x67757a,pivot,pivot+Vector3.forward,.100f,24);
+            Rod(0x3f535b,pivot+V(.092f*side,.031f,.102f),
+                pivot+V(.092f*side,.031f,.362f),.036f,15);
+            Rod(Al,pivot+Vector3.forward*.804f,pivot+Vector3.forward,.106f,24);
+            leg.SemiLever[1]=Begin("787-10 SLG telescopic piston "+side,leg.Strut,pivot,pivot);
+            Rod(Al,pivot,pivot+Vector3.forward,.065f,24);
+            Rod(0x7b8589,pivot-Vector3.right*.085f,pivot+Vector3.right*.085f,.095f,23);
+        }
     }
 
     void WheelPair789(Vector3 axle,float radius,bool nose)
@@ -189,13 +205,20 @@ internal sealed partial class Jet
             for(int j=0;j<2;j++)
                 gear.Doors[j].localRotation=Quaternion.Euler(0,0,(j==0?-1:1)*94*door);
             float down=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.19f,.814f,travel));
-            gear.Strut.localRotation=Quaternion.AngleAxis((1-down)*(nose?-87:-gear.Side*117.6f),nose?Vector3.right:Vector3.forward);
+            gear.Strut.localRotation=Quaternion.AngleAxis((1-down)*(nose?-87:-gear.Side*(stretch787?112f:117.6f)),nose?Vector3.right:Vector3.forward);
             float compression=nose?gear.Compression[0]:Mathf.Max(gear.Compression[0],gear.Compression[1]);
             gear.Barrel.localPosition=gear.Wheel-gear.Pivot+V(0,down*compression,0);
             gear.Steering.localRotation=Quaternion.Euler(0,nose?gear.Steer*down:0,0);
             if(!nose){
                 float pitch=Mathf.Atan2(gear.Compression[1]-gear.Compression[0],2*MainAxle787)*Mathf.Rad2Deg;
-                gear.Truck.localRotation=Quaternion.Euler(Mathf.Lerp(0,Mathf.Clamp(-pitch,-10,8),down),0,0);
+                float stow=stretch787?-Boeing78X.StowTilt:0;
+                float tilt=stretch787?-SemiLeverTilt78X:Mathf.Clamp(-pitch,-10,8);
+                gear.Truck.localRotation=Quaternion.Euler(Mathf.Lerp(stow,tilt,down),0,0);
+                if(gear.SemiLever!=null){
+                    var head=gear.Wheel-gear.Pivot+V(gear.Side*.066f,1.074f,.088f);
+                    var clevis=gear.Barrel.localPosition+gear.Truck.localRotation*V(gear.Side*.061f,.145f,.574f);
+                    JumboRamPose(gear.SemiLever,head,clevis,.588f);
+                }
             }
             float radius=nose?Boeing789.NoseRadius:MainRadius787;
             for(int i=0;i<(nose?1:2);i++){

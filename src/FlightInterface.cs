@@ -246,7 +246,12 @@ public sealed partial class RVJet
         if(Is787){
             for(int s=-1;s<=1;s+=2)
                 Block(new Vector3(s*1.243f,.699f,Boeing789Seats.DeckWall),new Vector3(1.745f,1.979f,.069f));
-            Block(new Vector3(0,.731f,Boeing789.Z(Is788?31.37f:18.89f)),new Vector3(.967f,2.273f,.745f));
+            if(Is78X){
+                Block(new Vector3(.064f,.786f,Boeing789.Z(37.06f)),new Vector3(1.66f,2.159f,1.264f));
+                var cabinet=new Vector3(1.243f,2.292f,.755f);
+                Block(new Vector3(0,.852f,Boeing789.Z(22.34f)),cabinet);
+                Block(new Vector3(0,.852f,Boeing789.Z(39.10f)),cabinet);
+            }else Block(new Vector3(0,.731f,Boeing789.Z(Is788?31.37f:18.89f)),new Vector3(.967f,2.273f,.745f));
             return distance;
         }
         if(Is777){

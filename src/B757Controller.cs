@@ -5,6 +5,7 @@ public sealed partial class RVJet
     bool Is777=>JetModel.Is777(aircraft);
     bool Is787=>JetModel.Is787(aircraft);
     bool Is788=>aircraft==Airliner.B788;
+    bool Is78X=>aircraft==Airliner.B78X;
     bool Is772=>aircraft==Airliner.B772;
     bool Is762=>aircraft==Airliner.B762;
     bool Is767=>JetModel.Is767(aircraft);
@@ -88,7 +89,7 @@ public sealed partial class RVJet
             bool available=engine&&(cutoff757&(1<<i))==0;
             float rpm=JumboModel.Spool(i+1,i==0?spool757L:spool757R,available,throttle,dt);
             if(i==0)n1Left=rpm;else n1Right=rpm;
-            force757[i]=available?(Is788?Boeing788.Thrust(rpm,rho,mach757):Is787?Boeing789.Thrust(rpm,rho,mach757):Is772?Boeing772.Thrust(rpm,rho,mach757):Is777?Boeing777.Thrust(rpm,rho,mach757):Is767?Boeing767.Thrust(rpm,rho,mach757,Is762):Boeing757.Thrust(rpm,rho,mach757,Is757Long)):0;
+            force757[i]=available?(Is78X?Boeing78X.Thrust(rpm,rho,mach757):Is788?Boeing788.Thrust(rpm,rho,mach757):Is787?Boeing789.Thrust(rpm,rho,mach757):Is772?Boeing772.Thrust(rpm,rho,mach757):Is777?Boeing777.Thrust(rpm,rho,mach757):Is767?Boeing767.Thrust(rpm,rho,mach757,Is762):Boeing757.Thrust(rpm,rho,mach757,Is757Long)):0;
             demand757[i]=Is787?Boeing789.Fuel(force757[i],mach757,dt):Is772?Boeing772.Fuel(force757[i],mach757,dt):Is777?Boeing777.Fuel(force757[i],mach757,dt):Is767?Boeing767.Fuel(force757[i],mach757,dt):Boeing757.Fuel(force757[i],mach757,dt);
             total+=demand757[i];
         }
@@ -99,7 +100,7 @@ public sealed partial class RVJet
         if(total>0&&fuel<.999f)engine=false;
         if(supplied>0)part.AddThermalFlux(JetModel.HeatKw(supplied,dt));
         for(int i=0;i<2;i++)jet.FuelFlow757[i]=JumboModel.FuelFlow(demand757[i]*fuel,dt);
-        float arm=Is788?Boeing788.EngineX:Is787?Boeing789.EngineX:Is777?Boeing777.EngineX:Is767?Boeing767.EngineX:Is757Long?Boeing757Long.EngineX:Boeing757.EngineX;
+        float arm=Is78X?Boeing78X.EngineX:Is788?Boeing788.EngineX:Is787?Boeing789.EngineX:Is777?Boeing777.EngineX:Is767?Boeing767.EngineX:Is757Long?Boeing757Long.EngineX:Boeing757.EngineX;
         body.AddTorque(model.up*((force757[0]-force757[1])*arm*fuel));
         return (force757[0]+force757[1])*fuel;
     }
