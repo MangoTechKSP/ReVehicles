@@ -57,6 +57,14 @@ public sealed partial class RVJet
         LockGuideMouse(false);
     }
 
+    static readonly string[,] ConcordePages={
+        {"停机与滑行","在面板里关闭舱门，确认液体燃料与刹车。把机头选择杆置于 5°，观察风挡罩先收起，再确认落位。松停车刹车前按顺序打开四台发动机燃油开关。","Before taxi","Close the doors, confirm fuel and brakes, then select 5 degrees. Check that the visor retracts before the nose moves. Open the four fuel cocks and start the engines before releasing the parking brake."},
+        {"起飞与跨声速","起飞保持 5°，按需预位四台发动机的 RH。收轮后抬机头，等风挡罩锁定再进入跨声速。仿真在 M 0.95 至 1.70 允许跨声速加力。","Takeoff and acceleration","Use the 5-degree setting for takeoff and arm the four RH switches as required. Raise the nose and lock the visor before transonic acceleration. The model permits transonic reheat between Mach 0.95 and 1.70."},
+        {"巡航与进近","AUTO 配平随马赫数转移燃油。巡航时关加力。减速下降后检查配平转前，先用 5°，放轮和减速后再用 12.5°。","Cruise and approach","AUTO trim moves fuel with Mach number. Cruise dry. Confirm forward transfer in descent, then use 5 degrees first and 12.5 degrees after gear extension and deceleration."},
+        {"仪表与灯光","遮光罩上的 AP 1 和 AP 2 接入仿真自动驾驶。INST 左键调亮，右键调暗。顶部的 FLOOD 和 CAB 分别控制驾驶舱泛光和客舱灯。","Instruments and lights","Use AP 1 or AP 2 on the glareshield to engage the simulation autopilot. Left-click INST to brighten its scale lighting and right-click to dim it. The overhead FLOOD and CAB switches control flight deck flood and passenger lights independently."},
+        {"客舱与机组","用 Explore cabin 走动，按住右键转视角。默认关闭的驾驶舱门可以从两侧打开。机体面板可直接切换到飞行工程师座位。","Cabin and crew","Use Explore cabin to move and hold the right mouse button to look. Open the normally closed flight deck door from either side. The aircraft panel also opens the flight engineer view."}
+    };
+
     void DrawTutorial()
     {
         if (!tutorialVisible) return;
@@ -87,7 +95,7 @@ public sealed partial class RVJet
             guideScroll = Vector2.zero;
         }
         int col = guideChinese ? 0 : 2;
-        var pages=IsJumbo?JumboPages:Is787?Pages789:Is777?Pages777:IsTwinBoeing?Pages757:airbus?AirbusPages:GuidePages;
+        var pages=IsConcorde?ConcordePages:IsJumbo?JumboPages:Is787?Pages789:Is777?Pages777:IsTwinBoeing?Pages757:airbus?AirbusPages:GuidePages;
         int count = pages.GetLength(0);
         GUI.Label(new Rect(14, 25, w-112, 30), (guideIndex+1) + " / " + count + "   " +
             (IsIntercontinental&&guideIndex==0?(guideChinese?"747-8 入门":"747-8 basics"):IsTwinBoeing&&guideIndex==0?JetModel.Title(aircraft)+(guideChinese?" 入门":" basics"):

@@ -51,6 +51,10 @@ internal sealed class NativeCrew
     {
         // Match the vertical scale and longitudinal shift of the 747 chair
         // about its deck. The Kerbal snapshot itself retains its native scale.
+        if(aircraft==Airliner.Concorde&&seat<3){
+            float p=seat==2?ConcordeSystems.Engineer:ConcordeSystems.Pilot;
+            return new Vector3(seat==0?-.674f:seat==1?.674f:.481f,ConcordeSystems.Floor(p)+.463f,p-(seat==2?0:.115f));
+        }
         if(aircraft==Airliner.A333&&seat<2)return new Vector3(seat==0?-.727f:.727f,Airbus333.Floor(Airbus333Seats.PilotZ)+.477f,Airbus333Seats.PilotZ-.135f);
         if(JetModel.Is787(aircraft)&&seat<2)
             return new Vector3(seat==0?-.706f:.706f,.266f,Boeing789Seats.PilotZ-.132f);
@@ -64,6 +68,7 @@ internal sealed class NativeCrew
             return new Vector3(seat==0?-.585f:.585f,JumboSeats.Upper+.573f*(1.16f/1.27f),29.175f);
         if(seat<2)return JetModel.IsAirbus(aircraft)?new Vector3(seat==0?-.53f:.53f,-.247f,18.53f):new Vector3(seat==0?-.52f:.52f,.093f,17.4f);
         JetModel.Seat(aircraft,seat,out float x,out float z);
+        if(aircraft==Airliner.Concorde)return new Vector3(x,ConcordeSystems.Floor(z)+.451f,z);
         if(aircraft==Airliner.A333)return new Vector3(x,Airbus333.Floor(z)+.498f,z);
         if(JetModel.Is787(aircraft))return new Vector3(x,Jet.Floor789(z,aircraft)+.501f,z);
         if(JetModel.Is777(aircraft))return new Vector3(x,Jet.Floor777(z,aircraft==Airliner.B772)+.513f,z);

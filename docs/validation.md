@@ -1,5 +1,15 @@
 # Flight readiness
 
+## 0.1.0-alpha.1 - Concorde, spatial audio and crash physics
+
+- Unity measured 62.1048 m length, 25.5858 m span and 11.4013 m height. At the ground-load pose the delta wing tips flex downward. The fixed-load test drove 1,510 kN through the wing model and measured more than 0.515 m of symmetric rise relative to that pose. Checks verified all 12 elevons, two rudders, eight intake ramps and eight TRA28 buckets.
+- The editor checked all 100 table pick targets, 46 overhead bins, six aircraft door controls, six deployed slides and the latched flight deck door. Its flight deck tests exercised live instrument values, 29 engineer controls, 19 AFCS controls and independent lighting. ModelTests covered 5,876 passenger positions, the electrical and hydraulic routing, pressure, AP/AT selection, audio waveforms and collision severity. GuidanceTests checked 16 Concorde cases and 820 earlier cases, including a dry thrust margin at Mach 2.
+- LinkTests exercised the ReAtmo and FAR contracts. The Unity harness submitted and culled exterior lamp samples through the current ReAtmo receiver for all 31 types.
+- The Unity breakup fixture separated the assembled airframe into collidable nose, hull, tail and wing fragments. It measured the mass and linear-momentum budget, advanced the debris under gravity and verified runway contact without fragments tunnelling through the surface in that fixture.
+- The close exterior has 301,035 vertices and the distant airframe 8,750. The 804,035-vertex interior builds on demand. The 33-file archive passed reproducibility, clean and upgrade installation, and ten malformed archive checks.
+
+KSP 1.12.5 was not launched. Live flight, listener balance, crash events, world-origin shifts, mod combinations, save and reload, native crew rendering and frame timing still need a permitted installation. The control and damage models use reduced-order estimates. Full Concorde breaker and failure logic, radio navigation, authentic warning recordings and some cabin and paint details remain open. See the [Concorde aircraft guide](Concorde.md).
+
 ## 0.0.30-alpha.1 - Airbus A330-300
 
 - Unity measured 63.6489 m assembled length, 60.3000 m span and 16.8313 m height. Checks covered body containment, the default-closed cockpit door, PW4168A reverser alignment and 0.625 m sleeve travel.

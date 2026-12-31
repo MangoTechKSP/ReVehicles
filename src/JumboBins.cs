@@ -280,7 +280,7 @@ internal sealed partial class Jet
         if(intercontinental)d=Intercontinental.ReferenceStation(d);
         bool upper=b.kind==JBinKind.Upper;
         float aisle=upper?0:b.kind==JBinKind.Nose?JumboSeats.FirstPath(d):d<31?1.45f:d<35.21f?1.35f:1.28f;
-        var eye=a333?V(Mathf.Sign(b.pin.x)*(Airbus333Seats.Aisle+(b.direction*b.pin.x<0?-.203f:.204f)),
+        var eye=concorde?V(Mathf.Sign(b.pin.x)*.16f,.804f,b.pin.z):a333?V(Mathf.Sign(b.pin.x)*(Airbus333Seats.Aisle+(b.direction*b.pin.x<0?-.203f:.204f)),
             Airbus333.Floor(b.pin.z)+1.36f,b.pin.z):b.Single?V(-.11f*b.direction,.832f,b.pin.z):V(aisle*Mathf.Sign(b.pin.x),upper?3.65f:.91f,b.pin.z);
         ray=new Ray(eye,(b.Rotated(b.Grip)-eye).normalized);
         return true;

@@ -7,9 +7,37 @@ public sealed partial class RVJet
     [UI_Toggle(enabledText="On",disabledText="Off")]
     public bool auralWarnings=true;
     AudioSource warningSpeaker;
-    AudioClip stallSample,gearSample;
+    readonly AudioClip[] warningSamples=new AudioClip[(int)WarningSignal.Cue.ConcordeBuzzer+1];
     WarningSignal.Cue sounding;
     bool audioUnavailable;
+    string acknowledgedConcordeAlert;
+
+    void AcknowledgeConcordeWarning(int channel)
+    {
+        int active=ConcordeAlertIndex(alert);
+        if(channel!=active||alert=="STALL"||alert=="OVERSPEED"||alert=="GEAR")return;
+        acknowledgedConcordeAlert=alert;
+        SilenceWarnings();
+    }
+
+    internal static int ConcordeAlertIndex(string value)
+    {
+        switch(value){
+            case "VISOR": return 0;
+            case "NOSE": return 1;
+            case "GEAR": return 2;
+            case "STALL": return 3;
+            case "OVERSPEED": return 4;
+            case "CABIN ALT": return 5;
+            case "HYD PRESS": return 6;
+            case "DOOR": return 7;
+            case "ELEC": return 8;
+            case "ENG SHUTDOWN": return 9;
+            case "AIR": return 10;
+            case "STRUCTURAL": return 11;
+            default: return -1;
+        }
+    }
 
     void SilenceWarnings()
     {
@@ -21,29 +49,41 @@ public sealed partial class RVJet
         SilenceWarnings();
         if(warningSpeaker){
             warningSpeaker.clip=null;
-            Destroy(warningSpeaker);
+            if(IsConcorde)Destroy(warningSpeaker.gameObject);
+            else Destroy(warningSpeaker);
         }
-        if(stallSample)Destroy(stallSample);
-        if(gearSample)Destroy(gearSample);
+        foreach(var sample in warningSamples)if(sample)Destroy(sample);
     }
     void UpdateWarnings(bool allowed)
     {
-        float gain=Mathf.Clamp01(GameSettings.SHIP_VOLUME)*(walk.Active?.32f:.15f);
+        if(IsConcorde&&acknowledgedConcordeAlert!=alert)acknowledgedConcordeAlert=null;
+        float gain=Mathf.Clamp01(GameSettings.SHIP_VOLUME)*(IsConcorde?(walk.Active?.54f:.047f):(walk.Active?.32f:.15f));
         var cue=WarningSignal.Select(alert,airbus,allowed&&!audioUnavailable,
-            !auralWarnings||gain<=0,FlightDriver.Pause||Time.timeScale<=0);
+            !auralWarnings||gain<=0||IsConcorde&&acknowledgedConcordeAlert==alert,
+            FlightDriver.Pause||Time.timeScale<=0,IsConcorde);
         if(cue==WarningSignal.Cue.Silence){SilenceWarnings();return;}
         if(!warningSpeaker){
-            warningSpeaker=gameObject.AddComponent<AudioSource>();
+            if(IsConcorde){
+                if(!model)return;
+                warningSpeaker=ConcordeSpeaker("Concorde flight deck warning sounder",
+                    new Vector3(0,1.24f,ConcordeSystems.Pilot+.51f),1,30,true);
+                warningSpeaker.minDistance=1.30f;
+            }else{
+                warningSpeaker=gameObject.AddComponent<AudioSource>();
+                warningSpeaker.spatialBlend=0;
+            }
             warningSpeaker.playOnAwake=false;
-            warningSpeaker.spatialBlend=0;
             warningSpeaker.dopplerLevel=0;
             warningSpeaker.loop=true;
+        }
+        if(IsConcorde){
+            warningSpeaker.transform.localPosition=cue==WarningSignal.Cue.Shaker?
+                new Vector3(-.655f,.24f,ConcordeSystems.Pilot+.44f):new Vector3(0,1.24f,ConcordeSystems.Pilot+.51f);
         }
         warningSpeaker.volume=gain;
         if(sounding==cue&&warningSpeaker.isPlaying)return;
         SilenceWarnings();
-        bool stall=cue==WarningSignal.Cue.Cricket||cue==WarningSignal.Cue.Shaker;
-        var sample=stall?stallSample:gearSample;
+        var sample=warningSamples[(int)cue];
         if(!sample){
             var pcm=WarningSignal.Samples(cue);
             sample=AudioClip.Create("ReVehicles "+cue,pcm.Length,1,WarningSignal.Rate,false);
@@ -53,7 +93,7 @@ public sealed partial class RVJet
                 Debug.LogWarning("[ReVehicles] Audio clip unavailable. Visual warnings remain active.");
                 return;
             }
-            if(stall)stallSample=sample;else gearSample=sample;
+            warningSamples[(int)cue]=sample;
         }
         warningSpeaker.clip=sample;
         warningSpeaker.Play();

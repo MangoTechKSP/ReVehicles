@@ -8,6 +8,12 @@ internal sealed partial class Jet
     {
         if(!cabin)return;
         if(upperCabin && upperCabin.gameObject.activeSelf==flightDeck)upperCabin.gameObject.SetActive(!flightDeck);
+        if(rows==null&&concorde){
+            int sections=(ConcordeSystems.Passengers+15)/16;
+            rows=new Transform[sections+1];
+            for(int i=0;i<sections;i++)rows[i]=cabin.Find("Concorde passenger seating "+i);
+            rows[sections]=cabin.Find("Concorde folding tables");
+        }
         if(rows==null&&sevenFiftySeven){
             rows=new Transform[long757?7:6];
             for(int i=0;i<rows.Length-1;i++)rows[i]=cabin.Find("757 passenger seating section "+i);

@@ -254,6 +254,25 @@ internal static class PassageTests
         Console.WriteLine(JetModel.Title(type)+": "+(capacity-2)+" stand points, two aisles, four crossings and flight deck access.");
     }
 
+    static void WalkConcorde()
+    {
+        const Airliner type=Airliner.Concorde;
+        var d=new DeckPassage(type);
+        float aft=ConcordeSystems.Aft+.02f;
+        float eye=ConcordeSystems.Floor(aft)+1.36f;
+        Walk(type,d,aft,d.StandZ,eye,3.1f,20,true);
+        Motion(type,d,ConcordeSystems.Floor(d.StandZ)+1.36f);
+        foreach(int hz in new[]{20,30,60,120}){
+            float h=Walk(type,d,aft,ConcordeSystems.Pilot,eye,2.4f,hz);
+            Walk(type,d,ConcordeSystems.Pilot,aft,h,2.4f,hz);
+        }
+        for(int i=ConcordeSystems.FlightCrew;i<ConcordeSystems.Capacity;i++){
+            ConcordeSystems.Seat(i,out _,out float z);
+            Require(JetModel.WalkClear(type,0,ConcordeSystems.Floor(z)+1.36f,z),type,"Concorde aisle from seat");
+        }
+        Console.WriteLine("Concorde: both cabins, 100 stand points and both directions through the flight deck door.");
+    }
+
     static void Walk333()
     {
         const Airliner type=Airliner.A333;
@@ -293,6 +312,7 @@ internal static class PassageTests
             }
             if(JetModel.Is777(type)){Walk777(type);continue;}
             if(JetModel.Is787(type)){Walk787(type);continue;}
+            if(type==Airliner.Concorde){WalkConcorde();continue;}
             if(type==Airliner.A333){Walk333();continue;}
             if(JetModel.Is767(type)){Walk767(type);continue;}
             aircraft++;

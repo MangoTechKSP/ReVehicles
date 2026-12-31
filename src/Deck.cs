@@ -36,11 +36,12 @@ internal sealed partial class Jet
         FiveMapL, FiveMapR, FiveChartL, FiveChartR, FiveTest,
         SixMainL, SixMainR, SixLowerL, SixLowerR, SixCardL, SixCardR,
         OriginalReverse, OriginalBugL, OriginalBugR, OriginalTest, SteepApproach,
-        Neo19TransferL, Neo19TransferR, Neo19EcamTransfer, XlrFuelPage, Hud789L, Hud789R }
+        Neo19TransferL, Neo19TransferR, Neo19EcamTransfer, XlrFuelPage, Hud789L, Hud789R, NoseCPrev, NoseCNext, ReheatC1, ReheatC2, ReheatC3, ReheatC4, TrimCForward, TrimCAuto, TrimCAft, ConcordeInstrumentDim, ConcordeFlood, ConcordeService, ConcordeAfcs, ConcordeWarningReset }
     internal struct Switch
     {
         internal Command action;
         internal string name;
+        internal int channel;
         internal Vector3 center, half, shift, pivot;
         internal Transform moving;
         internal Vector3 Center=>shift+(moving ? moving.localPosition+moving.localRotation*(center-pivot) : center);
@@ -49,9 +50,10 @@ internal sealed partial class Jet
     readonly Transform[] yokes=new Transform[2];
     Transform quadrant,flapLever,brakeLever,gearLever;
     const int Slate=0x4e5966, Trim=0x7c858c, Bakelite=0x191d23, Knob=0xd6d3bd, Annun=0x70eac2;
-    void Hot(Command action,string name,Vector3 p,Vector3 size,Transform moving=null)
+    void Hot(Command action,string name,Vector3 p,Vector3 size,Transform moving=null,int channel=0)
     {
-        switches.Add(new Switch{action=action,name=name,center=p,half=size*.5f,moving=moving,shift=DeckOffset,pivot=moving?moving.localPosition:Vector3.zero});
+        switches.Add(new Switch{action=action,name=name,center=p,half=size*.5f,moving=moving,shift=DeckOffset,
+            pivot=moving?moving.localPosition:Vector3.zero,channel=channel});
     }
     void Dial(float x,float y,float z,float r,int col=Knob)
     {

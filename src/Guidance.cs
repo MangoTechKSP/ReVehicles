@@ -30,7 +30,7 @@ internal sealed class RVGuidance
     internal float Speed { get; private set; }
     internal string Status { get; private set; } = "Manual";
     internal Command Output { get; private set; }
-    float throttleIntegral, heightIntegral;
+    float throttleIntegral, heightIntegral,altitudeLimit;
     float floorSpeed, ceilingSpeed, safeAxial, requestedSpeed;
     internal static bool OverrideInput(float pitch, float roll, float yaw, float lever)
     {
@@ -52,6 +52,16 @@ internal sealed class RVGuidance
     // triangle to the ground-speed selection. Retain a small tracking margin.
     static float CertifiedCeiling(Sample s)
     {
+        if(s.Type==Airliner.Concorde){
+            float localSound=s.AirSpeed/s.Mach,cap=s.Gear>.001f?250:ConcordeSystems.Vmo(s.Height);
+            float lo=0,hi=s.Gear>.001f?.89f:ConcordeSystems.Mmo-.013f;
+            for(int i=0;i<20;i++){
+                float trial=(lo+hi)*.5f;
+                if(ConcordeSystems.Calibrated(localSound*trial,s.Density,trial)<cap-6)lo=trial;
+                else hi=trial;
+            }
+            return localSound*lo;
+        }
         bool b757=JetModel.Is757(s.Type),b767=JetModel.Is767(s.Type),b777=JetModel.Is777(s.Type),dreamliner=JetModel.Is787(s.Type),a333=s.Type==Airliner.A333;
         float cas=a333?Airbus333.Vmo:dreamliner?Boeing789.Vmo:b777?Boeing777.Vmo:b767?Boeing767.Vmo:b757?Boeing757.Vmo:JumboModel.Vmo;
         float mach=a333?Airbus333.Mmo:dreamliner?Boeing789.Mmo:b777?Boeing777.Mmo:b767?Boeing767.Mmo:b757?Boeing757.Mmo:s.Type==Airliner.B748?Intercontinental.MaxMach:JumboModel.Mmo;
@@ -69,15 +79,21 @@ internal sealed class RVGuidance
         return (float)(sound*Math.Min(mach-.025,m));
     }
 
-    static float Stall(Sample s)=>JetModel.IsJumbo(s.Type)?JumboModel.StallAngle(s.Flap):
+    static float Stall(Sample s)=>s.Type==Airliner.Concorde?ConcordeSystems.Stall:JetModel.IsJumbo(s.Type)?JumboModel.StallAngle(s.Flap):
         s.Type==Airliner.A333?Airbus333.Stall(s.Flap):JetModel.Is787(s.Type)?Boeing789.Stall(s.Flap):JetModel.Is777(s.Type)?Boeing777.Stall(s.Flap):JetModel.Is767(s.Type)?Boeing767.Stall(s.Flap):JetModel.Is757(s.Type)?Boeing757.Stall(s.Flap):JetModel.StallAngle(s.Flap);
 
     static float Clip(float x, float lo, float hi) => Math.Max(lo, Math.Min(hi, x));
     internal static float Wrap(float angle) => (angle % 360 + 360) % 360;
     internal static float HeadingError(float target, float current) => Wrap(target - current + 180) - 180;
-    internal void Alt(float delta) { if (Active && !float.IsNaN(delta) && !float.IsInfinity(delta)) Altitude = Clip(Altitude + delta, 45, 12500); }
+    internal void Alt(float delta) { if (Active && !float.IsNaN(delta) && !float.IsInfinity(delta)) Altitude = Clip(Altitude + delta, 45, altitudeLimit); }
     internal void Hdg(float delta) { if (Active && !float.IsNaN(delta) && !float.IsInfinity(delta)) Heading = Wrap(Heading + delta); }
     internal void Spd(float delta) { if (Active && !float.IsNaN(delta) && !float.IsInfinity(delta)) Speed = requestedSpeed = Clip(Speed + delta, floorSpeed, ceilingSpeed); }
+    internal void Track(float altitude,float heading)
+    {
+        if(!Active)return;
+        if(!float.IsNaN(altitude)&&!float.IsInfinity(altitude))Altitude=Clip(altitude,45,altitudeLimit);
+        if(!float.IsNaN(heading)&&!float.IsInfinity(heading))Heading=Wrap(heading);
+    }
     internal void Disconnect(string reason)
     {
         Active = false;
@@ -90,6 +106,7 @@ internal sealed class RVGuidance
         float sum = s.Height+s.Clearance+s.Heading+s.Speed+s.Vertical+s.Pitch+s.Bank+
             s.Alpha+s.Beta+s.PitchRate+s.RollRate+s.YawRate+s.Density+s.Weight+s.Mach+s.Flap+s.Gear+
             s.AirSpeed+s.AxialSpeed+s.AlongWind+s.CrossWind+s.UpWind;
+        bool concorde=s.Type==Airliner.Concorde;
         bool b757=JetModel.Is757(s.Type),b767=JetModel.Is767(s.Type),b777=JetModel.Is777(s.Type),dreamliner=JetModel.Is787(s.Type),a333=s.Type==Airliner.A333;
         bool jumbo=JetModel.IsJumbo(s.Type);
         string reason = null;
@@ -98,11 +115,17 @@ internal sealed class RVGuidance
         else if (s.Ground || s.Clearance <= 45) reason = "Ground proximity";
         else if (Math.Abs(s.Vertical) > 25 || Math.Abs(s.UpWind) > 18) reason = "Vertical rate";
         else if (s.Vertical < -12 && s.Clearance < 45 - 4 * s.Vertical) reason = "Sink rate";
-        else if (!s.Powered || s.Density < .19f) reason = "No thrust";
+        else if (!s.Powered || s.Density < (concorde?.085f:.19f)) reason = "No thrust";
         else if (s.Spoilers) reason = "Speed brakes";
         else if (s.Alpha >= Stall(s) - .015f || s.Alpha < -.18f) reason = "Stall margin";
         else if (Math.Abs(s.Bank) > 45 || Math.Abs(s.Pitch) > 22 || Math.Abs(s.Beta) > .32f) reason = "Attitude";
-        else if (s.Height > 12600) reason = "Upper envelope";
+        else if (s.Height > (concorde?ConcordeSystems.MaxAltitude:12600)) reason = "Upper envelope";
+        else if(concorde){
+            float cas=ConcordeSystems.Calibrated(s.AirSpeed,s.Density,s.Mach);
+            if(s.AirSpeed<=0||s.Gear<0||s.Gear>1)reason="Invalid data";
+            else if(s.Gear>.001f&&(s.Mach>.91f||cas>250))reason="GEAR VLE";
+            else if(s.Mach>ConcordeSystems.Mmo||cas>ConcordeSystems.Vmo(s.Height))reason="OVERSPEED";
+        }
         else if (jumbo||a333||dreamliner||b777||b767||b757) {
             if(!(s.AirSpeed>0)||s.Flap<0||s.Flap>1||s.Gear<0||s.Gear>1)reason="Invalid data";
             else {
@@ -114,12 +137,12 @@ internal sealed class RVGuidance
         else if (s.Mach >= .86f || s.AirSpeed > 275) reason = "Upper envelope";
         if (reason == null)
         {
-            float peak=jumbo?JumboModel.MaxLift(s.Flap):a333?Airbus333.MaxLift(s.Flap):dreamliner?Boeing789.MaxLift(s.Flap):b777?Boeing777.MaxLift(s.Flap):b767?Boeing767.MaxLift(s.Flap):b757?Boeing757.MaxLift(s.Flap):1.53f+.94f*s.Flap;
+            float peak=concorde?ConcordeSystems.Lift(ConcordeSystems.Stall,s.Mach):jumbo?JumboModel.MaxLift(s.Flap):a333?Airbus333.MaxLift(s.Flap):dreamliner?Boeing789.MaxLift(s.Flap):b777?Boeing777.MaxLift(s.Flap):b767?Boeing767.MaxLift(s.Flap):b757?Boeing757.MaxLift(s.Flap):1.53f+.94f*s.Flap;
             float levelStall = (float)Math.Sqrt(s.Weight / (JetModel.DynamicLoad(s.Density, 1,s.Type) * peak));
             float loadedStall = levelStall / (float)Math.Sqrt(Math.Cos(s.Bank / Deg));
             safeAxial = Math.Max(58, loadedStall * 1.19f);
             floorSpeed = GroundSpeed(safeAxial, s);
-            float maxAir = jumbo||a333||dreamliner||b777||b767||b757?CertifiedCeiling(s):Math.Min(270, .83f * s.AirSpeed / s.Mach);
+            float maxAir = concorde||jumbo||a333||dreamliner||b777||b767||b757?CertifiedCeiling(s):Math.Min(270, .83f * s.AirSpeed / s.Mach);
             float verticalAir = s.Vertical - s.UpWind;
             ceilingSpeed = GroundSpeed((float)Math.Sqrt(Math.Max(0, maxAir * maxAir - verticalAir * verticalAir)), s);
             if (s.AxialSpeed < Math.Max(53, loadedStall * 1.08f) || floorSpeed >= ceilingSpeed) reason = "Low airspeed";
@@ -136,7 +159,8 @@ internal sealed class RVGuidance
         float sum = initial.Pitch + initial.Roll + initial.Yaw + initial.Throttle;
         if (float.IsNaN(sum) || float.IsInfinity(sum)) { Disconnect("Invalid controls"); return; }
         Output = initial;
-        Altitude = Clip(s.Height, 45, 12500);
+        altitudeLimit=s.Type==Airliner.Concorde?ConcordeSystems.MaxAltitude-125:12500;
+        Altitude = Clip(s.Height, 45, altitudeLimit);
         Heading = Wrap(s.Heading);
         Speed = requestedSpeed = Clip(s.Speed, floorSpeed, ceilingSpeed);
         heightIntegral = throttleIntegral = 0;
@@ -165,10 +189,11 @@ internal sealed class RVGuidance
         float cl = s.Weight / (axialLoad * (float)Math.Cos(s.Bank / Deg));
         bool jumbo=JetModel.IsJumbo(s.Type);
         bool b757=JetModel.Is757(s.Type),b767=JetModel.Is767(s.Type),b777=JetModel.Is777(s.Type),dreamliner=JetModel.Is787(s.Type),a333=s.Type==Airliner.A333;
-        float trim = Clip(jumbo?JumboModel.TrimAlpha(cl,s.Flap):a333?Airbus333.Trim(cl,s.Flap):dreamliner?Boeing789.Trim(cl,s.Flap):b777?Boeing777.Trim(cl,s.Flap):b767?Boeing767.Trim(cl,s.Flap):b757?Boeing757.Trim(cl,s.Flap):(cl-.26f-1.08f*s.Flap)/5.1f, -.13f, Stall(s)-.04f);
-        float drag = qS * (jumbo?JumboModel.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B748):
+        bool concorde=s.Type==Airliner.Concorde;
+        float trim = Clip(concorde?ConcordeSystems.TrimAlpha(cl,s.Mach):jumbo?JumboModel.TrimAlpha(cl,s.Flap):a333?Airbus333.Trim(cl,s.Flap):dreamliner?Boeing789.Trim(cl,s.Flap):b777?Boeing777.Trim(cl,s.Flap):b767?Boeing767.Trim(cl,s.Flap):b757?Boeing757.Trim(cl,s.Flap):(cl-.26f-1.08f*s.Flap)/5.1f, -.13f, Stall(s)-.04f);
+        float drag = qS * (concorde?ConcordeSystems.Drag(cl,trim,s.Mach,s.Gear,0):jumbo?JumboModel.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B748):
             a333?Airbus333.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach):s.Type==Airliner.B78X?Boeing78X.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach):s.Type==Airliner.B788?Boeing788.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach):dreamliner?Boeing789.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach):b777?Boeing777.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B772):b767?Boeing767.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B762):b757?Boeing757.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B753):JetModel.Drag(cl,s.Flap,0,s.Gear,trim,s.Type));
-        float thrust = jumbo?4*JumboModel.EngineThrust(1,s.Density,s.Mach,s.Type==Airliner.B748):
+        float thrust = concorde?4*ConcordeSystems.Thrust(1,s.Density,s.Mach,false):jumbo?4*JumboModel.EngineThrust(1,s.Density,s.Mach,s.Type==Airliner.B748):
             a333?2*Airbus333.Thrust(1,s.Density,s.Mach):s.Type==Airliner.B78X?2*Boeing78X.Thrust(1,s.Density,s.Mach):s.Type==Airliner.B788?2*Boeing788.Thrust(1,s.Density,s.Mach):dreamliner?2*Boeing789.Thrust(1,s.Density,s.Mach):s.Type==Airliner.B772?2*Boeing772.Thrust(1,s.Density,s.Mach):b777?2*Boeing777.Thrust(1,s.Density,s.Mach):b767?2*Boeing767.Thrust(1,s.Density,s.Mach,s.Type==Airliner.B762):b757?2*Boeing757.Thrust(1,s.Density,s.Mach,s.Type==Airliner.B753):JetModel.TakeoffThrust(s.Type) * Math.Min(1, s.Density / 1.225f);
         float margin = (thrust * .92f - drag) * v / s.Weight;
         float speedError = Speed - s.Speed;
@@ -180,7 +205,7 @@ internal sealed class RVGuidance
         // Reduce sink demand before the hard clearance cutout. Restoring
         // level flight takes precedence over chasing an unreachable target.
         climb = Math.Max(climb, Clip((65 - s.Clearance) * .075f, -9, 0));
-        if (jumbo||a333||dreamliner||b777||b767||b757?s.Speed>ceilingSpeed:s.Mach>.825f) climb = Math.Max(climb, 0);
+        if (concorde||jumbo||a333||dreamliner||b777||b767||b757?s.Speed>ceilingSpeed:s.Mach>.825f) climb = Math.Max(climb, 0);
         float airClimb = climb - s.UpWind;
         float path = (airClimb + .55f * (climb - s.Vertical)) * Deg / v;
         float pitchTarget = Clip(trim * Deg + path, -9, 15);
@@ -207,12 +232,24 @@ public sealed partial class RVJet
     readonly RVGuidance director = new RVGuidance();
     readonly FlightCtrlState guided = new FlightCtrlState();
     public bool AutopilotOn => director.Active;
-    public float SelectedAltitude => director.Altitude;
-    public float SelectedHeading => director.Heading;
-    public float SelectedSpeed => director.Speed;
-    public void AdjustAltitude(float metres) => director.Alt(metres);
-    public void AdjustHeading(float degrees) => director.Hdg(degrees);
-    public void AdjustSpeed(float metresPerSecond) => director.Spd(metresPerSecond);
+    public float SelectedAltitude => IsConcorde?concordeAfcs.Altitude:director.Altitude;
+    public float SelectedHeading => IsConcorde?concordeAfcs.Heading:director.Heading;
+    public float SelectedSpeed => IsConcorde?concordeAfcs.Ias/1.943844f:director.Speed;
+    public void AdjustAltitude(float metres)
+    {
+        if(IsConcorde)concordeAfcs.AdjustAltitude(metres);
+        else director.Alt(metres);
+    }
+    public void AdjustHeading(float degrees)
+    {
+        if(IsConcorde)concordeAfcs.AdjustHeading(degrees);
+        else director.Hdg(degrees);
+    }
+    public void AdjustSpeed(float metresPerSecond)
+    {
+        if(IsConcorde&&vessel!=null)concordeAfcs.AdjustSpeed(metresPerSecond,(float)vessel.altitude);
+        else director.Spd(metresPerSecond);
+    }
 
     bool GuidanceAvailable() => Application.isFocused && OwnsActiveCommand() &&
         model && !vessel.packed && part && part.Rigidbody && !atmosphere.Conflict;
@@ -243,7 +280,8 @@ public sealed partial class RVJet
             Weight = (float)(vessel.GetTotalMass() * gravity),
             Type=aircraft, Gear = gear, Flap = IsJumbo||UsesTwinJet?flap:EffectiveFlap,
             Spoilers = spoilers || spoiler > .05f || (aircraft==Airliner.A318&&steep.InhibitsGuidance),
-            Powered = (IsJumbo?JumboGuidancePower:UsesTwinJet?GuidancePower757:engine) && vessel.mainBody.atmosphereContainsOxygen,
+            Powered = (IsJumbo||IsConcorde?JumboGuidancePower:UsesTwinJet?GuidancePower757:engine) &&
+                (!IsConcorde||concordeServices.Essential&&concordeServices.Controls>.7f) && vessel.mainBody.atmosphereContainsOxygen,
             Ground = contact || vessel.LandedOrSplashed || part.GroundContact,
             Override = RVGuidance.OverrideInput(raw.pitch, raw.roll, raw.yaw, raw.mainThrottle)
         };
@@ -252,6 +290,10 @@ public sealed partial class RVJet
     [KSPEvent(guiActive = true, guiName = "Autopilot hold / disconnect")]
     public void ToggleAutopilot()
     {
+        if(IsConcorde){
+            ChangeConcordeMode(AutopilotOn?ConcordeMode.Disconnect:ConcordeMode.Autopilot1,1);
+            return;
+        }
         if (AutopilotOn) { director.Disconnect("Manual"); return; }
         if (!GuidanceAvailable()) { director.Disconnect("Unavailable"); return; }
         var raw = vessel.ctrlState;
@@ -261,6 +303,7 @@ public sealed partial class RVJet
 
     FlightCtrlState GuidedControls(FlightCtrlState raw)
     {
+        if(IsConcorde)return GuideConcorde(raw);
         if (!AutopilotOn) return raw;
         if (!GuidanceAvailable()) { director.Disconnect("Unavailable"); return raw; }
         var s = ReadGuidance(raw);

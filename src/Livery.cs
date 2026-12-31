@@ -26,6 +26,10 @@ internal sealed partial class Jet
     };
     internal void Repaint(int index)
     {
+        if(concorde){
+            RepaintConcorde(index>=0&&index<ConcordePaintNames.Length?index:0);
+            return;
+        }
         if(index<0||index>=Schemes.Length)index=0;
         for(int i=0;i<slots.Length;i++){
             int rgb=colors[index,i];

@@ -1,0 +1,199 @@
+using System;
+using System.Linq;
+using UnityEngine;
+
+public static partial class Studio
+{
+    public static void StudyConcorde()
+    {
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+        var ramp=SetupScene();
+        ramp.transform.position=Vector3.up*(ConcordeSystems.Ground-.016f);
+        prefix="Concorde-";
+        var host=new GameObject("Concorde assembly");
+        var jet=new Jet(host.transform,Airliner.Concorde);
+        var wings=JetModel.WingResponse.Parked(Airliner.Concorde);
+        jet.Pose(0,0,0,0,0,0,1,0,wings,0);
+        float restY=jet.WingtipC(1).y;
+        if(wings.left>-.24f||wings.right>-.24f)throw new Exception("Concorde at-rest wing droop");
+        var loaded=wings;
+        for(int i=0;i<250;i++)loaded.Step(1510,0,.02f,Airliner.Concorde);
+        jet.Pose(0,0,0,0,0,0,1,0,loaded,0);
+        if(loaded.left<.29f||jet.WingtipC(1).y-restY<.515f||Mathf.Abs(jet.WingtipC(1).y-jet.WingtipC(-1).y)>.001f)
+            throw new Exception("Concorde load-dependent wing tip rise");
+        jet.Pose(0,0,0,0,0,0,1,0,wings,0);
+        var meshes=jet.root.GetComponentsInChildren<MeshFilter>();
+        var extent=meshes[0].GetComponent<MeshRenderer>().bounds;
+        foreach(var m in meshes)extent.Encapsulate(m.GetComponent<MeshRenderer>().bounds);
+        Debug.Log("RVTEST Concorde dimensions "+extent.size.ToString("F4")+" exterior "+meshes.Sum(m=>m.sharedMesh.vertexCount));
+        if(Mathf.Abs(extent.size.x-ConcordeSystems.Span)>.21f||Mathf.Abs(extent.size.z-ConcordeSystems.Length)>.20f||
+           Mathf.Abs(extent.size.y-ConcordeSystems.Height)>.27f)throw new Exception("Concorde dimensions");
+        jet.CollidersC();
+        var assembly=jet.root.GetComponentsInChildren<Transform>(true);
+        var elevons=assembly.Where(t=>t.name.StartsWith("Concorde elevon ")).ToArray();
+        var buckets=assembly.Where(t=>t.name.StartsWith("Olympus TRA28 bucket ")).ToArray();
+        if(elevons.Length!=12||buckets.Length!=8||assembly.Count(t=>t.name.StartsWith("Olympus intake ramp "))!=8||
+            assembly.Count(t=>t.name=="Concorde upper rudder"||t.name=="Concorde lower rudder")!=2)
+            throw new Exception("Concorde control surface or Olympus inventory");
+        jet.Pose(.35f,.24f,0,0,0,0,1,0,wings,0);
+        for(int i=0;i<elevons.Length;i+=2)
+            if(Quaternion.Angle(elevons[i].localRotation,elevons[i+1].localRotation)>.05f)
+                throw new Exception("Concorde coupled elevon pair");
+        jet.Pose(0,0,0,0,0,0,1,0,wings,0);
+        Shot("apron",new Vector3(-49,10.5f,66),new Vector3(0,.62f,1.2f),32);
+        Shot("plan",new Vector3(-6,78,7.2f),new Vector3(0,-.33f,0),48);
+        Shot("ground-wing",new Vector3(0,-2.01f,45),new Vector3(0,-1.06f,-4.4f),36);
+        jet.Pose(0,0,0,0,0,0,0,0,loaded,0);
+        Shot("loaded-wing",new Vector3(0,-2.01f,45),new Vector3(0,-1.06f,-4.4f),36);
+        jet.Pose(0,0,0,0,0,0,1,0,wings,0);
+        Shot("visor-up",new Vector3(-5.85f,.94f,39.08f),new Vector3(0,.35f,25.75f),47);
+        jet.NoseC=5;jet.VisorC=1;
+        jet.Pose(0,0,0,0,0,0,1,0,wings,.02f);
+        Shot("taxi",new Vector3(-13.44f,-.96f,30.55f),new Vector3(0,-.98f,24.13f),62);
+        jet.NoseC=12.5f;
+        jet.Pose(.25f,.46f,.08f,0,0,0,1,0,new JetModel.WingResponse{left=.51f,right=.33f},.02f);
+        Shot("approach",new Vector3(-44,5.7f,68),new Vector3(0,.99f,2.08f),35);
+        Shot("olympus",new Vector3(-9.31f,-2.88f,1.91f),new Vector3(-4.79f,-1.82f,-5.45f),54);
+        jet.MachC=1.3f;jet.ReheatC=15;
+        for(int i=0;i<4;i++)jet.jumboN1[i]=.94f;
+        jet.Pose(0,0,0,0,0,0,0,.94f,wings,.024f);
+        if(!assembly.Where(t=>t.name.StartsWith("Olympus reheat plume ")).All(t=>t.gameObject.activeSelf))
+            throw new Exception("Concorde reheat visual synchronization");
+        Shot("reheat",new Vector3(-13.71f,-2.11f,-29.41f),new Vector3(-4.21f,-1.61f,-20.45f),68);
+        jet.MachC=0;jet.ReheatC=0;
+        jet.Pose(0,0,0,0,0,0,1,.12f,wings,.024f);
+        Shot("main-gear",new Vector3(-9.1f,-3.42f,3.61f),new Vector3(-3.78f,-3.08f,.71f),53);
+        jet.EnsureCabin();jet.ShowCabin(true);
+        jet.MachC=.79f;jet.jumboFuelKg=52145;
+        var systems=new ConcordeServices();
+        for(int i=0;i<60;i++)systems.Step(.1f,true,false,0,101.325f,0,0,.80f,.78f,.81f,.78f);
+        jet.ServicesC=systems;
+        jet.DrawInstruments(103,5970,9.4f,7.1f,4.2f,246,128,7315,248,true,.80f,121725);
+        int serviceCount=jet.switches.Count(s=>s.action==Jet.Command.ConcordeService);
+        int afcsCount=jet.switches.Count(s=>s.action==Jet.Command.ConcordeAfcs);
+        if(serviceCount!=29||afcsCount!=19)throw new Exception("Concorde interactive system controls "+serviceCount+" and "+afcsCount);
+        if(jet.switches.Where(s=>s.action==Jet.Command.ConcordeService).Select(s=>s.channel).Distinct().Count()!=serviceCount)
+            throw new Exception("Concorde duplicated system channel");
+        var instruments=jet.root.GetComponentsInChildren<TextMesh>(true).Select(readout=>readout.text).ToArray();
+        if(!new[]{"0.79","19587","248","249","52145","121.725"}.All(instruments.Contains))
+            throw new Exception("Concorde cockpit readouts do not match supplied flight state");
+        var flood=jet.root.GetComponentsInChildren<Light>(true).Where(light=>light.name=="Concorde instrument panel flood").ToArray();
+        if(flood.Length!=2||!jet.switches.Any(s=>s.action==Jet.Command.ConcordeInstrumentDim)||
+            !jet.switches.Any(s=>s.action==Jet.Command.ConcordeFlood))
+            throw new Exception("Concorde cockpit lighting controls");
+        jet.CabinLighting(false);
+        jet.ConcordeLighting(.62f,true);
+        if(flood.Any(light=>!light.enabled))throw new Exception("Concorde cabin lighting switches off flight deck flood");
+        jet.CabinLighting(true);
+        jet.ConcordeLighting(.67f,false);
+        if(flood.Any(light=>light.enabled))throw new Exception("Concorde flight deck flood does not turn off");
+        for(int i=0;i<6;i++){
+            var sill=jet.EntrySill(i);
+            float height=ConcordeSystems.DoorHeight(i);
+            int side=ConcordeSystems.Side(i);
+            var point=new Vector3(0,sill.y+height*.51f,sill.z);
+            if(!jet.PickConcordeEntry(new Ray(point,Vector3.right*side),2,out int chosen,out _)||chosen!=i)
+                throw new Exception("Concorde passenger door click "+i);
+        }
+        Debug.Log("RVTEST Concorde flight deck indications, independent lighting and six cabin door picks");
+        var stand=new Vector3(0,ConcordeSystems.Floor(ConcordeSystems.Pilot)+1.49f,ConcordeSystems.Z(10.19f));
+        Shot("deck",stand,new Vector3(0,.385f,ConcordeSystems.Pilot+.82f),82);
+        var pilot=new Vector3(-.674f,.633f,ConcordeSystems.Pilot-.061f);
+        var glance=new Vector3(-.41f,.440f,ConcordeSystems.Pilot+.981f);
+        Shot("pilot",pilot,glance,76);
+        Shot("first-officer",new Vector3(.674f,.633f,ConcordeSystems.Pilot-.061f),
+            new Vector3(.425f,.421f,ConcordeSystems.Pilot+.974f),76);
+        var suns=UnityEngine.Object.FindObjectsOfType<Light>().Where(light=>light.type==LightType.Directional).ToArray();
+        var sky=RenderSettings.ambientSkyColor;var ambient=RenderSettings.ambientEquatorColor;
+        var ground=RenderSettings.ambientGroundColor;var horizon=cam.backgroundColor;
+        foreach(var sun in suns)sun.enabled=false;
+        RenderSettings.ambientSkyColor=new Color(.092f,.105f,.127f);
+        RenderSettings.ambientEquatorColor=new Color(.066f,.070f,.081f);
+        RenderSettings.ambientGroundColor=new Color(.031f,.034f,.042f);
+        cam.backgroundColor=new Color(.043f,.065f,.109f);
+        Shot("pilot-night",pilot,glance,76);
+        jet.ConcordeLighting(.67f,true);
+        Shot("pilot-flood",pilot,glance,76);
+        jet.ConcordeLighting(.67f,false);
+        foreach(var sun in suns)sun.enabled=true;
+        RenderSettings.ambientSkyColor=sky;RenderSettings.ambientEquatorColor=ambient;
+        RenderSettings.ambientGroundColor=ground;cam.backgroundColor=horizon;
+        Shot("engineer",new Vector3(.24f,.637f,ConcordeSystems.Engineer+.37f),
+            new Vector3(1.01f,.647f,ConcordeSystems.Engineer-.064f),78);
+        Shot("cabin",new Vector3(0,.705f,ConcordeSystems.Z(21.44f)),new Vector3(.052f,.650f,ConcordeSystems.Z(17.42f)),73);
+        if(jet.JumboBinCount!=46||jet.TrayCount!=100)throw new Exception("Concorde stowage inventory");
+        bool checkedTable=false;
+        for(int i=ConcordeSystems.FlightCrew;i<ConcordeSystems.Capacity;i++){
+            ConcordeSystems.Seat(i,out float x,out float z);
+            float y=ConcordeSystems.Floor(z);
+            var center=new Vector3(x,y+.65f,z-.281f);
+            if(!jet.FindTray(new Ray(center-Vector3.forward*.51f,Vector3.forward),.90f,out var selected,out _)||selected!=i)
+                throw new Exception("Concorde folding table click "+i);
+            if(!checkedTable){
+                jet.ToggleTray(i);jet.StepTrays(.65f);
+                if(jet.TrayPosition(i)!=1)throw new Exception("Concorde folding table deployment");
+                jet.ToggleTray(i);jet.StepTrays(.65f);
+                if(jet.TrayPosition(i)!=0)throw new Exception("Concorde folding table stow");
+                checkedTable=true;
+            }
+        }
+        CheckPassage(jet);
+        for(int i=0;i<jet.concordeDoors.Length;i++)jet.concordeDoors[i]=1;
+        jet.Pose(0,0,0,0,0,0,1,0,wings,0);
+        jet.EvacRestore(63);
+        for(int i=0;i<6;i++)
+            if(jet.EvacTravel(i)!=1)throw new Exception("Concorde slide "+i);
+        Shot("slides",new Vector3(-48,21,57),new Vector3(0,.09f,0),50);
+        jet.EvacPose(0,0);
+        for(int l=1;l<=3;l++){
+            jet.Repaint(l);
+            Shot("paint-"+l,new Vector3(-41,8,76),new Vector3(0,.84f,1.5f),34);
+        }
+        jet.Range(80,false);
+        var low=jet.root.Find("Distant shell");
+        if(!low||!low.gameObject.activeSelf)throw new Exception("Concorde LOD");
+        Debug.Log("RVTEST Concorde 100 seats, 46 bins, six slides, cabin "+
+            jet.root.Find("Cabin").GetComponentsInChildren<MeshFilter>(true).Sum(x=>x.sharedMesh.vertexCount)+
+            " distant "+low.GetComponentsInChildren<MeshFilter>().Sum(x=>x.sharedMesh.vertexCount));
+        jet.Release();UnityEngine.Object.DestroyImmediate(host);
+        CheckAirframeBreakup();
+    }
+
+    static void CheckAirframeBreakup()
+    {
+        var host=new GameObject("Impact test airframe");
+        host.transform.position=new Vector3(0,17.5f,0);
+        var source=host.AddComponent<Rigidbody>();source.mass=142;
+        source.velocity=new Vector3(0,-11,17);source.angularVelocity=Vector3.zero;
+        var aircraft=new Jet(host.transform,Airliner.Concorde);
+        aircraft.CollidersC();
+        var wreck=aircraft.BreakApart(host.transform.TransformPoint(-7,-1,-1),Vector3.up,24,142,source);
+        if(!wreck||wreck.bodies.Count<8||wreck.bodies.Count>ImpactDamage.Regions)
+            throw new Exception("Airframe breakup fragment inventory");
+        if(Mathf.Abs(wreck.bodies.Sum(b=>b.mass)-source.mass)>.08f)throw new Exception("Airframe breakup mass budget");
+        Vector3 momentum=wreck.bodies.Aggregate(Vector3.zero,(sum,b)=>sum+b.mass*b.velocity);
+        if((momentum-source.mass*source.velocity).magnitude>.1f)throw new Exception("Airframe breakup momentum transfer");
+        if(wreck.bodies.Any(b=>!b.GetComponent<BoxCollider>()||!b.GetComponent<MeshFilter>().sharedMesh||
+            b.GetComponent<MeshFilter>().sharedMesh.vertexCount<18))throw new Exception("Airframe breakup render and contact geometry");
+        var body=wreck.bodies.First(b=>b.name.EndsWith("CentreShell"));
+        Vector3 before=body.position;
+        host.SetActive(false);
+        bool automatic=Physics.autoSimulation;
+        try{
+            Physics.autoSimulation=false;
+            Physics.SyncTransforms();
+            for(int i=0;i<24;i++)Physics.Simulate(.02f);
+            if(before.y-body.position.y<2.1f||body.position.z-before.z<1.4f)
+                throw new Exception("Airframe breakup gravity and inherited velocity");
+            Shot("wreckage",new Vector3(-28f,8.5f,28),new Vector3(0,8.7f,1.5f),59);
+            for(int i=0;i<220;i++)Physics.Simulate(.02f);
+            if(wreck.bodies.Any(b=>b.position.y<ConcordeSystems.Ground-2.5f))
+                throw new Exception("Airframe breakup stable runway contact");
+        }finally{
+            Physics.autoSimulation=automatic;
+            UnityEngine.Object.DestroyImmediate(wreck.gameObject);
+            aircraft.Release();UnityEngine.Object.DestroyImmediate(host);
+        }
+        Debug.Log("RVTEST Airframe breakup conserved mass and linear momentum and collided with runway");
+    }
+}

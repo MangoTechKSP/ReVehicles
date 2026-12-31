@@ -117,6 +117,14 @@ internal sealed partial class Jet
     internal void DrawInstruments(float speed,float alt,float vs,float pitch,float bank,float heading,
         float selectedSpeed,float selectedAlt,float selectedHeading,bool ap,float n1,int frequency)
     {
+        if(concorde){
+            ConcordeIndicate(pitch,bank,speed,alt,vs,heading);
+            if(!Application.isPlaying||Time.unscaledTime>=nextInstrument){
+                nextInstrument=Time.unscaledTime+.16f;
+                RefreshConcordePanel(selectedSpeed,selectedAlt,selectedHeading,ap,frequency);
+            }
+            return;
+        }
         if(atlas==null||(Application.isPlaying && Time.unscaledTime<nextInstrument))return;
         nextInstrument=Time.unscaledTime+.2f;
         if(dreamliner)UpdateHud789(pitch,bank);

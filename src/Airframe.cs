@@ -20,6 +20,8 @@ internal static class Airframe
         bool airbus=JetModel.IsAirbus(type),acf=jet.acf;
         if(jet.jumbo){
             jet.JumboHulls();
+        }else if(jet.concorde){
+            jet.CollidersC();
         }else if(jet.a333){
             jet.Colliders333();
         }else if(jet.dreamliner){
@@ -84,6 +86,10 @@ internal static class Airframe
                     Hull(placement,new Vector3(jet.intercontinental?Intercontinental.GearX(i):JumboModel.Track(i),-5.43f,
                         jet.intercontinental?Intercontinental.GearZ(i):JumboModel.Station(i)),new Vector3(.32f,.10f,i==0?.19f:1.48f));
                 }
+            }else if(jet.concorde){
+                for(int side=-1;side<=1;side++)
+                    Hull(placement,new Vector3(side*ConcordeSystems.Track*.5f,ConcordeSystems.Ground+.049f,
+                        side==0?ConcordeSystems.NoseZ:ConcordeSystems.MainZ),new Vector3(.46f,.098f,side==0?.27f:2.12f));
             }else if(jet.a333){
                 for(int side=-1;side<=1;side++)
                     Hull(placement,new Vector3(side*Airbus333.Track*.5f,Airbus333.Ground+.052f,
@@ -134,12 +140,12 @@ internal static class Airframe
         Vector3 midpoint=j.original?root.TransformPoint(0,0,21.06f-JetModel.OriginalLength*.5f):j.six?root.TransformPoint(0,0,21.06f-JetModel.SixLength*.5f):j.clSeries?root.TransformPoint(0,0,21.06f-(j.cl500?JetModel.FiveLength:j.cl400?JetModel.FourLength:JetModel.ClLength)*.5f):j.a318?root.TransformPoint(0,0,21.06f-JetModel.A318Length*.5f):(j.a319||j.a319n)?root.TransformPoint(0,0,21.06f-JetModel.A319Length*.5f):j.seven?root.TransformPoint(0,0,JetModel.SevenTailShift*.5f):j.longBus?root.TransformPoint(0,0,-1.195f):j.shortBoeing?root.TransformPoint(0,0,1.325f):root.position;
         float range=cam?Vector3.Distance(cam.transform.position,midpoint):float.PositiveInfinity;
         float height=cam?(cam.orthographic?cam.orthographicSize:range*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f)):0;
-        float halfExtent=j.a333?Airbus333.Datum:j.dreamliner?(j.stretch787?Boeing78X.Length-Boeing789.Datum:Boeing789.Datum):j.b777?Mathf.Max(j.Datum777,(j.short777?Boeing772.Length:Boeing777.Length)-j.Datum777):j.short767?Boeing767Short.Length*.5f:j.b767?Boeing767.Datum:j.sevenFiftySeven?(j.long757?Boeing757Long.Length:Boeing757.Length)*.5f:j.jumbo?(j.intercontinental?Intercontinental.Length:JumboModel.Length)*.5f:j.original?JetModel.OriginalLength*.5f:j.clSeries?(j.cl500?JetModel.FiveLength:j.cl400?JetModel.FourLength:JetModel.ClLength)*.5f:j.er?JetModel.ErLength*.5f:j.a319n?JetModel.Neo19Span*.5f:j.shortBus?JetModel.A319Span*.5f:j.plainNg?JetModel.SevenSpan*.5f:j.longBus?22.255f:j.shortBoeing?19.735f:21.06f;
+        float halfExtent=j.concorde?ConcordeSystems.Datum:j.a333?Airbus333.Datum:j.dreamliner?(j.stretch787?Boeing78X.Length-Boeing789.Datum:Boeing789.Datum):j.b777?Mathf.Max(j.Datum777,(j.short777?Boeing772.Length:Boeing777.Length)-j.Datum777):j.short767?Boeing767Short.Length*.5f:j.b767?Boeing767.Datum:j.sevenFiftySeven?(j.long757?Boeing757Long.Length:Boeing757.Length)*.5f:j.jumbo?(j.intercontinental?Intercontinental.Length:JumboModel.Length)*.5f:j.original?JetModel.OriginalLength*.5f:j.clSeries?(j.cl500?JetModel.FiveLength:j.cl400?JetModel.FourLength:JetModel.ClLength)*.5f:j.er?JetModel.ErLength*.5f:j.a319n?JetModel.Neo19Span*.5f:j.shortBus?JetModel.A319Span*.5f:j.plainNg?JetModel.SevenSpan*.5f:j.longBus?22.255f:j.shortBoeing?19.735f:21.06f;
         float pixels=cam&&height>.001f?halfExtent*cam.pixelHeight/height:float.PositiveInfinity;
         j.Range(pixels,exploring);
         // All passenger panes are opaque on their exterior faces. Avoid
         // allocating the large two-deck interior on a sealed, parked 747.
-        bool visible=exploring||(j.jumbo?range<39&&j.JumboOpen:j.a333?range<34&&j.EntryOpen333:j.dreamliner?range<36&&j.EntryOpen789:j.b777?range<39&&j.EntryOpen77w:j.b767?range<32&&j.EntryOpen763:j.sevenFiftySeven?range<28&&j.EntryOpen757:range<25);
+        bool visible=exploring||(j.jumbo?range<39&&j.JumboOpen:j.concorde?range<28&&j.ConcordeOpen:j.a333?range<34&&j.EntryOpen333:j.dreamliner?range<36&&j.EntryOpen789:j.b777?range<39&&j.EntryOpen77w:j.b767?range<32&&j.EntryOpen763:j.sevenFiftySeven?range<28&&j.EntryOpen757:range<25);
         j.ShowCabin(visible);
         if(visible&&!exploring)j.ConfigureView(false);
     }

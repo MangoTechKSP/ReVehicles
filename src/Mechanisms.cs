@@ -45,6 +45,7 @@ internal sealed partial class Jet
         if(jumbo){JumboResetContacts(dt);return;}
         if(b777){ClearGearContacts77w(dt);return;}
         if(dreamliner){ClearGear789(dt);return;}
+        if(concorde){ClearContactC(dt);return;}
         if(a333){ClearContacts333(dt);return;}
         if(sevenFiftySeven||b767){Reset757Contacts(dt);return;}
         for(int i=0;i<3;i++){
@@ -209,6 +210,11 @@ internal sealed partial class Jet
             return;
         }
         if(cabin&&cabin.gameObject.activeInHierarchy)JumboStepBins(dt);
+        if(concorde){
+            GearPoseC(gear,dt);PoseC(pitch,roll,yaw,wings,dt);
+            if(cabin&&cabin.gameObject.activeInHierarchy){ConcordeDeckPose(pitch,roll);StepTrays(dt);}
+            return;
+        }
         if(a333){
             PoseGear333(gear,dt);PoseWing333(roll,pitch,yaw,flap,spoiler,wings);PoseEngines333(dt);
             if(cabin&&cabin.gameObject.activeInHierarchy)PoseDeck333(pitch,roll,gear,flap,spoiler);

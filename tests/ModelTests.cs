@@ -107,6 +107,12 @@ internal static class ModelTests
                 Check(!JetModel.WalkClear(type,0,3.65f,28.2f),"747 pedestal stop");
                 continue;
             }
+            if(type==Airliner.Concorde){
+                var door=new DeckPassage(type);
+                Check(JetModel.WalkClear(type,0,ConcordeSystems.Floor(door.StandZ)+1.36f,door.StandZ),"Concorde central crew path");
+                Check(!JetModel.WalkClear(type,.671f,ConcordeSystems.Floor(ConcordeSystems.Pilot)+1.15f,ConcordeSystems.Pilot),"Concorde pilot chair");
+                continue;
+            }
             if(type==Airliner.A333){
                 var door=new DeckPassage(type);
                 Check(JetModel.WalkClear(type,0,Airbus333.Floor(door.StandZ)+1.36f,door.StandZ),"A330 pilot stand point");
@@ -302,14 +308,14 @@ internal static class ModelTests
         foreach(Airliner type in Enum.GetValues(typeof(Airliner))){
             Check(JetModel.Resolve(type.ToString(),false,false,false)==type,"type round trip");
             float nose=JetModel.NoseStation(type),main=JetModel.MainStation(type);
-            Near((JetModel.Center(type)-main)/(nose-main),JetModel.IsJumbo(type)?.07f:type==Airliner.A333?Airbus333.NoseShare:type==Airliner.B78X?Boeing78X.NoseShare:type==Airliner.B788?Boeing788.NoseShare:type==Airliner.B789?Boeing789.NoseShare:JetModel.Is777(type)?Boeing777.NoseShare:JetModel.Is767(type)?Boeing767.NoseShare:JetModel.Is757(type)?Boeing757.NoseShare:1f/9,1e-5,"wheel balance by type");
+            Near((JetModel.Center(type)-main)/(nose-main),JetModel.IsJumbo(type)?.07f:type==Airliner.Concorde?ConcordeSystems.Share:type==Airliner.A333?Airbus333.NoseShare:type==Airliner.B78X?Boeing78X.NoseShare:type==Airliner.B788?Boeing788.NoseShare:type==Airliner.B789?Boeing789.NoseShare:JetModel.Is777(type)?Boeing777.NoseShare:JetModel.Is767(type)?Boeing767.NoseShare:JetModel.Is757(type)?Boeing757.NoseShare:1f/9,1e-5,"wheel balance by type");
             var labels=new System.Collections.Generic.HashSet<string>();
             var positions=new System.Collections.Generic.HashSet<Tuple<float,float>>();
             int capacity=JetModel.Capacity(type);
             for(int i=-1;i<=JetModel.MaxCapacity;i++){
                 bool valid=JetModel.Seat(type,i,out float x,out float z);
                 string name=JetModel.SeatLabel(type,i);
-                Check(valid==(i>=2&&i<capacity)&&valid==(name.Length>0),"type seat bounds");
+                Check(valid==(i>=(type==Airliner.Concorde?3:2)&&i<capacity)&&valid==(name.Length>0),"type seat bounds");
                 if(!valid)continue;
                 total++;
                 Check(labels.Add(name)&&positions.Add(Tuple.Create(x,z)),"distinct label and position");
@@ -324,7 +330,7 @@ internal static class ModelTests
             Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
             Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
         }
-        Check(total==5776,"all thirty cabin manifests");
+        Check(total==5876,"all 31 cabin manifests");
         Check757();
         Check767();
         Check777();
@@ -333,6 +339,11 @@ internal static class ModelTests
         Check788();
         Check78X();
         Check333();
+        CheckConcorde();
+        CheckConcordeServices();
+        CheckConcordeAfcs();
+        CheckConcordeSound();
+        CheckAirframeImpact();
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
         for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
         Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
@@ -354,8 +365,173 @@ internal static class ModelTests
             Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
             Near(sink,0,.001,"737-800W settled sink rate");
         }
-        Console.WriteLine("PASS thirty typed variants, legacy configuration, 5776 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+        Console.WriteLine("PASS 31 typed variants, legacy configuration, 5876 seat labels, 737-800W cabin, takeoff thrust and nine drops");
     }
+    static void CheckAirframeImpact()
+    {
+        var nose=ImpactDamage.Locate(0,28,31,-31,12.78f);
+        var outer=ImpactDamage.Locate(-11,3,31,-31,12.78f);
+        var fin=ImpactDamage.Locate(.2f,-25,31,-31,12.78f);
+        Check(nose==ImpactDamage.Region.Nose&&outer==ImpactDamage.Region.PortOuter&&fin==ImpactDamage.Region.Tail,
+            "Airframe impact hit zones");
+        Near(ImpactDamage.Impact(1,89,0,12,true),0,.0001,"fast normal runway load does not damage wheels");
+        Near(ImpactDamage.Impact(0,99,0,12,false),0,.0001,"parallel glide does not cause hull damage");
+        float damage=ImpactDamage.Impact(8,44,0,12,true);
+        Check(damage>0&&damage<1&&ImpactDamage.Remaining(damage)<1,"heavy touchdown damages landing gear");
+        float fatal=ImpactDamage.Impact(34,22,8,12,false);
+        Check(ImpactDamage.Fails(nose,fatal,0)&&ImpactDamage.Fails(outer,fatal,0),"high energy breakup thresholds");
+        Check(!ImpactDamage.Fails(nose,.53f,.88f)&&ImpactDamage.Fails(outer,.25f,1),"cumulative impact thresholds");
+        Check(ImpactDamage.Impact(float.NaN,100,1,8,false)==0&&ImpactDamage.Impact(20,110,float.PositiveInfinity,9,false)==0,
+            "invalid impact rejection");
+        Console.WriteLine("PASS airframe collision zones, damage and destructive impact thresholds");
+    }
+
+    static void CheckConcordeSound()
+    {
+        var layers=(ConcordeAcoustics.Layer[])Enum.GetValues(typeof(ConcordeAcoustics.Layer));
+        foreach(var layer in layers){
+            float[] sound=ConcordeAcoustics.Build(layer);
+            float peak=0;
+            for(int i=0;i<sound.Length;i++){
+                Check(!float.IsNaN(sound[i]),"Concorde audio sample");
+                peak=Math.Max(peak,Math.Abs(sound[i]));
+            }
+            Check(peak>.01f&&peak<=.867f,"Concorde audio signal bounds");
+            if(layer>=ConcordeAcoustics.Layer.GearLock)
+                Check(sound[0]==0&&sound[sound.Length-1]==0,"Concorde transient fades");
+            else Check(Math.Abs(sound[0]-sound[sound.Length-1])<.32f,"Concorde loop seam");
+        }
+        Check(WarningSignal.Select("OVERSPEED",false,true,false,false,true)==WarningSignal.Cue.ConcordeBuzzer&&
+            WarningSignal.Select("CABIN ALT",false,true,false,false,true)==WarningSignal.Cue.Chime,
+            "Concorde aural warning mapping");
+        Console.WriteLine("PASS Concorde audio layers, transients, loop seams and warning selection");
+    }
+
+    static void CheckConcordeAfcs()
+    {
+        var afcs=new ConcordeAfcs();
+        var simulated=new ConcordeAfcs.Input{Pitch=2.8f,Bank=9,Heading=359,Height=3048,Vertical=3,
+            Clearance=2850,Mach=.82f,Alpha=.09f,Powered=true,PitchRate=.05f,RollRate=-.09f,Gear=0};
+        void Select(ConcordeMode mode,float cas=261,int sign=1)=>afcs.Configure(mode,simulated,cas,.65f,sign);
+        Select(ConcordeMode.Autopilot1);
+        Check(afcs.Autopilot==1&&afcs.Lateral==ConcordeLateralControl.Roll&&afcs.Vertical==ConcordeVerticalControl.Pitch,
+            "Concorde AFCS captures roll and pitch on engagement");
+        Select(ConcordeMode.Autopilot2);
+        Select(ConcordeMode.HeadingSelector);
+        Select(ConcordeMode.HeadingSelect);
+        Check(afcs.Autopilot==2&&afcs.Heading==0&&afcs.Lateral==ConcordeLateralControl.HeadingSelect,
+            "Concorde AFCS channel transfer and heading wrap");
+        Select(ConcordeMode.AltitudeSelector);
+        Select(ConcordeMode.AltitudeSelect);
+        simulated.Height=afcs.Altitude-8;
+        simulated.Vertical=1;
+        afcs.PitchDemand(simulated,.2f);
+        Check(afcs.Vertical==ConcordeVerticalControl.AltitudeHold,"Concorde altitude capture");
+        Select(ConcordeMode.Autothrottle1);
+        Select(ConcordeMode.Autothrottle2);
+        Select(ConcordeMode.IasHold,300);
+        float below=afcs.Throttle(simulated,281,.65f,.02f);
+        float above=afcs.Throttle(simulated,312,.65f,.02f);
+        Check(afcs.Throttles==3&&afcs.ActiveThrottle==1&&below>.65f&&above<below,"Concorde dual throttle CAS feedback");
+        Select(ConcordeMode.Autothrottle1);
+        Select(ConcordeMode.MachHold);
+        simulated.Mach=.84f;
+        float mach=afcs.Throttle(simulated,270,.65f,.02f);
+        Check(afcs.ActiveThrottle==2&&mach<above,"Concorde Mach hold and autothrottle switchover");
+        simulated.Ground=true;
+        Near(afcs.Throttle(simulated,0,.21f,.02f),.21,.0001,"Concorde autothrottle disengages on ground");
+        Select(ConcordeMode.Disconnect);
+        Check(afcs.Autopilot==0&&afcs.Throttles==0,"Concorde all channels disconnect");
+        Console.WriteLine("PASS Concorde independent AP and AT channels, altitude capture, IAS and Mach feedback");
+    }
+
+    static void CheckConcordeServices()
+    {
+        var services=new ConcordeServices();
+        void Run(float seconds,bool parked,float speed,float ambient,int stopped=0,float throttle=.56f,bool door=false)
+        {
+            for(int i=0;i<seconds*10;i++)services.Step(.1f,parked,door,speed,ambient,throttle,stopped,.62f,.62f,.62f,.62f);
+        }
+        Run(5,true,0,101.325f,15);
+        Check(services.External==1&&services.OnlineBuses==3&&services.Nose(true),"Concorde ground power and green pump");
+        services.Change(ConcordeControl.GroundPower,1,true,0);
+        Run(5,true,0,101.325f,15);
+        Check(!services.MainAc&&services.Essential&&!services.Gear(true),"Concorde battery-only ground state");
+        Check(!services.Change(ConcordeControl.GroundPower,1,false,180),"Concorde ground connection flight lock");
+        Run(5,false,300,52f,12);
+        Check(services.Generators==3&&services.OnlineBuses==3&&services.Green==4000&&services.Blue==0,
+            "Concorde left generation and hydraulic drive routing");
+        services.Change(ConcordeControl.BusTieRight,1,false,300);
+        Run(3,false,300,52f,12);
+        Check(services.OnlineBuses==1,"Concorde isolated electrical buses");
+        services.Change(ConcordeControl.Green1,1,false,300);
+        services.Change(ConcordeControl.Green2,1,false,300);
+        services.Change(ConcordeControl.StandbyNose,1,false,300);
+        Run(5,false,300,52f,12);
+        Check(services.Green==0&&services.Yellow==4000&&services.Nose(true)&&!services.Nose(false)&&
+            !services.Gear(true)&&services.Gear(false),"Concorde yellow standby lowering");
+        Check(!services.Change(ConcordeControl.Rat,1,false,60),"Concorde RAT low speed inhibit");
+        Check(services.Change(ConcordeControl.Rat,1,false,190),"Concorde RAT deployment");
+        Run(7,false,190,49f,15);
+        Check(services.RatOut&&services.Controls>.80f&&!services.MainAc&&services.Essential,"Concorde RAT blackout recovery");
+        Check(!services.Change(ConcordeControl.Rat,1,false,190),"Concorde RAT remains out in flight");
+        services.Load(ConcordeServices.Defaults,1,101.325f,6500,false);
+        Run(180,false,520,7.3f);
+        Check(services.AirGroups==15&&services.CabinFeet>6000&&services.CabinFeet<7800&&
+            services.DifferentialPsi<=10.71f,"Concorde steady pressurisation");
+        services.Change(ConcordeControl.ForwardDischarge,1,false,520);
+        Run(60,false,520,7.3f);
+        Check(services.DifferentialPsi<=10.71f,"Concorde manual discharge remains differential-limited");
+        Run(25,false,520,7.3f,door:true);
+        Check(services.DifferentialPsi<1,"Concorde open door equalisation");
+        services.Change(ConcordeControl.CabinAltitude,-1,false,200);
+        var copy=new ConcordeServices();
+        copy.Load(services.Config,services.Battery,services.Pressure,services.CabinTarget,services.RatOut);
+        Check(copy.CabinTarget==6250&&copy.On(ConcordeControl.ForwardDischarge),"Concorde services save and load");
+        Console.WriteLine("PASS Concorde electrical routing, ground interlocks, standby hydraulics, RAT, pressure limits and persistence");
+    }
+
+    static void CheckConcorde()
+    {
+        const Airliner c=Airliner.Concorde;
+        Near(JetModel.NoseStation(c)-JetModel.MainStation(c),18.19,.0001,"Concorde wheelbase");
+        Near(JetModel.TakeoffThrust(c),677.2,.001,"Concorde wet thrust");
+        Near(ConcordeSystems.Vmo(0),300,.0001,"Concorde low-altitude speed limit");
+        Near(ConcordeSystems.Vmo(9753.6f),400,.0001,"Concorde transonic acceleration speed limit");
+        Near(ConcordeSystems.Vmo(13200),530,.0001,"Concorde high-altitude speed limit");
+        Near(ConcordeSystems.Support(1,.403f,0),ConcordeSystems.Takeoff*9.81,.002,"Concorde gear static reaction");
+        foreach(float dt in new[]{.01f,.02f,.04f,.08f}){
+            var nose=new ConcordeSystems.NoseDrive();
+            for(int mode=1;mode<=3;mode++){
+                for(float t=0;t<17;t+=dt){
+                    nose.Advance(mode,dt);
+                    Check(nose.Degrees==0||nose.Visor==1,"visor down before nose can move");
+                }
+                Near(nose.Visor,1,.0001,"visor down lock");
+                Near(nose.Degrees,mode==3?12.5f:mode==2?5:0,.001,"nose detent");
+            }
+            Check(nose.Warning(271,.38f)=="NOSE"&&nose.Warning(219,1)=="VISOR","nose limit warnings");
+            for(float t=0;t<17;t+=dt){
+                nose.Advance(0,dt);
+                Check(nose.Degrees==0||nose.Visor==1,"nose up before visor can rise");
+            }
+            Near(nose.Visor,0,.0001,"visor up lock");
+        }
+        foreach(float m in new[]{0,.17f,.54f,.56f,.725f,.949f,.95f,1.31f,1.6999f,1.70f,2.02f}){
+            bool expected=m<.56f||(m>=.95f&&m<1.70f);
+            Check(ConcordeSystems.Reheat(true,1,.96f,m)==expected&&!ConcordeSystems.Reheat(false,1,.96f,m),
+                "Olympus reheat lockout");
+        }
+        float trim=0;
+        for(int i=0;i<410;i++)trim=ConcordeSystems.TrimFuel(trim,37300,2.02f,0,1);
+        Near(trim,19800,.001,"aft transfer");
+        Near(ConcordeSystems.TrimOffset(trim,140),-1.92343,.001,"aft CG change");
+        for(int i=0;i<410;i++)trim=ConcordeSystems.TrimFuel(trim,18000,.45f,0,1);
+        Near(trim,0,.001,"forward transfer");
+        Check(ConcordeSystems.Label(3)=="1A"&&ConcordeSystems.Label(42)=="10D"&&ConcordeSystems.Label(102)=="26D"&&ConcordeSystems.Label(51)=="14A","Concorde seat stations");
+        Console.WriteLine("PASS Concorde four-step nose and visor, Olympus reheat gates, fuel trim and 100 passenger positions");
+    }
+
     static void Check333()
     {
         const Airliner type=Airliner.A333;

@@ -48,7 +48,7 @@ internal static class GateAdapter
     static string AirportUnderNose(Transform root,Airliner type)
     {
         if(surface==null)return null;
-        float ground=type==Airliner.A333?Airbus333.Ground:type==Airliner.B788?Boeing788.Ground:JetModel.Is787(type)?Boeing789.Ground:JetModel.Is777(type)?Boeing777.Ground:JetModel.Is767(type)?Boeing767.Ground:JetModel.Is757(type)?Boeing757.Ground:JetModel.IsJumbo(type)?-5.48f:JetModel.IsAirbus(type)?-3.8f:-3.2f;
+        float ground=type==Airliner.Concorde?ConcordeSystems.Ground:type==Airliner.A333?Airbus333.Ground:type==Airliner.B788?Boeing788.Ground:JetModel.Is787(type)?Boeing789.Ground:JetModel.Is777(type)?Boeing777.Ground:JetModel.Is767(type)?Boeing767.Ground:JetModel.Is757(type)?Boeing757.Ground:JetModel.IsJumbo(type)?-5.48f:JetModel.IsAirbus(type)?-3.8f:-3.2f;
         var origin=root.TransformPoint(0,ground+1,JetModel.NoseStation(type));
         var hits=Physics.RaycastAll(origin,-root.up,1.6f*Mathf.Abs(root.lossyScale.y),
             Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
@@ -112,14 +112,14 @@ public sealed partial class RVJet
         if(HighLogic.LoadedSceneIsEditor)return "Use ReCivil Launch Sites in the editor to enable an apron start.";
         if(!OwnsActiveCommand()||!model||vessel.packed||!part.Rigidbody||FlightDriver.Pause||!Application.isFocused)
             return "Use the active aircraft in an unpacked, unpaused flight.";
-        bool bothMains=IsJumbo||UsesTwinJet||aircraft==Airliner.B732||aircraft==Airliner.A318||aircraft==Airliner.A321Xlr;
+        bool bothMains=IsConcorde||IsJumbo||UsesTwinJet||aircraft==Airliner.B732||aircraft==Airliner.A318||aircraft==Airliner.A321Xlr;
         if(!contact||!grounded||!vessel.LandedOrSplashed||vessel.situation==Vessel.Situations.SPLASHED||
            !(gear>=.999f)||retract||(bothMains&&loadedMains!=3))
             return "Park with the landing gear down and loaded.";
         if(!(vessel.srfSpeed<.10))return "Stop the aircraft before selecting a departure.";
         if(!vessel.ActionGroups[KSPActionGroup.Brakes])return "Set the parking brake.";
         if(engine||!(spool<.02f)||!(vessel.ctrlState.mainThrottle<.01f)||
-           (IsJumbo&&!(quadN1A<.02f&&quadN1B<.02f&&quadN1C<.02f&&quadN1D<.02f))||
+           ((IsConcorde||IsJumbo)&&!(quadN1A<.02f&&quadN1B<.02f&&quadN1C<.02f&&quadN1D<.02f))||
            (UsesTwinJet&&(spool757L>=.02f||spool757R>=.02f)))
             return "Close the throttle, shut down all engines and wait for the fans to stop.";
         if(!Airframe.Find(model,out var jet)||jet==null)return "Wait for the aircraft model to load.";
@@ -167,6 +167,7 @@ public static class ReVehiclesGateApi
             case Airliner.B752:length=Boeing757.Length;span=Boeing757.Span;height=Boeing757.Height;break;
             case Airliner.B753:length=Boeing757Long.Length;span=Boeing757Long.Span;height=Boeing757Long.Height;break;
             case Airliner.B772:length=Boeing772.Length;span=Boeing772.Span;height=Boeing772.Height;break;
+            case Airliner.Concorde:length=ConcordeSystems.Length;span=ConcordeSystems.Span;height=ConcordeSystems.Height;break;
             case Airliner.A333:length=Airbus333.Length;span=Airbus333.Span;height=Airbus333.Height;break;
             case Airliner.B789:length=Boeing789.Length;span=Boeing789.Span;height=Boeing789.Height;break;
             case Airliner.B788:length=Boeing788.Length;span=Boeing789.Span;height=Boeing788.Height;break;

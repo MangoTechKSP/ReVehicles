@@ -73,7 +73,7 @@ Each row is one aircraft. The order prioritizes the first pair, then common deri
 | 52 | P4 | Airbus A220-300 | 55-90 | Geared turbofans and five-abreast cabin |
 | 53 | P4 | ATR 72-600 | 65-105 | Propeller governing, high wing and rear boarding |
 | 54 | P4 | De Havilland Canada Dash 8-400 | 55-95 | Tall landing gear and six-blade propellers |
-| 55 | P4 | [Concorde](Concorde.md) | 170-260 | Scheduled next after the A330-300, followed by the A380-800. Four period liveries, moving nose and visor, variable intakes, reheat, fuel trim, engineer station and two passenger cabins |
+| 55 | P4 | [Concorde](Concorde.md) | 170-260 | Preview. Four period-inspired liveries, moving nose and visor, variable intakes, reheat, fuel trim, engineer station and two passenger cabins |
 
 ## Later branches
 

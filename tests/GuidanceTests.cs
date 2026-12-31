@@ -205,9 +205,40 @@ internal static class GuidanceTests
         Console.WriteLine("PASS 32 747-400 altitude, heading and speed trials, CAS limits, Mach, stall and power gates");
     }
 
+    static void ConcordeEnvelope()
+    {
+        const Airliner type=Airliner.Concorde;
+        foreach(float tick in new[]{.01f,.02f,.04f,.08f})
+        foreach(float mach in new[]{.45f,.78f,1.45f,2.02f}){
+            float speed=mach*302, density=mach<1?.65f:mach<1.9f?.280f:.135f;
+            var sample=Steady(speed,density,mach<1?148:121,type);
+            sample.Mach=mach;sample.Height=mach<1?5100:mach<1.9f?12400:16600;sample.Clearance=sample.Height-290;
+            sample.Alpha=ConcordeSystems.TrimAlpha(sample.Weight/JetModel.DynamicLoad(density,speed,type),mach);
+            sample.AxialSpeed=speed*(float)Math.Cos(sample.Alpha);
+            sample.Pitch=sample.Alpha*Deg;
+            var ap=new RVGuidance();
+            ap.Engage(sample,new RVGuidance.Command{Throttle=.60f});
+            Require(ap.Active,"Concorde capture Mach "+mach+": "+ap.Status);
+            ap.Hdg(15);ap.Alt(70);ap.Spd(3);
+            for(float t=0;t<2;t+=tick){
+                ap.Step(sample,tick);
+                Require(ap.Active&&ap.Output.Throttle>=0&&ap.Output.Throttle<=1&&Math.Abs(ap.Output.Pitch)<=.85f,"Concorde bounded hold Mach "+mach);
+            }
+            sample.Mach=2.06f;
+            Require(!ap.Safe(sample)&&ap.Status=="OVERSPEED","Concorde Mach cutout");
+        }
+        const float rho=.142f,speed2=594.0f,mach2=2.02f,mass=142;
+        float qS=JetModel.DynamicLoad(rho,speed2,Airliner.Concorde), cl=mass*9.81f/qS;
+        float trim=ConcordeSystems.TrimAlpha(cl,mach2);
+        var drag=qS*ConcordeSystems.Drag(cl,trim,mach2,0,0);
+        Require(4*ConcordeSystems.Thrust(1,rho,mach2,false)>drag&&mass*9.81f/drag>6,"Concorde dry Mach 2 cruise");
+        Console.WriteLine("PASS Concorde hold capture, altitude-dependent speed limits and dry Mach 2 thrust margin");
+    }
+
     static void Main()
     {
         JumboChecks();
+        ConcordeEnvelope();
         const Airliner b752=Airliner.B752;
         var sevenFive=Steady(160,1.08f,105,b752);
         var b752Ap=new RVGuidance();

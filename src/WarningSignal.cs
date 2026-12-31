@@ -4,14 +4,18 @@ using System;
 // independent of game assets and recordings. Times and timbres are estimates.
 internal static class WarningSignal
 {
-    internal enum Cue { Silence, Shaker, Horn, Cricket, Chime }
+    internal enum Cue { Silence, Shaker, Horn, Cricket, Chime, ConcordeBuzzer }
     internal const int Rate=24000;
-    internal static Cue Select(string alert,bool airbus,bool active,bool muted,bool paused)
+    internal static Cue Select(string alert,bool airbus,bool active,bool muted,bool paused,bool concorde=false)
     {
         if(!active||muted||paused)return Cue.Silence;
+        if(concorde&&alert=="OVERSPEED")return Cue.ConcordeBuzzer;
+        if(concorde&&(alert=="CABIN ALT"||alert=="HYD PRESS"||alert=="ELEC"||alert=="ENG SHUTDOWN"||
+            alert=="AIR"||alert=="STRUCTURAL"))return Cue.Chime;
         if(alert=="STALL")return airbus?Cue.Cricket:Cue.Shaker;
         if(airbus&&(alert=="TYRE SPD"||alert=="GEAR VLO"||alert=="GEAR VLE"||alert=="FLAP VFE"))return Cue.Chime;
         if(alert=="GEAR")return airbus?Cue.Chime:Cue.Horn;
+        if(alert=="VISOR"||alert=="NOSE")return Cue.Horn;
         return Cue.Silence;
     }
     static double Envelope(double time,double end,double fade)
@@ -47,6 +51,10 @@ internal static class WarningSignal
                 case Cue.Cricket:
                     double local=t%.125;
                     value=t<.375?Envelope(local,.094,.009)*(.52*Math.Sin(phase*1256)+.11*Math.Sin(phase*2512)):0;
+                    break;
+                case Cue.ConcordeBuzzer:
+                    double pulse=t%.25;
+                    value=Envelope(pulse,.198,.007)*(.51*Math.Sin(phase*613)+.19*Math.Sin(phase*1226)+.09*Math.Sin(phase*1839));
                     break;
                 default:
                     double age=t%.5;

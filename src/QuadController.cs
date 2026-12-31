@@ -13,7 +13,7 @@ public sealed partial class RVJet
     readonly float[] quadForce=new float[4];
     readonly double[] quadDemand=new double[4];
     float quadCas,quadMach;
-    float FlapCommand=>Is333?Airbus333.FlapTarget(detent,slatsOnly):Is787?Boeing789.Target(detent):IsJumbo||IsTwinBoeing?JumboModel.FlapTarget(detent):airbus?detent*.25f:JetModel.FlapTarget(detent);
+    float FlapCommand=>IsConcorde?0:Is333?Airbus333.FlapTarget(detent,slatsOnly):Is787?Boeing789.Target(detent):IsJumbo||IsTwinBoeing?JumboModel.FlapTarget(detent):airbus?detent*.25f:JetModel.FlapTarget(detent);
 
     void RestoreQuad(Jet jet)
     {
@@ -23,7 +23,8 @@ public sealed partial class RVJet
         jet.jumboN1[2]=Safe(quadN1C);jet.jumboN1[3]=Safe(quadN1D);
         doorL3=Safe(doorL3);doorL4=Safe(doorL4);doorL5=Safe(doorL5);
         doorR3=Safe(doorR3);doorR4=Safe(doorR4);doorR5=Safe(doorR5);
-        AdvanceQuadExits(0);
+        if(IsJumbo)AdvanceQuadExits(0);
+        else SyncConcorde(jet);
         QuadSignals(jet);
     }
     void QuadSignals(Jet jet)
@@ -48,7 +49,7 @@ public sealed partial class RVJet
     }
     void QuadFuelSwitch(int index)
     {
-        if(!IsJumbo||index<0||index>3)return;
+        if((!IsJumbo&&!IsConcorde)||index<0||index>3)return;
         quadCutoff^=1<<index;
         if(AutopilotOn&&quadCutoff!=0)director.Disconnect("Fuel switch");
     }

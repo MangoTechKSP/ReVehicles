@@ -1,5 +1,16 @@
 # Change log
 
+## 0.1.0-alpha.1 - Concorde, spatial audio and crash physics
+
+- Add production Concorde with the separate visor and four-position selector, ground droop and load-dependent rise, six elevons per wing and two rudders.
+- Add four Olympus 593 engines with scheduled variable intakes, modeled reheat, TRA28 secondary nozzles, ground reverse and trim fuel transfer.
+- Recreate the three flight deck stations with matte charcoal panels, a split glareshield, the four-column Olympus panel, independent cockpit flooding and dimmable warm instrument scales.
+- Add the late-service British Airways cabin with 100 folding tables, 46 bins, six operable exits and a normally closed flight deck door.
+- Initialize wing deformation with each aircraft's parked-load response.
+- Link Concorde's split autopilot and autothrottle controls to heading, pitch, altitude, vertical speed, IAS and Mach modes. Model engineer controls for power, hydraulics, emergency generation and cabin pressure.
+- Place the Olympus intake, exhaust and reheat sound layers at the four engines. Position interior warnings, switch clicks, door locks, actuators and impact audio at their sources.
+- Accumulate local impact damage and degrade lift, drag and gear support. Generate temporary rigid-body wreckage on destruction with inherited velocity, angular velocity and collision geometry.
+
 ## 0.0.30-alpha.1 - Airbus A330-300
 
 - Add the 63.67 m A330-323 WV052 with PW4168A engines, translating reverser sleeves, four-wheel main trucks and eight passenger exits.

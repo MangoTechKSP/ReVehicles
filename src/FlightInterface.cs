@@ -80,13 +80,14 @@ public sealed partial class RVJet
     {
         if(!walk.Active)return;
         var camera=walk.ViewCamera.transform;
+        if(j.concorde)j.ConcordePassengerInfo(alt,speed);
         j.ConfigureView(j.jumbo?camera.localPosition.y>2.26f&&camera.localPosition.z>26.35f&&
-            (camera.localRotation*Vector3.forward).z>.80f:camera.localPosition.z>((j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner)?j.passage.Wall:airbus?17.13f:j.er?ErSeats.FrontBulkhead:JetModel.ShortBoeing(aircraft)?MaxEightSeats.FrontBulkhead:16f) && (camera.localRotation*Vector3.forward).z>.82f);
+            (camera.localRotation*Vector3.forward).z>.80f:camera.localPosition.z>((j.concorde||j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner)?j.passage.Wall:airbus?17.13f:j.er?ErSeats.FrontBulkhead:JetModel.ShortBoeing(aircraft)?MaxEightSeats.FrontBulkhead:16f) && (camera.localRotation*Vector3.forward).z>.82f);
         if((j.jumbo||j.xlr||(j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner))&&j.PassengerMode!=0)RefreshPassengerScreen(j);
-        if(j.jumbo?(camera.localPosition.y<=2.26f||camera.localPosition.z<24.9f):camera.localPosition.z<((j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner)?j.passage.Wall:13))return;
+        if(j.jumbo?(camera.localPosition.y<=2.26f||camera.localPosition.z<24.9f):camera.localPosition.z<((j.concorde||j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner)?j.passage.Wall:13))return;
         Vector3 up=vessel.upAxis,north=vessel.north;
         float hdg=Mathf.Repeat(Vector3.SignedAngle(north,Vector3.ProjectOnPlane(model.forward,up),up),360);
-        if(j.jumbo||(j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner)||JetModel.HasSlatsOnly(aircraft)||j.plainNg||j.er||j.vintage)j.equivalentKnots=PanelAirKnots;
+        if(j.jumbo||(j.concorde||j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner)||JetModel.HasSlatsOnly(aircraft)||j.plainNg||j.er||j.vintage)j.equivalentKnots=PanelAirKnots;
         if(airbus)j.AirbusPilotSide=walk.Seat==1?1:0;
         j.PanelState(gear,flap,spoiler,door,engine,cabinLight,vessel.ActionGroups[KSPActionGroup.Brakes],alert,erSkidAlert>0||(j.cl400&&fourInspection)||(Is757Long&&crush753>0));
         if(j.jumbo)j.DrawJumbo(speed,alt,vs,pitch,bank,hdg,SelectedSpeed,SelectedAltitude,SelectedHeading,AutopilotOn,spool,frequency);
@@ -114,7 +115,7 @@ public sealed partial class RVJet
     public void ToggleNavigation()=>positionLight=!positionLight;
     [KSPEvent(guiActive=true,guiName="Anti-collision beacon")]
     public void ToggleBeacon()=>redBeacon=!redBeacon;
-    void Act(Jet.Command action,int sign)
+    void Act(Jet.Command action,int sign,int channel=0)
     {
         switch(action){
             case Jet.Command.XlrFuelPage:
@@ -164,6 +165,29 @@ public sealed partial class RVJet
             case Jet.Command.Hud789L:case Jet.Command.Hud789R:
                 if(Is787&&Airframe.Find(model,out var dreamliner))dreamliner.ToggleHud789(action==Jet.Command.Hud789L?0:1);
                 break;
+            case Jet.Command.ConcordeInstrumentDim:
+                if(IsConcorde)concordeInstrumentLight=Mathf.Clamp01(concordeInstrumentLight+sign*.18f);
+                break;
+            case Jet.Command.ConcordeFlood:
+                if(IsConcorde)concordeFlood=!concordeFlood;
+                break;
+            case Jet.Command.ConcordeService:
+                if(IsConcorde)ChangeConcordeService((ConcordeControl)channel,sign);
+                break;
+            case Jet.Command.ConcordeWarningReset:
+                if(IsConcorde)AcknowledgeConcordeWarning(channel);
+                break;
+            case Jet.Command.ConcordeAfcs:
+                if(IsConcorde)ChangeConcordeMode((ConcordeMode)channel,sign);
+                break;
+            case Jet.Command.NoseCNext:SelectNoseC(noseSelectorC+1);break;
+            case Jet.Command.NoseCPrev:SelectNoseC(noseSelectorC-1);break;
+            case Jet.Command.ReheatC1:case Jet.Command.ReheatC2:case Jet.Command.ReheatC3:case Jet.Command.ReheatC4:
+                if(IsConcorde)reheatArmedC^=1<<((int)action-(int)Jet.Command.ReheatC1);
+                break;
+            case Jet.Command.TrimCForward:if(IsConcorde)transferC=1;break;
+            case Jet.Command.TrimCAuto:if(IsConcorde)transferC=0;break;
+            case Jet.Command.TrimCAft:if(IsConcorde)transferC=2;break;
             case Jet.Command.FlapDown:Extend();break;
             case Jet.Command.FlapUp:RetractFlaps();break;
             case Jet.Command.Spoilers:SpeedBrakes();break;
@@ -221,7 +245,7 @@ public sealed partial class RVJet
                 Tower?.Transmit(vessel.id,frequency,"REQUEST_CLEARANCE");break;
             case Jet.Command.Lights:
                 cabinLight=!cabinLight;
-                if(Airframe.Find(model,out var plane))plane.CabinLighting(cabinLight);
+                if(Airframe.Find(model,out var plane))plane.CabinLighting(cabinLight&&(!IsConcorde||concordeServices.MainAc));
                 foreach(var lamp in model.GetComponentsInChildren<Light>(true))if(lamp.name=="Indirect light")lamp.enabled=cabinLight;
                 break;
         }
@@ -244,6 +268,12 @@ public sealed partial class RVJet
                 }
                 Block(new Vector3(0,2.19f,20.71f),new Vector3(4,.10f,13.8f));
             }else Block(new Vector3(0,2.19f,22.71f),new Vector3(4,.10f,13.8f));
+            return distance;
+        }
+        if(IsConcorde){
+            for(int s=-1;s<=1;s+=2)
+                Block(new Vector3(s*.844f,ConcordeSystems.Floor(ConcordeSystems.Bulkhead)+.951f,ConcordeSystems.Bulkhead),
+                    new Vector3(1.01f,1.903f,.089f));
             return distance;
         }
         if(Is333){
@@ -497,7 +527,7 @@ public sealed partial class RVJet
                 jet.passage.Requested?"Close flight deck door":"Open flight deck door";
             best=leafDistance;
         }
-        if(jet.jumbo?ray.origin.y>2.26f&&ray.origin.z>26.24f:ray.origin.z>((jet.a333||jet.sevenFiftySeven||jet.b767||jet.b777||jet.dreamliner)?jet.passage.Wall:airbus?17.37f:jet.er?ErSeats.FrontBulkhead+.03f:JetModel.ShortBoeing(aircraft)?MaxEightSeats.FrontBulkhead+.03f:16.24f))for(int i=0;i<jet.switches.Count;i++){
+        if(jet.jumbo?ray.origin.y>2.26f&&ray.origin.z>26.24f:ray.origin.z>((jet.concorde||jet.a333||jet.sevenFiftySeven||jet.b767||jet.b777||jet.dreamliner)?jet.passage.Wall:airbus?17.37f:jet.er?ErSeats.FrontBulkhead+.03f:JetModel.ShortBoeing(aircraft)?MaxEightSeats.FrontBulkhead+.03f:16.24f))for(int i=0;i<jet.switches.Count;i++){
             var sw=jet.switches[i];
             if(Hit(sw.Center,sw.half*2)){label=sw.name;action=sw.action;target=i;}
         }
@@ -511,6 +541,11 @@ public sealed partial class RVJet
                     label=(Requested(k)?"Close ":"Open ")+entryNames[k];action=Jet.Command.Door;
                     target=1000+k;
                 }
+            }
+        }else if(jet.concorde){
+            if(jet.PickConcordeEntry(ray,best,out int entry,out float entryDistance)){
+                best=entryDistance;target=1000+entry;action=Jet.Command.Door;
+                label=(Requested(entry)?"Close ":"Open ")+entryNames[entry];
             }
         }else if((jet.a333||jet.sevenFiftySeven||jet.b767||jet.b777||jet.dreamliner)){
             for(int k=0;k<entryNames.Length;k++){
@@ -543,8 +578,8 @@ public sealed partial class RVJet
                 target=1000+k;
             }
         }
-        float forward=(jet.a333||jet.sevenFiftySeven||jet.b767||jet.b777||jet.dreamliner)?jet.passage.Wall:jet.original?15.30f:jet.six||jet.cl500?15.17f:jet.cl400?14.65f:jet.er?ErSeats.FrontLav:jet.seven||jet.cl300?SevenSeats.FrontLav:jet.ng?NGSeats.FrontLav:airbus?15.22f:max8?14.73f:14.22f;
-        float rear=jet.a333?Airbus333.Z(Airbus333Seats.AftWall):jet.dreamliner?Boeing789.Z(jet.EndCabin787):jet.b777?jet.Z777(jet.short777?Boeing772Seats.AftWall:Boeing777Seats.AftWall):jet.short767?Boeing767Short.Z(Boeing767Short.AftWall):jet.b767?Boeing767.Z(Boeing767Seats.AftWall):jet.sevenFiftySeven?(Is757Long?Boeing757Long.Z(Boeing757Long.AftWall):Boeing757.Z(Boeing757Seats.AftWall)):jet.xlr?XlrSeats.RearLav:jet.original?OriginalSeats.RearPartition:jet.six?SixSeats.RearLav:jet.cl500?FiveSeats.RearLav:jet.cl400?FourSeats.RearLav:jet.classic?ClassicSeats.RearLav:jet.er?ErSeats.RearLav:jet.a318?A318Seats.RearPartition:jet.a319n?Neo19Seats.RearPartition:jet.a319?A319Seats.RearPartition:jet.seven||jet.cl300?SevenSeats.RearLav:jet.ng?NGSeats.RearLav:jet.ceo?CeoSeats.RearLav:acf?-14.65f:airbus?-7.60f:max8?-9.89f:-12.06f;
+        float forward=(jet.concorde||jet.a333||jet.sevenFiftySeven||jet.b767||jet.b777||jet.dreamliner)?jet.passage.Wall:jet.original?15.30f:jet.six||jet.cl500?15.17f:jet.cl400?14.65f:jet.er?ErSeats.FrontLav:jet.seven||jet.cl300?SevenSeats.FrontLav:jet.ng?NGSeats.FrontLav:airbus?15.22f:max8?14.73f:14.22f;
+        float rear=jet.concorde?ConcordeSystems.Aft:jet.a333?Airbus333.Z(Airbus333Seats.AftWall):jet.dreamliner?Boeing789.Z(jet.EndCabin787):jet.b777?jet.Z777(jet.short777?Boeing772Seats.AftWall:Boeing777Seats.AftWall):jet.short767?Boeing767Short.Z(Boeing767Short.AftWall):jet.b767?Boeing767.Z(Boeing767Seats.AftWall):jet.sevenFiftySeven?(Is757Long?Boeing757Long.Z(Boeing757Long.AftWall):Boeing757.Z(Boeing757Seats.AftWall)):jet.xlr?XlrSeats.RearLav:jet.original?OriginalSeats.RearPartition:jet.six?SixSeats.RearLav:jet.cl500?FiveSeats.RearLav:jet.cl400?FourSeats.RearLav:jet.classic?ClassicSeats.RearLav:jet.er?ErSeats.RearLav:jet.a318?A318Seats.RearPartition:jet.a319n?Neo19Seats.RearPartition:jet.a319?A319Seats.RearPartition:jet.seven||jet.cl300?SevenSeats.RearLav:jet.ng?NGSeats.RearLav:jet.ceo?CeoSeats.RearLav:acf?-14.65f:airbus?-7.60f:max8?-9.89f:-12.06f;
         if((jet.jumbo||ray.origin.z<forward&&ray.origin.z>rear)&&walk.Seat<0){
             int capacity=JetModel.Capacity(aircraft),firstEconomy=JetModel.FirstEconomy(aircraft);
             for(int i=2;i<capacity;i++){
@@ -552,7 +587,8 @@ public sealed partial class RVJet
                 bool occupied=walk.Occupied(i);
                 bool privacy=jet.b777&&jet.SuiteClosed77w(i);
                 if(jet.jumbo&&((ray.origin.y>2.26f)!=(i>=(jet.intercontinental?IntercontinentalSeats.UpperStart:JumboSeats.UpperStart))))continue;
-                float y=jet.jumbo?(jet.intercontinental?IntercontinentalSeats.Floor(i):JumboSeats.Floor(i))+(occupied?.85f:.756f):jet.a333?Airbus333.Floor(z)+(occupied?.85f:.756f):jet.dreamliner?jet.Floor787(z)+(occupied?.85f:.761f):jet.b777?Jet.Floor777(z,jet.short777)+(occupied?.86f:.77f):occupied?.37f:.31f;
+                float y=jet.jumbo?(jet.intercontinental?IntercontinentalSeats.Floor(i):JumboSeats.Floor(i))+(occupied?.85f:.756f):
+                    jet.concorde?ConcordeSystems.Floor(z)+(occupied?.86f:.69f):jet.a333?Airbus333.Floor(z)+(occupied?.85f:.756f):jet.dreamliner?jet.Floor787(z)+(occupied?.85f:.761f):jet.b777?Jet.Floor777(z,jet.short777)+(occupied?.86f:.77f):occupied?.37f:.31f;
                 if(!Hit(new Vector3(x,y,z-.032f),
                     new Vector3(i<firstEconomy?.53f:.42f,occupied?.94f:.82f,.47f)))continue;
                 target=2000+i;
@@ -565,7 +601,7 @@ public sealed partial class RVJet
             label=jet.JumboBinOpen(bin)?"Close overhead bin":"Open overhead bin";
         }
         int shade=-1,tray=-1;
-        if((jet.xlr||jet.a318||jet.a319n||jet.six||jet.er||jet.classic||jet.vintage)&&jet.FindTray(ray,best,out int traySeat,out float trayDist)&&trayDist>0&&trayDist<best){
+        if((jet.concorde||jet.xlr||jet.a318||jet.a319n||jet.six||jet.er||jet.classic||jet.vintage)&&jet.FindTray(ray,best,out int traySeat,out float trayDist)&&trayDist>0&&trayDist<best){
             best=trayDist;bin=-1;tray=traySeat;target=4000+tray;seat=-1;label="Tray table";
         }
         if((jet.xlr||jet.shortBus||jet.six||jet.er||jet.classic||jet.vintage)&&jet.FindShade(ray,best,out int hitShade,out float shadeDist)&&shadeDist>0&&shadeDist<best){
@@ -591,6 +627,7 @@ public sealed partial class RVJet
             label=jet.PassengerMode==0?"Flight information":jet.PassengerMode==1?"Switch off screen":jet.jumbo||(jet.a333||jet.sevenFiftySeven||jet.b767||jet.b777||jet.dreamliner)?"Reset display":"Welcome screen";
         }
         if(label==null){pressedButton=-1;return;}
+        int channel=target>=0&&target<jet.switches.Count?jet.switches[target].channel:0;
         bool dial=action==Jet.Command.Neo19EcamTransfer||action==Jet.Command.OriginalBugL||action==Jet.Command.OriginalBugR||
             action==Jet.Command.SixCardL||action==Jet.Command.SixCardR||
             action==Jet.Command.SixMainL||action==Jet.Command.SixMainR||
@@ -603,7 +640,9 @@ public sealed partial class RVJet
             action==Jet.Command.EcamUpper||action==Jet.Command.EcamLower||
             action==Jet.Command.Rmp1Mhz||action==Jet.Command.Rmp1Khz||
             action==Jet.Command.Rmp2Mhz||action==Jet.Command.Rmp2Khz||
-            action==Jet.Command.WxTilt||action==Jet.Command.PanelDim;
+            action==Jet.Command.WxTilt||action==Jet.Command.PanelDim||action==Jet.Command.ConcordeInstrumentDim||
+            action==Jet.Command.ConcordeService&&channel==(int)ConcordeControl.CabinAltitude||
+            action==Jet.Command.ConcordeAfcs&&channel>=(int)ConcordeMode.AirspeedSelector&&channel<=(int)ConcordeMode.VerticalSpeedSelector;
         if(e.type==EventType.Repaint){
             if(seat>=2)label+="  /  "+JetModel.SeatLabel(aircraft,seat);
             else if(dial)label+="   L +   R -";
@@ -638,7 +677,10 @@ public sealed partial class RVJet
             else if(tray>=0){if(e.button==0)jet.ToggleTray(tray);}
             else if(seat>=2){if(e.button==0&&!jet.SuiteClosed77w(seat))walk.Sit(model,seat);}
             else if(e.button==0||dial||action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
-                Act(action,e.button==0?1:-1);
+            {
+                Act(action,e.button==0?1:-1,channel);
+                if(IsConcorde&&target>=0&&target<jet.switches.Count)ClickConcordePanel(jet.switches[target].Center);
+            }
             e.Use();
         }
     }

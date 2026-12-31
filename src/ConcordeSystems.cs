@@ -1,0 +1,138 @@
+using System;
+
+// Production aircraft. Geometry uses longitudinal stations aft of the cold
+// radome. Flight polars below are estimates for the simulator.
+internal static class ConcordeSystems
+{
+    internal const float Length=62.10f,Span=25.56f,Height=11.40f,Datum=Length*.5f,Area=358.25f;
+    internal const float Dry=78.7f,Takeoff=185.070f,Landing=111.130f,Ground=-5.46f;
+    internal const float Nose=12.19f,Main=Nose+18.19f,Track=7.72f,Share=.082f;
+    internal const float NoseZ=Datum-Nose,MainZ=Datum-Main,Center=MainZ+Share*(NoseZ-MainZ);
+    internal const float Mmo=2.04f,MaxAltitude=18290,MaxLift=1.36f,Stall=.319f;
+    internal const float EngineDry=139.4f,EngineWet=169.3f;
+    internal const int Passengers=100,FlightCrew=3,Capacity=Passengers+FlightCrew;
+    internal const double FuelKg=95680;
+    internal static readonly string[] NoseModes={"UP", "VIS/0", "5°", "12.5°"};
+    internal static readonly string[] Doors={"1L","3L","1R","3R","2L","2R"};
+
+    internal static float Z(float station)=>Datum-station;
+    internal static float Station(float z)=>Datum-z;
+    internal static float Limit(float x,float lo,float hi)=>Math.Max(lo,Math.Min(hi,x));
+    internal static float Unit(float x)=>Limit(x,0,1);
+    internal static float Smooth(float x){x=Unit(x);return x*x*(3-2*x);}
+    internal static float Step(float from,float to,float delta)=>from+Limit(to-from,-delta,delta);
+    internal static float Arm(int i)=>i==0||i==3?5.16f:3.62f;
+    internal static float NozzleAngle(float rpm,float ramp,bool reheat,float reverse)=>
+        3.7f*(1-rpm)+(reheat?5.4f:0)+3.6f*ramp+27*reverse;
+    internal static float NozzleArea(float rpm,float ramp,bool reheat,float reverse)=>
+        Unit((.665f+.032f*NozzleAngle(rpm,ramp,reheat,0))*(1-.91f*reverse));
+
+    internal struct NoseDrive
+    {
+        internal float Degrees,Visor;
+        internal void Advance(int mode,float dt)
+        {
+            if(!(dt>0))return;
+            float target=mode>=3?12.5f:mode==2?5:0;
+            if(mode==0){
+                Degrees=Step(Degrees,0,1.72f*dt);
+                if(Degrees==0)Visor=Step(Visor,0,dt/6.3f);
+                return;
+            }
+            Visor=Step(Visor,1,dt/5.8f);
+            if(Visor==1)Degrees=Step(Degrees,target,1.56f*dt);
+        }
+        internal string Warning(float cas,float mach)=>
+            mach>=.95f&&Visor>.001f?"VISOR":cas>270&&Degrees>5.01f?"NOSE":null;
+    }
+
+    internal static float Floor(float z)=>-.585f-.0036f*(Station(z)-12.1f);
+    internal const float Pilot=Datum-8.50f,Engineer=Datum-9.68f,Bulkhead=Datum-10.75f,Aft=Datum-50.07f;
+    static readonly float[] SeatColumns={-1.044f,-.555f,.555f,1.044f};
+    static float Row(int r)=>r<10?16.43f+.943f*r:29.04f+.944f*(r-10);
+    internal static bool Seat(int i,out float x,out float z)
+    {
+        x=z=0;
+        if(i<FlightCrew||i>=Capacity)return false;
+        int seat=i-FlightCrew;
+
+        x=SeatColumns[seat%4];z=Z(Row(seat/4));
+        return true;
+    }
+    internal static string Label(int i)=>i<3||i>=Capacity?"":((i-3)/4+((i-3)/4>=12?2:1)).ToString()+("ABCD"[(i-3)%4]);
+    internal static bool Clear(float x,float y,float z)
+    {
+        float h=y-Floor(z),d=Station(z);
+        if(d<7.83f||z<Aft||h<.49f||h>1.82f)return false;
+        if(d<10.75f)return Math.Abs(x)<.249f||d>9.66f&&x>=-.21f&&x<.76f;
+        bool crossing=Math.Abs(d-11.65f)<.66f||Math.Abs(d-26.02f)<.72f||Math.Abs(d-49.2f)<.62f;
+        return Math.Abs(x)<(crossing?1.05f:.235f);
+    }
+
+    internal static float Exit(int i)=>i==0||i==2?11.65f:i==1||i==3?49.2f:26.02f;
+    internal static int Side(int i)=>i==0||i==1||i==4?-1:1;
+    internal static float DoorWidth(int i)=>Side(i)<0&&i!=1?.76f:.61f;
+    internal static float DoorHeight(int i)=>Side(i)<0&&i!=1?1.67f:1.22f;
+    internal static float Incidence(float pitch,float roll,int side,float mach)=>
+        Limit(-pitch*(mach<1.2f?21:12)-side*roll*(mach<1.2f?15:9),-25,22);
+    internal static float Lift(float alpha,float mach)
+    {
+        float basic=.17f+alpha*(3.04f-1.24f*Smooth(mach-1));
+        float vortex=4.42f*alpha*Math.Abs(alpha)*(1-.78f*Smooth(mach-.88f));
+        float lift=basic+vortex,limit=MaxLift-Math.Max(0,mach-1)*.32f;
+        return Limit(lift,-.75f,limit)/(1+7*Math.Max(0,Math.Abs(alpha)-Stall));
+    }
+    internal static float Drag(float cl,float alpha,float mach,float gear,float nose)
+    {
+        float sonic=(mach-1.015f)/.214f;
+        float cruise=Smooth((mach-1.08f)/.83f);
+        return .0224f-.0116f*cruise+.168f*cl*cl+.13f*alpha*alpha+.0195f*(float)Math.Exp(-sonic*sonic)
+            +.0047f*cruise+.038f*gear+.00083f*nose;
+    }
+    internal static float Vmo(float height)=>
+        height<1524?300+100*Unit(height/1524):400+130*Unit((height-9753.6f)/3352.8f);
+    internal static float Calibrated(float trueSpeed,float density,float mach)
+    {
+        if(!(mach>0)||!(density>0))return 0;
+        double ms=mach*mach,sound=trueSpeed/mach,ratio=density/1.225*(sound/340.294)*(sound/340.294);
+        double pressure=mach<=1?Math.Pow(1+.2*ms,3.5):Math.Pow(1.2*ms,3.5)*Math.Pow(6/(7*ms-1),2.5);
+        return (float)(661.4788*Math.Sqrt(5*(Math.Pow(1+ratio*(pressure-1),2.0/7)-1)));
+    }
+    internal static float TrimAlpha(float load,float mach)
+    {
+        float a=-.143f,b=Stall;
+        for(int i=0;i<16;i++){
+            float mid=(a+b)*.5f;
+            if(Lift(mid,mach)<load)a=mid;
+            else b=mid;
+        }
+        return(a+b)*.5f;
+    }
+    internal static float Ramp(float mach)=>Smooth((mach-1.22f)/.78f);
+    internal static bool Reheat(bool armed,float command,float rpm,float mach)=>armed&&command>.86f&&rpm>.82f
+        &&(mach<.56f||mach>=.95f&&mach<1.70f);
+    internal static float Thrust(float rpm,float rho,float mach,bool reheat)
+    {
+        if(!(rpm>0)||!(rho>0))return 0;
+        float ram=1+1.15f*Ramp(mach)+.19f*Unit(mach);
+        return (reheat?EngineWet:EngineDry)*rpm*rpm*(float)Math.Pow(Unit(rho/1.225f),.69)*ram;
+    }
+    internal static double Fuel(float thrust,bool reheat,float mach,float dt)=>
+        Math.Max(0,thrust)*(reheat?.0440:.025+.008*Smooth(mach-1))*Math.Max(0,dt)/5;
+    internal static float Support(float share,float compression,float outward)
+    {
+        if(!(compression>0))return 0;
+        float stiffness=compression<.166f?Dry*9.81f*compression/.166f:Dry*9.81f+(Takeoff-Dry)*9.81f*(compression-.166f)/.237f;
+        return share*Limit(stiffness-1020*outward,0,Takeoff*9.81f*3.2f);
+    }
+
+    // Total resource mass stays in LiquidFuel. The trim amount is the part
+    // of that same fuel carried aft instead of in the forward collection.
+    internal static float TrimFuel(float aft,float fuelKg,float mach,int mode,float dt)
+    {
+        float available=Limit(fuelKg-4200,0,19800);
+        float wanted=mode==1?0:mode==2?available:available*Smooth((mach-.81f)/.92f);
+        return Limit(Step(aft,wanted,(wanted>aft?61:73)*Math.Max(0,dt)),0,available);
+    }
+    internal static float TrimOffset(float fuelAft,float massTonnes)=>-13.6f*fuelAft/Math.Max(1,massTonnes*1000);
+}
