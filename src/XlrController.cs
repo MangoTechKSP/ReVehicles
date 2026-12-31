@@ -48,6 +48,7 @@ public sealed partial class RVJet
     void LateUpdate()
     {
         if(xlrFuel!=null&&HighLogic.LoadedSceneIsEditor&&part)PreviewXlrLoad();
+        if(a333Fuel!=null&&HighLogic.LoadedSceneIsEditor&&part){a333Fuel.Sync(FuelMass333());Balance333();}
         SubmitExteriorLights();
     }
 

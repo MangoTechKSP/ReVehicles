@@ -2,6 +2,8 @@ using UnityEngine;
 
 public sealed partial class RVJet
 {
+    bool Is333=>aircraft==Airliner.A333;
+    bool UsesTwinJet=>IsTwinBoeing||Is333;
     bool Is777=>JetModel.Is777(aircraft);
     bool Is787=>JetModel.Is787(aircraft);
     bool Is788=>aircraft==Airliner.B788;
@@ -22,7 +24,7 @@ public sealed partial class RVJet
 
     void FuelSwitch757(int side)
     {
-        if(!IsTwinBoeing)return;
+        if(!UsesTwinJet)return;
         cutoff757^=1<<side;
         if(cutoff757!=0&&AutopilotOn)director.Disconnect("Fuel switch");
     }
@@ -68,7 +70,8 @@ public sealed partial class RVJet
     {
         if(jet==null)return;
         for(int i=0;i<entryNames.Length;i++){
-            if(Is787)jet.PoseEntry789(i,LeafTravel(i));
+            if(Is333)jet.PoseEntry333(i,LeafTravel(i));
+            else if(Is787)jet.PoseEntry789(i,LeafTravel(i));
             else if(Is777)jet.PoseEntry77w(i,LeafTravel(i));
             else if(Is767)jet.PoseEntry763(i,LeafTravel(i));
             else jet.EntryPose757(i,LeafTravel(i));
@@ -89,18 +92,18 @@ public sealed partial class RVJet
             bool available=engine&&(cutoff757&(1<<i))==0;
             float rpm=JumboModel.Spool(i+1,i==0?spool757L:spool757R,available,throttle,dt);
             if(i==0)n1Left=rpm;else n1Right=rpm;
-            force757[i]=available?(Is78X?Boeing78X.Thrust(rpm,rho,mach757):Is788?Boeing788.Thrust(rpm,rho,mach757):Is787?Boeing789.Thrust(rpm,rho,mach757):Is772?Boeing772.Thrust(rpm,rho,mach757):Is777?Boeing777.Thrust(rpm,rho,mach757):Is767?Boeing767.Thrust(rpm,rho,mach757,Is762):Boeing757.Thrust(rpm,rho,mach757,Is757Long)):0;
-            demand757[i]=Is787?Boeing789.Fuel(force757[i],mach757,dt):Is772?Boeing772.Fuel(force757[i],mach757,dt):Is777?Boeing777.Fuel(force757[i],mach757,dt):Is767?Boeing767.Fuel(force757[i],mach757,dt):Boeing757.Fuel(force757[i],mach757,dt);
+            force757[i]=available?(Is333?Airbus333.Thrust(rpm,rho,mach757):Is78X?Boeing78X.Thrust(rpm,rho,mach757):Is788?Boeing788.Thrust(rpm,rho,mach757):Is787?Boeing789.Thrust(rpm,rho,mach757):Is772?Boeing772.Thrust(rpm,rho,mach757):Is777?Boeing777.Thrust(rpm,rho,mach757):Is767?Boeing767.Thrust(rpm,rho,mach757,Is762):Boeing757.Thrust(rpm,rho,mach757,Is757Long)):0;
+            demand757[i]=Is333?Airbus333.Fuel(force757[i],mach757,dt):Is787?Boeing789.Fuel(force757[i],mach757,dt):Is772?Boeing772.Fuel(force757[i],mach757,dt):Is777?Boeing777.Fuel(force757[i],mach757,dt):Is767?Boeing767.Fuel(force757[i],mach757,dt):Boeing757.Fuel(force757[i],mach757,dt);
             total+=demand757[i];
         }
         spool757L=n1Left;spool757R=n1Right;
         spool=.5f*(n1Left+n1Right);
-        double supplied=total>0?part.RequestResource("LiquidFuel",total):0;
+        double supplied=a333Fuel!=null?Supply333(total,dt):total>0?part.RequestResource("LiquidFuel",total):0;
         float fuel=total>0?Mathf.Clamp01((float)(supplied/total)):0;
         if(total>0&&fuel<.999f)engine=false;
         if(supplied>0)part.AddThermalFlux(JetModel.HeatKw(supplied,dt));
         for(int i=0;i<2;i++)jet.FuelFlow757[i]=JumboModel.FuelFlow(demand757[i]*fuel,dt);
-        float arm=Is78X?Boeing78X.EngineX:Is788?Boeing788.EngineX:Is787?Boeing789.EngineX:Is777?Boeing777.EngineX:Is767?Boeing767.EngineX:Is757Long?Boeing757Long.EngineX:Boeing757.EngineX;
+        float arm=Is333?Airbus333.EngineX:Is78X?Boeing78X.EngineX:Is788?Boeing788.EngineX:Is787?Boeing789.EngineX:Is777?Boeing777.EngineX:Is767?Boeing767.EngineX:Is757Long?Boeing757Long.EngineX:Boeing757.EngineX;
         body.AddTorque(model.up*((force757[0]-force757[1])*arm*fuel));
         return (force757[0]+force757[1])*fuel;
     }

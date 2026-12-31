@@ -124,7 +124,7 @@ internal sealed partial class Jet
     {
         SeatPosition777(i,out float x,out float z);
         bool premium=i<JetModel.FirstEconomy(type);
-        float floor=dreamliner?Floor787(z):Floor777(z,short777),width=premium?.496f:.434f;
+        float floor=a333?Airbus333.Floor(z):dreamliner?Floor787(z):Floor777(z,short777),width=premium?.496f:a333?.456f:.434f;
         Vector3 P(float a,float y,float d)=>V(x+a,floor+y,z+d);
         var tilt=Quaternion.Euler(premium?-11:-8,0,0);
         for(int side=-1;side<=1;side+=2){
@@ -138,7 +138,7 @@ internal sealed partial class Jet
         WovenPad(premium?0x3b4755:0x3f4f64,P(0,.418f,.054f),Quaternion.Euler(-90,0,0),width,.455f,.105f,.052f,.008f);
         WovenPad(Cloth77w,P(0,.743f,-.218f),tilt,width,.658f,.138f,.056f,.011f,.058f);
         Upholstery(SeatShell77w,P(0,.725f,-.283f),tilt,width-.011f,.681f,.055f,.047f,.008f,.051f);
-        WovenPad(dreamliner||short777?(premium?0x584d6e:(dreamliner?EconomyPlus787(i):Boeing772Seats.Plus(i))?0x223656:0x626a74):premium?0x66584f:0x555b69,P(0,1.048f,-.23f),tilt,width*.831f,.234f,.103f,.048f,.012f,.053f);
+        WovenPad(a333?(premium?0x465677:Airbus333Seats.Comfort(i)?0x253a62:0x404f68):dreamliner||short777?(premium?0x584d6e:(dreamliner?EconomyPlus787(i):Boeing772Seats.Plus(i))?0x223656:0x626a74):premium?0x66584f:0x555b69,P(0,1.048f,-.23f),tilt,width*.831f,.234f,.103f,.048f,.012f,.053f);
         CastPanel(0xc4beb6,P(0,.582f,-.331f),V(width*.87f,.225f,.026f),tilt,.020f);
         Rod(0x777c79,P(-.051f,.701f,-.347f),P(.052f,.701f,-.347f),.008f,11);
         for(int i0=-3;i0<=3;i0++)
@@ -152,12 +152,13 @@ internal sealed partial class Jet
     void Screen77w(int i)
     {
         SeatPosition777(i,out float x,out float z);
-        bool suite=i<(dreamliner?BusinessLimit787:short777?Boeing772Seats.Premium:Boeing777Seats.Premium),first=!dreamliner&&!short777&&i<Boeing777Seats.Business;
+        int business=a333?Airbus333Seats.Premium:dreamliner?BusinessLimit787:short777?Boeing772Seats.Premium:Boeing777Seats.Premium;
+        bool suite=i<business,first=!a333&&!dreamliner&&!short777&&i<Boeing777Seats.Business;
         float angle=JetModel.SeatYaw(type,i),width=first?.665f:suite?.489f:i<JetModel.FirstEconomy(type)?.279f:.233f;
         Quaternion yaw=Quaternion.Euler(0,angle,0);
-        float floor=dreamliner?Floor787(z):Floor777(z,short777);
+        float floor=a333?Airbus333.Floor(z):dreamliner?Floor787(z):Floor777(z,short777);
         Vector3 center=V(x,floor+(first?1.112f:suite?.983f:.881f),z)+yaw*V(0,0,first?1.046f:suite?.804f:.415f);
-        for(int j=i-1;!suite&&j>=(dreamliner?BusinessLimit787:short777?Boeing772Seats.Premium:Boeing777Seats.Premium);j--){
+        for(int j=i-1;!suite&&j>=business;j--){
             SeatPosition777(j,out float from,out float prior);
             if(prior-z>1.24f)break;
             if(prior-z<.61f||Mathf.Abs(from-x)>.017f)continue;

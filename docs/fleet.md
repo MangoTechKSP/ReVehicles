@@ -48,7 +48,7 @@ Each row is one aircraft. The order prioritizes the first pair, then common deri
 | 27 | P2 | [787-9](787-9.md) | 85-135 | GEnx chevrons, composite wing response, five-level window tints, dual HUDs and 257 seats. [Engineering preview](validation.md#0027-alpha1---boeing-787-9) |
 | 28 | P2 | [787-8](787-8.md) | 35-58 | Short body, 78H cabin, 22.78 m wheelbase and GEnx-1B70. [Engineering preview](validation.md#0028-alpha1---boeing-787-8) |
 | 29 | P2 | [787-10](787-10.md) | 35-60 | 68.30 m stretch, semi-levered main gear, GEnx-1B76 and 78J cabin. [Engineering preview](validation.md#0029-alpha1---boeing-787-10) |
-| 30 | P2 | A330-300 | 70-115 | Widebody control surfaces, gear and cabin |
+| 30 | P2 | [A330-300](A330-300.md) | 70-115 | Preview. Widebody control surfaces, PW4168A engines, gear and 3M3 cabin |
 | 31 | P2 | A330-200 | 32-55 | Shorter aft barrel and vertical stabilizer |
 | 32 | P2 | A330-900 | 45-80 | Trent 7000, wingtip and Airspace cabin |
 | 33 | P2 | A340-300 | 75-120 | Four engines and center gear |
@@ -73,7 +73,7 @@ Each row is one aircraft. The order prioritizes the first pair, then common deri
 | 52 | P4 | Airbus A220-300 | 55-90 | Geared turbofans and five-abreast cabin |
 | 53 | P4 | ATR 72-600 | 65-105 | Propeller governing, high wing and rear boarding |
 | 54 | P4 | De Havilland Canada Dash 8-400 | 55-95 | Tall landing gear and six-blade propellers |
-| 55 | P4 | [Concorde](Concorde.md) | 170-260 | First after the existing passenger queue. Four period liveries, moving nose and visor, variable intakes, reheat, fuel trim, engineer station and two passenger cabins |
+| 55 | P4 | [Concorde](Concorde.md) | 170-260 | Scheduled next after the A330-300, followed by the A380-800. Four period liveries, moving nose and visor, variable intakes, reheat, fuel trim, engineer station and two passenger cabins |
 
 ## Later branches
 

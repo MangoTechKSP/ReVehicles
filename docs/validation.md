@@ -1,5 +1,14 @@
 # Flight readiness
 
+## 0.0.30-alpha.1 - Airbus A330-300
+
+- Unity measured 63.6489 m assembled length, 60.3000 m span and 16.8313 m height. Checks covered body containment, the default-closed cockpit door, PW4168A reverser alignment and 0.625 m sleeve travel.
+- All 282 seat departures and screens, both aisles, four crossings, 132 overhead compartments and eight slides passed the offline checks. ModelTests covered 5,776 passenger positions across 30 airframes. GuidanceTests completed 820 reduced-order cases, including 32 for the A330.
+- LinkTests exercised the optional FAR and ReAtmo contracts. The Unity receiver harness submitted and culled exterior-light samples using the current ReAtmo source for all 30 types.
+- The close exterior has 474,089 vertices, the assembled cabin has about 1.07 million, and the distant mesh has 6,394. The 32-file ZIP passed reproducibility, clean and upgrade extraction and ten malformed-archive checks.
+
+KSP 1.12.5 was not launched. Flight, save and reload, frame timing, live provider combinations and native or replacement Kerbal rendering still need an in-game run. Flight coefficients, aileron transitions and trim transfer timing are reduced-order estimates. See the [A330-300 guide](A330-300.md).
+
 ## 0.0.29-alpha.1 - Boeing 787-10
 
 - Unity measured 68.3000 m length, 60.1200 m span and 17.0213 m height. The checks covered the 28.88 m wheelbase, the main truck axle spacing, fan count, collisions, high-lift inventory and stowed wheel clearance. Each side showed the expected rise and longitudinal offset at the 22.4-degree semi-levered truck tilt.

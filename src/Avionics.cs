@@ -63,7 +63,8 @@ internal sealed partial class Jet
         }
         void Screen(Vector3 p,float w,float h,int x,int y,int width,int height,float tilt=0)=>
             Surface(p,w,h,x,y,width,height,Quaternion.Euler(tilt,0,0));
-        if(dreamliner){
+        if(a333)Screens333(Screen);
+        else if(dreamliner){
             Maps789(Screen);
             foreach(int side in new[]{-1,1}){
                 var angle=EfbRotation789(side);
@@ -103,7 +104,7 @@ internal sealed partial class Jet
         var t=new GameObject("Flight displays").transform;t.SetParent(parent,false);
         var mesh=new Mesh{name="Display atlas"};mesh.SetVertices(verts);mesh.SetUVs(0,uv);mesh.SetTriangles(indices,0);mesh.RecalculateNormals();
         if(six){sixMesh=mesh;sixUv=uv;SixRoute();}
-        if(neoSystems){neo19Mesh=mesh;neo19Uv=uv;Neo19Route();}
+        if(neoSystems&&!a333){neo19Mesh=mesh;neo19Uv=uv;Neo19Route();}
         t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
         var shader=Shader.Find("Unlit/Texture")??Shader.Find("KSP/Unlit")??Shader.Find("Standard");
         glassMat=new Material(shader);
@@ -187,7 +188,7 @@ internal sealed partial class Jet
             }
             Fill(x+16,126,63,18,Cb);Word(x+25,128,tape.ToString("000"),Cg,3);
             Fill(x+241,126,69,18,Cb);Word(x+243,128,ft.ToString("00000"),Cg,3);
-            Word(x+21,44,(sevenFiftySeven||b767||b777||dreamliner)||xlr?"CAS KT":six||a318||neoSystems?"EAS KT":"GS KT",Cc,2);Word(x+233,44,"ALT FT",Cc,2);
+            Word(x+21,44,(sevenFiftySeven||b767||b777||dreamliner)||xlr||a333?"CAS KT":six||a318||neoSystems?"EAS KT":"GS KT",Cc,2);Word(x+233,44,"ALT FT",Cc,2);
             Word(x+228,21,"VS "+rate,Cg,2);
             Arc(x+160,-32,87,.63f,2.52f,Cw);Word(x+146,27,hdg,Cw,2);
         }
@@ -237,6 +238,7 @@ internal sealed partial class Jet
             }
             if(warningOn||cautionOn)Word(499,8,warningOn?"STALL":caution=="GEAR"?"GEAR":transit?"TRANSIT":"DOOR",warningOn?0xff3923:Ca,2);
             if(neo)AirbusInstruments(n1,ap,vs);
+            if(a333)Ecam333();
             if(twinRmp)A319Readouts(frequency,ft,heading,pitch,sin,cos);
         }
         if(maxPanel)MaxVhfReadouts(frequency);

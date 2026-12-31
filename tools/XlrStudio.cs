@@ -28,8 +28,10 @@ public static partial class Studio
         int sample=-1;
         float nearest=999;
         void Probe(int i){
-            if(!jet.JumboBinProbe(i,out var ray)||!jet.JumboFindBin(ray,1.85f,out int picked,out _)||picked!=i)
-                throw new System.Exception(prefix+" bin pick "+i+" travel "+jet.JumboBinTravel(i));
+            bool aimed=jet.JumboBinProbe(i,out var ray);
+            bool hit=jet.JumboFindBin(ray,1.85f,out int picked,out _);
+            if(!aimed||!hit||picked!=i)
+                throw new System.Exception(prefix+" bin pick "+i+" hit "+picked+" travel "+jet.JumboBinTravel(i));
         }
         for(int i=0;i<n;i++){
             Probe(i);
@@ -120,7 +122,7 @@ public static partial class Studio
         }
         Shot("door-open",eye,aim,81);
         Shot("enter",new Vector3(0,jet.neo?.653f:.942f,d.Wall-.15f),
-            new Vector3(0,jet.dreamliner?.764f:jet.b777?.498f:jet.b767?.514f:jet.neo?.079f:.381f,jet.dreamliner?28.62f:jet.b777?33.90f+jet.DeckOffset.z:jet.short767?25.35f-Boeing767Short.ForePlug:jet.b767?25.35f:jet.neo?19.15f:18.094f),86);
+            new Vector3(0,jet.a333?.581f:jet.dreamliner?.764f:jet.b777?.498f:jet.b767?.514f:jet.neo?.079f:.381f,jet.a333?29.19f:jet.dreamliner?28.62f:jet.b777?33.90f+jet.DeckOffset.z:jet.short767?25.35f-Boeing767Short.ForePlug:jet.b767?25.35f:jet.neo?19.15f:18.094f),86);
         d.Toggle();
         d.Step(2,true,0,d.Station);jet.PoseDeckDoor();
         if(!d.Waiting||!d.Admits(0,d.Mid,d.Station))throw new System.Exception("Closing door did not stop safely");

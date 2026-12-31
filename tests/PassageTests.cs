@@ -4,7 +4,11 @@ internal static class PassageTests
 {
     static void Require(bool ok, Airliner type, string reason)
     {
-        if (!ok) throw new InvalidOperationException(type + " passage: " + reason);
+        if(!ok){
+            string message=type+" passage: "+reason;
+            Console.Error.WriteLine(message);
+            throw new InvalidOperationException(message);
+        }
     }
 
     // Points 1 cm inside the aft limit of each installation. Do not derive
@@ -47,8 +51,7 @@ internal static class PassageTests
         while (z != to) {
             float next = direction > 0 ? Math.Min(to, z + step) : Math.Max(to, z - step);
             float y = door.Height(height, z, next);
-            if (!JetModel.WalkClear(type, 0, y, next))
-                throw new InvalidOperationException($"{type} Eye blocked {z}->{next} y={height}->{y} at {speed} m/s, {hz} Hz");
+            Require(JetModel.WalkClear(type,0,y,next),type,$"eye blocked {z}->{next} y={height}->{y} at {speed} m/s, {hz} Hz");
             if (!door.Admits(0, y, next)) {
                 Require(blocked && (door.Station - z) * direction > 0 &&
                         Math.Abs(next - door.Station) < .094f, type, $"unexpected stop z={next} y={y}");
@@ -251,6 +254,35 @@ internal static class PassageTests
         Console.WriteLine(JetModel.Title(type)+": "+(capacity-2)+" stand points, two aisles, four crossings and flight deck access.");
     }
 
+    static void Walk333()
+    {
+        const Airliner type=Airliner.A333;
+        var passage=new DeckPassage(type);
+        float entry=Airbus333.Z(5.85f),eye=Airbus333.Floor(entry)+1.35f;
+        Walk(type,passage,entry,passage.StandZ,eye,3.1f,20,true);
+        Motion(type,passage,eye);
+        foreach(int hz in new[]{20,30,60,120}){
+            float y=Walk(type,passage,entry,Airbus333Seats.PilotZ,eye,3.1f,hz);
+            Walk(type,passage,Airbus333Seats.PilotZ,entry,y,3.1f,hz);
+        }
+        foreach(int side in new[]{-1,1}){
+            for(float station=5.85f;station<Airbus333Seats.AftWall;station+=.02f){
+                float z=Airbus333.Z(station);
+                Require(JetModel.WalkClear(type,side*Airbus333Seats.Aisle,Airbus333.Floor(z)+1.35f,z),type,"A330 aisle continuity");
+            }
+            foreach(float station in new[]{5.85f,17.74f,35.96f,50.96f})
+                for(int i=0;i<=124;i++){
+                    float z=Airbus333.Z(station);
+                    Require(JetModel.WalkClear(type,side*i*.01f,Airbus333.Floor(z)+1.35f,z),type,"A330 crossing");
+                }
+        }
+        for(int i=2;i<Airbus333Seats.Capacity;i++){
+            Airbus333Seats.Seat(i,out _,out float z);
+            Require(JetModel.WalkClear(type,Airbus333Seats.StandX(i),Airbus333.Floor(z)+1.35f,z),type,"A330 seat stand");
+        }
+        Console.WriteLine("A330-300: 282 stand points, two aisles, four crossings and flight deck access.");
+    }
+
     internal static void Run()
     {
         int aircraft = 0, routes = 0, stops = 0, seats = 0, ramps = 0;
@@ -261,6 +293,7 @@ internal static class PassageTests
             }
             if(JetModel.Is777(type)){Walk777(type);continue;}
             if(JetModel.Is787(type)){Walk787(type);continue;}
+            if(type==Airliner.A333){Walk333();continue;}
             if(JetModel.Is767(type)){Walk767(type);continue;}
             aircraft++;
             var d = new DeckPassage(type);

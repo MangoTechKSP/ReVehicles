@@ -317,6 +317,7 @@ public static partial class Studio
         Study789();
         Study788();
         Study78X();
+        Study333();
         JumboOnly();
         IntercontinentalStudy();
         XlrOnly();

@@ -21,6 +21,12 @@ internal sealed class DeckPassage
             Wall=26.335f;Floor=2.26f;Header=4.14f;Direction=1;Station=Wall+.006f;
             return;
         }
+        if(type==Airliner.A333){
+            wideDeck=true;
+            Wall=Airbus333Seats.DeckWall;Floor=Airbus333.Floor(Wall);Header=Floor+1.932f;
+            Direction=-1;Station=Wall-.026f;
+            return;
+        }
         if(JetModel.Is787(type)){
             wideDeck=true;
             Wall=Boeing789Seats.DeckWall;Floor=Boeing789.Floor;Header=1.684f;Direction=-1;Station=Wall-.026f;

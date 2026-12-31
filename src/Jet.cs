@@ -54,8 +54,15 @@ internal sealed partial class Jet
         neo=JetModel.IsAirbus(type);
         max8=type==Airliner.Max8;
         loft=vintage||six?ClSections():MaxSections(AftShift);
-        root=new GameObject(b777||dreamliner?JetModel.Title(type):short767?"767-200ER":b767?"767-300ER":long757?"757-300":sevenFiftySeven?"757-200":intercontinental?"747-8 Intercontinental":jumbo?"747-400":original?"737-200 Advanced":six?"737-600":cl500?"737-500":cl400?"737-400":cl300?"737-300":classic?"A321-231":er?"737-900ER":a318?"A318-112":a319n?"A319-151N":a319?"A319-112":seven?"737-700":ceo?"A320-214":xlr?"A321XLR":acf?"A321neo":neo?"A320neo":ng?"737-800":max8?"737-8":"737-9").transform;
+        root=new GameObject(a333||b777||dreamliner?JetModel.Title(type):short767?"767-200ER":b767?"767-300ER":long757?"757-300":sevenFiftySeven?"757-200":intercontinental?"747-8 Intercontinental":jumbo?"747-400":original?"737-200 Advanced":six?"737-600":cl500?"737-500":cl400?"737-400":cl300?"737-300":classic?"A321-231":er?"737-900ER":a318?"A318-112":a319n?"A319-151N":a319?"A319-112":seven?"737-700":ceo?"A320-214":xlr?"A321XLR":acf?"A321neo":neo?"A320neo":ng?"737-800":max8?"737-8":"737-9").transform;
         root.SetParent(parent,false);
+        if(a333){
+            Body333();RootFairing333();
+            for(int side=-1;side<=1;side+=2)BuildWing333(side);
+            Tail333();Gear333();ExteriorFixtures();Flush();
+            highRenderers=root.GetComponentsInChildren<Renderer>(true);
+            return;
+        }
         if(dreamliner){
             Body789();WingFairing789();
             for(int side=-1;side<=1;side+=2)Wing789(side);
@@ -128,8 +135,8 @@ internal sealed partial class Jet
     {
         if(cabin)return;
         cabin=Begin("Cabin",root,Vector3.zero);
-        if(jumbo){JumboCabin();JumboDisplays();JumboDeck();JumboBulkhead();}else if(dreamliner)Cabin789();else if(short777)Cabin772();else if(b777)Cabin77w();else if(b767)Cabin763();else if(sevenFiftySeven)Cabin757();else if(classic)ClassicCabin();else if(xlr)XlrCabin();else if(acf)AcfCabin();else if(neo)AirbusCabin();else Interior();
-        int lightCount=jumbo?23:dreamliner?19:short777?18:b777?22:short767?14:b767?16:long757?15:sevenFiftySeven?13:a318||original||six||cl500?7:cl400?9:er?11:(a319||a319n)?8:(seven||cl300)?8:longBus?12:10;
+        if(a333)Cabin333();else if(jumbo){JumboCabin();JumboDisplays();JumboDeck();JumboBulkhead();}else if(dreamliner)Cabin789();else if(short777)Cabin772();else if(b777)Cabin77w();else if(b767)Cabin763();else if(sevenFiftySeven)Cabin757();else if(classic)ClassicCabin();else if(xlr)XlrCabin();else if(acf)AcfCabin();else if(neo)AirbusCabin();else Interior();
+        int lightCount=jumbo?23:a333?19:dreamliner?19:short777?18:b777?22:short767?14:b767?16:long757?15:sevenFiftySeven?13:a318||original||six||cl500?7:cl400?9:er?11:(a319||a319n)?8:(seven||cl300)?8:longBus?12:10;
         for(int i=0;i<lightCount;i++){
             var lamp=new GameObject("Indirect light").AddComponent<Light>();
             lamp.transform.SetParent(cabin,false);
@@ -138,6 +145,11 @@ internal sealed partial class Jet
                 bool deck=i==lightCount-1;
                 float start=long757?45.8f:38.6f;
                 lamp.transform.localPosition=V(0,deck?1.31f:1.51f,Z757(deck?2.65f:start-3.1f*i));
+            }
+            if(a333){
+                bool deck=i==lightCount-1;
+                float z=Airbus333.Z(deck?3.58f:Mathf.Lerp(53.71f,7.21f,(float)i/(lightCount-2)));
+                lamp.transform.localPosition=V(0,Airbus333.Floor(z)+(deck?1.71f:2.054f),z);
             }
             if(dreamliner)lamp.transform.localPosition=i==lightCount-1?V(0,1.61f,Boeing789.Z(3.42f)):
                 V(0,1.79f,Boeing789.Z(Mathf.Lerp(EndCabin787-1.14f,7.20f,(float)i/(lightCount-2))));
@@ -209,7 +221,8 @@ internal sealed partial class Jet
     {
         if(vertices.Count==0)return;
         if(cabin&&current.IsChildOf(cabin)){
-            if(b767)FitCabin763();
+            if(a333)FitCabin333();
+            else if(b767)FitCabin763();
             else if(b777)FitCabin77w();
             else if(dreamliner)FitCabin789();
         }

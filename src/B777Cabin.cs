@@ -23,7 +23,8 @@ internal sealed partial class Jet
     internal static float Floor777(float z,bool shorter)=>shorter
         ?Boeing777.Floor+.18f*Mathf.InverseLerp(47.90f,49.54f,Boeing772.Station(z)):Floor77w(Boeing777.Station(z));
     float CabinFloor777(float station)=>Floor777(Z777(station),short777);
-    Vector3 CabinetOrigin(float x,float station)=>dreamliner?V(x,Floor787(Boeing789.Z(station)),Boeing789.Z(station)):
+    Vector3 CabinetOrigin(float x,float station)=>a333?V(x,Airbus333.Floor(Airbus333.Z(station)),Airbus333.Z(station)):
+        dreamliner?V(x,Floor787(Boeing789.Z(station)),Boeing789.Z(station)):
         V(x,CabinFloor777(station),Z777(station));
 
     internal static bool WithinCabin77w(Vector3 p,bool shorter=false)
@@ -149,13 +150,14 @@ internal sealed partial class Jet
     void Locker77w(int side,float z,float width,bool center)
     {
         int hand=center?-side:side;
-        float x=center?.824f:1.506f,hinge=center?1.902f:1.764f,floor=center?1.575f:1.306f;
-        float back=center?side*.072f:dreamliner?Skin789(side,Boeing789.Station(z)+width*.5f,hinge+.092f,.173f).x:
+        float rise=a333?.18f+.46f*Airbus333.Floor(z):0;
+        float x=center?.824f:1.506f,hinge=(center?1.902f:1.764f)+rise,floor=(center?1.575f:1.306f)+rise;
+        float back=center?side*.072f:a333?Skin333(side,Airbus333.Station(z)+width*.5f,hinge+.092f,.177f).x:dreamliner?Skin789(side,Boeing789.Station(z)+width*.5f,hinge+.092f,.173f).x:
             BodySkin777(side,Station777(z)+width*.5f,hinge+.092f,.185f).x;
         Vector3 Leaf(float u,float v)=>V(side*x+hand*(center?.234f:.305f)*u*u,
             Mathf.Lerp(hinge,floor,u)+.021f*u*u,z+(v-.5f)*width);
         var grip=Leaf(.757f,.50f);
-        ShelfLeaf(hand,z,width*.5f,104,16,Leaf,grip,()=>{
+        ShelfLeaf(hand,z,width*.5f,a333&&!center?77:104,16,Leaf,grip,()=>{
             Grid(Liner77w,15,8,Leaf,hand<0);
             CastPanel(0x6d7375,grip,V(.063f,.099f,.258f),Quaternion.Euler(0,0,hand*28),.013f);
             CastPanel(0xb8b9b2,grip+V(-hand*.031f,.012f,0),V(.032f,.051f,.205f),Quaternion.Euler(0,0,hand*28),.010f);

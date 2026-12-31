@@ -6,6 +6,7 @@ internal sealed partial class Jet
     // Reference the fixed door opening rather than the moving leaf.
     internal Vector3 EntrySill(int index)
     {
+        if(a333)return EntrySill333(index);
         if(dreamliner)return EntrySill789(index);
         if(b777)return EntrySill77w(index);
         if(b767)return Skin763(ExitSide763(index),ExitStation763(index),Boeing767.Sill(index));
@@ -16,11 +17,20 @@ internal sealed partial class Jet
     }
     void DirectEvacLayout()
     {
-        var ports=new EvacExit[dreamliner?8:b777?ExitCount777:b767?ExitCount763:sevenFiftySeven?Doors757.Length:4];
+        var ports=new EvacExit[a333||dreamliner?8:b777?ExitCount777:b767?ExitCount763:sevenFiftySeven?Doors757.Length:4];
         for(int i=0;i<ports.Length;i++){
             var p=EntrySill(i);
-            float ground=dreamliner?DreamlinerGround:b777?Boeing777.Ground:b767?Boeing767.Ground:sevenFiftySeven?Boeing757.Ground:neo?-3.80f:-3.20f;
-            int side=dreamliner?Boeing789.Side(i):b777?ExitSide777(i):b767?ExitSide763(i):sevenFiftySeven?DoorSide757(i):i<2?-1:1;
+            float ground=a333?Airbus333.Ground:dreamliner?DreamlinerGround:b777?Boeing777.Ground:b767?Boeing767.Ground:sevenFiftySeven?Boeing757.Ground:neo?-3.80f:-3.20f;
+            int side=a333?Airbus333.Side(i):dreamliner?Boeing789.Side(i):b777?ExitSide777(i):b767?ExitSide763(i):sevenFiftySeven?DoorSide757(i):i<2?-1:1;
+            if(a333){
+                bool narrow=Airbus333.Overwing(i);
+                float length=narrow?7.37f:i==4||i==6?7.49f:9.55f;
+                float drop=p.y-ground;
+                float reach=Mathf.Sqrt(Mathf.Max(1,length*length-drop*drop));
+                float slideSweep=narrow?-1.82f:i==4||i==6?.96f:(i&1)==0?.51f:-.47f;
+                ports[i]=new EvacExit(p,side,ground,reach,slideSweep,singleLane:narrow);
+                continue;
+            }
             if(dreamliner){
                 float sweep=i==4||i==6?2.14f:i==5||i==7?-1.63f:(i&1)==0?.66f:-.56f;
                 ports[i]=new EvacExit(p,side,ground,(DualSlide789(i)?1.64f:1.49f)*(p.y-ground),sweep,

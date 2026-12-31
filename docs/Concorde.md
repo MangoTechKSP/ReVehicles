@@ -1,6 +1,6 @@
 # Concorde production aircraft
 
-Concorde is the first project after the existing passenger queue. Schedule its own engineering preview before freight, government, general aviation or surface vehicles. This document defines the planned work. No Concorde part ships yet.
+Concorde follows the A330-300, ahead of the A380-800. Schedule its own engineering preview before freight, government, general aviation or surface vehicles. This document defines the planned work. No Concorde part ships yet.
 
 ## Reference aircraft and evidence
 

@@ -1,5 +1,11 @@
 # Change log
 
+## 0.0.30-alpha.1 - Airbus A330-300
+
+- Add the 63.67 m A330-323 WV052 with PW4168A engines, translating reverser sleeves, four-wheel main trucks and eight passenger exits.
+- Implement the Airbus slat and flap schedule, elastic wing controls, high-speed outboard aileron response and longitudinal fuel trim.
+- Add the 282-seat 3M3 walkthrough with 132 opening bins, interactive seat displays, a default-closed flight deck door and clickable ECAM pages.
+
 ## 0.0.29-alpha.1 - Boeing 787-10
 
 - Add the stretched Dreamliner with GEnx-1B76 engines, a 28.88 m wheelbase and the 318-seat United 78J cabin.

@@ -52,14 +52,14 @@ internal sealed class RVGuidance
     // triangle to the ground-speed selection. Retain a small tracking margin.
     static float CertifiedCeiling(Sample s)
     {
-        bool b757=JetModel.Is757(s.Type),b767=JetModel.Is767(s.Type),b777=JetModel.Is777(s.Type),dreamliner=JetModel.Is787(s.Type);
-        float cas=dreamliner?Boeing789.Vmo:b777?Boeing777.Vmo:b767?Boeing767.Vmo:b757?Boeing757.Vmo:JumboModel.Vmo;
-        float mach=dreamliner?Boeing789.Mmo:b777?Boeing777.Mmo:b767?Boeing767.Mmo:b757?Boeing757.Mmo:s.Type==Airliner.B748?Intercontinental.MaxMach:JumboModel.Mmo;
+        bool b757=JetModel.Is757(s.Type),b767=JetModel.Is767(s.Type),b777=JetModel.Is777(s.Type),dreamliner=JetModel.Is787(s.Type),a333=s.Type==Airliner.A333;
+        float cas=a333?Airbus333.Vmo:dreamliner?Boeing789.Vmo:b777?Boeing777.Vmo:b767?Boeing767.Vmo:b757?Boeing757.Vmo:JumboModel.Vmo;
+        float mach=a333?Airbus333.Mmo:dreamliner?Boeing789.Mmo:b777?Boeing777.Mmo:b767?Boeing767.Mmo:b757?Boeing757.Mmo:s.Type==Airliner.B748?Intercontinental.MaxMach:JumboModel.Mmo;
         if(s.Gear>.001f){
-            cas=dreamliner||b777||b767||b757||s.Gear<.999f?270:320;
-            mach=.82f;
+            cas=a333?250:dreamliner||b777||b767||b757||s.Gear<.999f?270:320;
+            mach=a333?.55f:.82f;
         }
-        int vfe=dreamliner?Boeing789.Vfe(s.Flap):b777?Boeing777.Vfe(s.Flap):b767?Boeing767.Vfe(s.Flap):b757?Boeing757.Vfe(s.Flap):JumboModel.Vfe(s.Flap);
+        int vfe=a333?Airbus333.Vfe(s.Flap):dreamliner?Boeing789.Vfe(s.Flap):b777?Boeing777.Vfe(s.Flap):b767?Boeing767.Vfe(s.Flap):b757?Boeing757.Vfe(s.Flap):JumboModel.Vfe(s.Flap);
         if(vfe>0)cas=Math.Min(cas,vfe);
         double sound=s.AirSpeed/s.Mach;
         double a=sound*1.9438445/661.4788;
@@ -70,7 +70,7 @@ internal sealed class RVGuidance
     }
 
     static float Stall(Sample s)=>JetModel.IsJumbo(s.Type)?JumboModel.StallAngle(s.Flap):
-        JetModel.Is787(s.Type)?Boeing789.Stall(s.Flap):JetModel.Is777(s.Type)?Boeing777.Stall(s.Flap):JetModel.Is767(s.Type)?Boeing767.Stall(s.Flap):JetModel.Is757(s.Type)?Boeing757.Stall(s.Flap):JetModel.StallAngle(s.Flap);
+        s.Type==Airliner.A333?Airbus333.Stall(s.Flap):JetModel.Is787(s.Type)?Boeing789.Stall(s.Flap):JetModel.Is777(s.Type)?Boeing777.Stall(s.Flap):JetModel.Is767(s.Type)?Boeing767.Stall(s.Flap):JetModel.Is757(s.Type)?Boeing757.Stall(s.Flap):JetModel.StallAngle(s.Flap);
 
     static float Clip(float x, float lo, float hi) => Math.Max(lo, Math.Min(hi, x));
     internal static float Wrap(float angle) => (angle % 360 + 360) % 360;
@@ -90,7 +90,7 @@ internal sealed class RVGuidance
         float sum = s.Height+s.Clearance+s.Heading+s.Speed+s.Vertical+s.Pitch+s.Bank+
             s.Alpha+s.Beta+s.PitchRate+s.RollRate+s.YawRate+s.Density+s.Weight+s.Mach+s.Flap+s.Gear+
             s.AirSpeed+s.AxialSpeed+s.AlongWind+s.CrossWind+s.UpWind;
-        bool b757=JetModel.Is757(s.Type),b767=JetModel.Is767(s.Type),b777=JetModel.Is777(s.Type),dreamliner=JetModel.Is787(s.Type);
+        bool b757=JetModel.Is757(s.Type),b767=JetModel.Is767(s.Type),b777=JetModel.Is777(s.Type),dreamliner=JetModel.Is787(s.Type),a333=s.Type==Airliner.A333;
         bool jumbo=JetModel.IsJumbo(s.Type);
         string reason = null;
         if (float.IsNaN(sum) || float.IsInfinity(sum) || s.Weight <= 0 || s.Mach <= 0 || s.Speed < 0) reason = "Invalid data";
@@ -103,23 +103,23 @@ internal sealed class RVGuidance
         else if (s.Alpha >= Stall(s) - .015f || s.Alpha < -.18f) reason = "Stall margin";
         else if (Math.Abs(s.Bank) > 45 || Math.Abs(s.Pitch) > 22 || Math.Abs(s.Beta) > .32f) reason = "Attitude";
         else if (s.Height > 12600) reason = "Upper envelope";
-        else if (jumbo||dreamliner||b777||b767||b757) {
+        else if (jumbo||a333||dreamliner||b777||b767||b757) {
             if(!(s.AirSpeed>0)||s.Flap<0||s.Flap>1||s.Gear<0||s.Gear>1)reason="Invalid data";
             else {
                 float cas=JetModel.CalibratedKnots(JetModel.EquivalentKnots(s.AirSpeed,s.Density),s.Mach);
-                reason=dreamliner?Boeing789.Limit(cas,s.Mach,s.Gear,s.Flap):b777?Boeing777.Limit(cas,s.Mach,s.Gear,s.Flap):b767?Boeing767.Limit(cas,s.Mach,s.Gear,s.Flap):b757?Boeing757.Limit(cas,s.Mach,s.Gear,s.Flap):
+                reason=a333?Airbus333.Limit(cas,s.Mach,s.Gear,s.Flap):dreamliner?Boeing789.Limit(cas,s.Mach,s.Gear,s.Flap):b777?Boeing777.Limit(cas,s.Mach,s.Gear,s.Flap):b767?Boeing767.Limit(cas,s.Mach,s.Gear,s.Flap):b757?Boeing757.Limit(cas,s.Mach,s.Gear,s.Flap):
                     JumboModel.SpeedAlert(cas,s.Mach,s.Gear,false,s.Flap,0,0,s.Type==Airliner.B748);
             }
         }
         else if (s.Mach >= .86f || s.AirSpeed > 275) reason = "Upper envelope";
         if (reason == null)
         {
-            float peak=jumbo?JumboModel.MaxLift(s.Flap):dreamliner?Boeing789.MaxLift(s.Flap):b777?Boeing777.MaxLift(s.Flap):b767?Boeing767.MaxLift(s.Flap):b757?Boeing757.MaxLift(s.Flap):1.53f+.94f*s.Flap;
+            float peak=jumbo?JumboModel.MaxLift(s.Flap):a333?Airbus333.MaxLift(s.Flap):dreamliner?Boeing789.MaxLift(s.Flap):b777?Boeing777.MaxLift(s.Flap):b767?Boeing767.MaxLift(s.Flap):b757?Boeing757.MaxLift(s.Flap):1.53f+.94f*s.Flap;
             float levelStall = (float)Math.Sqrt(s.Weight / (JetModel.DynamicLoad(s.Density, 1,s.Type) * peak));
             float loadedStall = levelStall / (float)Math.Sqrt(Math.Cos(s.Bank / Deg));
             safeAxial = Math.Max(58, loadedStall * 1.19f);
             floorSpeed = GroundSpeed(safeAxial, s);
-            float maxAir = jumbo||dreamliner||b777||b767||b757?CertifiedCeiling(s):Math.Min(270, .83f * s.AirSpeed / s.Mach);
+            float maxAir = jumbo||a333||dreamliner||b777||b767||b757?CertifiedCeiling(s):Math.Min(270, .83f * s.AirSpeed / s.Mach);
             float verticalAir = s.Vertical - s.UpWind;
             ceilingSpeed = GroundSpeed((float)Math.Sqrt(Math.Max(0, maxAir * maxAir - verticalAir * verticalAir)), s);
             if (s.AxialSpeed < Math.Max(53, loadedStall * 1.08f) || floorSpeed >= ceilingSpeed) reason = "Low airspeed";
@@ -164,12 +164,12 @@ internal sealed class RVGuidance
 
         float cl = s.Weight / (axialLoad * (float)Math.Cos(s.Bank / Deg));
         bool jumbo=JetModel.IsJumbo(s.Type);
-        bool b757=JetModel.Is757(s.Type),b767=JetModel.Is767(s.Type),b777=JetModel.Is777(s.Type),dreamliner=JetModel.Is787(s.Type);
-        float trim = Clip(jumbo?JumboModel.TrimAlpha(cl,s.Flap):dreamliner?Boeing789.Trim(cl,s.Flap):b777?Boeing777.Trim(cl,s.Flap):b767?Boeing767.Trim(cl,s.Flap):b757?Boeing757.Trim(cl,s.Flap):(cl-.26f-1.08f*s.Flap)/5.1f, -.13f, Stall(s)-.04f);
+        bool b757=JetModel.Is757(s.Type),b767=JetModel.Is767(s.Type),b777=JetModel.Is777(s.Type),dreamliner=JetModel.Is787(s.Type),a333=s.Type==Airliner.A333;
+        float trim = Clip(jumbo?JumboModel.TrimAlpha(cl,s.Flap):a333?Airbus333.Trim(cl,s.Flap):dreamliner?Boeing789.Trim(cl,s.Flap):b777?Boeing777.Trim(cl,s.Flap):b767?Boeing767.Trim(cl,s.Flap):b757?Boeing757.Trim(cl,s.Flap):(cl-.26f-1.08f*s.Flap)/5.1f, -.13f, Stall(s)-.04f);
         float drag = qS * (jumbo?JumboModel.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B748):
-            s.Type==Airliner.B78X?Boeing78X.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach):s.Type==Airliner.B788?Boeing788.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach):dreamliner?Boeing789.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach):b777?Boeing777.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B772):b767?Boeing767.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B762):b757?Boeing757.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B753):JetModel.Drag(cl,s.Flap,0,s.Gear,trim,s.Type));
+            a333?Airbus333.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach):s.Type==Airliner.B78X?Boeing78X.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach):s.Type==Airliner.B788?Boeing788.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach):dreamliner?Boeing789.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach):b777?Boeing777.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B772):b767?Boeing767.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B762):b757?Boeing757.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B753):JetModel.Drag(cl,s.Flap,0,s.Gear,trim,s.Type));
         float thrust = jumbo?4*JumboModel.EngineThrust(1,s.Density,s.Mach,s.Type==Airliner.B748):
-            s.Type==Airliner.B78X?2*Boeing78X.Thrust(1,s.Density,s.Mach):s.Type==Airliner.B788?2*Boeing788.Thrust(1,s.Density,s.Mach):dreamliner?2*Boeing789.Thrust(1,s.Density,s.Mach):s.Type==Airliner.B772?2*Boeing772.Thrust(1,s.Density,s.Mach):b777?2*Boeing777.Thrust(1,s.Density,s.Mach):b767?2*Boeing767.Thrust(1,s.Density,s.Mach,s.Type==Airliner.B762):b757?2*Boeing757.Thrust(1,s.Density,s.Mach,s.Type==Airliner.B753):JetModel.TakeoffThrust(s.Type) * Math.Min(1, s.Density / 1.225f);
+            a333?2*Airbus333.Thrust(1,s.Density,s.Mach):s.Type==Airliner.B78X?2*Boeing78X.Thrust(1,s.Density,s.Mach):s.Type==Airliner.B788?2*Boeing788.Thrust(1,s.Density,s.Mach):dreamliner?2*Boeing789.Thrust(1,s.Density,s.Mach):s.Type==Airliner.B772?2*Boeing772.Thrust(1,s.Density,s.Mach):b777?2*Boeing777.Thrust(1,s.Density,s.Mach):b767?2*Boeing767.Thrust(1,s.Density,s.Mach,s.Type==Airliner.B762):b757?2*Boeing757.Thrust(1,s.Density,s.Mach,s.Type==Airliner.B753):JetModel.TakeoffThrust(s.Type) * Math.Min(1, s.Density / 1.225f);
         float margin = (thrust * .92f - drag) * v / s.Weight;
         float speedError = Speed - s.Speed;
         float heightError = Altitude - s.Height;
@@ -180,7 +180,7 @@ internal sealed class RVGuidance
         // Reduce sink demand before the hard clearance cutout. Restoring
         // level flight takes precedence over chasing an unreachable target.
         climb = Math.Max(climb, Clip((65 - s.Clearance) * .075f, -9, 0));
-        if (jumbo||dreamliner||b777||b767||b757?s.Speed>ceilingSpeed:s.Mach>.825f) climb = Math.Max(climb, 0);
+        if (jumbo||a333||dreamliner||b777||b767||b757?s.Speed>ceilingSpeed:s.Mach>.825f) climb = Math.Max(climb, 0);
         float airClimb = climb - s.UpWind;
         float path = (airClimb + .55f * (climb - s.Vertical)) * Deg / v;
         float pitchTarget = Clip(trim * Deg + path, -9, 15);
@@ -241,9 +241,9 @@ public sealed partial class RVJet
             PitchRate = -Vector3.Dot(omega, r), RollRate = -Vector3.Dot(omega, f), YawRate = Vector3.Dot(omega, u),
             Density = (float)vessel.atmDensity, Mach = vessel.speedOfSound > 0 ? trueSpeed / (float)vessel.speedOfSound : float.NaN,
             Weight = (float)(vessel.GetTotalMass() * gravity),
-            Type=aircraft, Gear = gear, Flap = IsJumbo||IsTwinBoeing?flap:EffectiveFlap,
+            Type=aircraft, Gear = gear, Flap = IsJumbo||UsesTwinJet?flap:EffectiveFlap,
             Spoilers = spoilers || spoiler > .05f || (aircraft==Airliner.A318&&steep.InhibitsGuidance),
-            Powered = (IsJumbo?JumboGuidancePower:IsTwinBoeing?GuidancePower757:engine) && vessel.mainBody.atmosphereContainsOxygen,
+            Powered = (IsJumbo?JumboGuidancePower:UsesTwinJet?GuidancePower757:engine) && vessel.mainBody.atmosphereContainsOxygen,
             Ground = contact || vessel.LandedOrSplashed || part.GroundContact,
             Override = RVGuidance.OverrideInput(raw.pitch, raw.roll, raw.yaw, raw.mainThrottle)
         };

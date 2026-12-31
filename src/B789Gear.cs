@@ -133,7 +133,7 @@ internal sealed partial class Jet
         for(int i=0;i<(nose?1:2);i++){
             var axle=wheel+Vector3.forward*(nose?0:i==0?MainAxle787:-MainAxle787);
             leg.Axle[i]=Begin("787 axle "+side+" "+i,leg.Truck,axle,wheel);
-            WheelPair789(axle,radius,nose);
+            BuildWheelPair(axle,radius,nose,nose?Boeing789.NoseHalfWheels:MainWheels787,nose?.2032f:MainTireWidth787);
         }
         leg.Upper=Begin("787 upper torque link "+side,leg.Strut,pivot,pivot);
         Rod(Al,pivot,pivot+Vector3.right,.050f,18);
@@ -152,9 +152,8 @@ internal sealed partial class Jet
         }
     }
 
-    void WheelPair789(Vector3 axle,float radius,bool nose)
+    void BuildWheelPair(Vector3 axle,float radius,bool nose,float half,float width)
     {
-        float half=nose?Boeing789.NoseHalfWheels:MainWheels787,width=nose?.2032f:MainTireWidth787;
         Rod(Steel,axle-Vector3.right*(half+.142f),axle+Vector3.right*(half+.142f),nose?.098f:.139f,22);
         for(int side=-1;side<=1;side+=2){
             var w=axle+V(side*half,0,0);
