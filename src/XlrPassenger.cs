@@ -12,10 +12,14 @@ internal sealed partial class Jet
     }
     void JumboDisplays()
     {
-        displays=new SeatDisplay[JumboSeats.Capacity];
+        displays=new SeatDisplay[JetModel.Capacity(type)];
         for(int viewer=2;viewer<displays.Length;viewer++){
-            int owner=JumboScreenFor(viewer);
-            if(!JumboIFE(owner,out var center,out var frame,out var size))continue;
+            Vector3 center;
+            Quaternion frame;
+            Vector2 size;
+            bool found=intercontinental?IntercontinentalDisplay(viewer,out center,out frame,out size):
+                JumboIFE(JumboScreenFor(viewer),out center,out frame,out size);
+            if(!found)continue;
             displays[viewer]=new SeatDisplay{
                 center=center+frame*Vector3.back*.0015f,rotation=frame,width=size.x,height=size.y};
         }

@@ -309,6 +309,7 @@ public static partial class Studio
     public static void Run()
     {
         JumboOnly();
+        IntercontinentalStudy();
         XlrOnly();
         FourOnly();
         PreviousAircraft();

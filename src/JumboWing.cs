@@ -6,10 +6,10 @@ internal sealed partial class Jet
     // Span stations at the planform break, pylons and control boundaries.
     // Leading and trailing edges in metres aft of the radome.
     static readonly float[] jqSpan={2.68f,6.2f,9.8f,13.3f,15.32f,18.85f,22.52f,25.2f,28.1f,30.22f,31.45f};
-    static float JumboLead(float x)=>18.46f+.917f*Mathf.Min(x,11.68f)+.816f*Mathf.Max(0,x-11.68f);
-    static float JumboRear(float x)=>34.58f+.296f*Mathf.Min(x,12.1f)+.609f*Mathf.Max(0,x-12.1f);
-    static float JumboChord(float x)=>JumboRear(x)-JumboLead(x);
-    internal static Vector3 JumboFoil(int s,float x,float t,float face)
+    float JumboLead(float x)=>(intercontinental?22.52f:18.46f)+.917f*Mathf.Min(x,11.68f)+.816f*Mathf.Max(0,x-11.68f);
+    float JumboRear(float x)=>(intercontinental?39.96f:34.58f)+.296f*Mathf.Min(x,12.1f)+.609f*Mathf.Max(0,x-12.1f);
+    float JumboChord(float x)=>JumboRear(x)-JumboLead(x);
+    internal Vector3 JumboFoil(int s,float x,float t,float face)
     {
         float c=JumboChord(x),u=Mathf.Clamp01(t);
         float thick=Mathf.Lerp(.141f,.097f,Mathf.Clamp01((x-3)/19));
@@ -110,18 +110,19 @@ internal sealed partial class Jet
                 }
             }
             if(flap||aileron){
-                int count=flap?3:1;
+                int count=!flap?1:!intercontinental?3:j<=2?2:1;
                 for(int k=0;k<count;k++){
-                    float start=aileron?hinge:k==0?hinge:k==1?.779f:.927f;
-                    float end=aileron?1:k==0?.779f:k==1?.927f:1;
-                    var leaf=Move(aileron?"747 aileron":"747 Fowler "+k,aileron?8:5+k,start,a,b,0);
+                    float start=k==0?hinge:intercontinental?.836f:k==1?.779f:.927f;
+                    float end=k+1==count?1:intercontinental?.836f:k==0?.779f:.927f;
+                    int kind=aileron?8:intercontinental&&k+1==count?7:5+k;
+                    var leaf=Move(aileron?"747 aileron":"747 Fowler "+k,kind,start,a,b,0);
                     for(int f=-1;f<=1;f+=2)Grid(aileron?0xbec4c9:k==0?0xa8afb6:0xd5d7da,9,6,(u,v)=>
                         JumboFoil(s,Mathf.Lerp(a+.007f,b-.007f,u),Mathf.Lerp(start,end-.0009f,v),f),s!=f);
                     for(int f=0;f<2;f++){
                         Grid(0x83898d,8,1,(u,v)=>JumboFoil(s,X(u),f==0?start:end-.0009f,2*v-1),s!=(f==1?1:-1));
                         Grid(0x92999c,8,1,(u,v)=>JumboFoil(s,X(f),Mathf.Lerp(start,end-.0009f,u),2*v-1),s!=(f==0?1:-1));
                     }
-                    if(flap&&k==1){
+                    if(flap&&(intercontinental?k+1==count:k==1)){
                         float x=X(j%2==0?.65f:.42f);
                         var p=JumboFoil(s,x,.822f,-1);
                         float len=JumboChord(x)*.417f;
@@ -134,9 +135,37 @@ internal sealed partial class Jet
                     }
                 }
             }
-            if(j==jqSpan.Length-2)JumboWinglet(s,panel,pivot);
+            if(j==jqSpan.Length-2){
+                if(intercontinental)JumboRake(s,panel,pivot);
+                else JumboWinglet(s,panel,pivot);
+            }
         }
         Flush();
+    }
+
+    Vector3 JumboRakePoint(int side,float span,float chord,float skin)
+    {
+        Vector3 rootPoint=JumboFoil(side,31.45f,chord,skin);
+        float blend=span*span;
+        Vector3 tip=V(side*(Intercontinental.Span*.5f),.91f,JumboDatum-54.84f-chord*.50f);
+        Vector3 point=Vector3.Lerp(rootPoint,tip,span);
+        point.z+=1.52f*(span-blend)*(1-chord);
+        point.y+=Mathf.Sin(Mathf.PI*span)*skin*.094f;
+        return point;
+    }
+    void JumboRake(int side,Transform parent,Vector3 origin)
+    {
+        Vector3 anchor=JumboRakePoint(side,0,0,0);
+        var tip=Begin("747-8 raked tip "+side,parent,anchor,origin);
+        jumboTips[side<0?0:1]=tip;
+        for(int face=-1;face<=1;face+=2){
+            Grid(Al,24,20,(u,v)=>JumboRakePoint(side,.91f*u,v,face),side!=face);
+            Grid(Tip,8,19,(u,v)=>JumboRakePoint(side,.91f+.09f*u,v,face),side!=face);
+            Grid(0x868b8d,24,1,(u,v)=>JumboRakePoint(side,.9f*u,.602f+.004f*v,face),side!=face);
+        }
+        var lead=JumboRakePoint(side,.975f,.163f,0);
+        Ball(side<0?RedLens:GreenLens,lead,V(.074f,.052f,.093f),16);
+        Ball(WingStrobe,JumboRakePoint(side,.975f,.802f,0),V(.064f,.042f,.062f),16);
     }
 
     void JumboWinglet(int s,Transform parent,Vector3 origin){
@@ -183,6 +212,10 @@ internal sealed partial class Jet
                 degrees=52*Mathf.Max(spoiler,Mathf.Max(0,roll*s)*.73f);
             }else if(p.kind==8){
                 degrees=roll*s*22-(x<16?b*8:0);
+            }else if(intercontinental){
+                bool vane=p.kind==5;
+                degrees=-a*(vane?.53f:1f);
+                translation=V(0,-p.span*b*(vane?.021f:.064f),-p.span*b*(vane?.031f:.069f));
             }else{
                 int k=p.kind-5;
                 float e=k==0?.42f:k==1?.79f:1.14f;

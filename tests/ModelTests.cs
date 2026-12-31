@@ -95,7 +95,7 @@ internal static class ModelTests
     static void CheckCrewChairs()
     {
         foreach(Airliner type in Enum.GetValues(typeof(Airliner))){
-            if(type==Airliner.B744){
+            if(JetModel.IsJumbo(type)){
                 for(int i=2624;i<=2818;i++){
                     float z=i*.01f;
                     Check(JetModel.WalkClear(type,0,3.65f,z),"747 upper approach");
@@ -267,7 +267,7 @@ internal static class ModelTests
         foreach(Airliner type in Enum.GetValues(typeof(Airliner))){
             Check(JetModel.Resolve(type.ToString(),false,false,false)==type,"type round trip");
             float nose=JetModel.NoseStation(type),main=JetModel.MainStation(type);
-            Near((JetModel.Center(type)-main)/(nose-main),type==Airliner.B744?.07f:1f/9,1e-5,"wheel balance by type");
+            Near((JetModel.Center(type)-main)/(nose-main),JetModel.IsJumbo(type)?.07f:1f/9,1e-5,"wheel balance by type");
             var labels=new System.Collections.Generic.HashSet<string>();
             var positions=new System.Collections.Generic.HashSet<Tuple<float,float>>();
             int capacity=JetModel.Capacity(type);
@@ -289,7 +289,7 @@ internal static class ModelTests
             Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
             Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
         }
-        Check(total==3007,"all nineteen cabin manifests");
+        Check(total==3371,"all twenty cabin manifests");
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
         for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
         Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
@@ -311,7 +311,7 @@ internal static class ModelTests
             Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
             Near(sink,0,.001,"737-800W settled sink rate");
         }
-        Console.WriteLine("PASS nineteen typed variants, legacy configuration, 3007 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+        Console.WriteLine("PASS twenty typed variants, legacy configuration, 3371 seat labels, 737-800W cabin, takeoff thrust and nine drops");
     }
     static void CheckCl500()
     {

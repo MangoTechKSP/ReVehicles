@@ -20,7 +20,7 @@ internal sealed partial class Jet
 
     internal void JumboDeck()
     {
-        Begin("747-400 / upper flight deck",cabin,Vector3.zero);
+        Begin(intercontinental?"747-8 / upper flight deck":"747-400 / upper flight deck",cabin,Vector3.zero);
         cockpitFinish=true;
         // Continuous carpet and recessed heel plates up to the rudder pedals.
         for(int s=-1;s<=1;s+=2){

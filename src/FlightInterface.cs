@@ -452,10 +452,10 @@ public sealed partial class RVJet
         }
         if(jet.jumbo){
             for(int k=0;k<10;k++){
-                float station=Jet.JumboExitZ(k);
+                float station=jet.JumboExitZ(k);
                 if(ray.origin.y>2.26f||Mathf.Abs(ray.origin.z-station)>1.02f)continue;
                 int s=Jet.JumboExitSide(k);
-                float x=s*(Jet.JumboWidth(Jet.JumboDatum-station,.485f)-.14f);
+                float x=s*(Jet.JumboWidth(jet.intercontinental?Intercontinental.ReferenceStation(Jet.JumboDatum-station):Jet.JumboDatum-station,.485f)-.14f);
                 if(Hit(new Vector3(x,.485f,station+(Requested(k)?.437f:0)),new Vector3(.31f,1.91f,Requested(k)?.197f:1.046f))){
                     label=(Requested(k)?"Close ":"Open ")+entryNames[k];action=Jet.Command.Door;
                     target=1000+k;
@@ -486,8 +486,8 @@ public sealed partial class RVJet
             for(int i=2;i<capacity;i++){
                 if(!JetModel.Seat(aircraft,i,out var x,out var z)||Mathf.Abs(z-ray.origin.z)>1.45f)continue;
                 bool occupied=walk.Occupied(i);
-                if(jet.jumbo&&((ray.origin.y>2.26f)!=(i>=JumboSeats.UpperStart)))continue;
-                float y=jet.jumbo?JumboSeats.Floor(i)+(occupied?.85f:.756f):occupied?.37f:.31f;
+                if(jet.jumbo&&((ray.origin.y>2.26f)!=(i>=(jet.intercontinental?IntercontinentalSeats.UpperStart:JumboSeats.UpperStart))))continue;
+                float y=jet.jumbo?(jet.intercontinental?IntercontinentalSeats.Floor(i):JumboSeats.Floor(i))+(occupied?.85f:.756f):occupied?.37f:.31f;
                 if(!Hit(new Vector3(x,y,z-.032f),
                     new Vector3(i<firstEconomy?.53f:.42f,occupied?.94f:.82f,.47f)))continue;
                 target=2000+i;

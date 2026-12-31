@@ -10,9 +10,9 @@ internal sealed partial class Jet
             var p=new GameObject("747 fuselage hull").transform;
             p.SetParent(root,false);
             p.gameObject.layer=root.gameObject.layer;
-            p.localPosition=V(0,(baseY+top)*.5f,JumboDatum-(a+b)*.5f);
+            p.localPosition=V(0,(baseY+top)*.5f,(JumboZ(a)+JumboZ(b))*.5f);
             var col=p.gameObject.AddComponent<CapsuleCollider>();
-            col.direction=2;col.radius=radius;col.height=b-a;
+            col.direction=2;col.radius=radius;col.height=JumboZ(a)-JumboZ(b);
         }
         void BoxHull(string label,Vector3 p,Vector3 size,Quaternion rot){
             var node=new GameObject(label).transform;
@@ -29,16 +29,16 @@ internal sealed partial class Jet
         Section(50.89f,60.5f,2.55f,-1.74f,3.36f);
         Section(55.5f,64.98f,1.773f,-.219f,3.36f);
         Section(62.1f,68.8f,.83f,1.39f,3.05f);
-        BoxHull("747 centre wing box",V(0,-2.5f,.8f),V(4.97f,1.19f,10.25f),Quaternion.identity);
-        BoxHull("747 fin hull",V(0,8,-28.81f),V(.36f,11.31f,3.18f),Quaternion.Euler(-28,0,0));
+        BoxHull("747 centre wing box",V(0,-2.5f,JumboZ(JumboDatum-.8f)),V(4.97f,1.19f,10.25f),Quaternion.identity);
+        BoxHull("747 fin hull",V(0,8,JumboZ(JumboDatum+28.81f)),V(.36f,11.31f,3.18f),Quaternion.Euler(-28,0,0));
         for(int i=0;i<4;i++){
             var p=JumboLip(i);
             var node=new GameObject("747 engine hull "+(i+1)).transform;
             node.SetParent(root,false);
             node.gameObject.layer=root.gameObject.layer;
-            node.localPosition=p-Vector3.forward*2.216f;
+            node.localPosition=p-Vector3.forward*(intercontinental?2.65f:2.216f);
             var col=node.gameObject.AddComponent<CapsuleCollider>();
-            col.direction=2;col.radius=1.236f;col.height=4.384f;
+            col.direction=2;col.radius=intercontinental?1.52f:1.236f;col.height=intercontinental?5.15f:4.384f;
         }
         for(int s=-1;s<=1;s+=2){
             for(int k=0;k<5;k++){

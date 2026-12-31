@@ -12,7 +12,7 @@ internal static class GuidanceTests
         float flap=0,float gear=0)
     {
         float cl = mass * 9.81f / JetModel.DynamicLoad(rho, speed,type);
-        float alpha = type==Airliner.B744?JumboModel.TrimAlpha(cl,flap):(cl - .26f) / 5.1f;
+        float alpha = JetModel.IsJumbo(type)?JumboModel.TrimAlpha(cl,flap):(cl - .26f) / 5.1f;
         return new RVGuidance.Sample {
             Type=type, Height = 2200, Clearance = 1900, Speed = speed, Density = rho, Heading = 355,
             Weight = mass * 9.81f, Powered = true, Alpha = alpha, Pitch = alpha * Deg,
@@ -41,7 +41,8 @@ internal static class GuidanceTests
         float north = 0, float east = 0, float up = 0, bool variableStep = false, Airliner type=Airliner.Max9,
         float climbMetres=0,float flap=0,float gear=0,float sound=330)
     {
-        bool jumbo=type==Airliner.B744;
+        bool jumbo=JetModel.IsJumbo(type);
+        bool eight=type==Airliner.B748;
         var s = Steady(v, density, mass,type,flap,gear);
         float horizontalAir = v;
         s.Pitch -= Deg * (float)Math.Atan2(up,v);
@@ -83,13 +84,13 @@ internal static class GuidanceTests
             float l=JetModel.Spoiler(0,surfaceRoll,-1),r=JetModel.Spoiler(0,surfaceRoll,1);
             float mix=.8f*surfaceRoll+.2f*(r-l)/.49f;
             float cl = jumbo?JumboModel.Lift(s.Alpha,s.Flap,(l+r)*.5f):JetModel.Lift(s.Alpha,0,(l+r)*.5f);
-            float drag = qS*(jumbo?JumboModel.Drag(cl,s.Flap,(l+r)*.5f,s.Gear,s.Alpha,s.Mach):
+            float drag = qS*(jumbo?JumboModel.Drag(cl,s.Flap,(l+r)*.5f,s.Gear,s.Alpha,s.Mach,eight):
                 JetModel.Drag(cl,0,(l+r)*.5f,0,s.Alpha,s.Type));
             float thrust=0;
             if(jumbo){
                 for(int j=0;j<4;j++){
                     engines[j]=JumboModel.Spool(j,engines[j],true,cmd.Throttle,dt);
-                    thrust+=JumboModel.EngineThrust(engines[j],density,s.Mach);
+                    thrust+=JumboModel.EngineThrust(engines[j],density,s.Mach,eight);
                 }
             }else{
                 spool = JetModel.Approach(spool,.18f+.82f*cmd.Throttle,dt,6);
@@ -105,7 +106,7 @@ internal static class GuidanceTests
             float scale=s.Type==Airliner.A319Neo?JetModel.A319Length/42.12f:s.Type==Airliner.A318?JetModel.A318Length/42.12f:s.Type==Airliner.B732?JetModel.OriginalLength/42.12f:s.Type==Airliner.B736?JetModel.SixLength/42.12f:s.Type==Airliner.B735?JetModel.FiveLength/42.12f:s.Type==Airliner.B734?JetModel.FourLength/42.12f:s.Type==Airliner.B733?JetModel.ClLength/42.12f:s.Type==Airliner.B739?JetModel.ErLength/42.12f:s.Type==Airliner.A319?JetModel.A319Length/42.12f:JetModel.LongBus(s.Type)?44.51f/42.12f:s.Type==Airliner.B737?JetModel.SevenLength/42.12f:1;
             float pitchInertia=mass*80*(scale*scale);
             if(jumbo){
-                float length=JumboModel.Length/42.12f;
+                float length=(eight?Intercontinental.Length:JumboModel.Length)/42.12f;
                 s.PitchRate-=dt*Deg*axial*JumboModel.PitchMoment(surfacePitch,s.Alpha,-s.PitchRate/Deg,rate)/
                     (mass*80*length*length);
             }else s.PitchRate -= dt*Deg*axial*JetModel.PitchMoment(surfacePitch,s.Alpha,-s.PitchRate/Deg,rate)/pitchInertia;
@@ -188,6 +189,18 @@ internal static class GuidanceTests
     static void Main()
     {
         JumboChecks();
+        const Airliner eight=Airliner.B748;
+        var jumbo8=Steady(251,.40f,355,eight);
+        var limit8=new RVGuidance();
+        jumbo8.Mach=.905f;
+        Require(!limit8.Safe(jumbo8)&&limit8.Status=="OVERSPEED","747-8 Mach limit");
+        foreach(float tick in new[]{.01f,.02f,.04f,.08f})
+        foreach(int turn in new[]{-1,1}){
+            Flight(tick,151,.99f,Intercontinental.TakeoffMass,turn,type:eight);
+            Flight(tick,249,.41f,355,turn,type:eight,sound:296.47f);
+            Flight(tick,102,1.16f,307,turn,type:eight,flap:4f/6);
+            Flight(tick,83,1.225f,302,turn,type:eight,flap:1,gear:1);
+        }
         Require(RVGuidance.HeadingError(1,359)==2 && RVGuidance.HeadingError(359,1)==-2, "wrap");
         var ap = new RVGuidance();
         for (int i=0;i<18;i++)
@@ -340,7 +353,7 @@ internal static class GuidanceTests
             Flight(tick,187,.54f,50,turn,12,-24,-2,true,type:Airliner.B737);
         }
         Console.WriteLine("Worst absolute final error ALT {0:F3} m GS {1:F3} m/s HDG {2:F3} deg. Peak VS {3:F3} m/s bank {4:F3} deg",maxHeight,maxSpeed,maxHeading,maxRate,maxBank);
-        Console.WriteLine("PASS 36 MAX 9, 16 MAX 8, 16 A320neo, 24 A321neo, 24 A321XLR, 24 737-800W, 24 A320-214, 24 737-700, 24 A319-112, 24 737-900ERW, 24 A321-231, 24 737-300, 24 737-400, 24 737-500, 24 737-600, 24 737-200 Advanced, 24 A318-112, 32 A319neo and 32 B744 reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
+        Console.WriteLine("PASS 36 MAX 9, 16 MAX 8, 16 A320neo, 24 A321neo, 24 A321XLR, 24 737-800W, 24 A320-214, 24 737-700, 24 A319-112, 24 737-900ERW, 24 A321-231, 24 737-300, 24 737-400, 24 737-500, 24 737-600, 24 737-200 Advanced, 24 A318-112, 32 A319neo, 32 B744 and 32 B748 reduced-order trials, 18 envelope faults, gusts, manual override and timestep protection");
     }
 }
 #endif

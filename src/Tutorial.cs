@@ -90,9 +90,17 @@ public sealed partial class RVJet
         var pages=IsJumbo?JumboPages:airbus?AirbusPages:GuidePages;
         int count = pages.GetLength(0);
         GUI.Label(new Rect(14, 25, w-112, 30), (guideIndex+1) + " / " + count + "   " +
-            (airbus&&guideIndex==0&&guideChinese?JetModel.Title(aircraft)+" 入门":pages[guideIndex,col]), guideTitle);
+            (IsIntercontinental&&guideIndex==0?(guideChinese?"747-8 入门":"747-8 basics"):airbus&&guideIndex==0&&guideChinese?JetModel.Title(aircraft)+" 入门":pages[guideIndex,col]), guideTitle);
         float innerWidth = Mathf.Max(1, w-52);
         var body = new GUIContent(pages[guideIndex,col+1]);
+        if(IsIntercontinental){
+            if(guideIndex==0)body.text=guideChinese
+                ?"飞机库内搜索 747-8 Intercontinental，单独放置并安排飞行员。两层合计 364 个乘客席。刹车并将油门归零，然后打开 Flight deck。"
+                :"Place the 747-8 Intercontinental alone and assign a pilot. There are 364 passenger seats on two decks. Set the brakes, close the throttle, then open Flight deck.";
+            if(guideIndex==4)body.text+=guideChinese
+                ?"\n\n747-8 的洁净构型上限为 365 节校准空速和马赫 0.90。"
+                :"\n\nThe 747-8 clean limits are 365 kt CAS and Mach 0.90.";
+        }
         bool classic=aircraft==Airliner.A321Ceo;
         if(classic){
             if(guideIndex==0)body.text=guideChinese

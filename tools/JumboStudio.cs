@@ -94,6 +94,124 @@ public static partial class Studio
         Debug.Log("RVTEST 747 displays "+owners.Count+" unique, "+arms+" arm units, "+reverse+" rear-facing, maximum reach "+far);
     }
 
+    public static void IntercontinentalStudy()
+    {
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+        var ground = SetupScene();
+        ground.transform.position = Vector3.down*5.49f;
+        prefix = "747-8I-";
+        var parent = new GameObject("747-8 exterior study");
+        var jet = new Jet(parent.transform, Airliner.B748);
+        jet.ResetContacts(0);
+        for(int i=0;i<5;i++)jet.JumboContact(i,0,0,0);
+        jet.Pose(0,0,0,0,0,0,1,0,new JetModel.WingResponse(),.02f);
+        var meshes = jet.root.GetComponentsInChildren<MeshFilter>();
+        Debug.Log("RVTEST 747-8 exterior meshes "+meshes.Length+" vertices "+meshes.Sum(m=>m.sharedMesh.vertexCount));
+        Bounds envelope = meshes[0].GetComponent<MeshRenderer>().bounds;
+        foreach (var mesh in meshes) envelope.Encapsulate(mesh.GetComponent<MeshRenderer>().bounds);
+        if (Mathf.Abs(envelope.size.x-Intercontinental.Span)>.12f ||
+            Mathf.Abs(envelope.size.z-Intercontinental.Length)>.08f)
+            throw new System.Exception("747-8 envelope "+envelope.size.ToString("F3"));
+        for (int i=1;i<=4;i++){
+            if (!meshes.Any(m=>m.name=="GEnx-2B67 nacelle "+i) ||
+                !meshes.Any(m=>m.name=="GEnx 18-blade fan "+i))
+                throw new System.Exception("Missing GEnx engine or rotor "+i);
+        }
+        if (jet.root.GetComponentsInChildren<Transform>().Count(t=>t.name.StartsWith("747-8 raked tip "))!=2)
+            throw new System.Exception("Raked tips");
+        var front=meshes.OrderByDescending(m=>m.GetComponent<MeshRenderer>().bounds.max.z).First();
+        var aft=meshes.OrderBy(m=>m.GetComponent<MeshRenderer>().bounds.min.z).First();
+        Debug.Log("RVTEST length pins "+front.name+" "+front.GetComponent<MeshRenderer>().bounds.max.z+
+            " to "+aft.name+" "+aft.GetComponent<MeshRenderer>().bounds.min.z);
+        Debug.Log("RVTEST 747-8 assembled envelope "+envelope.size.ToString("F3")+", four GEnx rotors and two raked tips");
+        Shot("apron",new Vector3(-52,9,66),new Vector3(-2,1.5f,-1),38);
+        Shot("profile",new Vector3(-114,2,-2.8f),new Vector3(0,2,-2.8f),40);
+        Shot("engine",new Vector3(-24,-.50f,16f),new Vector3(-11.9f,-2.44f,5.7f),47);
+        Shot("nozzle",new Vector3(-20,-3.82f,-7.2f),new Vector3(-14,-2.72f,-1.55f),64);
+        Shot("tip",new Vector3(-37,9,-9.4f),new Vector3(-31,1.4f,-15.9f),40);
+        var lamps=Object.FindObjectsOfType<Light>().Where(l=>l.type==LightType.Directional).ToArray();
+        var power=lamps.Select(l=>l.intensity).ToArray();
+        var sky=RenderSettings.ambientSkyColor;
+        var equator=RenderSettings.ambientEquatorColor;
+        var soil=RenderSettings.ambientGroundColor;
+        var back=cam.backgroundColor;
+        jet.ExtendedLights(true,true,true,true,1);jet.SetLights(true,true,true,true,1);
+        foreach(var lamp in lamps)lamp.intensity*=.13f;
+        RenderSettings.ambientSkyColor=sky*.23f;
+        RenderSettings.ambientEquatorColor=equator*.183f;
+        RenderSettings.ambientGroundColor=soil*.17f;
+        cam.backgroundColor=new Color(.027f,.046f,.085f);
+        Shot("night",new Vector3(-43,8.5f,63),new Vector3(-5,0,3),45);
+        cam.backgroundColor=back;
+        RenderSettings.ambientSkyColor=sky;
+        RenderSettings.ambientEquatorColor=equator;
+        RenderSettings.ambientGroundColor=soil;
+        for(int i=0;i<lamps.Length;i++)lamps[i].intensity=power[i];
+        jet.ExtendedLights(false,false,false,false,1);jet.SetLights(false,false,false,false,1);
+        Shot("plan",new Vector3(-.01f,108,-5),new Vector3(0,.1f,-4.99f),42);
+        jet.EnsureCabin();
+        jet.ShowCabin(true);
+        jet.ConfigureView(false);
+        var complete=jet.root.GetComponentsInChildren<MeshFilter>();
+        Debug.Log("RVTEST 747-8 complete meshes "+complete.Length+" vertices "+complete.Sum(m=>m.sharedMesh.vertexCount));
+        var labels=new System.Collections.Generic.HashSet<string>();
+        for(int i=2;i<IntercontinentalSeats.Capacity;i++){
+            if(!labels.Add(IntercontinentalSeats.Label(i))||!jet.DisplayAxis(i,out var c,out var normal) ||
+                !IntercontinentalSeats.Seat(i,out var sx,out var sz) || c.z<sz ||
+                Mathf.Abs(c.x-sx)>.15f || normal.z>-.88f)
+                throw new System.Exception("747-8 row or display "+i);
+            float floor=IntercontinentalSeats.Floor(i);
+            if(!JetModel.WalkClear(Airliner.B748,IntercontinentalSeats.Aisle(i),floor+1.39f,sz))
+                throw new System.Exception("747-8 aisle "+IntercontinentalSeats.Label(i));
+        }
+        if(jet.JumboBinCount<115)throw new System.Exception("747-8 locker count "+jet.JumboBinCount);
+        for(int i=0;i<jet.JumboBinCount;i++)jet.JumboToggleBin(i);
+        jet.JumboStepBins(2);
+        for(int i=0;i<jet.JumboBinCount;i++){
+            if(jet.JumboBinTravel(i)!=1)throw new System.Exception("747-8 locker travel "+i);
+            jet.JumboToggleBin(i);
+        }
+        jet.JumboStepBins(2);
+        CheckPassage(jet);
+        jet.ConfigureView(false);
+        jet.EvacRestore(1023);
+        for(int i=0;i<10;i++){
+            if(jet.EvacTravel(i)!=1||Mathf.Abs(jet.EntrySill(i).z-jet.JumboExitZ(i))>.001f)
+                throw new System.Exception("747-8 slide "+i);
+        }
+        Shot("slides",new Vector3(-37,11,-32),new Vector3(-1,-.9f,-4),67);
+        jet.EvacPose(0,0);
+        Debug.Log("RVTEST 747-8 "+labels.Count+" seats and displays, "+jet.JumboBinCount+" overhead bins, ten slides");
+        Shot("first",new Vector3(0,.867f,33),new Vector3(.25f,.509f,28.5f),82);
+        Shot("business",new Vector3(-1.28f,.875f,24.7f),new Vector3(-.88f,.52f,17.1f),79);
+        Shot("economy",new Vector3(1.28f,.875f,-13.1f),new Vector3(.81f,.62f,-24.3f),76);
+        Shot("upper",new Vector3(0,3.66f,25.75f),new Vector3(.22f,3.34f,13.65f),83);
+        Shot("deck",new Vector3(.065f,3.652f,27.37f),new Vector3(0,3.36f,29.65f),82);
+        jet.ShowCabin(false);
+        var tips=jet.root.GetComponentsInChildren<Transform>().Where(t=>t.name.StartsWith("747-8 raked tip ")).ToArray();
+        float leftBefore=tips[0].position.y,rightBefore=tips[1].position.y;
+        var trucks=jet.root.GetComponentsInChildren<Transform>().Where(t=>t.name.EndsWith(" bogie")).ToArray();
+        if(trucks.Length!=5)throw new System.Exception("747-8 five gear groups");
+        var height=trucks.Select(t=>t.position.y).ToArray();
+        for(int k=0;k<=64;k++){
+            float travel=k/64f;
+            jet.Pose(0,0,0,k/64f,0,0,travel,0,new JetModel.WingResponse(),.02f);
+            for(int i=0;i<trucks.Length;i++){
+                float y=trucks[i].position.y;
+                if(float.IsNaN(y)||float.IsInfinity(y)||(k==0&&y-height[i]<1.3f))
+                    throw new System.Exception("Invalid or unraised gear transform at "+travel+" : "+trucks[i].name);
+            }
+        }
+        jet.Pose(0,0,0,1,0,0,1,0,new JetModel.WingResponse{left=2.1f,right=2.7f},.08f);
+        float leftRise=tips[0].position.y-leftBefore,rightRise=tips[1].position.y-rightBefore;
+        if(leftRise<.8f||rightRise<1.1f||Mathf.Abs(rightRise-leftRise)<.12f)
+            throw new System.Exception("747-8 wing bending response "+leftRise+" "+rightRise);
+        Debug.Log("RVTEST 747-8 asymmetric tip displacement "+leftRise+" and "+rightRise+" m after 65 gear/flap positions");
+        Shot("flaps",new Vector3(-35,7,-24),new Vector3(-14,0,-9),58);
+        jet.Release();
+        Object.DestroyImmediate(parent);
+    }
+
     public static void JumboOnly()
     {
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);

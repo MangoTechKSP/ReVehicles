@@ -4,8 +4,8 @@ internal sealed partial class Jet
 {
     const float JMain=JumboSeats.Main,JUpper=JumboSeats.Upper;
     const int JWall=0xe3e2dd,JSeal=0x68727e,JCase=0xb7bcc1,JInk=0x242c40;
-    static float JZ(float station)=>JumboSeats.Nose-station;
-    static Vector3 JPt(float x,float y,float station)=>V(x,y,JZ(station));
+    float JZ(float station)=>JumboZ(station);
+    Vector3 JPt(float x,float y,float station)=>V(x,y,JZ(station));
 
     void JumboCabin()
     {
@@ -36,6 +36,16 @@ internal sealed partial class Jet
                 else JumboCoach(i,x,z);
             }
             JumboTexturedFlush();
+        }
+        if(intercontinental){
+            IntercontinentalRoom("First 1-3",mainSeats,2,10);
+            IntercontinentalRoom("Business 4-11",mainSeats,10,58);
+            IntercontinentalRoom("Premium economy 22-25",mainSeats,58,90);
+            IntercontinentalRoom("Economy 16-33",mainSeats,90,188);
+            IntercontinentalRoom("Economy 34-43",mainSeats,188,288);
+            IntercontinentalRoom("Economy 44-49",mainSeats,288,334);
+            IntercontinentalRoom("Upper business 81-88",topSeats,334,366);
+            return;
         }
         Room("First 1-5",2,16);
         Room("Club 12-14",16,34);

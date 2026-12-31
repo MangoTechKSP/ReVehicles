@@ -8,7 +8,7 @@ internal sealed partial class Jet
     {
         if(!jumbo)return Skin(index<2?-1:1,DoorStation(index),-.25f);
         float z=JumboExitZ(index);
-        return V(JumboExitSide(index)*JumboWidth(JumboDatum-z,-.48f),-.48f,z);
+        return V(JumboExitSide(index)*JumboWidth(intercontinental?Intercontinental.ReferenceStation(JumboDatum-z):JumboDatum-z,-.48f),-.48f,z);
     }
     void DirectEvacLayout()
     {
@@ -67,7 +67,7 @@ internal sealed partial class Jet
             float z=JumboExitZ(i);
             int side=JumboExitSide(i);
             bool wing=i==4||i==7, fourth=i==5||i==8;
-            var sill=V(side*(JumboWidth(JumboDatum-z,-.48f)-.032f),-.48f,z);
+            var sill=V(side*(JumboWidth(intercontinental?Intercontinental.ReferenceStation(JumboDatum-z):JumboDatum-z,-.48f)-.032f),-.48f,z);
             // Door 3 is the door-mounted ramp/slide, parallel to the body
             // behind the wing. See AAIB G-BNLC, p.2. Lead 4 aft to clear it.
             ports[i]=new EvacExit(sill,side,-5.48f,wing?12.39f:fourth?8.53f:8.03f,fourth?-.82f:0,wing);

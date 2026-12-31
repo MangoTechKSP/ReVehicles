@@ -31,7 +31,7 @@ internal sealed partial class Jet
 
     void JumboGlass()
     {
-        var displays=new GameObject("747-400 flight instruments");
+        var displays=new GameObject(intercontinental?"747-8 flight instruments":"747-400 flight instruments");
         displays.transform.SetParent(cabin,false);
         var mesh=new Mesh{name="747 six DUs and auxiliary instruments"};
         mesh.SetVertices(jScreenVertices);
@@ -209,7 +209,7 @@ internal sealed partial class Jet
         bool warning=caution=="STALL";
         // RB211 installations normally use EPR. No inlet/exhaust pressure
         // sensors are supplied, so the four EPR windows remain unavailable.
-        JC(640,238,"EPR",Cc);
+        JC(640,238,intercontinental?"GEnx":"EPR",Cc);
         JC(640,198,"N1",Cc);
         JC(640,104,"FF KG/H",Cc);
         for(int i=0;i<4;i++){
@@ -217,7 +217,8 @@ internal sealed partial class Jet
             bool cut=(jumboCutoff&(1<<i))!=0;
             float n=jumboN1[i];
             JC(x,238,(i+1).ToString(),Cw);
-            JFrame(x-21,212,43,19,0x635a4b);JC(x,216,"XX",Ca);
+            JFrame(x-21,212,43,19,intercontinental?0x546572:0x635a4b);
+            JC(x,216,intercontinental?(cut?"CUT":"N1"):"XX",intercontinental&&!cut?Cg:Ca);
             Arc(x,154,26,-.55f,Mathf.PI+.55f,Cw);
             for(int k=0;k<=10;k++){
                 float angle=Mathf.Lerp(Mathf.PI+.55f,-.55f,k*.1f);
@@ -257,7 +258,7 @@ internal sealed partial class Jet
         JC(1462,205,"WARNING",warning?Cw:0xc88779);
         if(lowerPage==LowerPage.Blank)return;
         if(lowerPage==LowerPage.Engine){
-            JC(896,234,"RB211-524",Cw);
+            JC(896,234,intercontinental?"GEnx-2B67":"RB211-524",Cw);
             for(int i=0;i<4;i++){
                 int x=803+i*62;
                 JC(x,210,"ENG "+(i+1),Cw);
@@ -352,14 +353,14 @@ internal sealed partial class Jet
 
     void JumboControlDisplays(int gs,float heading,string selectedSpeed,string selectedAlt,string bug,bool ap,int frequency)
     {
-        Word(1030,111,"747-400    ATC",Cw,2);
+        Word(1030,111,intercontinental?"747-8      ATC":"747-400    ATC",Cw,2);
         Word(1030,90,"VHF 1",Cc,2);
         Word(1100,90,JFrequency(frequency),Cg,2);
         Word(1030,68,"GS "+gs,Cw,2);
         Word(1110,68,"HDG "+JHeading(heading),Cw,2);
         Word(1030,41,"REQUEST",Cc,2);
         Word(1030,17,"CLEARANCE",Cg,2);
-        Word(1030,237,"747-400    PERF",Cw,2);
+        Word(1030,237,intercontinental?"747-8      PERF":"747-400    PERF",Cw,2);
         Word(1030,215,"FUEL KG",Cc,2);
         Word(1113,215,JNumber(jumboFuelKg),Cw,2);
         Word(1030,194,"GS SEL    "+selectedSpeed,Cw,2);

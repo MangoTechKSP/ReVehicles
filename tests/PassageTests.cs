@@ -101,60 +101,65 @@ internal static class PassageTests
                 !d.Admits(0, d.Floor + .05f, d.Wall), type, "open frame clearance");
     }
 
-    static void JumboPassage()
+    static void JumboPassage(Airliner t)
     {
-        const Airliner t=Airliner.B744;
+        bool eight=t==Airliner.B748;
+        float Z(float station)=>eight?IntercontinentalSeats.WorldZ(JumboSeats.Nose-station):JumboSeats.Nose-station;
+        float Reference(float z)=>eight?IntercontinentalSeats.ReferenceZ(z):z;
         var door=new DeckPassage(t);
         Require(!door.Admits(0,3.65f,door.Station)&&door.Admits(-1.35f,.91f,door.Station),t,"two separate decks");
         // The closed flight-deck door must not impede either main aisle.
         // The forward cross aisle also passes under the projected door leaf.
         for(int side=-1;side<=1;side+=2){
             for(int i=0;i<=5552;i++){
-                float station=2.43f+i*.01f,z=JumboSeats.Nose-station;
+                float station=2.43f+i*.01f,z=Z(station);
                 float aisle=side*(station<9.5f?JumboSeats.FirstPath(station):1.35f);
                 Require(JetModel.WalkClear(t,aisle,.91f,z)&&door.Admits(aisle,.91f,z),t,"lower aisle");
             }
             foreach(float station in new[]{9.50f,18.8f,30.61f,40.74f,55.14f}){
-                float z=JumboSeats.Nose-station;
+                float z=Z(station);
                 for(int i=0;i<=240;i++){
                     float aisle=side*i*.01f;
                     Require(JetModel.WalkClear(t,aisle,.91f,z)&&door.Admits(aisle,.91f,z),t,"lower cross aisle");
                 }
             }
         }
-        Require(JumboSeats.Eye(-1.45f,.91f,16.535f)&&JumboSeats.Eye(0,3.65f,door.StandZ),t,"camera entry");
+        Require(JetModel.WalkClear(t,-1.45f,.91f,Z(18.8f))&&JetModel.WalkClear(t,0,3.65f,door.StandZ),t,"camera entry");
         Require(!JumboSeats.Eye(-.78f,.91f,JumboSeats.Nose-21.5f)&&
             !JumboSeats.Eye(-.78f,3.65f,JumboSeats.Nose-19.9f),t,"no flat shortcut across the stairs");
         door.Toggle();door.Step(2,false,0,0);
         float[] x={-1.45f,-.78f,-.78f,-.78f,-.78f,0,0,0,0};
         float[] d={18.8f,18.8f,19.55f,22.12f,22.55f,22.55f,15.45f,9,7.485f};
         for(int steps=30;steps<=100;steps+=10){
-            float y=.91f,z=35.335f-d[0];
+            float y=.91f,z=Z(d[0]);
             for(int k=1;k<=16;k++){
                 int a=k<=8?k-1:17-k,b=k<=8?k:16-k;
                 int n=1+(int)(Math.Max(Math.Abs(x[b]-x[a]),Math.Abs(d[b]-d[a]))*steps);
                 for(int j=1;j<=n;j++){
                     float u=(float)j/n,px=x[a]+(x[b]-x[a])*u;
-                    float next=35.335f-(d[a]+(d[b]-d[a])*u);
-                    y=JumboSeats.WalkHeight(px,y,z,next);z=next;
-                    Require(JumboSeats.Eye(px,y,z)&&door.Admits(px,y,z),t,"stair "+px+" "+y+" "+z);
+                    float next=Z(d[a]+(d[b]-d[a])*u);
+                    y=JumboSeats.WalkHeight(px,y,Reference(z),Reference(next));z=next;
+                    Require(JetModel.WalkClear(t,px,y,z)&&door.Admits(px,y,z),t,"stair "+px+" "+y+" "+z);
                 }
                 if(k==8)Require(Math.Abs(y-3.65f)<.001f,t,"upper floor");
             }
             Require(Math.Abs(y-.91f)<.001f,t,"main floor");
         }
-        for(int i=2;i<JumboSeats.Capacity;i++){
-            JumboSeats.Seat(i,out float sx,out float z);
-            Require(JumboSeats.Eye(JumboSeats.Aisle(i),JumboSeats.Floor(i)+1.39f,z),t,"stand "+i);
+        for(int i=2;i<JetModel.Capacity(t);i++){
+            JetModel.Seat(t,i,out _,out float z);
+            float aisle=eight?IntercontinentalSeats.Aisle(i):JumboSeats.Aisle(i);
+            float floor=eight?IntercontinentalSeats.Floor(i):JumboSeats.Floor(i);
+            Require(JetModel.WalkClear(t,aisle,floor+1.39f,z),t,"stand "+JetModel.SeatLabel(t,i));
         }
-        Console.WriteLine("747: 299 stand points, two aisles, five cross aisles, eight stair round trips and isolated deck door.");
+        Console.WriteLine(JetModel.Title(t)+": "+(JetModel.Capacity(t)-2)+
+            " stand points, two aisles, five crossings, eight stair round trips and isolated flight deck door.");
     }
     internal static void Run()
     {
         int aircraft = 0, routes = 0, stops = 0, seats = 0, ramps = 0;
         foreach (Airliner type in Enum.GetValues(typeof(Airliner))) {
-            if(type==Airliner.B744){
-                JumboPassage();
+            if(JetModel.IsJumbo(type)){
+                JumboPassage(type);
                 continue;
             }
             aircraft++;

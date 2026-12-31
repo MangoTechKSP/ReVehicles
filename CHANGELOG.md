@@ -1,5 +1,12 @@
 # Change log
 
+## 0.0.20-alpha.1 - Boeing 747-8 Intercontinental
+
+- Add the 747-8 passenger airframe with extended main and upper decks, revised door stations, raked tips, double- and single-slotted Fowler flaps and four GEnx-2B67 engines. The 18-blade fans and serrated exhausts use dedicated geometry.
+- Explore a four-class, 364-seat cabin with 126 overhead bins, 364 seat screens, a walkable stairway and an operable flight deck door. Ten main-deck exits have deployable slides.
+- Reuse the single controller, four-spool engine controls, elastic wings, ground service panel and twelve paint schemes. Apply the variant's axle positions, thrust rating, mass and fuel reference.
+- Verify both 747 variants and the earlier fleet in Unity and .NET harnesses. See the test record for coverage and unfinished in-game validation.
+
 ## 0.0.19-alpha.2 - Moving bins, fabric and aircraft lighting
 
 - Open overhead bins on all 19 aircraft. Both MAX models have pivoting buckets. The other single-aisle layouts use lifting lids, fixed shelves and articulated supports. Bags appear on demand. The 747 retains distinct nose, main, centre and upper bins.

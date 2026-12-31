@@ -16,7 +16,7 @@ internal sealed class DeckPassage
 
     internal DeckPassage(Airliner type)
     {
-        if(type==Airliner.B744){
+        if(JetModel.IsJumbo(type)){
             Wall=26.335f;Floor=2.26f;Header=4.14f;Direction=1;Station=Wall+.006f;
             return;
         }

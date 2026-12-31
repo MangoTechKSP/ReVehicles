@@ -3,7 +3,8 @@ using UnityEngine;
 
 public sealed partial class RVJet
 {
-    bool IsJumbo=>aircraft==Airliner.B744;
+    bool IsJumbo=>JetModel.IsJumbo(aircraft);
+    bool IsIntercontinental=>aircraft==Airliner.B748;
     bool JumboGuidancePower=>engine&&quadCutoff==0&&
         quadN1A>=.175f&&quadN1B>=.175f&&quadN1C>=.175f&&quadN1D>=.175f;
     [KSPField(isPersistant=true)] public int quadCutoff;
@@ -72,8 +73,8 @@ public sealed partial class RVJet
             float n=JumboModel.Spool(i,jet.jumboN1[i],running,throttle,dt);
             jet.jumboN1[i]=n;
             sum+=n;
-            quadForce[i]=running?JumboModel.EngineThrust(n,rho,quadMach):0;
-            quadDemand[i]=JumboModel.FuelDemand(quadForce[i],dt,quadMach);
+            quadForce[i]=running?JumboModel.EngineThrust(n,rho,quadMach,IsIntercontinental):0;
+            quadDemand[i]=JumboModel.FuelDemand(quadForce[i],dt,quadMach,IsIntercontinental);
             total+=quadDemand[i];
         }
         quadN1A=jet.jumboN1[0];quadN1B=jet.jumboN1[1];
@@ -85,8 +86,8 @@ public sealed partial class RVJet
         if(supplied>0)part.AddThermalFlux(JetModel.HeatKw(supplied,dt));
         for(int i=0;i<4;i++)jet.jumboFlow[i]=JumboModel.FuelFlow(quadDemand[i]*fraction,dt);
         // Pair differences keep symmetric thrust exactly torque-free.
-        float yaw=(quadForce[0]-quadForce[3])*JumboModel.EngineX(3)
-            +(quadForce[1]-quadForce[2])*JumboModel.EngineX(2);
+        float arm(int index)=>IsIntercontinental?Intercontinental.EngineSpan(index):JumboModel.EngineX(index);
+        float yaw=(quadForce[0]-quadForce[3])*arm(3)+(quadForce[1]-quadForce[2])*arm(2);
         body.AddTorque(model.up*(yaw*fraction));
         return (quadForce[0]+quadForce[3]+quadForce[1]+quadForce[2])*fraction;
     }

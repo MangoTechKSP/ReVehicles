@@ -26,7 +26,9 @@ internal sealed partial class Jet
             if(floor<0)return;
             for(int i=start;i<vertices.Count;i++){
                 var p=vertices[i]+offset;
-                float w=JumboWidth(JumboSeats.Nose-p.z,p.y)-.11f;
+                float station=JumboSeats.Nose-p.z;
+                if(intercontinental)station=Intercontinental.ReferenceStation(station);
+                float w=JumboWidth(station,p.y)-.11f;
                 p.x=Mathf.Clamp(p.x,-w,w);
                 vertices[i]=p-offset;
             }
@@ -196,7 +198,7 @@ internal sealed partial class Jet
         {
             float pitch=(b-a)/bays;
             for(int i=0;i<bays;i++)for(int s=-1;s<=1;s+=2){
-                float d=a+pitch*(i+.5f),half=(pitch-.012f)*.5f;
+                float d=a+pitch*(i+.5f),half=(JZ(d-pitch*.5f)-JZ(d+pitch*.5f)-.012f)*.5f;
                 JumboBay(upper?JBinKind.Upper:centre?JBinKind.Centre:JBinKind.Side,s,d,half);
                 float x=centre?.704f:upper?1.114f:2.477f;
                 float y=centre?1.365f:upper?3.644f:1.202f;
@@ -215,7 +217,7 @@ internal sealed partial class Jet
             }
         }
         if(upper){
-            Racks(10.24f,14.879f,3);Racks(16.049f,19.069f,2);
+            Racks(10.24f,14.879f,intercontinental?4:3);Racks(16.049f,19.069f,intercontinental?3:2);
             // Raised bins cover the wedge below the upper-deck windows.
             // Each lid and recessed catch stops before the exit hatch.
             for(int s=-1;s<=1;s+=2)for(int i=0;i<10;i++){
@@ -229,10 +231,10 @@ internal sealed partial class Jet
                 Box(0xc8c9c7,JPt(s*(edge+.067f),2.91f,d),V(.026f,.007f,.098f));
             }
         }else{
-            Racks(12.086f,16.398f,3);Racks(12.12f,15.86f,3,true);
+            Racks(12.086f,16.398f,intercontinental?4:3);Racks(12.12f,15.86f,intercontinental?4:3,true);
             Racks(22.565f,29.91f,5);Racks(22.565f,29.91f,5,true);
             Racks(31.24f,38.416f,6);Racks(31.24f,38.416f,6,true);
-            Racks(42.01f,53.615f,9);Racks(42.135f,54.471f,10,true);
+            Racks(42.01f,53.615f,intercontinental?10:9);Racks(42.135f,54.471f,intercontinental?11:10,true);
             for(int s=-1;s<=1;s+=2){
                 for(int j=0;j<5;j++){
                     JumboBay(JBinKind.Nose,s,3.52f+j*1.205f,.5965f);

@@ -51,11 +51,11 @@ internal sealed class NativeCrew
     {
         // Match the vertical scale and longitudinal shift of the 747 chair
         // about its deck. The Kerbal snapshot itself retains its native scale.
-        if(aircraft==Airliner.B744&&seat<2)
+        if(JetModel.IsJumbo(aircraft)&&seat<2)
             return new Vector3(seat==0?-.585f:.585f,JumboSeats.Upper+.573f*(1.16f/1.27f),29.175f);
         if(seat<2)return JetModel.IsAirbus(aircraft)?new Vector3(seat==0?-.53f:.53f,-.247f,18.53f):new Vector3(seat==0?-.52f:.52f,.093f,17.4f);
         JetModel.Seat(aircraft,seat,out float x,out float z);
-        return new Vector3(x,aircraft==Airliner.B744?JumboSeats.Floor(seat)+.513f:.033f,z);
+        return new Vector3(x,JetModel.IsJumbo(aircraft)?(aircraft==Airliner.B748?IntercontinentalSeats.Floor(seat):JumboSeats.Floor(seat))+.513f:.033f,z);
     }
     static void Warn(Exception e)
     {
@@ -190,9 +190,10 @@ internal sealed class NativeCrew
         count=0;
         int capacity=JetModel.Capacity(aircraft);
         var eye=camera.transform.position;
-        bool jumbo=aircraft==Airliner.B744;
+        bool jumbo=JetModel.IsJumbo(aircraft);
         var local=jumbo?camera.transform.localPosition:Vector3.zero;
         float station=JumboSeats.Nose-local.z;
+        if(aircraft==Airliner.B748)station=Intercontinental.ReferenceStation(station);
         // While climbing, the stair opening can expose people on either
         // level. Elsewhere the intervening floor blocks their line of sight.
         bool stairs=jumbo&&Mathf.Abs(local.x-JumboSeats.StairX)<.455f&&
@@ -201,7 +202,7 @@ internal sealed class NativeCrew
         for(int i=0;i<capacity;i++){
             distances[i]=float.PositiveInfinity;
             if(i==hidden||!Occupied(i))continue;
-            if(jumbo&&!stairs&&upper!=(i<2||i>=JumboSeats.UpperStart))continue;
+            if(jumbo&&!stairs&&upper!=(i<2||i>=(aircraft==Airliner.B748?IntercontinentalSeats.UpperStart:JumboSeats.UpperStart)))continue;
             var seat=Place(i);
             var center=root.TransformPoint(seat+Vector3.up*.31f);
             float d=(center-eye).sqrMagnitude;

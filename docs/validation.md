@@ -1,5 +1,22 @@
 # Flight readiness
 
+## 0.0.20-alpha.1 - Boeing 747-8 Intercontinental
+
+### Offline verification
+
+- Unity 2019.4 measured the rendered exterior at 76.252 m long, 68.411 m wide and 19.380 m high. Boeing's length and wingspan references are 76.25 m and 68.40 m. The mesh has four GEnx installations, two raked tips and five gear groups.
+- The 747-8 cabin check found 364 unique labels and reachable display centres, 126 movable overhead compartments and ten slide mounts. It tested relatching and occupancy of the flight-deck passage. ModelTests checked stand points at the seats, two aisles, five crossings and eight stair round trips. The full manifest contains 3,371 passengers across 20 aircraft.
+- The gear and flap sweep sampled 65 positions. Under the prescribed asymmetric response, the tip transforms rose 1.997 m and 2.560 m. This verifies mesh movement. The model's stiffness and actuators require flight testing.
+- GuidanceTests passed 32 747-8 runs and 468 runs for the previous aircraft. LinkTests covered mod discovery, FAR priority, wind samples and teardown using test providers. The Unity harness accepted ReAtmo cloud-light samples for all 20 variants using local receiver source.
+- The exterior has 304 mesh filters and 816,059 vertices. With the cabin visible, the studio counted 347 mesh filters and 1,954,190 vertices. These counts do not establish frame time.
+- PackageTests re-extracted 22 entries under a single GameData/ReVehicles directory. It verified both clean and upgrade installs and rejected nested installs.
+
+### In-game validation pending
+
+KSP was not launched on this machine. Flight handling, wheel contact and hull collisions, save and reload, occupant compatibility, textures under movement, live cloud scattering, performance and combined third-party integrations still require testing on a permitted setup. The 747-8 flap and gear caution schedule is inherited pending model-specific verification. The ReCivil airport picker supports runway and apron options. Selection of a numbered stand and bridge motion remain pending.
+
+See the [aircraft guide](747-8I.md) for references and operational assumptions.
+
 ## 0.0.19-alpha.2 - Bins and lighting
 
 ### Cabin operation

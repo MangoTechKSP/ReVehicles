@@ -59,10 +59,10 @@ internal sealed partial class Jet
             aftStrobe=V(0,.858f,TailShift19-10.342f);
             return;
         }
-        float z=jumbo?-34.404f:neo?-16.326f+NeoAft:-20.878f+AftShift;
+        float z=jumbo?JumboZ(JumboDatum+34.404f):neo?-16.326f+NeoAft:-20.878f+AftShift;
         float y=jumbo?2.81f:neo?1.045f:1.18f;
         for(int side=-1;side<=1;side+=2){
-            var p=jumbo?JumboSide(side,JumboDatum-z,y+.045f,-.012f):Skin(side,z,.216f,.009f);
+            var p=jumbo?JumboSide(side,JumboDatum+34.404f,y+.045f,-.012f):Skin(side,z,.216f,.009f);
             var n=V(side*.48f,0,-.88f);
             Rod(Al,p-.038f*n,p+.046f*n,.052f,18);
             Ball(RearWhite,p+.052f*n,V(.041f,.041f,.057f),16);
@@ -113,7 +113,7 @@ internal sealed partial class Jet
             BeaconFixture(Skin(1,crown,Mathf.PI*.5f),1);
             BeaconFixture(Skin(1,keel,-Mathf.PI*.5f),-1);
         }
-        float tail=jumbo?-34.46f:neo?-16.2f+NeoAft:-20.42f+AftShift;
+        float tail=jumbo?JumboZ(JumboDatum+34.46f):neo?-16.2f+NeoAft:-20.42f+AftShift;
         void Optical(int slot,Vector3 p,Vector3 target,int lens,float radius,float angle,float range,Transform parent=null){
             var n=(target-p).normalized;
             Rod(Guard,p-n*.051f,p,.98f*radius,18);

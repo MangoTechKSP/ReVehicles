@@ -39,6 +39,11 @@ internal sealed partial class Jet
             var g=jumboLegs[i]=new JumboLeg{i=i,side=s,nose=i==0,wing=i==1||i==2};
             g.hub=g.nose?V(0,JumboHubY,27.585f):g.wing?V(5.50f*s,JumboHubY,3.515f):V(1.92f*s,JumboHubY,.445f);
             g.pivot=g.nose?V(0,-1.44f,27.396f):g.wing?V(5.50f*s,-1.625f,3.515f):V(1.92f*s,-.88f,1.445f);
+            if(intercontinental){
+                Vector3 delta=V(Intercontinental.GearX(i)-g.hub.x,0,Intercontinental.GearZ(i)-g.hub.z);
+                g.hub+=delta;
+                g.pivot+=delta;
+            }
             JumboWell(g);
         }
         for(int i=0;i<5;i++){
@@ -229,7 +234,7 @@ internal sealed partial class Jet
         }
     }
 
-    static Vector3 JumboLip(float x,float z)=>V(x,JumboKeel(Mathf.Abs(x),z),z);
+    Vector3 JumboLip(float x,float z)=>V(x,JumboKeel(Mathf.Abs(x),z),JumboZ(JumboDatum-z));
 
     void JumboLeaf(JumboLeg g,int j,int s,float hinge,float edge,float aft,float fore,int parent,string name)
     {
@@ -299,7 +304,7 @@ internal sealed partial class Jet
         // subdued primer with piping and a separate perimeter flange.
         float ceiling=nose?-.562f:wing?-.67f:-.565f;
         const int primer=0x636e69,channel=0x3a474a;
-        Box(channel,V(xc,ceiling+.012f,zc),V(right-left,.024f,fore-aft));
+        Box(channel,V(xc,ceiling+.012f,JumboZ(JumboDatum-zc)),V(right-left,.024f,JumboZ(JumboDatum-fore)-JumboZ(JumboDatum-aft)));
         for(int k=0;k<2;k++){
             float x=k==0?left:right,side=k==0?1:-1;
             float z=k==0?aft:fore;
@@ -327,13 +332,13 @@ internal sealed partial class Jet
                 Rod(l==0?Al:Hydraulic,start,end,l==0?.016f:.011f,8);
             }
             float railX=x+.061f*side;
-            Rod(Steel,V(railX,ceiling-.046f,aft),V(railX,ceiling-.046f,fore),.033f,8);
+            Rod(Steel,V(railX,ceiling-.046f,JumboZ(JumboDatum-aft)),V(railX,ceiling-.046f,JumboZ(JumboDatum-fore)),.033f,8);
         }
         // Tie bars, loom, hydraulic manifolds and the uplock hook.
         int ribs=Mathf.CeilToInt((fore-aft)/.47f);
         for(int k=1;k<ribs;k++){
             float z=Mathf.Lerp(aft,fore,(float)k/ribs);
-            Box(primer,V(xc,ceiling-.013f,z),V(right-left,.026f,.047f));
+            Box(primer,V(xc,ceiling-.013f,JumboZ(JumboDatum-z)),V(right-left,.026f,.047f));
         }
         for(int k=0;k<3;k++){
             float x=left+.108f+k*.052f;

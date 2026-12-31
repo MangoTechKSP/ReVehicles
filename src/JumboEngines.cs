@@ -11,9 +11,11 @@ internal sealed partial class Jet
     readonly Transform[] rbFan=new Transform[4];
     readonly float[] rbDegrees=new float[4];
 
-    internal static Vector3 JumboLip(int index)
+    internal Vector3 JumboLip(int index)
     {
         bool outer=index==0||index==3;
+        if(intercontinental)return V(Intercontinental.EngineSpan(index),outer?-2.62f:-3.09f,
+            JumboDatum-(outer?Intercontinental.OuterIntake:Intercontinental.InnerIntake));
         return V((index<2?-1:1)*(outer?21:11.68f),outer?-2.625f:-3.365f,
             JumboDatum-(outer?32.77f:24.05f));
     }
@@ -36,6 +38,7 @@ internal sealed partial class Jet
 
     void JumboEngine(int index,Transform panel,Vector3 origin)
     {
+        if(intercontinental){GEnxEngine(index,panel,origin);return;}
         var c=JumboLip(index);
         Begin("RB211-524G2 nacelle "+(index+1),panel,c,origin);
         RbStrut(c);

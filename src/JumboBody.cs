@@ -3,18 +3,19 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
-    internal bool jumbo=>type==Airliner.B744;
+    internal bool jumbo=>type==Airliner.B744||intercontinental;
+    internal bool intercontinental=>type==Airliner.B748;
+    float JumboZ(float station)=>JumboDatum-(intercontinental?Intercontinental.Station(station):station);
     internal readonly float[] jumboN1=new float[4],jumboFlow=new float[4];
     internal int jumboLever,jumboCutoff;
     internal float jumboMach,jumboFuelKg;
     static readonly float[] jumboExits={9.50f,18.80f,30.61f,40.74f,55.14f};
-    static readonly float[] jumboDoorStations={25.835f,16.535f,25.835f,16.535f};
-    static Vector3 JumboSide(int s,float d,float y,float inset=0)
+    Vector3 JumboSide(int s,float d,float y,float inset=0)
     {
         var a=new JumboSection(d);
         y=Mathf.Clamp(y,a.low,a.top);
         float w=a.Half(y);
-        return V(s*w*(1-inset/Mathf.Max(.01f,a.r)),y-inset*(y-a.c)/(y<a.c?a.c-a.low:a.top-a.c),JumboDatum-d);
+        return V(s*w*(1-inset/Mathf.Max(.01f,a.r)),y-inset*(y-a.c)/(y<a.c?a.c-a.low:a.top-a.c),JumboZ(d));
     }
     static float JumboSill(float d,JumboSection section)=>
         Mathf.Lerp(section.c,-.48f,Mathf.InverseLerp(.60f,1.64f,d)*Mathf.InverseLerp(61.5f,59.4f,d));
@@ -60,6 +61,21 @@ internal sealed partial class Jet
         Range(lower,22.48f,15);Range(lower,31.82f,16);
         Range(lower,42.79f,22);Range(lower,56.34f,3);
         Range(upper,9.94f,9);Range(upper,16.70f,9);
+
+        if(intercontinental){
+            lower.Clear();
+            upper.Clear();
+            for(int d=0;d<5;d++){
+                float a=Intercontinental.Door(d)+.89f;
+                float b=d==4?64.9f:Intercontinental.Door(d+1)-.90f;
+                for(float p=a;p<=b;p+=.528f)lower.Add(Intercontinental.ReferenceStation(p));
+            }
+            Range(lower,3.51f,10);
+            for(float p=10.15f;p<=25.91f;p+=.531f){
+                if(Mathf.Abs(p-Intercontinental.Station(15.45f))>.80f)
+                    upper.Add(Intercontinental.ReferenceStation(p));
+            }
+        }
         foreach(var set in new[]{upper,lower})foreach(float p in set){stations.Add(p-.198f);stations.Add(p+.198f);}
         foreach(float p in jumboExits){stations.Add(p-.535f);stations.Add(p+.535f);}
         stations.Add(14.96f);stations.Add(15.94f);
@@ -117,16 +133,16 @@ internal sealed partial class Jet
             JumboEntry(s,5);
             JumboMarks(s);
         }
-        Begin("Tail cone and APU",root,Vector3.zero);
+        Begin(intercontinental?"747-8 tail cone and APU":"Tail cone and APU",root,Vector3.zero);
         foreach(int s in new[]{-1,1}){
             float d=s<0?34.04f:25.23f;
             float y=s<0?JumboKeel(0,JumboDatum-d):new JumboSection(d).top;
-            var p=V(0,y,JumboDatum-d);
+            var p=V(0,y,JumboZ(d));
             Ball(Al,p,V(.111f,.047f,.169f),16);
             BeaconFixture(p,s);
         }
-        Rod(Steel,V(0,2.81f,-34.462f),V(0,2.81f,-34.56f),.186f,28);
-        Rod(Rubber,V(0,2.81f,-34.559f),V(0,2.81f,-34.563f),.154f,28);
+        Rod(Steel,V(0,2.81f,JumboZ(69.797f)),V(0,2.81f,JumboZ(69.895f)),.186f,28);
+        Rod(Rubber,V(0,2.81f,JumboZ(69.894f)),V(0,2.81f,JumboZ(69.898f)),.154f,28);
     }
 
     void JumboBelly(int s,float start,float end,int rings)
@@ -141,7 +157,7 @@ internal sealed partial class Jet
             Vector3 P(float u,float v){
                 float d=Mathf.Lerp(start,end,u);
                 float x=Mathf.Lerp(low,high<0?Edge(d):high,Mathf.Sin(Mathf.PI*.5f*v));
-                return V(s*x,JumboKeel(x,JumboDatum-d),JumboDatum-d);
+                return V(s*x,JumboKeel(x,JumboDatum-d),JumboZ(d));
             }
             Grid(mid<2.4f||mid>61?SkinPaint:Belly,rings,n,P,s<0);
         }
@@ -153,7 +169,7 @@ internal sealed partial class Jet
             Vector3 Top(float u,float v){
                 float d=Mathf.Lerp(start,end,u);var a=new JumboSection(d);
                 float x=Edge(d);
-                var lower=V(s*x,JumboKeel(x,JumboDatum-d),JumboDatum-d);
+                var lower=V(s*x,JumboKeel(x,JumboDatum-d),JumboZ(d));
                 var upper=JumboSide(s,d,JumboSill(d,a));
                 return Vector3.Lerp(lower,upper,v)+V(.22f*s,.11f,0)*Mathf.Sin(v*Mathf.PI)*BodyFairing(d);
             }

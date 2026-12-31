@@ -532,7 +532,8 @@ public sealed partial class RVJet : ModuleCommand
             if(rig.jumbo||rig.plainNg||rig.er||rig.vintage||rig.neoSystems)rig.leverThrust=c.mainThrottle;
         }
         if(gear>.99f&&IsJumbo){
-            for(int i=0;i<5;i++)Wheel(rb,v,f,u,JumboModel.Track(i),JumboModel.Station(i),JumboModel.Share(i),c.yaw,i);
+            for(int i=0;i<5;i++)Wheel(rb,v,f,u,IsIntercontinental?Intercontinental.GearX(i):JumboModel.Track(i),
+                IsIntercontinental?Intercontinental.GearZ(i):JumboModel.Station(i),JumboModel.Share(i),c.yaw,i);
         }else if (gear > .99f)
         {
             float main=JetModel.MainStation(aircraft),offset=airbus?3.795f:JetModel.Vintage(aircraft)?JetModel.ClHalfTrack:2.86f;
@@ -637,7 +638,7 @@ public sealed partial class RVJet : ModuleCommand
         float highLift=EffectiveFlap;
         float liftSpoiler=aircraft==Airliner.A318?steep.AerodynamicFraction(symmetric):symmetric;
         float cl = IsJumbo?JumboModel.Lift(alpha,flap,liftSpoiler):JetModel.Lift(alpha, highLift, liftSpoiler);
-        float drag = IsJumbo?JumboModel.Drag(cl,flap,symmetric,gear,alpha,quadMach):JetModel.Drag(cl, highLift, symmetric, gear, alpha,aircraft);
+        float drag = IsJumbo?JumboModel.Drag(cl,flap,symmetric,gear,alpha,quadMach,IsIntercontinental):JetModel.Drag(cl, highLift, symmetric, gear, alpha,aircraft);
         if(aircraft==Airliner.A318)drag+=steep.ExtraDrag(symmetric);
         float lift = axialLoad * cl;
         bool replacesBody=false;
@@ -663,7 +664,7 @@ public sealed partial class RVJet : ModuleCommand
             !contact&&vessel.radarAltitude<150&&vessel.verticalSpeed< -2&&gear<.99f,
             erSkidAlert>0,door>0,engine);
         if(IsJumbo&&alert!="STALL"&&alert!="GEAR"){
-            string limit=JumboModel.SpeedAlert(quadCas,quadMach,gear,retract,flap,loadedMains,runwaySpeed*1.94384449f);
+            string limit=JumboModel.SpeedAlert(quadCas,quadMach,gear,retract,flap,loadedMains,runwaySpeed*1.94384449f,IsIntercontinental);
             if(limit!=null)alert=limit;
             else if(engine&&quadCutoff!=0)alert="ENG SHUTDOWN";
         }

@@ -4,7 +4,7 @@ internal sealed partial class Jet
 {
     readonly Transform[] jumboExtra=new Transform[6],jumboExtraHandles=new Transform[6];
     internal bool JumboOpen {get;private set;}
-    internal static float JumboExitZ(int i)=>JumboDatum-jumboExits[i<4?i%2:2+(i-4)%3];
+    internal float JumboExitZ(int i)=>JumboZ(jumboExits[i<4?i%2:2+(i-4)%3]);
     internal static int JumboExitSide(int i)=>i<2||i>=4&&i<=6?-1:1;
     internal readonly float[] jumboExtraTravel=new float[6];
 
@@ -13,7 +13,7 @@ internal sealed partial class Jet
         bool upper=j==5;
         float d=upper?15.45f:jumboExits[j],w=upper?.49f:.535f;
         float y0=upper?2.26f:-.48f,y1=upper?4.03f:1.45f;
-        float z=JumboDatum-d;
+        float z=JumboZ(d);
         Vector3 P(float x,float t,float depth)=>JumboSide(s,d+w*x,Mathf.Lerp(y0,y1,t),depth);
         Begin("747 jamb "+(j+1)+(s<0?"L":"R"),root,Vector3.zero);
         for(int k=-1;k<=1;k+=2){

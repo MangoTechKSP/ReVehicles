@@ -61,10 +61,12 @@ internal static class JumboModel
     // between the 0.93 and 0.71 m inner nacelle clearances, then engage a
     // progressive stop. This model does not assign the full weight to each
     // bogie. Split a bogie's share again if using one contact per axle.
-    internal static float NormalForce(float share,float compression,float outwardSpeed)
+    internal static float NormalForce(float share,float compression,float outwardSpeed,bool isEight=false)
     {
         if(!(share>0)||!(compression>0))return 0;
-        const float light=Dry*9.81f,slope=(MTW-Dry)*9.81f/.22f;
+        float empty=isEight?Intercontinental.EmptyMass:Dry;
+        float ramp=isEight?Intercontinental.RampMass:MTW;
+        float light=empty*9.81f,slope=(ramp-empty)*9.81f/.22f;
         float spring=compression<.09f?light*compression/.09f:light+slope*(compression-.09f);
         float stop=Math.Max(0,compression-.31f);
         spring+=stop*(13900+39000*stop);
@@ -93,7 +95,7 @@ internal static class JumboModel
     // Both directions have the same VLO/MLO. A 235 mph tyre option is
     // modelled at a conservative 204 kt, using wheel rolling speed, not CAS.
     internal static string SpeedAlert(float cas,float mach,float gear,bool retract,
-        float flap,int loadedMains,float groundKnots)
+        float flap,int loadedMains,float groundKnots,bool isEight=false)
     {
         if(loadedMains!=0&&Math.Abs(groundKnots)>204)return "TYRE SPD";
         if(gear>.001f){
@@ -102,7 +104,7 @@ internal static class JumboModel
         }
         int vfe=Vfe(flap);
         if(vfe>0&&cas>vfe)return "FLAP VFE";
-        return cas>Vmo||mach>Mmo?"OVERSPEED":null;
+        return cas>Vmo||mach>(isEight?Intercontinental.MaxMach:Mmo)?"OVERSPEED":null;
     }
 
     // The dimensional wing reference stays fixed. Changes in effective area
@@ -127,11 +129,12 @@ internal static class JumboModel
         return Clip(demand,-peak,peak)*(1-.72f*Clip(spoiler))/(1+.76f*excess);
     }
 
-    internal static float Drag(float cl,float flap,float spoiler,float gear,float alpha,float mach=0)
+    internal static float Drag(float cl,float flap,float spoiler,float gear,float alpha,float mach=0,bool isEight=false)
     {
         float incidence=(float)Math.Sin(alpha);
         float divergence=Clip(mach-.835f,0,.35f);
-        return BodyDrag+Induced*cl*cl+Table(extraDrag,flap)+.122f*Clip(spoiler)+.020f*Clip(gear)
+        float induced=isEight?Intercontinental.Area/((float)Math.PI*.85f*Intercontinental.Span*Intercontinental.Span):Induced;
+        return (isEight?.0161f:BodyDrag)+induced*cl*cl+Table(extraDrag,flap)+.122f*Clip(spoiler)+.020f*Clip(gear)
             +.50f*incidence*incidence+1.36f*divergence*divergence;
     }
 
@@ -171,18 +174,18 @@ internal static class JumboModel
     }
     // One running engine. The controller must cut commanded thrust and fuel
     // immediately when its fuel switch closes, even while the rotor coasts.
-    internal static float EngineThrust(float spool,float rho,float mach=0)
+    internal static float EngineThrust(float spool,float rho,float mach=0,bool isEight=false)
     {
         float n=Clip(spool);
         float lapse=(float)Math.Pow(Clip(rho/1.225f),.84);
-        return .25f*Thrust*n*n*lapse*(1-.32f*Clip(mach));
+        return .25f*(isEight?Intercontinental.Thrust:Thrust)*n*n*lapse*(1-.32f*Clip(mach));
     }
     // One engine's LiquidFuel request. Divide available fuel in proportion
     // to these demands before computing thrust and indicated flow.
-    internal static double FuelDemand(float thrust,float dt,float mach=0)
+    internal static double FuelDemand(float thrust,float dt,float mach=0,bool isEight=false)
     {
         if(!(thrust>0)||!(dt>0))return 0;
-        double tsfc=.01225+.0065*Clip(mach);
+        double tsfc=isEight?.01095+.0060*Clip(mach):.01225+.0065*Clip(mach);
         // Approximate low-power accessory/combustor demand without a nonzero
         // intercept at shutdown. No consumption when the engine is off.
         double idle=.051*Math.Min(1,thrust/7.5)*Math.Max(0,1-thrust/55);
@@ -195,13 +198,13 @@ internal static class JumboModel
     // the modelled parked shape. Integrate the damped oscillator analytically
     // at a constant load per physics tick to avoid a time-warp instability.
     internal static void WingStep(ref float left,ref float right,ref float leftSpeed,ref float rightSpeed,
-        float lift,float rollMoment,float seconds)
+        float lift,float rollMoment,float seconds,bool isEight=false)
     {
         if(!(seconds>0))return;
         // Elliptic lift puts each semispan resultant at 4/(3*pi) of b/2.
-        const float arm=2*Span/(3*(float)Math.PI);
+        float arm=2*(isEight?Intercontinental.Span:Span)/(3*(float)Math.PI);
         float delta=rollMoment/arm;
-        const float compliance=.00058f;
+        float compliance=isEight?.00067f:.00058f;
         const double omega=5.15,damping=.35;
         double t=Math.Min(8f,seconds),decay=omega*damping;
         double frequency=omega*Math.Sqrt(1-damping*damping);

@@ -2,19 +2,24 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
-    static Vector3 JumboStab(int s,float x,float t,float f)
+    Vector3 JumboStab(int s,float x,float t,float f)
     {
         float span=x/11.085f;
         float chord=Mathf.Lerp(11.22f,3.97f,span);
         float h=chord*(.062f-.017f*span)*Mathf.Sqrt(Mathf.Max(0,t))*(1-t)*2.59f;
-        return V(x*s,2.43f+.93f*span+f*h,JumboDatum-54.8f-11.9f*span-chord*t);
+        float station=54.8f+11.9f*span+chord*t;
+        if(intercontinental){
+            x*=21.99f/22.17f;
+            station-=.165f*span*t;
+        }
+        return V(x*s,2.43f+.93f*span+f*h,JumboZ(station));
     }
-    static Vector3 JumboFin(float u,float t,float f)
+    Vector3 JumboFin(float u,float t,float f)
     {
         float leading=58.3f+9.16f*u-6.25f*Mathf.Pow(Mathf.Clamp01(1-u*4.1f),3);
         float c=67.42f+2.41f*u-leading;
         float h=c*.129f*Mathf.Sqrt(Mathf.Max(0,t))*(1-t);
-        return V(f*h,2.68f+11.22f*u,JumboDatum-leading-c*t);
+        return V(f*h,2.68f+11.22f*u,JumboZ(leading+c*t));
     }
     readonly Vector3[] jumboTailAxis=new Vector3[6];
     void JumboTail()
@@ -96,13 +101,24 @@ internal sealed partial class Jet
                 Grid(Al,4,4,(u,v)=>JumboStab(s,u*11.085f,v,f),s!=f);
             }
             Grid(Fin,8,5,(u,v)=>JumboFin(u,v,s),s>0);
-            Panel(Tip,JumboFoil(s,31.45f,0,0),V(s*32.22f,1.607f,-14.395f),V(s*32.22f,1.607f,-15.445f),JumboFoil(s,31.45f,1,0),true);
+            if(intercontinental){
+                for(int face=-1;face<=1;face+=2)
+                    Grid(Tip,3,3,(u,v)=>JumboRakePoint(s,u,v,face),face!=s);
+            }else Panel(Tip,JumboFoil(s,31.45f,0,0),V(s*32.22f,1.607f,-14.395f),V(s*32.22f,1.607f,-15.445f),JumboFoil(s,31.45f,1,0),true);
             for(int j=0;j<2;j++){
-                var p=V(s*(j==0?11.68f:21),j==0?-3.365f:-2.625f,j==0?11.285f:2.565f);
-                Rod(Cowl,p,p-Vector3.forward*3.52f,1.266f,16);
-                Rod(Dark,p,p+Vector3.forward*.04f,1.09f,16);
-                Rod(Steel,p-Vector3.forward*3.42f,p-Vector3.forward*5.45f,.785f,12);
-                Box(Al,p+V(0,1.44f,-3.24f),V(.457f,1.52f,3.91f));
+                if(intercontinental){
+                    var genx=JumboLip(s<0?1-j:2+j);
+                    Rod(Cowl,genx,genx-Vector3.forward*4.48f,1.526f,16);
+                    Rod(Dark,genx,genx+Vector3.forward*.04f,1.325f,16);
+                    Rod(Steel,genx-Vector3.forward*4.52f,genx-Vector3.forward*5.97f,.62f,12);
+                    Box(Al,genx+V(0,1.66f,-3.26f),V(.482f,1.52f,4.31f));
+                }else{
+                    var p=V(s*(j==0?11.68f:21),j==0?-3.365f:-2.625f,j==0?11.285f:2.565f);
+                    Rod(Cowl,p,p-Vector3.forward*3.52f,1.266f,16);
+                    Rod(Dark,p,p+Vector3.forward*.04f,1.09f,16);
+                    Rod(Steel,p-Vector3.forward*3.42f,p-Vector3.forward*5.45f,.785f,12);
+                    Box(Al,p+V(0,1.44f,-3.24f),V(.457f,1.52f,3.91f));
+                }
             }
         }
         lowGear=Begin("Distant gear",lowShell,Vector3.zero);

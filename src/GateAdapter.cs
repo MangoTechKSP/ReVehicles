@@ -48,7 +48,7 @@ internal static class GateAdapter
     static string AirportUnderNose(Transform root,Airliner type)
     {
         if(surface==null)return null;
-        float ground=type==Airliner.B744?-5.48f:JetModel.IsAirbus(type)?-3.8f:-3.2f;
+        float ground=JetModel.IsJumbo(type)?-5.48f:JetModel.IsAirbus(type)?-3.8f:-3.2f;
         var origin=root.TransformPoint(0,ground+1,JetModel.NoseStation(type));
         var hits=Physics.RaycastAll(origin,-root.up,1.6f*Mathf.Abs(root.lossyScale.y),
             Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
@@ -164,6 +164,7 @@ public static class ReVehiclesGateApi
         if(!(scale.x>0&&scale.y>0&&scale.z>0)||float.IsInfinity(scale.x+scale.y+scale.z))return false;
         switch(jet.type){
             case Airliner.B744:length=JumboModel.Length;span=64.92f;height=19.51f;break;
+            case Airliner.B748:length=Intercontinental.Length;span=Intercontinental.Span;height=19.40f;break;
             case Airliner.B732:length=JetModel.OriginalLength;span=JetModel.OriginalSpan;break;
             case Airliner.B733:length=JetModel.ClLength;span=JetModel.ClSpan;break;
             case Airliner.B734:length=JetModel.FourLength;span=JetModel.ClSpan;break;

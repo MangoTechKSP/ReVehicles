@@ -275,6 +275,7 @@ internal sealed partial class Jet
         if(index<0||index>=JumboBinCount)return false;
         var b=jumboBins[index];
         float d=JumboSeats.Nose-b.pin.z;
+        if(intercontinental)d=Intercontinental.ReferenceStation(d);
         bool upper=b.kind==JBinKind.Upper;
         float aisle=upper?0:b.kind==JBinKind.Nose?JumboSeats.FirstPath(d):d<31?1.45f:d<35.21f?1.35f:1.28f;
         var eye=b.Single?V(-.11f*b.direction,.832f,b.pin.z):V(aisle*Mathf.Sign(b.pin.x),upper?3.65f:.91f,b.pin.z);

@@ -53,10 +53,10 @@ internal sealed partial class Jet
         neo=JetModel.IsAirbus(type);
         max8=type==Airliner.Max8;
         loft=vintage||six?ClSections():MaxSections(AftShift);
-        root=new GameObject(jumbo?"747-400":original?"737-200 Advanced":six?"737-600":cl500?"737-500":cl400?"737-400":cl300?"737-300":classic?"A321-231":er?"737-900ER":a318?"A318-112":a319n?"A319-151N":a319?"A319-112":seven?"737-700":ceo?"A320-214":xlr?"A321XLR":acf?"A321neo":neo?"A320neo":ng?"737-800":max8?"737-8":"737-9").transform;
+        root=new GameObject(intercontinental?"747-8 Intercontinental":jumbo?"747-400":original?"737-200 Advanced":six?"737-600":cl500?"737-500":cl400?"737-400":cl300?"737-300":classic?"A321-231":er?"737-900ER":a318?"A318-112":a319n?"A319-151N":a319?"A319-112":seven?"737-700":ceo?"A320-214":xlr?"A321XLR":acf?"A321neo":neo?"A320neo":ng?"737-800":max8?"737-8":"737-9").transform;
         root.SetParent(parent,false);
         if(jumbo){
-            Begin("747-400 pressurised shell",root,Vector3.zero);
+            Begin(intercontinental?"747-8 pressurised shell":"747-400 pressurised shell",root,Vector3.zero);
             JumboBody();
             for(int s=-1;s<=1;s+=2)JumboWing(s);
             JumboTail();JumboGear();ExteriorFixtures();Flush();
@@ -91,7 +91,8 @@ internal sealed partial class Jet
             var lamp=new GameObject("Indirect light").AddComponent<Light>();
             lamp.transform.SetParent(cabin,false);
             lamp.transform.localPosition=V(0,i==lightCount-1?.9f:1.41f,a318?-2.21f+i*3.28f:original||six||cl500?-1.87f+i*3.27f:cl400?-7.2f+i*3.13f:er?-12.7f+i*3.32f:(a319||a319n)?-4.53f+i*3.15f:(seven||cl300)?-4.42f+i*3.12f:longBus?-15.13f+i*3.06f:neo?-8.64f+i*2.99f:shortBoeing?-10.11f+i*3.06f:-11.7f+i*3.25f);
-            if(jumbo)lamp.transform.localPosition=i<17?V(0,1.78f,31.35f-i*3.31f):V(0,4.15f,28.52f-(i-17)*3.52f);
+            if(jumbo)lamp.transform.localPosition=i<17?V(0,1.78f,JumboZ(JumboDatum-31.35f+i*3.31f)):
+                V(0,4.15f,JumboZ(JumboDatum-28.52f+(i-17)*3.52f));
             lamp.range=jumbo?5.7f:4.8f;lamp.intensity=1.34f;lamp.color=new Color(.75f,.855f,1);
             lamp.renderMode=LightRenderMode.ForceVertex;
         }

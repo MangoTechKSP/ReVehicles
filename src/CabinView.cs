@@ -21,7 +21,8 @@ internal sealed class CabinView
     internal bool Active => camera != null;
     Airliner aircraft;
     DeckPassage passage;
-    bool jumbo=>aircraft==Airliner.B744;
+    bool jumbo=>JetModel.IsJumbo(aircraft);
+    bool intercontinental=>aircraft==Airliner.B748;
     // The first main-deck cross aisle lies directly under the flight-deck
     // door. A lower-deck walker must never stop its swing on the upper deck.
     internal bool DoorwayOccupied=>Active&&Seat<0&&(!jumbo||eye.y>=JumboSeats.Upper);
@@ -78,7 +79,7 @@ internal sealed class CabinView
         CancelLook();
         SetWalking(false);
         Seat = seat;
-        if(jumbo)eye=seat<0?new Vector3(-1.45f,JumboSeats.Main+1.39f,JumboSeats.Nose-18.8f):
+        if(jumbo)eye=seat<0?new Vector3(-1.45f,JumboSeats.Main+1.39f,JumboSeats.Nose-(intercontinental?Intercontinental.Door(1):18.8f)):
             new Vector3(seat==0?-.585f:.585f,3.42f,29.295f);
         else eye = seat < 0 ? new Vector3(0, 1, 13) : airbus ? new Vector3(seat==0?-.53f:.53f,.45f,18.65f) : new Vector3(seat == 0 ? -.52f : .52f, .79f, 17.52f);
         heading = seat < 0 ? 180 : 0;
@@ -121,7 +122,7 @@ internal sealed class CabinView
         if (!Show(model, -1)) return false;
         Seat = index;
         heading=JetModel.SeatYaw(aircraft,index);
-        float seatedHeight=jumbo?JumboSeats.Floor(index)+1.13f:.65f;
+        float seatedHeight=jumbo?(intercontinental?IntercontinentalSeats.Floor(index):JumboSeats.Floor(index))+1.13f:.65f;
         eye = new Vector3(x,seatedHeight,z)+Quaternion.Euler(0,heading,0)*Vector3.forward*.13f;
         elevation = jumbo?9:0;
         Position();
@@ -135,8 +136,11 @@ internal sealed class CabinView
             // Use the actual row reference rather than the seated eye offset:
             // several Club places face aft, and First follows the nose taper.
             if(Seat<2)eye=new Vector3(0,JumboSeats.Upper+1.39f,passage.StandZ);
-            else if(JumboSeats.Seat(Seat,out _,out float z))
-                eye=new Vector3(JumboSeats.Aisle(Seat),JumboSeats.Floor(Seat)+1.39f,z);
+            else if(JetModel.Seat(aircraft,Seat,out _,out float z)){
+                float aisle=intercontinental?IntercontinentalSeats.Aisle(Seat):JumboSeats.Aisle(Seat);
+                float floor=intercontinental?IntercontinentalSeats.Floor(Seat):JumboSeats.Floor(Seat);
+                eye=new Vector3(aisle,floor+1.39f,z);
+            }
         }else eye = Seat<2 ? new Vector3(0,airbus?.61f:1,passage.StandZ) : new Vector3(0,1,eye.z);
         Seat = -1;
         Revision++;
@@ -253,7 +257,9 @@ internal sealed class CabinView
                     if(Clear(eye.x,eye.y+delta.y,eye.z))eye.y+=delta.y;
                     if(Clear(eye.x+delta.x,eye.y,eye.z))eye.x+=delta.x;
                     float nextZ=eye.z+delta.z;
-                    float nextY=jumbo?JumboSeats.WalkHeight(eye.x,eye.y,eye.z,nextZ):
+                    float nextY=jumbo?JumboSeats.WalkHeight(eye.x,eye.y,
+                        intercontinental?IntercontinentalSeats.ReferenceZ(eye.z):eye.z,
+                        intercontinental?IntercontinentalSeats.ReferenceZ(nextZ):nextZ):
                         passage.Height(eye.y,eye.z,nextZ);
                     if(Clear(eye.x,nextY,nextZ)){eye.y=nextY;eye.z=nextZ;}
                 }
