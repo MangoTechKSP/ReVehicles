@@ -120,7 +120,7 @@ public static partial class Studio
         }
         Shot("door-open",eye,aim,81);
         Shot("enter",new Vector3(0,jet.neo?.653f:.942f,d.Wall-.15f),
-            new Vector3(0,jet.b777?.498f:jet.b767?.514f:jet.neo?.079f:.381f,jet.b777?33.90f+jet.DeckOffset.z:jet.short767?25.35f-Boeing767Short.ForePlug:jet.b767?25.35f:jet.neo?19.15f:18.094f),86);
+            new Vector3(0,jet.b789?.764f:jet.b777?.498f:jet.b767?.514f:jet.neo?.079f:.381f,jet.b789?28.62f:jet.b777?33.90f+jet.DeckOffset.z:jet.short767?25.35f-Boeing767Short.ForePlug:jet.b767?25.35f:jet.neo?19.15f:18.094f),86);
         d.Toggle();
         d.Step(2,true,0,d.Station);jet.PoseDeckDoor();
         if(!d.Waiting||!d.Admits(0,d.Mid,d.Station))throw new System.Exception("Closing door did not stop safely");

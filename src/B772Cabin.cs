@@ -57,7 +57,7 @@ internal sealed partial class Jet
         for(int first=2;first<Boeing772Seats.Capacity;first+=28){
             Begin("777 passenger seats "+(first-2)/28,cabin,Vector3.zero);
             for(int i=first;i<Mathf.Min(first+28,Boeing772Seats.Capacity);i++){
-                if(i<Boeing772Seats.Premium)Polaris772(i);else Seat77w(i);
+                if(i<Boeing772Seats.Premium)PolarisPod(i);else Seat77w(i);
             }
         }
         Begin("777 passenger screens",cabin,Vector3.zero);
@@ -66,13 +66,13 @@ internal sealed partial class Jet
         FlightDeck77w();
     }
 
-    void Polaris772(int index)
+    void PolarisPod(int index)
     {
-        Boeing772Seats.Seat(index,out float x,out float z);
-        var q=Quaternion.Euler(0,Boeing772Seats.Yaw(index),0);
-        float floor=Floor777(z,true);
+        JetModel.Seat(type,index,out float x,out float z);
+        var q=Quaternion.Euler(0,JetModel.SeatYaw(type,index),0);
+        float floor=b789?Floor789(z):Floor777(z,true);
         int side=x<0?-1:1;
-        int table=Mathf.Abs(x)>1.16f?-side:side;
+        int table=Mathf.Abs(x)>(b789?Boeing789Seats.Aisle:1.16f)?-side:side;
         Vector3 P(float u,float v,float w)=>V(x,floor,z)+q*V(u,v,w);
 
         CastPanel(0x515562,P(0,.177f,.096f),V(.682f,.348f,.835f),q,.069f);
@@ -92,7 +92,7 @@ internal sealed partial class Jet
         Rod(0x4a545c,P(.271f*table,1.212f,.117f),P(.271f*table,1.212f,.184f),.033f,16);
         CastPanel(0x505963,P(0,.836f,-.345f),V(.684f,1.345f,.116f),q,.052f);
         CastPanel(0x6b747a,P(-table*.284f,.841f,-.174f),V(.071f,1.205f,.433f),q,.034f);
-        Legend(Boeing772Seats.Label(index),P(0,1.398f,-.410f),.038f,0xf2f0e5,0,Boeing772Seats.Yaw(index));
+        Legend(JetModel.SeatLabel(type,index),P(0,1.398f,-.410f),.038f,0xf2f0e5,0,JetModel.SeatYaw(type,index));
         CastPanel(0x838681,P(0,.231f,.737f),V(.635f,.471f,.316f),q,.046f);
         WovenPad(0x465269,P(0,.242f,.557f),q,.459f,.273f,.199f,.044f,.009f,.065f);
     }

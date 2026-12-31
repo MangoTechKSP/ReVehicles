@@ -1,5 +1,15 @@
 # Flight readiness
 
+## 0.0.27-alpha.1 - Boeing 787-9
+
+- Unity 2019.4 measured 62.8100 m length, 60.1200 m span and 17.0213 m height. Checks covered the 25.83 m wheelbase, both GEnx intake rotors, collisions, gear travel, ten flap detents, slat travel and wing bend.
+- Walkthrough checks covered both aisles, four crossings, 257 seat departures and the normally closed flight deck door. The editor exercised both folding HUDs, every seat screen, all 122 bin handles and 140 independent window controls. Eight slide assemblies were checked against the ground and serviced.
+- ModelTests covered 27 types and 4,933 passenger positions. GuidanceTests completed 32 787-9 trials and 692 earlier reduced-order trials. LinkTests checked ReAtmo and FAR provider contracts. The Unity harness also submitted and culled light samples through ReAtmo's current receiver for all 27 types.
+- Distant geometry contains 6,078 vertices. Unity counted 419,652 exterior vertices. Cabin geometry is generated on demand, with independent culling for seating, screens and window tint panes. Game frame timing still needs measurement.
+- The 29-file ZIP passed reproducibility, clean installation, upgrade and ten invalid-archive checks.
+
+KSP 1.12.5 was not launched. Save and reload in the game, loaded aircraft handling, populated native and replacement crew, and simultaneous ReAtmo, FAR, ReCam and ReCivil operation still need a permitted installation. The aerodynamic curves and flap actuation, optical HUD behavior and some equipment stations are engineering approximations. See the [787-9 aircraft guide](787-9.md).
+
 ## 0.0.26-alpha.1 - Boeing 777-200ER
 
 - Unity 2019.4 measured 63.7300 m in length, 60.9300 m in span and 18.4210 m in height. The check covered the 25.88 m wheelbase, fourteen tires, two PW4090 fan models, fourteen slats, fourteen spoilers, eight door leaves and 81 actuator positions.

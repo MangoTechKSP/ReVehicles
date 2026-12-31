@@ -6,6 +6,7 @@ internal sealed partial class Jet
     // Reference the fixed door opening rather than the moving leaf.
     internal Vector3 EntrySill(int index)
     {
+        if(b789)return EntrySill789(index);
         if(b777)return EntrySill77w(index);
         if(b767)return Skin763(ExitSide763(index),ExitStation763(index),Boeing767.Sill(index));
         if(sevenFiftySeven)return Skin757(DoorSide757(index),DoorStation757(index),DoorSill757(index));
@@ -15,11 +16,17 @@ internal sealed partial class Jet
     }
     void DirectEvacLayout()
     {
-        var ports=new EvacExit[b777?ExitCount777:b767?ExitCount763:sevenFiftySeven?Doors757.Length:4];
+        var ports=new EvacExit[b789?8:b777?ExitCount777:b767?ExitCount763:sevenFiftySeven?Doors757.Length:4];
         for(int i=0;i<ports.Length;i++){
             var p=EntrySill(i);
-            float ground=b777?Boeing777.Ground:b767?Boeing767.Ground:sevenFiftySeven?Boeing757.Ground:neo?-3.80f:-3.20f;
-            int side=b777?ExitSide777(i):b767?ExitSide763(i):sevenFiftySeven?DoorSide757(i):i<2?-1:1;
+            float ground=b789?Boeing789.Ground:b777?Boeing777.Ground:b767?Boeing767.Ground:sevenFiftySeven?Boeing757.Ground:neo?-3.80f:-3.20f;
+            int side=b789?Boeing789.Side(i):b777?ExitSide777(i):b767?ExitSide763(i):sevenFiftySeven?DoorSide757(i):i<2?-1:1;
+            if(b789){
+                float sweep=i==4||i==6?2.14f:i==5||i==7?-1.63f:(i&1)==0?.66f:-.56f;
+                ports[i]=new EvacExit(p,side,ground,(DualSlide789(i)?1.64f:1.49f)*(p.y-ground),sweep,
+                    singleLane:!DualSlide789(i));
+                continue;
+            }
             if(b777&&WingExit777(i)){
                 float station=short777?37.77f:33.84f;
                 ports[i]=new EvacExit(V(side*3.47f,.051f,Z777(station)),
@@ -50,11 +57,11 @@ internal sealed partial class Jet
         internal readonly Vector3 Sill;
         internal readonly float Ground, Reach, Sweep, WingEdge, WingStart, OutboardGain;
         internal readonly int Side;
-        internal readonly bool OverWing;
-        internal EvacExit(Vector3 sill, int side, float ground, float reach, float sweep=0, bool overWing=false,float wingEdge=-.87f,float wingStart=4.10f,float outboardGain=0)
+        internal readonly bool OverWing,SingleLane;
+        internal EvacExit(Vector3 sill, int side, float ground, float reach, float sweep=0, bool overWing=false,float wingEdge=-.87f,float wingStart=4.10f,float outboardGain=0,bool singleLane=false)
         {
             Sill=sill; Side=side<0?-1:1; Ground=ground; Reach=reach; Sweep=sweep; OverWing=overWing;
-            WingEdge=wingEdge;WingStart=wingStart;OutboardGain=outboardGain;
+            WingEdge=wingEdge;WingStart=wingStart;OutboardGain=outboardGain;SingleLane=singleLane;
         }
     }
 
@@ -254,7 +261,7 @@ internal sealed partial class Jet
             float f=d/full;
             float pressure=Ease(.095f+.417f*f,.49f+.51f*f,time);
             float spread=Ease(.49f,port.OverWing?3.55f:2.22f,d);
-            float width=.371f+spread*(port.OverWing?.546f:.609f)*(.24f+.76f*pressure);
+            float width=.371f+spread*(port.SingleLane?.255f:port.OverWing?.546f:.609f)*(.24f+.76f*pressure);
             float air=(.17f+.83f*pressure)*(.49f+.51f*Ease(.03f,1.21f,d));
             // Fabric concertinas in the unpacked section, then smooths out
             // from sill to toe as the inflation front passes.
@@ -339,10 +346,10 @@ internal sealed partial class Jet
             Seal(mat,first,false); Seal(mat,vertices.Count-Sides,true);
         }
 
-        static Vector3 Deck(Frame f,float lateral,float lift)
+        Vector3 Deck(Frame f,float lateral,float lift)
         {
             // Each lane dips slightly between its pressurised supports.
-            float dip=.026f*f.Air*Mathf.Sin(Mathf.PI*Mathf.Abs(lateral));
+            float dip=.026f*f.Air*(port.SingleLane?Mathf.Cos(Mathf.PI*.5f*lateral):Mathf.Sin(Mathf.PI*Mathf.Abs(lateral)));
             return f.At(lateral*f.Half,lift-dip);
         }
 
@@ -376,7 +383,7 @@ internal sealed partial class Jet
                 float d=port.OverWing?(k==0?2.93f:5.12f+(k-1)*3.33f):1.82f+1.76f*k;
                 if(length<d+.52f)continue;
                 var a=Station(d);var b=Station(d+.20f);var c=Station(d+.29f);var e=Station(d+.49f);
-                for(int s=-1;s<=1;s+=2){
+                for(int s=port.SingleLane?0:-1;s<=1;s+=2){
                     float x=.49f*s;
                     for(int side=-1;side<=1;side+=2){
                         float y=x+.213f*side;
@@ -496,7 +503,7 @@ internal sealed partial class Jet
             for(int i=0;i<triangles.Length;i++)triangles[i].Clear();
             for(int i=0;i<=Steps;i++)strip[i]=Station(length*i/Steps);
             Floor();
-            for(int s=-1;s<=1;s++){Tube(s,false);Tube(s,true);}
+            for(int s=-1;s<=1;s++){Tube(s,false);if(s!=0||!port.SingleLane)Tube(s,true);}
             Girt();Bundle();Markings();Apron();Indicator();
             mesh.Clear(false);
             mesh.SetVertices(vertices);

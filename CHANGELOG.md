@@ -1,5 +1,11 @@
 # Change log
 
+## 0.0.27-alpha.1 - Boeing 787-9
+
+- Add the 787-9 with GEnx-1B74/75 engines, an elastic composite wing, ten flap selector positions and four-wheel main bogies.
+- Add a 257-seat cabin with 122 opening bins, clickable passenger screens, 140 individually saved window dimmers and eight independently serviced slides.
+- Model five flight display surfaces, two radio panels in the EFB positions and separately folding HUD combiners with moving attitude symbology.
+
 ## 0.0.26-alpha.1 - Boeing 777-200ER
 
 - Add the shorter 777-200ER with the 60.93 m wing, two PW4090 engines and 25.88 m wheelbase.

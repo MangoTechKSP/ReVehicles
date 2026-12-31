@@ -1,0 +1,230 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+internal sealed partial class Jet
+{
+    internal bool b789=>type==Airliner.B789;
+    const float HullEnd789=62.00f;
+    const float WindowY789=.858f,WindowHalf789=.204f,WindowRise789=.340f;
+    static readonly float[,] sections789={
+        {0,.004f,-.622f,-.626f,-.618f},{.24f,.508f,-.597f,-1.049f,-.151f},
+        {.61f,.91f,-.518f,-1.394f,.373f},{1.09f,1.332f,-.414f,-1.786f,.912f},
+        {1.67f,1.713f,-.301f,-2.144f,1.393f},{2.39f,2.064f,-.182f,-2.443f,1.805f},
+        {3.21f,2.336f,-.101f,-2.657f,2.164f},{4.22f,2.585f,-.041f,-2.809f,2.504f},
+        {5.42f,2.765f,-.006f,-2.913f,2.798f},{7.92f,2.885f,0,-2.970f,2.970f},
+        {44.36f,2.885f,0,-2.970f,2.970f},{46.87f,2.858f,.039f,-2.878f,2.946f},
+        {49.43f,2.717f,.146f,-2.617f,2.850f},{51.68f,2.423f,.315f,-2.165f,2.661f},
+        {54.02f,2.026f,.532f,-1.57f,2.465f},{56.16f,1.552f,.787f,-.877f,2.234f},
+        {58.25f,1.053f,1.056f,-.183f,2.027f},{60.19f,.623f,1.303f,.558f,1.847f},
+        {61.55f,.354f,1.475f,1.132f,1.772f},{HullEnd789,.208f,1.502f,1.315f,1.681f}
+    };
+    static readonly float[,] glass789={{0,.733f,1.472f},{2.239f,.785f,1.462f},{3.183f,.922f,1.509f}};
+
+    static float Section789(float station,int column)
+    {
+        int last=sections789.GetLength(0)-1,upper=1;
+        while(upper<last&&station>sections789[upper,0])upper++;
+        int lower=upper-1,previous=Math.Max(0,lower-1),next=Math.Min(last,upper+1);
+        float a=sections789[lower,column],b=sections789[upper,column];
+        if(a==b)return a;
+        float s0=sections789[lower,0],s1=sections789[upper,0];
+        float v0=(b-sections789[previous,column])*(s1-s0)/(s1-sections789[previous,0]);
+        float v1=(sections789[next,column]-a)*(s1-s0)/(sections789[next,0]-s0);
+        float t=Mathf.InverseLerp(s0,s1,station);
+        return Mathf.Clamp(Mathf.Lerp(a,b,t*t*(3-2*t))+t*(1-t)*((1-t)*v0-t*v1),Math.Min(a,b),Math.Max(a,b));
+    }
+
+    static Vector3 Skin789(int side,float station,float y,float inset=0)
+    {
+        float joint=Section789(station,2),cap=Section789(station,y<joint?3:4);
+        float u=Mathf.Clamp01((y-joint)/(cap-joint));
+        float width=Mathf.Max(0,Section789(station,1)-inset);
+        float x=width*Mathf.Pow(Mathf.Max(0,1-u*u),station>59.5f?.402f:y<joint?.535f:.5f);
+        return V(side*x,Mathf.Lerp(joint,cap,u)-Mathf.Sign(y-joint)*inset*u,Boeing789.Z(station));
+    }
+
+    Vector3 ShellNormal789(int side,float station,Vector3 p)
+    {
+        if(station<=.0001f){flatNormals[vertices.Count]=Vector3.forward;return p;}
+        float center=Section789(station,2);
+        int crown=p.y<center?3:4,sign=crown==3?-1:1;
+        float height=Mathf.Clamp01((p.y-center)/(Section789(station,crown)-center));
+        float before=Mathf.Max(0,station-.013f),after=Mathf.Min(HullEnd789,station+.013f);
+        Vector3 Sample(float where,float t)=>Skin789(side,where,Mathf.Lerp(Section789(where,2),Section789(where,crown),t));
+        var across=Sample(station,Mathf.Min(1,height+.004f))-Sample(station,Mathf.Max(0,height-.004f));
+        var along=Sample(after,height)-Sample(before,height);
+        flatNormals[vertices.Count]=height>.999999f?sign*V(0,1,(Section789(after,crown)-Section789(before,crown))/(after-before)).normalized:
+            (sign*side*Vector3.Cross(along,across)).normalized;
+        return p;
+    }
+
+    static float GlassCenter789(float y)
+    {
+        float a=.55f,b=2.2f;
+        for(int j=0;j<20;j++){
+            float p=(a+b)*.5f;
+            if(Section789(p,4)<y)a=p;else b=p;
+        }
+        return b;
+    }
+    static Vector3 GlassPoint789(int side,int panel,float u,float y,float inset)
+    {
+        float start=panel==0?GlassCenter789(y):glass789[panel,0];
+        var p=Skin789(side,Mathf.Lerp(start,glass789[panel+1,0],u),y,inset);
+        if(panel==0&&u==0)p.x=0;
+        return p;
+    }
+
+    static readonly float[] Windows789=BuildWindows789();
+    static float[] BuildWindows789()
+    {
+        var windows=new List<float>();
+        for(int i=0;7.41f+i*.534f<49.12f;i++){
+            float station=7.41f+i*.534f;
+            bool door=false;
+            for(int j=0;j<8;j++)if(Math.Abs(station-Boeing789.Entry(j))<.91f)door=true;
+            if(!door)windows.Add(station);
+        }
+        return windows.ToArray();
+    }
+
+    void Body789()
+    {
+        for(int side=-1;side<=1;side+=2){
+            var cuts=new SortedSet<float>{0,glass789[1,0],glass789[2,0],HullEnd789,3.77f,7.04f,29.71f,34.01f};
+            for(int i=1;i*.38f<HullEnd789;i++)cuts.Add(i*.38f);
+            for(int i=0;i<sections789.GetLength(0);i++)cuts.Add(sections789[i,0]);
+            foreach(float d in Windows789){cuts.Add(d-WindowHalf789);cuts.Add(d+WindowHalf789);}
+            for(int i=0;i<8;i++)if(Boeing789.Side(i)==side){
+                float door=Boeing789.Entry(i);
+                cuts.Add(door-Boeing789.DoorWidth*.5f-.036f);cuts.Add(door+Boeing789.DoorWidth*.5f+.036f);
+            }
+
+            Begin("787 molded pressure shell "+side,root,Vector3.zero);
+            float before=0;
+            foreach(float next in cuts){
+                float a=before,mid=(before+next)*.5f;
+                if(next-a<.0001f)continue;
+                before=next;
+                void Band(int rgb,float low,float high,int cells)
+                {
+                    if(Section789(mid,4)<=low||Section789(mid,3)>=high)return;
+                    Vector3 P(float u,float v,float inset)
+                    {
+                        float st=Mathf.Lerp(a,next,u);
+                        float baseY=Section789(st,3),cap=Section789(st,4);
+                        float bottom=Mathf.Max(low,baseY),top=Mathf.Min(high,cap);
+                        float y=bottom==baseY?top-(top-bottom)*Mathf.Cos(v*Mathf.PI*.5f):
+                            top==cap?bottom+(top-bottom)*Mathf.Sin(v*Mathf.PI*.5f):Mathf.Lerp(bottom,top,v);
+                        var p=Skin789(side,st,y,inset);
+                        return inset==0?ShellNormal789(side,st,p):p;
+                    }
+                    Grid(rgb,mid<6.5f||mid>55f?4:1,cells,(u,v)=>P(u,v,0),side<0);
+                    if(mid>glass789[2,0]&&mid<54.68f&&high>Boeing789.Floor)
+                        Grid(0xdddcd6,1,cells,(u,v)=>P(u,v,.146f),side>0);
+                }
+                int opening=-1;
+                for(int i=0;i<8;i++)if(Boeing789.Side(i)==side&&
+                    Math.Abs(mid-Boeing789.Entry(i))<Boeing789.DoorWidth*.5f+.036f)opening=i;
+                bool window=Array.Exists(Windows789,w=>Math.Abs(mid-w)<WindowHalf789);
+                bool bay=mid>3.77f&&mid<7.04f||mid>29.71f&&mid<34.01f;
+                Band(Belly,bay?-2.667f:-6,-1.637f,13);
+                Band(StripePaint,-1.637f,-1.595f,2);
+                Band(SkinPaint,-1.595f,opening>=0?Boeing789.Sill(opening):WindowY789-WindowRise789,13);
+                if(opening>=0)Band(SkinPaint,Boeing789.Sill(opening)+Boeing789.DoorHeight+.052f,6,16);
+                else{
+                    float top=mid<glass789[2,0]?1.549f:WindowY789+WindowRise789;
+                    if(!window&&mid>=glass789[2,0])Band(SkinPaint,WindowY789-WindowRise789,top,8);
+                    Band(SkinPaint,top,6,15);
+                }
+            }
+
+            foreach(float station in Windows789)WindowFrame789(side,station);
+            Windshield789(side);
+            for(int i=0;i<8;i++)if(Boeing789.Side(i)==side)Entry789(i);
+            Begin("787 composite shell paint and seams "+side,root,Vector3.zero);
+            Titles(side);
+            foreach(float station in new[]{2.51f,8.46f,11.89f,18.87f,30.74f,43.12f,49.98f,57.21f}){
+                if(station<5.3f){
+                    Grid(0x85919a,3,30,(u,v)=>Skin789(side,station+.007f*u,Mathf.Lerp(-2.20f,.624f,v),-.004f),side<0);
+                    continue;
+                }
+                Grid(0xb8bfc1,1,22,(u,v)=>Skin789(side,station+.0035f*u,Mathf.Lerp(-1.588f,.456f,v),-.0029f),side<0);
+            }
+            if(side>0){
+                Cargo789(1,11.00f,2.65f,1.702f);
+                Cargo789(1,43.31f,2.65f,1.702f);
+            }else Cargo789(-1,47.75f,1.17f,1.071f);
+        }
+        Begin("787 tailcone and beacons",root,Vector3.zero);
+        float tail=Boeing789.Z(HullEnd789);
+        Rod(0x7e8588,V(0,1.494f,tail+.095f),V(0,1.496f,tail-.035f),.178f,33);
+        Rod(0x262e33,V(0,1.496f,tail-.033f),V(0,1.496f,tail-.042f),.128f,30);
+        BeaconFixture(Skin789(1,22.66f,2.97f),1);
+        BeaconFixture(Skin789(1,23.46f,-2.97f),-1);
+    }
+
+    static Vector3 WindowPoint789(int side,float station,float angle,float radius,float inset,bool square)
+    {
+        float a=Tau*angle,u=Mathf.Cos(a),v=Mathf.Sin(a);
+        float q=square?Mathf.Max(Mathf.Abs(u),Mathf.Abs(v)):
+            Mathf.Pow(Mathf.Pow(Mathf.Abs(u),3.36f)+Mathf.Pow(Mathf.Abs(v),3.36f),1f/3.36f);
+        return Skin789(side,station+WindowHalf789*u*radius/q,WindowY789+WindowRise789*v*radius/q,inset);
+    }
+    void WindowFrame789(int side,float station)
+    {
+        Vector3 P(float a,float radius,float inset,bool square=false)=>WindowPoint789(side,station,a,radius,inset,square);
+        void Seal(int rgb,float from,float to,float d0,float d1,bool square,bool inside)
+        {
+            Grid(rgb,32,2,(u,v)=>Vector3.Lerp(P(u,from,d0,square),P(u,to,d1),v),(side<0)!=inside);
+        }
+        Seal(SkinPaint,1,.914f,0,0,true,false);
+        Seal(0x70777a,.914f,.858f,-.004f,.037f,false,false);
+        Seal(Glass,.858f,.002f,.038f,.048f,false,false);
+        Seal(0xe1ded8,1,.875f,.147f,.139f,true,true);
+        Seal(0xc8c5be,.875f,.823f,.139f,.054f,false,true);
+    }
+
+    void Windshield789(int side)
+    {
+        for(int pane=0;pane<2;pane++){
+            int n=pane;
+            Vector3 Point(float u,float v,float inset)
+            {
+                float low=Mathf.Lerp(glass789[n,1],glass789[n+1,1],u);
+                float high=Mathf.Lerp(glass789[n,2],glass789[n+1,2],u);
+                return GlassPoint789(side,n,u,Mathf.Lerp(low,high,v),inset);
+            }
+            Vector3 Border(float u,float y)
+            {
+                var p=GlassPoint789(side,n,u,y,0);
+                return ShellNormal789(side,Boeing789.Station(p.z),p);
+            }
+            Grid(SkinPaint,18,9,(u,v)=>Border(u,Mathf.Lerp(WindowY789-WindowRise789,Point(u,0,0).y,v)),side<0);
+            Grid(SkinPaint,17,7,(u,v)=>Border(u,Mathf.Lerp(Point(u,1,0).y,1.549f,v)),side<0);
+            Grid(Glass,22,16,(u,v)=>Point(.030f+.94f*u,.037f+.926f*v,-.015f),side<0);
+            for(int edge=0;edge<2;edge++){
+                int direction=edge;
+                Grid(0x5d6669,3,17,(u,v)=>Point(direction==0?.032f*u:1-.032f*u,v,-.017f),side<0);
+                Grid(0x5d6669,20,3,(u,v)=>Point(u,direction==0?.041f*v:1-.041f*v,-.017f),side<0);
+            }
+            if(pane==0){
+                Rod(0x333e47,Point(.198f,.043f,-.039f),Point(.804f,.729f,-.04f),.010f,12);
+                Rod(0x212d35,Point(.709f,.609f,-.045f),Point(.826f,.802f,-.046f),.008f,9);
+            }
+        }
+    }
+
+    void Cargo789(int side,float station,float width,float height)
+    {
+        Vector3 P(float u,float v,float depth)=>Skin789(side,station+width*u,-1.32f+height*v,depth);
+        for(int i=-1;i<=1;i+=2){
+            Grid(0x8d979d,2,14,(u,v)=>P(i*.5f+u*.004f,v-.5f,-.009f),side<0);
+            Grid(0x869197,17,2,(u,v)=>P(u-.5f,i*.5f+v*.007f,-.009f),side<0);
+        }
+        var handle=P(.368f,.31f,-.022f);
+        CastPanel(0x839098,handle,V(.036f,.14f,.207f),Quaternion.identity,.019f);
+        Rod(Al,handle+V(.027f*side,0,-.064f),handle+V(.027f*side,0,.064f),.012f,13);
+    }
+}

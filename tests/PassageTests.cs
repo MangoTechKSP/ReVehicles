@@ -222,6 +222,33 @@ internal static class PassageTests
         Console.WriteLine(JetModel.Title(type)+": "+(capacity-2)+" stand points, two aisles, "+cross.Length+" crossings and flight deck access.");
     }
 
+    static void Walk789()
+    {
+        const Airliner type=Airliner.B789;
+        var passage=new DeckPassage(type);
+        float entry=Boeing789.Z(6.30f),stand=passage.StandZ;
+        Walk(type,passage,entry,stand,1.11f,3.1f,20,true);
+        Walk(type,passage,stand,entry,1.11f,3.1f,20,true);
+        Motion(type,passage,1.11f);
+        foreach(int hz in new[]{20,30,60,120}){
+            float y=Walk(type,passage,entry,Boeing789Seats.PilotZ,1.11f,3.1f,hz);
+            Walk(type,passage,Boeing789Seats.PilotZ,entry,y,3.1f,hz);
+        }
+        foreach(int side in new[]{-1,1}){
+            for(int i=0;i<=4680;i++)
+                Require(JetModel.WalkClear(type,side*Boeing789Seats.Aisle,1.11f,Boeing789.Z(6.30f+i*.01f)),
+                    type,"787-9 continuous aisle");
+            foreach(float station in new[]{6.30f,18.36f,35.43f,49.66f})
+                for(int i=0;i<=103;i++)Require(JetModel.WalkClear(type,side*i*.01f,1.13f,Boeing789.Z(station)),
+                    type,"787-9 door crossing");
+        }
+        for(int i=2;i<Boeing789Seats.Capacity;i++){
+            Boeing789Seats.Seat(i,out _,out float z);
+            Require(JetModel.WalkClear(type,Boeing789Seats.SeatAisle(i),1.13f,z),type,"787-9 seat stand "+Boeing789Seats.Label(i));
+        }
+        Console.WriteLine("787-9: 257 stand points, two aisles, four crossings and flight deck access.");
+    }
+
     internal static void Run()
     {
         int aircraft = 0, routes = 0, stops = 0, seats = 0, ramps = 0;
@@ -231,6 +258,7 @@ internal static class PassageTests
                 continue;
             }
             if(JetModel.Is777(type)){Walk777(type);continue;}
+            if(type==Airliner.B789){Walk789();continue;}
             if(JetModel.Is767(type)){Walk767(type);continue;}
             aircraft++;
             var d = new DeckPassage(type);

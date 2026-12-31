@@ -53,8 +53,16 @@ internal sealed partial class Jet
         neo=JetModel.IsAirbus(type);
         max8=type==Airliner.Max8;
         loft=vintage||six?ClSections():MaxSections(AftShift);
-        root=new GameObject(b777?JetModel.Title(type):short767?"767-200ER":b767?"767-300ER":long757?"757-300":sevenFiftySeven?"757-200":intercontinental?"747-8 Intercontinental":jumbo?"747-400":original?"737-200 Advanced":six?"737-600":cl500?"737-500":cl400?"737-400":cl300?"737-300":classic?"A321-231":er?"737-900ER":a318?"A318-112":a319n?"A319-151N":a319?"A319-112":seven?"737-700":ceo?"A320-214":xlr?"A321XLR":acf?"A321neo":neo?"A320neo":ng?"737-800":max8?"737-8":"737-9").transform;
+        root=new GameObject(b777||b789?JetModel.Title(type):short767?"767-200ER":b767?"767-300ER":long757?"757-300":sevenFiftySeven?"757-200":intercontinental?"747-8 Intercontinental":jumbo?"747-400":original?"737-200 Advanced":six?"737-600":cl500?"737-500":cl400?"737-400":cl300?"737-300":classic?"A321-231":er?"737-900ER":a318?"A318-112":a319n?"A319-151N":a319?"A319-112":seven?"737-700":ceo?"A320-214":xlr?"A321XLR":acf?"A321neo":neo?"A320neo":ng?"737-800":max8?"737-8":"737-9").transform;
         root.SetParent(parent,false);
+        if(b789){
+            Body789();WingFairing789();
+            for(int side=-1;side<=1;side+=2)Wing789(side);
+            Tail789();BuildGear789();
+            ExteriorFixtures();Flush();
+            highRenderers=root.GetComponentsInChildren<Renderer>(true);
+            return;
+        }
         if(b777){
             Body77w();
             WingRootFairing77w();
@@ -119,8 +127,8 @@ internal sealed partial class Jet
     {
         if(cabin)return;
         cabin=Begin("Cabin",root,Vector3.zero);
-        if(jumbo){JumboCabin();JumboDisplays();JumboDeck();JumboBulkhead();}else if(short777)Cabin772();else if(b777)Cabin77w();else if(b767)Cabin763();else if(sevenFiftySeven)Cabin757();else if(classic)ClassicCabin();else if(xlr)XlrCabin();else if(acf)AcfCabin();else if(neo)AirbusCabin();else Interior();
-        int lightCount=jumbo?23:short777?18:b777?22:short767?14:b767?16:long757?15:sevenFiftySeven?13:a318||original||six||cl500?7:cl400?9:er?11:(a319||a319n)?8:(seven||cl300)?8:longBus?12:10;
+        if(jumbo){JumboCabin();JumboDisplays();JumboDeck();JumboBulkhead();}else if(b789)Cabin789();else if(short777)Cabin772();else if(b777)Cabin77w();else if(b767)Cabin763();else if(sevenFiftySeven)Cabin757();else if(classic)ClassicCabin();else if(xlr)XlrCabin();else if(acf)AcfCabin();else if(neo)AirbusCabin();else Interior();
+        int lightCount=jumbo?23:b789?19:short777?18:b777?22:short767?14:b767?16:long757?15:sevenFiftySeven?13:a318||original||six||cl500?7:cl400?9:er?11:(a319||a319n)?8:(seven||cl300)?8:longBus?12:10;
         for(int i=0;i<lightCount;i++){
             var lamp=new GameObject("Indirect light").AddComponent<Light>();
             lamp.transform.SetParent(cabin,false);
@@ -130,6 +138,8 @@ internal sealed partial class Jet
                 float start=long757?45.8f:38.6f;
                 lamp.transform.localPosition=V(0,deck?1.31f:1.51f,Z757(deck?2.65f:start-3.1f*i));
             }
+            if(b789)lamp.transform.localPosition=i==lightCount-1?V(0,1.61f,Boeing789.Z(3.42f)):
+                V(0,1.79f,Boeing789.Z(52.08f-i*2.64f));
             if(b777)lamp.transform.localPosition=i==lightCount-1?V(0,1.47f,Z777(3.17f)):
                 V(0,1.54f,Z777((short777?51.47f:62.46f)-i*2.83f));
             if(b767)lamp.transform.localPosition=i==lightCount-1?V(0,1.27f,Z763(2.70f)):V(0,1.51f,Z763((short767?37.9f:44.2f)-i*2.80f));
@@ -138,7 +148,7 @@ internal sealed partial class Jet
             lamp.range=jumbo?5.7f:4.8f;lamp.intensity=1.34f;lamp.color=new Color(.75f,.855f,1);
             lamp.renderMode=LightRenderMode.ForceVertex;
         }
-        if(!neo&&!jumbo&&!sevenFiftySeven&&!b767&&!b777)DeckMotion();
+        if(!neo&&!jumbo&&!sevenFiftySeven&&!b767&&!b777&&!b789)DeckMotion();
         BuildDeckDoor();
         Flush();cockpitFinish=false;
         if(!jumbo&&JumboBinCount>0)JumboFinishBins(0,upperCabin?upperCabin:cabin);
@@ -168,7 +178,7 @@ internal sealed partial class Jet
         if(rgb==0xe8e9ea||rgb==0xdbe1e6||rgb==0xd8dce1||rgb==0x203248||rgb==0x343a41||rgb==0x4e5966){
             m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",m.color*(rgb==0x203248?.26f:.17f));
         }
-        if(rgb==Letter||rgb==0xfff4cd||rgb==0x8deaff||rgb==0x70eac2||rgb==0xfff4dd||rgb==0xaddcfb||rgb==0x65da9c||rgb==0x6bd8ee||rgb==0x3179ae){
+        if(rgb==Letter||rgb==HudGreen789||rgb==0xfff4cd||rgb==0x8deaff||rgb==0x70eac2||rgb==0xfff4dd||rgb==0xaddcfb||rgb==0x65da9c||rgb==0x6bd8ee||rgb==0x3179ae){
             m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",m.color*.8f);
         }
         mats.Add(rgb,m);
@@ -200,6 +210,7 @@ internal sealed partial class Jet
         if(cabin&&current.IsChildOf(cabin)){
             if(b767)FitCabin763();
             else if(b777)FitCabin77w();
+            else if(b789)FitCabin789();
         }
         var mesh=new Mesh {name=current.name, indexFormat=vertices.Count<65535?IndexFormat.UInt16:IndexFormat.UInt32};
         mesh.SetVertices(vertices);
@@ -348,6 +359,8 @@ internal sealed partial class Jet
         if(passengerGlass)UnityEngine.Object.Destroy(passengerGlass);
         if(atlas)UnityEngine.Object.Destroy(atlas);
         if(glassMat)UnityEngine.Object.Destroy(glassMat);
+        if(hudGlass789)UnityEngine.Object.Destroy(hudGlass789);
+        foreach(var tint in tintMaterials789)if(tint)UnityEngine.Object.Destroy(tint);
         foreach(var m in mats.Values)UnityEngine.Object.Destroy(m);
         if(root)UnityEngine.Object.Destroy(root.gameObject);
     }
