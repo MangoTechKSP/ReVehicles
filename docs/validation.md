@@ -1,5 +1,22 @@
 # Flight readiness
 
+## 0.0.21-alpha.1 - Boeing 757-200
+
+### Offline verification
+
+- Unity 2019.4.18f1 measured 47.320 m length, 41.017 m wingspan and 13.562 m height against references of 47.32 m, 41.07 m and 13.56 m. The landing gear and high-lift test sampled 61 positions. It also checked slats at detents 1, 20 and 25 and confirmed ten flight spoilers and twelve ground spoilers. The two winglets followed separate vertical loads.
+- The interior checks exercised 193 unique seat labels and display positions, 50 locker handles, eight moving exterior leaves and eight slides. They tested the closed inner door, its hinge sweep, both sides of the hit area and stops in an occupied passage. The route checks walked both ways and across the eight exit vestibules. The fleet manifest totals 3,564 passenger positions.
+- ModelTests ran nine suspension impact combinations on the 757. GuidanceTests exercised 32 757 runs and 500 earlier runs in the reduced-order flight plant. LinkTests covered FAR ownership, ReAtmo force and wind selection, bad samples, teardown and rebinding with test providers.
+- The exterior has 349,613 vertices in 150 meshes. The cabin contains 635,202 vertices. The distant exterior and extended gear use 3,498 vertices and switch with hysteresis. The cabin is built on demand and hidden at distance. Only the selected passenger screen receives a live texture. Installed frame times remain to be measured.
+- The ReAtmo receiver test accepted samples for all 21 aircraft. It checked budget selection, floating-origin shifts, the 757 ground interlock, owner changes and switch-off.
+- The 23-file install archive passes clean installation, upgrade, duplicate detection, path and extraction checks.
+
+### In-game validation pending
+
+KSP was not launched on this machine. Taxi, approach, landing, save/reload, native and replacement crew under motion, GPU profiling and live mod combinations require testing on a permitted setup. The lighting harness tests receipt and selection of samples, with visual cloud scattering and real-world photometry pending. The ReCivil integration offers supported runway and apron starts. It still needs a provider for numbered stands and bridges.
+
+See the [aircraft guide](757-200.md) for sources and assumptions.
+
 ## 0.0.20-alpha.1 - Boeing 747-8 Intercontinental
 
 ### Offline verification

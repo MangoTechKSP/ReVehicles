@@ -308,6 +308,7 @@ public static partial class Studio
     }
     public static void Run()
     {
+        Study757();
         JumboOnly();
         IntercontinentalStudy();
         XlrOnly();

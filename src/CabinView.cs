@@ -81,6 +81,8 @@ internal sealed class CabinView
         Seat = seat;
         if(jumbo)eye=seat<0?new Vector3(-1.45f,JumboSeats.Main+1.39f,JumboSeats.Nose-(intercontinental?Intercontinental.Door(1):18.8f)):
             new Vector3(seat==0?-.585f:.585f,3.42f,29.295f);
+        else if(aircraft==Airliner.B752)eye=seat<0?new Vector3(0,.93f,Boeing757.Z(5.05f)):
+            new Vector3(seat==0?-.535f:.535f,.815f,Boeing757Seats.PilotZ);
         else eye = seat < 0 ? new Vector3(0, 1, 13) : airbus ? new Vector3(seat==0?-.53f:.53f,.45f,18.65f) : new Vector3(seat == 0 ? -.52f : .52f, .79f, 17.52f);
         heading = seat < 0 ? 180 : 0;
         elevation = seat < 0 ? 0 : 9;
@@ -141,7 +143,8 @@ internal sealed class CabinView
                 float floor=intercontinental?IntercontinentalSeats.Floor(Seat):JumboSeats.Floor(Seat);
                 eye=new Vector3(aisle,floor+1.39f,z);
             }
-        }else eye = Seat<2 ? new Vector3(0,airbus?.61f:1,passage.StandZ) : new Vector3(0,1,eye.z);
+        }else if(aircraft==Airliner.B752)eye=new Vector3(0,.93f,Seat<2?passage.StandZ:eye.z);
+        else eye = Seat<2 ? new Vector3(0,airbus?.61f:1,passage.StandZ) : new Vector3(0,1,eye.z);
         Seat = -1;
         Revision++;
         Position();

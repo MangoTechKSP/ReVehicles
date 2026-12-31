@@ -25,7 +25,7 @@ public sealed partial class RVJet
         if(!vessel||vessel.packed||!contact||!grounded||vessel.srfSpeed>=.1||gear<.999f||retract)
             return "Park on the ground with the landing gear down.";
         if(!vessel.ActionGroups[KSPActionGroup.Brakes])return "Set the parking brake.";
-        if(engine||spool>=.02f||vessel.ctrlState.mainThrottle>=.01f)return "Stop engines and close throttle.";
+        if(engine||spool>=.02f||(Is757&&(spool757L>=.02f||spool757R>=.02f))||vessel.ctrlState.mainThrottle>=.01f)return "Stop engines and close throttle.";
         if(UseAirstairs&&(slideSelection&1)!=0)return "Stow and deselect the integral stairs first.";
         if(IsJumbo&&(slideSelection&0x90)!=0&&(spoiler>.001f||spoilers||Mathf.Abs(surfaceRoll)>.01f))
             return "Retract spoilers and centre the controls for the wing exits.";
@@ -33,7 +33,7 @@ public sealed partial class RVJet
     }
     void RestoreSlides(Jet jet)
     {
-        slideMask&=jet.jumbo?1023:15;
+        slideMask&=jet.jumbo?1023:jet.sevenFiftySeven?ExitMask757:15;
         if(!HighLogic.LoadedSceneIsFlight||gear<.999f||retract)slideMask=0;
         if(!SlidesOut)return;
         for(int i=0;i<entryNames.Length;i++)if(LeafTravel(i)<.985f)slideMask&=~(1<<i);

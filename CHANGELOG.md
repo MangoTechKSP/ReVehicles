@@ -1,5 +1,12 @@
 # Change log
 
+## 0.0.21-alpha.1 - Boeing 757-200
+
+- Add the 757-200 with PW2037 engines, blended winglets, two-axle main trucks, dedicated flight deck, independent fuel switches and two N1 indications.
+- Model 193 passenger seats and screens, 50 overhead compartments, eight exterior doors and eight emergency slides. Explore the cabin and select a seat. Use the hinged cockpit door from either side.
+- Fit moving slats, Fowler flaps, primary control surfaces and load-dependent wing flex. Supply exterior lamps to the optional ReAtmo receiver.
+- Include the 757-specific bilingual guide, 12 paint schemes and distant geometry. See the [aircraft guide](docs/757-200.md) and [verification record](docs/validation.md) for the preview limits.
+
 ## 0.0.20-alpha.1 - Boeing 747-8 Intercontinental
 
 - Add the 747-8 passenger airframe with extended main and upper decks, revised door stations, raked tips, double- and single-slotted Fowler flaps and four GEnx-2B67 engines. The 18-blade fans and serrated exhausts use dedicated geometry.

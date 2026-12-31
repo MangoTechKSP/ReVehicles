@@ -104,6 +104,13 @@ internal static class ModelTests
                 Check(!JetModel.WalkClear(type,0,3.65f,28.2f),"747 pedestal stop");
                 continue;
             }
+            if(type==Airliner.B752){
+                var door=new DeckPassage(type);
+                Check(JetModel.WalkClear(type,0,.93f,door.StandZ),"757 pilot stand point");
+                Check(!JetModel.WalkClear(type,.535f,.815f,Boeing757Seats.PilotZ),"757 pilot seat exclusion");
+                Check(JetModel.WalkClear(type,0,1.02f,20.75f),"757 deck centre route");
+                continue;
+            }
             bool bus=JetModel.IsAirbus(type);
             float drop=bus?.34f:0,shift=bus?1.13f:0,x=bus?.53f:.52f;
             bool upright=!bus||type==Airliner.A318||type==Airliner.A319||
@@ -267,7 +274,7 @@ internal static class ModelTests
         foreach(Airliner type in Enum.GetValues(typeof(Airliner))){
             Check(JetModel.Resolve(type.ToString(),false,false,false)==type,"type round trip");
             float nose=JetModel.NoseStation(type),main=JetModel.MainStation(type);
-            Near((JetModel.Center(type)-main)/(nose-main),JetModel.IsJumbo(type)?.07f:1f/9,1e-5,"wheel balance by type");
+            Near((JetModel.Center(type)-main)/(nose-main),JetModel.IsJumbo(type)?.07f:type==Airliner.B752?Boeing757.NoseShare:1f/9,1e-5,"wheel balance by type");
             var labels=new System.Collections.Generic.HashSet<string>();
             var positions=new System.Collections.Generic.HashSet<Tuple<float,float>>();
             int capacity=JetModel.Capacity(type);
@@ -289,7 +296,8 @@ internal static class ModelTests
             Check(!labels.Contains("13A")&&!labels.Contains("13F")&&labels.Contains("13B")&&labels.Contains("13E"),"737-800W short row");
             Check(JetModel.SeatLabel(ng,72)=="14C"&&JetModel.SeatLabel(ng,161)=="28F","737-800W labels after short row");
         }
-        Check(total==3371,"all twenty cabin manifests");
+        Check(total==3564,"all twenty-one cabin manifests");
+        Check757();
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
         for(int i=-1129;i<=1782;i++)Check(NGSeats.Eye(0,1,i*.01f),"737-800W continuous aisle");
         Check(NGSeats.Eye(-1.28f,.87f,16.03f)&&NGSeats.Eye(1.28f,.87f,16.39f)&&NGSeats.Eye(1.28f,.87f,-10.82f),"737-800W vestibules");
@@ -311,7 +319,44 @@ internal static class ModelTests
             Near(clearance,.64f-.16f*(mass-41.412f)/(79.242f-41.412f),.001,"737-800W engine ground clearance");
             Near(sink,0,.001,"737-800W settled sink rate");
         }
-        Console.WriteLine("PASS twenty typed variants, legacy configuration, 3371 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+        Console.WriteLine("PASS twenty-one typed variants, legacy configuration, 3564 seat labels, 737-800W cabin, takeoff thrust and nine drops");
+    }
+    static void Check757()
+    {
+        const Airliner type=Airliner.B752;
+        Check(JetModel.Capacity(type)==195&&JetModel.FirstEconomy(type)==22&&
+            JetModel.SeatLabel(type,21)=="5D"&&JetModel.SeatLabel(type,22)=="15A"&&
+            JetModel.SeatLabel(type,75)=="25A"&&JetModel.SeatLabel(type,194)=="44F","757 cabin");
+        string[] entries=JetModel.EntryNames(type);
+        Check(entries.Length==8&&entries[4]=="2L"&&entries[7]=="3R","757 exterior exits");
+        for(int i=0;i<8;i++){
+            Check(JetModel.SelectEntry(0,i,false,8)==0&&JetModel.SelectEntry(0,i,true,8)==1<<i,"757 door interlock");
+            Check(Boeing757.DoorWidth(i)>.6f&&Boeing757.DoorHeight(i)>1.1f,"757 exit aperture");
+        }
+        Check(Boeing757.Flap(1f/6)==0&&Boeing757.Fowler(1f/6)==0&&Boeing757.Slat(1f/6)>.5f&&
+            Boeing757.Slat(1f/6)==Boeing757.Slat(4f/6)&&Boeing757.Slat(5f/6)==1&&
+            Boeing757.Flap(1)==36,"757 sealed slats and full landing angle");
+        Check(Boeing757.Spoiler(1,1,1,false,true)==0&&Boeing757.Spoiler(1,0,1,true,true)==1&&
+            Boeing757.Spoiler(1,0,1,false)<1,"757 ground-only spoiler");
+        Near(JetModel.TakeoffThrust(type),329.1684,.001,"PW2037 static pair thrust");
+        Near(JetModel.DynamicLoad(1.225f,100,type),1134.65625,.002,"757 reference wing area");
+        Near(JetModel.NormalForce(1,.11f,0,type),Boeing757.Dry*9.81,.002,"757 empty suspension");
+        Near(JetModel.NormalForce(1,.29f,0,type),Boeing757.Ramp*9.81,.002,"757 ramp limit suspension");
+        Check(Boeing757.Thrust(.65f,1.225f,0)>Boeing757.Thrust(.65f,.37f,.8f)&&
+            Boeing757.Fuel(0,.83f,.02f)==0,"757 PW2037 lapse and shutoff");
+        foreach(float mass in new[]{Boeing757.Dry,88f,Boeing757.Ramp})
+        foreach(float step in new[]{.01f,.02f,.04f}){
+            float sink=1.8f, compression=0;
+            for(float time=0;time<8;time+=step){
+                float support=Boeing757.Suspension(1,compression,-sink);
+                sink+=(9.81f-support/mass)*step;
+                compression+=sink*step;
+                Check(compression<.49f&&support>=0,"757 stable landing strut");
+            }
+            Near(sink,0,.002,"757 settled sink rate");
+            Near(compression,.11f+(mass-Boeing757.Dry)*.18f/(Boeing757.Ramp-Boeing757.Dry),.002,"757 static compression");
+        }
+        Console.WriteLine("PASS 757: 193 passengers, 8 exits, estimated suspension at nine impact conditions");
     }
     static void CheckCl500()
     {

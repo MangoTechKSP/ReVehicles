@@ -48,7 +48,7 @@ internal static class GateAdapter
     static string AirportUnderNose(Transform root,Airliner type)
     {
         if(surface==null)return null;
-        float ground=JetModel.IsJumbo(type)?-5.48f:JetModel.IsAirbus(type)?-3.8f:-3.2f;
+        float ground=type==Airliner.B752?Boeing757.Ground:JetModel.IsJumbo(type)?-5.48f:JetModel.IsAirbus(type)?-3.8f:-3.2f;
         var origin=root.TransformPoint(0,ground+1,JetModel.NoseStation(type));
         var hits=Physics.RaycastAll(origin,-root.up,1.6f*Mathf.Abs(root.lossyScale.y),
             Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
@@ -112,14 +112,15 @@ public sealed partial class RVJet
         if(HighLogic.LoadedSceneIsEditor)return "Use ReCivil Launch Sites in the editor to enable an apron start.";
         if(!OwnsActiveCommand()||!model||vessel.packed||!part.Rigidbody||FlightDriver.Pause||!Application.isFocused)
             return "Use the active aircraft in an unpacked, unpaused flight.";
-        bool bothMains=IsJumbo||aircraft==Airliner.B732||aircraft==Airliner.A318||aircraft==Airliner.A321Xlr;
+        bool bothMains=IsJumbo||Is757||aircraft==Airliner.B732||aircraft==Airliner.A318||aircraft==Airliner.A321Xlr;
         if(!contact||!grounded||!vessel.LandedOrSplashed||vessel.situation==Vessel.Situations.SPLASHED||
            !(gear>=.999f)||retract||(bothMains&&loadedMains!=3))
             return "Park with the landing gear down and loaded.";
         if(!(vessel.srfSpeed<.10))return "Stop the aircraft before selecting a departure.";
         if(!vessel.ActionGroups[KSPActionGroup.Brakes])return "Set the parking brake.";
         if(engine||!(spool<.02f)||!(vessel.ctrlState.mainThrottle<.01f)||
-           (IsJumbo&&!(quadN1A<.02f&&quadN1B<.02f&&quadN1C<.02f&&quadN1D<.02f)))
+           (IsJumbo&&!(quadN1A<.02f&&quadN1B<.02f&&quadN1C<.02f&&quadN1D<.02f))||
+           (Is757&&(spool757L>=.02f||spool757R>=.02f)))
             return "Close the throttle, shut down all engines and wait for the fans to stop.";
         if(!Airframe.Find(model,out var jet)||jet==null)return "Wait for the aircraft model to load.";
         if(jet.EvacMovingOrDeployed)return "Clear all evacuation slides before selecting a departure.";
@@ -163,6 +164,7 @@ public static class ReVehiclesGateApi
         var scale=jet.root.lossyScale;
         if(!(scale.x>0&&scale.y>0&&scale.z>0)||float.IsInfinity(scale.x+scale.y+scale.z))return false;
         switch(jet.type){
+            case Airliner.B752:length=Boeing757.Length;span=Boeing757.Span;height=Boeing757.Height;break;
             case Airliner.B744:length=JumboModel.Length;span=64.92f;height=19.51f;break;
             case Airliner.B748:length=Intercontinental.Length;span=Intercontinental.Span;height=19.40f;break;
             case Airliner.B732:length=JetModel.OriginalLength;span=JetModel.OriginalSpan;break;

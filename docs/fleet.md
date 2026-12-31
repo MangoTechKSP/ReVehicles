@@ -39,7 +39,7 @@ Each row is one aircraft. The order prioritizes the first pair, then common deri
 | 18 | P1 | [A321XLR](A321XLR.md) | 35-60 | A321-253NY with five tanks, mixed high lift, larger wheels and a 182-seat cabin. [Engineering preview](validation.md#0018-alpha1---a321xlr-and-flight-deck-access) |
 | 19 | P2 | [747-400](747-400.md) | 110-175 | Four RB211 engines, 299 seats on two decks and body gear steering. [Engineering preview](validation.md#0019-alpha1---boeing-747-400) |
 | 20 | P2 | [747-8 Intercontinental](747-8I.md) | 85-145 | Longer upper deck, GEnx nacelles, raked tips and a 364-seat cabin. [Engineering preview](validation.md#0020-alpha1---boeing-747-8-intercontinental) |
-| 21 | P2 | 757-200 | 70-110 | Tall gear, narrow body, long-range twin cockpit |
+| 21 | P2 | [757-200](757-200.md) | 70-110 | PW2037, blended winglets, 193-seat cabin, independent fuel switches and eight exits. [Engineering preview](validation.md#0021-alpha1---boeing-757-200) |
 | 22 | P2 | 757-300 | 28-48 | Stretched cabin, tail clearance and rotation |
 | 23 | P2 | 767-300ER | 65-100 | Two-three-two seating and twin-aisle wing |
 | 24 | P2 | 767-200ER | 26-46 | Shorter barrel, exits and balance |

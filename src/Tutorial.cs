@@ -87,7 +87,7 @@ public sealed partial class RVJet
             guideScroll = Vector2.zero;
         }
         int col = guideChinese ? 0 : 2;
-        var pages=IsJumbo?JumboPages:airbus?AirbusPages:GuidePages;
+        var pages=IsJumbo?JumboPages:Is757?Pages757:airbus?AirbusPages:GuidePages;
         int count = pages.GetLength(0);
         GUI.Label(new Rect(14, 25, w-112, 30), (guideIndex+1) + " / " + count + "   " +
             (IsIntercontinental&&guideIndex==0?(guideChinese?"747-8 入门":"747-8 basics"):airbus&&guideIndex==0&&guideChinese?JetModel.Title(aircraft)+" 入门":pages[guideIndex,col]), guideTitle);
@@ -296,6 +296,18 @@ public sealed partial class RVJet
         if (GUI.Button(new Rect(28+2*bw,h-40,bw,30),guideChinese ? "关闭" : "Close")) CloseTutorial();
         GUI.DragWindow(new Rect(0,0,w,23));
     }
+
+    static readonly string[,] Pages757=
+    {
+        {"757-200 入门","在飞机库单独放置飞机并分配飞行员。机上有两个驾驶席及 193 个客座。右键打开 Flight deck，确认刹车、外舱门和起飞质量。",
+         "757-200 basics","Place the aircraft alone in the SPH and assign a pilot. There are two pilot stations and 193 passenger seats. Open Flight deck from the part menu and check brakes, doors and takeoff mass."},
+        {"客舱与驾驶舱","打开 Explore cabin，然后选择 Walk。使用 WASD 移动、Q/E 调节视点高度，按住鼠标右键或中键环顾。驾驶舱门默认关闭，两侧均可点击打开。点击客座、座椅屏幕或行李架进行操作。选择 Flight controls 恢复飞行按键。",
+         "Cabin and flight deck","Select Explore cabin, then Walk. Use WASD, Q/E for eye height and right or middle drag to look. The flight deck door starts closed and opens from either side. Click a passenger seat, seat screen or overhead bin to use it. Select Flight controls to release the keys."},
+        {"双发与自动驾驶","关闭外门并收好滑梯。启动前检查两个 FUEL 开关和 N1 指示。离地超过 45 米、飞行稳定且两台发动机运行时可接通 CMD。左键或右键点击速度、航向或高度旋钮设置目标。",
+         "Engines and CMD","Service deployed slides and close exterior doors. Check both fuel switches and N1 indications. Engage CMD in stable flight above 45 m with both engines running. Left or right click the speed, heading or altitude knobs to adjust a target."},
+        {"灯光与地勤","在灯光页切换各组灯具。刹车停稳、关车，等待风扇减速后打开指定外门。需要时在 Ground services / slides 选择并展开滑梯。出发前请回收滑梯并关闭舱门。ReCivil 可选择支持的跑道和停机坪。",
+         "Lights and ground service","Select the desired groups in the lighting panel. Park, set the brakes, shut down and wait for fan spool-down before opening exterior doors. Select slides under Ground services / slides. Repack them and close doors before departure. ReCivil offers supported runway and apron locations."}
+    };
 
     static readonly string[,] JumboPages =
     {

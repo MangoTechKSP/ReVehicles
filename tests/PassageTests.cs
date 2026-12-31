@@ -19,6 +19,7 @@ internal static class PassageTests
             case Airliner.B734: return -8.49f;
             case Airliner.B735: case Airliner.B736: return -3.06f;
             case Airliner.B732: return -2.71f;
+            case Airliner.B752: return -15.78f;
             case Airliner.A318: return -2.844f;
             case Airliner.A319: return -5.244f;
             case Airliner.A319Neo: return -5.24f;
@@ -165,7 +166,7 @@ internal static class PassageTests
             aircraft++;
             var d = new DeckPassage(type);
             bool bus = JetModel.IsAirbus(type);
-            float aft = Aft(type), front = bus ? 18.96f : 17.82f, pilotY = bus ? .61f : 1;
+            float aft = Aft(type), front = type==Airliner.B752?20.75f:bus?18.96f:17.82f, pilotY = bus ? .61f : 1;
             Walk(type, d, aft, d.StandZ, 1, 3.1f, 20, true);
             Walk(type, d, d.StandZ, aft, pilotY, 3.1f, 20, true);
             stops += 2;
@@ -181,6 +182,14 @@ internal static class PassageTests
                     Walk(type, d, d.StandZ, front, pilotY, speed, hz);
                     routes += 2;
                 }
+            if(type==Airliner.B752){
+                for(int exit=0;exit<8;exit++){
+                    float z=Boeing757.Z(Boeing757.Entry(exit));
+                    Walk(type,d,z,d.StandZ,.93f,1.45f,60);
+                    for(int i=0;i<=30;i++)
+                        Require(JetModel.WalkClear(type,Boeing757.Side(exit)*i*.05f,.93f,z),type,"exit vestibule "+exit);
+                }
+            }
             if (bus) {
                 // Manual crouch at the bottom of the legal ramp envelope.
                 Walk(type, d, 16.54f, 16.48f, .27f, 1.45f, 60);

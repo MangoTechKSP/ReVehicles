@@ -6,17 +6,19 @@ internal sealed partial class Jet
     // Reference the fixed door opening rather than the moving leaf.
     internal Vector3 EntrySill(int index)
     {
+        if(sevenFiftySeven)return Skin757(Boeing757.Side(index),Boeing757.Entry(index),Boeing757.PressureSill);
         if(!jumbo)return Skin(index<2?-1:1,DoorStation(index),-.25f);
         float z=JumboExitZ(index);
         return V(JumboExitSide(index)*JumboWidth(intercontinental?Intercontinental.ReferenceStation(JumboDatum-z):JumboDatum-z,-.48f),-.48f,z);
     }
     void DirectEvacLayout()
     {
-        var ports=new EvacExit[4];
-        for(int i=0;i<4;i++){
+        var ports=new EvacExit[sevenFiftySeven?8:4];
+        for(int i=0;i<ports.Length;i++){
             var p=EntrySill(i);
-            float ground=neo?-3.80f:-3.20f;
-            ports[i]=new EvacExit(p,i<2?-1:1,ground,1.64f*(p.y-ground),i%2==0?.39f:-.41f);
+            float ground=sevenFiftySeven?Boeing757.Ground:neo?-3.80f:-3.20f;
+            int side=sevenFiftySeven?Boeing757.Side(i):i<2?-1:1;
+            ports[i]=new EvacExit(p,side,ground,1.64f*(p.y-ground),i%2==0?.39f:-.41f);
         }
         EvacConfigure(ports);
     }

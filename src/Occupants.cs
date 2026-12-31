@@ -8,6 +8,11 @@ internal sealed partial class Jet
     {
         if(!cabin)return;
         if(upperCabin && upperCabin.gameObject.activeSelf==flightDeck)upperCabin.gameObject.SetActive(!flightDeck);
+        if(rows==null&&sevenFiftySeven){
+            rows=new Transform[6];
+            for(int i=0;i<5;i++)rows[i]=cabin.Find("757 passenger seating section "+i);
+            rows[5]=cabin.Find("757 passenger displays");
+        }
         if(rows==null){
             var left=cabin.Find("Seating -1");
             var right=cabin.Find("Seating 1");

@@ -50,14 +50,16 @@ internal sealed class RVGuidance
     // Invert JetModel.CalibratedKnots using the measured local sound speed
     // and density. CAS limits constrain airspeed before applying the wind
     // triangle to the ground-speed selection. Retain a small tracking margin.
-    static float JumboCeiling(Sample s)
+    static float CertifiedCeiling(Sample s)
     {
-        float cas=JumboModel.Vmo,mach=s.Type==Airliner.B748?Intercontinental.MaxMach:JumboModel.Mmo;
+        bool b752=s.Type==Airliner.B752;
+        float cas=b752?Boeing757.Vmo:JumboModel.Vmo;
+        float mach=b752?Boeing757.Mmo:s.Type==Airliner.B748?Intercontinental.MaxMach:JumboModel.Mmo;
         if(s.Gear>.001f){
-            cas=s.Gear<.999f?270:320;
+            cas=b752||s.Gear<.999f?270:320;
             mach=.82f;
         }
-        int vfe=JumboModel.Vfe(s.Flap);
+        int vfe=b752?Boeing757.Vfe(s.Flap):JumboModel.Vfe(s.Flap);
         if(vfe>0)cas=Math.Min(cas,vfe);
         double sound=s.AirSpeed/s.Mach;
         double a=sound*1.9438445/661.4788;
@@ -67,7 +69,8 @@ internal sealed class RVGuidance
         return (float)(sound*Math.Min(mach-.025,m));
     }
 
-    static float Stall(Sample s)=>JetModel.IsJumbo(s.Type)?JumboModel.StallAngle(s.Flap):JetModel.StallAngle(s.Flap);
+    static float Stall(Sample s)=>JetModel.IsJumbo(s.Type)?JumboModel.StallAngle(s.Flap):
+        s.Type==Airliner.B752?Boeing757.Stall(s.Flap):JetModel.StallAngle(s.Flap);
 
     static float Clip(float x, float lo, float hi) => Math.Max(lo, Math.Min(hi, x));
     internal static float Wrap(float angle) => (angle % 360 + 360) % 360;
@@ -87,6 +90,8 @@ internal sealed class RVGuidance
         float sum = s.Height+s.Clearance+s.Heading+s.Speed+s.Vertical+s.Pitch+s.Bank+
             s.Alpha+s.Beta+s.PitchRate+s.RollRate+s.YawRate+s.Density+s.Weight+s.Mach+s.Flap+s.Gear+
             s.AirSpeed+s.AxialSpeed+s.AlongWind+s.CrossWind+s.UpWind;
+        bool b752=s.Type==Airliner.B752;
+        bool jumbo=JetModel.IsJumbo(s.Type);
         string reason = null;
         if (float.IsNaN(sum) || float.IsInfinity(sum) || s.Weight <= 0 || s.Mach <= 0 || s.Speed < 0) reason = "Invalid data";
         else if (s.Override) reason = "Manual override";
@@ -98,23 +103,23 @@ internal sealed class RVGuidance
         else if (s.Alpha >= Stall(s) - .015f || s.Alpha < -.18f) reason = "Stall margin";
         else if (Math.Abs(s.Bank) > 45 || Math.Abs(s.Pitch) > 22 || Math.Abs(s.Beta) > .32f) reason = "Attitude";
         else if (s.Height > 12600) reason = "Upper envelope";
-        else if (JetModel.IsJumbo(s.Type)) {
+        else if (jumbo||b752) {
             if(!(s.AirSpeed>0)||s.Flap<0||s.Flap>1||s.Gear<0||s.Gear>1)reason="Invalid data";
             else {
                 float cas=JetModel.CalibratedKnots(JetModel.EquivalentKnots(s.AirSpeed,s.Density),s.Mach);
-                reason=JumboModel.SpeedAlert(cas,s.Mach,s.Gear,false,s.Flap,0,0,s.Type==Airliner.B748);
+                reason=b752?Boeing757.Limit(cas,s.Mach,s.Gear,s.Flap):
+                    JumboModel.SpeedAlert(cas,s.Mach,s.Gear,false,s.Flap,0,0,s.Type==Airliner.B748);
             }
         }
         else if (s.Mach >= .86f || s.AirSpeed > 275) reason = "Upper envelope";
         if (reason == null)
         {
-            bool jumbo=JetModel.IsJumbo(s.Type);
-            float peak=jumbo?JumboModel.MaxLift(s.Flap):1.53f+.94f*s.Flap;
+            float peak=jumbo?JumboModel.MaxLift(s.Flap):b752?Boeing757.MaxLift(s.Flap):1.53f+.94f*s.Flap;
             float levelStall = (float)Math.Sqrt(s.Weight / (JetModel.DynamicLoad(s.Density, 1,s.Type) * peak));
             float loadedStall = levelStall / (float)Math.Sqrt(Math.Cos(s.Bank / Deg));
             safeAxial = Math.Max(58, loadedStall * 1.19f);
             floorSpeed = GroundSpeed(safeAxial, s);
-            float maxAir = jumbo?JumboCeiling(s):Math.Min(270, .83f * s.AirSpeed / s.Mach);
+            float maxAir = jumbo||b752?CertifiedCeiling(s):Math.Min(270, .83f * s.AirSpeed / s.Mach);
             float verticalAir = s.Vertical - s.UpWind;
             ceilingSpeed = GroundSpeed((float)Math.Sqrt(Math.Max(0, maxAir * maxAir - verticalAir * verticalAir)), s);
             if (s.AxialSpeed < Math.Max(53, loadedStall * 1.08f) || floorSpeed >= ceilingSpeed) reason = "Low airspeed";
@@ -159,11 +164,12 @@ internal sealed class RVGuidance
 
         float cl = s.Weight / (axialLoad * (float)Math.Cos(s.Bank / Deg));
         bool jumbo=JetModel.IsJumbo(s.Type);
-        float trim = Clip(jumbo?JumboModel.TrimAlpha(cl,s.Flap):(cl-.26f-1.08f*s.Flap)/5.1f, -.13f, Stall(s)-.04f);
+        bool b752=s.Type==Airliner.B752;
+        float trim = Clip(jumbo?JumboModel.TrimAlpha(cl,s.Flap):b752?Boeing757.Trim(cl,s.Flap):(cl-.26f-1.08f*s.Flap)/5.1f, -.13f, Stall(s)-.04f);
         float drag = qS * (jumbo?JumboModel.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B748):
-            JetModel.Drag(cl,s.Flap,0,s.Gear,trim,s.Type));
+            b752?Boeing757.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach):JetModel.Drag(cl,s.Flap,0,s.Gear,trim,s.Type));
         float thrust = jumbo?4*JumboModel.EngineThrust(1,s.Density,s.Mach,s.Type==Airliner.B748):
-            JetModel.TakeoffThrust(s.Type) * Math.Min(1, s.Density / 1.225f);
+            b752?2*Boeing757.Thrust(1,s.Density,s.Mach):JetModel.TakeoffThrust(s.Type) * Math.Min(1, s.Density / 1.225f);
         float margin = (thrust * .92f - drag) * v / s.Weight;
         float speedError = Speed - s.Speed;
         float heightError = Altitude - s.Height;
@@ -174,7 +180,7 @@ internal sealed class RVGuidance
         // Reduce sink demand before the hard clearance cutout. Restoring
         // level flight takes precedence over chasing an unreachable target.
         climb = Math.Max(climb, Clip((65 - s.Clearance) * .075f, -9, 0));
-        if (jumbo?s.Speed>ceilingSpeed:s.Mach>.825f) climb = Math.Max(climb, 0);
+        if (jumbo||b752?s.Speed>ceilingSpeed:s.Mach>.825f) climb = Math.Max(climb, 0);
         float airClimb = climb - s.UpWind;
         float path = (airClimb + .55f * (climb - s.Vertical)) * Deg / v;
         float pitchTarget = Clip(trim * Deg + path, -9, 15);
@@ -235,9 +241,9 @@ public sealed partial class RVJet
             PitchRate = -Vector3.Dot(omega, r), RollRate = -Vector3.Dot(omega, f), YawRate = Vector3.Dot(omega, u),
             Density = (float)vessel.atmDensity, Mach = vessel.speedOfSound > 0 ? trueSpeed / (float)vessel.speedOfSound : float.NaN,
             Weight = (float)(vessel.GetTotalMass() * gravity),
-            Type=aircraft, Gear = gear, Flap = JetModel.IsJumbo(aircraft)?flap:EffectiveFlap,
+            Type=aircraft, Gear = gear, Flap = IsJumbo||Is757?flap:EffectiveFlap,
             Spoilers = spoilers || spoiler > .05f || (aircraft==Airliner.A318&&steep.InhibitsGuidance),
-            Powered = (JetModel.IsJumbo(aircraft)?JumboGuidancePower:engine) && vessel.mainBody.atmosphereContainsOxygen,
+            Powered = (IsJumbo?JumboGuidancePower:Is757?GuidancePower757:engine) && vessel.mainBody.atmosphereContainsOxygen,
             Ground = contact || vessel.LandedOrSplashed || part.GroundContact,
             Override = RVGuidance.OverrideInput(raw.pitch, raw.roll, raw.yaw, raw.mainThrottle)
         };

@@ -1,6 +1,6 @@
 using System;
 
-internal enum Airliner { Max9, Max8, A320Neo, A321Acf, B738, A320Ceo, B737, A319, B739, A321Ceo, B733, B734, B735, B736, B732, A318, A319Neo, A321Xlr, B744, B748 }
+internal enum Airliner { Max9, Max8, A320Neo, A321Acf, B738, A320Ceo, B737, A319, B739, A321Ceo, B733, B734, B735, B736, B732, A318, A319Neo, A321Xlr, B744, B748, B752 }
 
 internal static class JetModel
 {
@@ -15,6 +15,7 @@ internal static class JetModel
             case nameof(Airliner.A321Ceo):return Airliner.A321Ceo;
             case nameof(Airliner.B744):return Airliner.B744;
             case nameof(Airliner.B748):return Airliner.B748;
+            case nameof(Airliner.B752):return Airliner.B752;
             case nameof(Airliner.A321Xlr):return Airliner.A321Xlr;
             case nameof(Airliner.A321Acf):return Airliner.A321Acf;
             case nameof(Airliner.B738):return Airliner.B738;
@@ -54,6 +55,7 @@ internal static class JetModel
             case Airliner.A320Ceo:return "A320-214";
             case Airliner.B744:return "747-400";
             case Airliner.B748:return "747-8 Intercontinental";
+            case Airliner.B752:return "757-200";
             case Airliner.A321Xlr:return "A321-253NY";
             case Airliner.A321Acf:return "A321neo";
             case Airliner.A321Ceo:return "A321-231";
@@ -127,7 +129,7 @@ internal static class JetModel
     // area and the dimensionless coefficients from that model together.
     internal const float ClArea=91.04f,ClCd0=.020f,ClK=.044f,ClGearDrag=.021f;
     internal static float DynamicLoad(float density,float speed,Airliner type)=>
-        .0005f*Math.Max(0,density)*(type==Airliner.B748?Intercontinental.Area:type==Airliner.B744?JumboModel.Area:Vintage(type)?ClArea:IsNg(type)?NgArea:IsAirbus(type)?NeoArea:Area)*speed*speed;
+        .0005f*Math.Max(0,density)*(type==Airliner.B752?Boeing757.Area:type==Airliner.B748?Intercontinental.Area:type==Airliner.B744?JumboModel.Area:Vintage(type)?ClArea:IsNg(type)?NgArea:IsAirbus(type)?NeoArea:Area)*speed*speed;
     // SI surface-relative velocity, metric tonnes, kN and kN m throughout.
     internal static float DynamicLoad(float density, float speed,bool neo=false) =>
         DynamicLoad(density,speed,neo?Airliner.A320Neo:Airliner.Max9);
@@ -169,7 +171,7 @@ internal static class JetModel
         roll*side*(roll*side>0?20:15);
 
     internal static float SpanRatio(Airliner type)=>
-        type==Airliner.A319Neo?Neo19Span/35.79f:type==Airliner.A318?A318Span/35.79f:type==Airliner.B732?OriginalSpan/35.79f:ClSeries(type)?ClSpan/35.79f:PlainNg(type)?SevenSpan/35.79f:1;
+        type==Airliner.B752?Boeing757.Span/35.79f:type==Airliner.A319Neo?Neo19Span/35.79f:type==Airliner.A318?A318Span/35.79f:type==Airliner.B732?OriginalSpan/35.79f:ClSeries(type)?ClSpan/35.79f:PlainNg(type)?SevenSpan/35.79f:1;
     // First vertical bending mode of each semispan. Units: kN, kN m,
     // metres, seconds. Stiffness, damping and lever arm are estimates.
     internal struct WingResponse
@@ -217,6 +219,7 @@ internal static class JetModel
             strut+=Math.Max(0,compression-.235f)*4700;
             return share*Math.Max(0,Math.Min(2450,strut-550*outwardSpeed));
         }
+        if(type==Airliner.B752)return Boeing757.Suspension(share,compression,outwardSpeed);
         if(IsJumbo(type))return JumboModel.NormalForce(share,compression,outwardSpeed,type==Airliner.B748);
         if(type==Airliner.A321Xlr){
             // Nacelle low point -3.29 m and ground -3.80 m at nominal
@@ -387,9 +390,9 @@ internal static class JetModel
     internal const float Max9Center=Max9Main+(BoeingNose-Max9Main)/9;
     // Two LEAP-1B27 engines, EASA E.115 p. 7, 12,471 daN each at takeoff.
     internal const float Max8Thrust=249.42f;
-    internal static float Center(Airliner type)=>type==Airliner.B748?Intercontinental.Center:type==Airliner.B744?JumboModel.Center:type==Airliner.A318?A318Center:type==Airliner.B732?OriginalCenter:type==Airliner.B736?SixCenter:type==Airliner.B735?FiveCenter:type==Airliner.B734?FourCenter:type==Airliner.B733?ClCenter:type==Airliner.B739?ErCenter:(type==Airliner.A319||type==Airliner.A319Neo)?A319Center:type==Airliner.B737?SevenCenter:type==Airliner.A321Xlr?XlrCenter:LongBus(type)?AcfCenter:IsAirbus(type)?NeoCenter:ShortBoeing(type)?Max8Center:Max9Center;
-    internal static float NoseStation(Airliner type)=>type==Airliner.B748?Intercontinental.GearZ(0):type==Airliner.B744?JumboModel.NoseZ:type==Airliner.B732?OriginalNose:ClSeries(type)?ClNose:IsAirbus(type)?15.99f:BoeingNose;
-    internal static float MainStation(Airliner type)=>type==Airliner.B748?Intercontinental.GearZ(1)-1.535f:type==Airliner.B744?1.98f:type==Airliner.A318?A318Main:type==Airliner.B732?OriginalMain:type==Airliner.B736?SixMain:type==Airliner.B735?FiveMain:type==Airliner.B734?FourMain:type==Airliner.B733?ClMain:type==Airliner.B739?ErMain:(type==Airliner.A319||type==Airliner.A319Neo)?A319Main:type==Airliner.B737?SevenMain:type==Airliner.A321Xlr?XlrMain:LongBus(type)?AcfMain:IsAirbus(type)?3.35f:ShortBoeing(type)?Max8Main:Max9Main;
+    internal static float Center(Airliner type)=>type==Airliner.B752?Boeing757.Center:type==Airliner.B748?Intercontinental.Center:type==Airliner.B744?JumboModel.Center:type==Airliner.A318?A318Center:type==Airliner.B732?OriginalCenter:type==Airliner.B736?SixCenter:type==Airliner.B735?FiveCenter:type==Airliner.B734?FourCenter:type==Airliner.B733?ClCenter:type==Airliner.B739?ErCenter:(type==Airliner.A319||type==Airliner.A319Neo)?A319Center:type==Airliner.B737?SevenCenter:type==Airliner.A321Xlr?XlrCenter:LongBus(type)?AcfCenter:IsAirbus(type)?NeoCenter:ShortBoeing(type)?Max8Center:Max9Center;
+    internal static float NoseStation(Airliner type)=>type==Airliner.B752?Boeing757.NoseZ:type==Airliner.B748?Intercontinental.GearZ(0):type==Airliner.B744?JumboModel.NoseZ:type==Airliner.B732?OriginalNose:ClSeries(type)?ClNose:IsAirbus(type)?15.99f:BoeingNose;
+    internal static float MainStation(Airliner type)=>type==Airliner.B752?Boeing757.MainZ:type==Airliner.B748?Intercontinental.GearZ(1)-1.535f:type==Airliner.B744?1.98f:type==Airliner.A318?A318Main:type==Airliner.B732?OriginalMain:type==Airliner.B736?SixMain:type==Airliner.B735?FiveMain:type==Airliner.B734?FourMain:type==Airliner.B733?ClMain:type==Airliner.B739?ErMain:(type==Airliner.A319||type==Airliner.A319Neo)?A319Main:type==Airliner.B737?SevenMain:type==Airliner.A321Xlr?XlrMain:LongBus(type)?AcfMain:IsAirbus(type)?3.35f:ShortBoeing(type)?Max8Main:Max9Main;
     internal static float TakeoffThrust(Airliner type)
     {
         switch(type){
@@ -401,6 +404,7 @@ internal static class JetModel
             case Airliner.A320Ceo:return CeoThrust;
             case Airliner.B744:return JumboModel.Thrust;
             case Airliner.B748:return Intercontinental.Thrust;
+            case Airliner.B752:return 2*Boeing757.EngineRating;
             case Airliner.A321Xlr:return XlrThrust;
             case Airliner.A321Acf:return AcfThrust;
             case Airliner.A321Ceo:return ClassicThrust;
@@ -426,6 +430,7 @@ internal static class JetModel
             case Airliner.A320Ceo:return CeoSeats.Capacity;
             case Airliner.B744:return JumboSeats.Capacity;
             case Airliner.B748:return IntercontinentalSeats.Capacity;
+            case Airliner.B752:return Boeing757Seats.Capacity;
             case Airliner.A321Xlr:return XlrSeats.Capacity;
             case Airliner.A321Acf:return AcfSeats.Capacity;
             case Airliner.A321Ceo:return ClassicSeats.Capacity;
@@ -439,7 +444,7 @@ internal static class JetModel
             default:return 180;
         }
     }
-    internal static int FirstEconomy(Airliner type)=>type==Airliner.B748?IntercontinentalSeats.EconomyStart:type==Airliner.B744?JumboSeats.EconomyStart:type==Airliner.A321Xlr?XlrSeats.FirstEconomy:type==Airliner.B732?OriginalSeats.FirstEconomy:2+4*PremiumRows(type);
+    internal static int FirstEconomy(Airliner type)=>type==Airliner.B752?Boeing757Seats.ComfortStart:type==Airliner.B748?IntercontinentalSeats.EconomyStart:type==Airliner.B744?JumboSeats.EconomyStart:type==Airliner.A321Xlr?XlrSeats.FirstEconomy:type==Airliner.B732?OriginalSeats.FirstEconomy:2+4*PremiumRows(type);
     internal static int PremiumRows(Airliner type)=>type==Airliner.B744?16:type==Airliner.A321Xlr?7:type==Airliner.B732?4:type==Airliner.A320Neo||type==Airliner.A319Neo||type==Airliner.B739?0:ClSeries(type)||PlainNg(type)||IsShortBus(type)?2:ShortBoeing(type)||type==Airliner.A320Ceo?3:4;
     internal static float Center(bool airbus,bool max8,bool acf=false)=>Center(Resolve(null,airbus,max8,acf));
     internal static float NoseStation(bool airbus)=>NoseStation(airbus?Airliner.A320Neo:Airliner.Max9);
@@ -668,6 +673,7 @@ internal static class JetModel
         bool bus=IsAirbus(type);
         if(type==Airliner.B744)return JumboSeats.Eye(x,y,z);
         if(type==Airliner.B748)return JumboSeats.Eye(x,y,IntercontinentalSeats.ReferenceZ(z));
+        if(type==Airliner.B752)return Boeing757Seats.Clear(x,y,z);
         if(z>(bus?18.08f:16.95f)&&z<(bus?18.49f:17.36f)){
             int count=RaisedArm(type)?4:3;
             for(int i=0;i<count;i++)
@@ -739,6 +745,7 @@ internal static class JetModel
             case Airliner.A321Ceo:return ClassicSeats.Seat(index,out x,out z);
             case Airliner.B744:return JumboSeats.Seat(index,out x,out z);
             case Airliner.B748:return IntercontinentalSeats.Seat(index,out x,out z);
+            case Airliner.B752:return Boeing757Seats.Seat(index,out x,out z);
             case Airliner.A321Xlr:return XlrSeats.Seat(index,out x,out z);
             case Airliner.A321Acf:return AcfSeats.Seat(index,out x,out z);
             case Airliner.Max8:return MaxEightSeats.Seat(index,out x,out z);
@@ -753,6 +760,7 @@ internal static class JetModel
         if(index<2||index>=Capacity(type))return "";
         if(type==Airliner.B744)return JumboSeats.Label(index);
         if(type==Airliner.B748)return IntercontinentalSeats.Label(index);
+        if(type==Airliner.B752)return Boeing757Seats.Label(index);
         if(type==Airliner.A321Xlr)return XlrSeats.Number(index).ToString()+XlrSeats.Letter(index);
         if(type==Airliner.B732)return (1+OriginalSeats.RowOf(index)).ToString()+OriginalSeats.Letter(index);
         if(type==Airliner.B736)return (1+SixSeats.RowOf(index)).ToString()+SixSeats.Letter(index);
@@ -847,7 +855,7 @@ internal static class JetModel
     static readonly string[] boeingExits={"L1","L2","R1","R2"},airbusExits={"1L","4L","1R","4R"};
     static readonly string[] jumboExits={"1L","2L","1R","2R","3L","4L","5L","3R","4R","5R"};
     internal static bool IsJumbo(Airliner type)=>type==Airliner.B744||type==Airliner.B748;
-    internal static string[] EntryNames(Airliner type)=>IsJumbo(type)?jumboExits:IsAirbus(type)?airbusExits:boeingExits;
+    internal static string[] EntryNames(Airliner type)=>type==Airliner.B752?Boeing757.Doors:IsJumbo(type)?jumboExits:IsAirbus(type)?airbusExits:boeingExits;
     // Bits 0..3 map to L1, L2, R1 and R2. A negative mask is a linked-door save.
     internal static int EntryMask(int stored,bool legacyOpen) =>
         stored<0 ? (legacyOpen?15:0) : stored&15;
@@ -879,7 +887,7 @@ internal static class JetModel
     internal const float BodyDrag=.021f;
     // Approximate changes in barrel friction from pi*D*deltaLength*Cf/S
     // with Cf ~0.003. Use the shorter plain-tip span for induced drag.
-    static float Parasite(Airliner type)=>type==Airliner.B744?JumboModel.BodyDrag:type==Airliner.B732?.0215f:ClSeries(type)?ClCd0:LongBus(type)?BodyDrag+.0021f:
+    static float Parasite(Airliner type)=>type==Airliner.B752?Boeing757.BodyDrag:type==Airliner.B744?JumboModel.BodyDrag:type==Airliner.B732?.0215f:ClSeries(type)?ClCd0:LongBus(type)?BodyDrag+.0021f:
         type==Airliner.A318?BodyDrag-.00185f:(type==Airliner.A319||type==Airliner.A319Neo)?BodyDrag-.00113f:type==Airliner.B736?BodyDrag-.00233f:type==Airliner.B737?BodyDrag-.00166f:BodyDrag;
     internal static float DragCredit(bool replaced,float load,float opposingKn,bool acf=false)=>
         DragCredit(replaced,load,opposingKn,acf?Airliner.A321Acf:Airliner.Max9);

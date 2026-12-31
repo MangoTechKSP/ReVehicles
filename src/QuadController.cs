@@ -13,7 +13,7 @@ public sealed partial class RVJet
     readonly float[] quadForce=new float[4];
     readonly double[] quadDemand=new double[4];
     float quadCas,quadMach;
-    float FlapCommand=>IsJumbo?JumboModel.FlapTarget(detent):airbus?detent*.25f:JetModel.FlapTarget(detent);
+    float FlapCommand=>IsJumbo||Is757?JumboModel.FlapTarget(detent):airbus?detent*.25f:JetModel.FlapTarget(detent);
 
     void RestoreQuad(Jet jet)
     {
