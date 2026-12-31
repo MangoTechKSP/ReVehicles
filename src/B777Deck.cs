@@ -10,6 +10,7 @@ internal sealed partial class Jet
     void FlightDeck77w()
     {
         var deck=Begin("777 flight deck",cabin,Vector3.zero);
+        deck.localPosition=DeckOffset;
         cockpitFinish=true;
         float z=Boeing777Seats.PilotZ;
         Box(0x414951,V(0,Boeing777.Floor-.022f,33.106f),V(3.61f,.063f,2.46f));

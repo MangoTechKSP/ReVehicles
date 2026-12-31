@@ -7,7 +7,8 @@ internal sealed partial class Jet
     readonly Material[] hot77w=new Material[2];
     readonly float[] angle77w=new float[2],temperature77w=new float[2];
 
-    static Vector3 Lip77w(int side)=>V(side*Boeing777.EngineX,Boeing777.EngineY,Boeing777.Z(Boeing777.EngineStation));
+    Vector3 Lip77w(int side)=>V(side*Boeing777.EngineX,short777?Boeing772.EngineY:Boeing777.EngineY,
+        short777?Boeing772.Z(Boeing772.EngineStation):Boeing777.Z(Boeing777.EngineStation));
     static readonly float[,] ge90Profile={
         {0,1.777f},{.104f,1.867f},{.313f,1.938f},{.639f,1.982f},
         {1.227f,1.98f},{2.00f,1.957f},{2.86f,1.917f},{3.66f,1.883f},
@@ -123,7 +124,7 @@ internal sealed partial class Jet
         for(int i=0;i<2;i++){
             if(!fans77w[i])continue;
             float rpm=N1757[i];
-            angle77w[i]=Mathf.Repeat(angle77w[i]+rpm*6*2355*Mathf.Max(0,dt),360);
+            angle77w[i]=Mathf.Repeat(angle77w[i]+rpm*6*(short777?2900:2355)*Mathf.Max(0,dt),360);
             fans77w[i].localRotation=Quaternion.Euler(0,0,angle77w[i]);
             float heat=JetModel.Approach(temperature77w[i],rpm*rpm,dt,rpm>.30f?9:19);
             if(Mathf.Abs(heat-temperature77w[i])>.0001f){

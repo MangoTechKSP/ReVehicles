@@ -43,7 +43,7 @@ internal sealed partial class Jet
     internal void ResetContacts(float dt)
     {
         if(jumbo){JumboResetContacts(dt);return;}
-        if(b77w){ClearGearContacts77w(dt);return;}
+        if(b777){ClearGearContacts77w(dt);return;}
         if(sevenFiftySeven||b767){Reset757Contacts(dt);return;}
         for(int i=0;i<3;i++){
             spin[i]=Mathf.Repeat(spin[i]+rate[i]*dt,360);
@@ -207,7 +207,7 @@ internal sealed partial class Jet
             return;
         }
         if(cabin&&cabin.gameObject.activeInHierarchy)JumboStepBins(dt);
-        if(b77w){
+        if(b777){
             PoseGear77w(gear,dt);
             PoseSurfaces77w(roll,pitch,yaw,flap,spoiler,wings,dt);
             if(cabin&&cabin.gameObject.activeInHierarchy){

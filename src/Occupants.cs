@@ -13,11 +13,12 @@ internal sealed partial class Jet
             for(int i=0;i<rows.Length-1;i++)rows[i]=cabin.Find("757 passenger seating section "+i);
             rows[rows.Length-1]=cabin.Find("757 passenger displays");
         }
-        if(rows==null&&b77w){
-            rows=new Transform[10];
-            for(int i=0;i<8;i++)rows[i]=cabin.Find("777 passenger seats "+i);
-            rows[8]=cabin.Find("777 passenger screens");
-            rows[9]=cabin.Find("777 suite privacy panels");
+        if(rows==null&&b777){
+            int sections=(JetModel.Capacity(type)-2+27)/28;
+            rows=new Transform[sections+(short777?1:2)];
+            for(int i=0;i<sections;i++)rows[i]=cabin.Find("777 passenger seats "+i);
+            rows[sections]=cabin.Find("777 passenger screens");
+            if(!short777)rows[sections+1]=cabin.Find("777 suite privacy panels");
         }
         if(rows==null&&b767){
             rows=new Transform[short767?6:7];

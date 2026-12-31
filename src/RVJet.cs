@@ -553,7 +553,7 @@ public sealed partial class RVJet : ModuleCommand
         runwaySpeed=IsJumbo||IsTwinBoeing||aircraft==Airliner.A321Xlr?0:float.PositiveInfinity;
         if(Airframe.Find(model,out var rig)){
             rig.ResetContacts(dt);
-            if(rig.jumbo||rig.b77w||rig.b767||rig.sevenFiftySeven||rig.plainNg||rig.er||rig.vintage||rig.neoSystems)rig.leverThrust=c.mainThrottle;
+            if(rig.jumbo||rig.b777||rig.b767||rig.sevenFiftySeven||rig.plainNg||rig.er||rig.vintage||rig.neoSystems)rig.leverThrust=c.mainThrottle;
         }
         if(gear>.99f&&IsJumbo){
             for(int i=0;i<5;i++)Wheel(rb,v,f,u,IsIntercontinental?Intercontinental.GearX(i):JumboModel.Track(i),
@@ -562,7 +562,7 @@ public sealed partial class RVJet : ModuleCommand
             float taxiSpeed=v.magnitude;
             float steer=Boeing777.NoseSteer(c.yaw,taxiSpeed);
             float rearSteer=Boeing777.RearSteer(steer);
-            Wheel(rb,v,f,u,0,Boeing777.NoseZ,Boeing777.NoseShare,steer,axle77w:0);
+            Wheel(rb,v,f,u,0,JetModel.NoseStation(aircraft),Boeing777.NoseShare,steer,axle77w:0);
             const float load=(1-Boeing777.NoseShare)/6f;
             for(int side=-1;side<=1;side+=2){
                 float track=side*Boeing777.MainTrack*.5f;
@@ -692,7 +692,7 @@ public sealed partial class RVJet : ModuleCommand
             rig.Ground763=rig.GroundSpoilers77w=groundSpoilers;
             if(Is777){
                 float pitch=JetModel.PitchDegrees(Vector3.Dot(f,vessel.upAxis));
-                rig.Rotation77w=groundSpoilers&&throttle>=.55f&&runwaySpeed>30?pitch:0;
+                rig.Rotation77w=!Is772&&groundSpoilers&&throttle>=.55f&&runwaySpeed>30?pitch:0;
             }
         }
         float port=Is777?Boeing777.Spoiler(spoiler,surfaceRoll,-1,groundSpoilers):Is767?Boeing767.Spoiler(spoiler,surfaceRoll,-1,groundSpoilers):IsTwinBoeing?Boeing757.Spoiler(spoiler,surfaceRoll,-1,groundSpoilers):JetModel.Spoiler(spoiler,surfaceRoll,-1);
@@ -702,7 +702,7 @@ public sealed partial class RVJet : ModuleCommand
         float liftSpoiler=aircraft==Airliner.A318?steep.AerodynamicFraction(symmetric):symmetric;
         float cl = IsJumbo?JumboModel.Lift(alpha,flap,liftSpoiler):Is777?Boeing777.Lift(alpha,flap,liftSpoiler):Is767?Boeing767.Lift(alpha,flap,liftSpoiler):IsTwinBoeing?Boeing757.Lift(alpha,flap,liftSpoiler):JetModel.Lift(alpha, highLift, liftSpoiler);
         float drag = IsJumbo?JumboModel.Drag(cl,flap,symmetric,gear,alpha,quadMach,IsIntercontinental):
-            Is777?Boeing777.Drag(cl,flap,symmetric,gear,alpha,mach757):Is767?Boeing767.Drag(cl,flap,symmetric,gear,alpha,mach757,Is762):
+            Is777?Boeing777.Drag(cl,flap,symmetric,gear,alpha,mach757,Is772):Is767?Boeing767.Drag(cl,flap,symmetric,gear,alpha,mach757,Is762):
             IsTwinBoeing?Boeing757.Drag(cl,flap,symmetric,gear,alpha,mach757,Is757Long):JetModel.Drag(cl, highLift, symmetric, gear, alpha,aircraft);
         if(aircraft==Airliner.A318)drag+=steep.ExtraDrag(symmetric);
         float lift = axialLoad * cl;

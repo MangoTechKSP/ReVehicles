@@ -1,5 +1,11 @@
 # Change log
 
+## 0.0.26-alpha.1 - Boeing 777-200ER
+
+- Add the shorter 777-200ER with the 60.93 m wing, two PW4090 engines and 25.88 m wheelbase.
+- Add 276 passenger positions in the United Polaris layout, with working seat screens, 112 opening overhead bins, four door pairs and eight deployable slides.
+- Give the 777-200ER EPR indications and variant-specific fuel and gear modeling. Improve leading-edge shading and stow the inboard spoilers on the side of an open wing exit on both 777s.
+
 ## 0.0.25-alpha.1 - Boeing 777-300ER
 
 - Add the 73.86 m 777-300ER with two GE90-115B engines, raked tips, individual high-lift surfaces and steerable six-wheel main trucks.

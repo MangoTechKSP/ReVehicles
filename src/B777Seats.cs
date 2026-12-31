@@ -84,7 +84,7 @@ internal sealed partial class Jet
     internal bool PickSuiteDoor77w(Ray ray,float limit,out int seat,out float distance)
     {
         seat=-1;distance=limit;
-        if(!b77w||!cabin)return false;
+        if(!b777||short777||!cabin)return false;
         for(int i=0;i<suite77w.Length;i++){
             var door=suite77w[i];
             if(!door.Leaf||!door.Leaf.gameObject.activeInHierarchy)continue;
@@ -96,7 +96,7 @@ internal sealed partial class Jet
         }
         return seat>=2;
     }
-    internal bool SuiteClosed77w(int seat)=>seat>=2&&seat<Boeing777Seats.Premium&&suite77w[seat-2].Close;
+    internal bool SuiteClosed77w(int seat)=>!short777&&seat>=2&&seat<Boeing777Seats.Premium&&suite77w[seat-2].Close;
     internal void ToggleSuite77w(int seat)
     {
         if(seat<2||seat>=Boeing777Seats.Premium)return;
@@ -118,11 +118,13 @@ internal sealed partial class Jet
         }
     }
 
+    bool SeatPosition777(int i,out float x,out float z)=>JetModel.Seat(type,i,out x,out z);
+
     void Seat77w(int i)
     {
-        Boeing777Seats.Seat(i,out float x,out float z);
-        bool premium=i<Boeing777Seats.Economy;
-        float floor=Floor77w(Boeing777.Station(z)),width=premium?.496f:.434f;
+        SeatPosition777(i,out float x,out float z);
+        bool premium=i<(short777?Boeing772Seats.Economy:Boeing777Seats.Economy);
+        float floor=Floor777(z,short777),width=premium?.496f:.434f;
         Vector3 P(float a,float y,float d)=>V(x+a,floor+y,z+d);
         var tilt=Quaternion.Euler(premium?-11:-8,0,0);
         for(int side=-1;side<=1;side+=2){
@@ -136,7 +138,7 @@ internal sealed partial class Jet
         WovenPad(premium?0x3b4755:0x3f4f64,P(0,.418f,.054f),Quaternion.Euler(-90,0,0),width,.455f,.105f,.052f,.008f);
         WovenPad(Cloth77w,P(0,.743f,-.218f),tilt,width,.658f,.138f,.056f,.011f,.058f);
         Upholstery(SeatShell77w,P(0,.725f,-.283f),tilt,width-.011f,.681f,.055f,.047f,.008f,.051f);
-        WovenPad(premium?0x66584f:0x555b69,P(0,1.048f,-.23f),tilt,width*.831f,.234f,.103f,.048f,.012f,.053f);
+        WovenPad(short777?(premium?0x584d6e:Boeing772Seats.Plus(i)?0x223656:0x626a74):premium?0x66584f:0x555b69,P(0,1.048f,-.23f),tilt,width*.831f,.234f,.103f,.048f,.012f,.053f);
         CastPanel(0xc4beb6,P(0,.582f,-.331f),V(width*.87f,.225f,.026f),tilt,.020f);
         Rod(0x777c79,P(-.051f,.701f,-.347f),P(.052f,.701f,-.347f),.008f,11);
         for(int i0=-3;i0<=3;i0++)
@@ -144,19 +146,19 @@ internal sealed partial class Jet
         Rod(0x7e8686,P(-width*.38f,.476f,-.36f),P(width*.38f,.476f,-.36f),.009f,12);
         if(premium)
             WovenPad(0x595950,P(0,.208f,.243f),Quaternion.Euler(28,0,0),.386f,.254f,.061f,.043f,.008f);
-        Legend(Boeing777Seats.Label(i),P(0,1.129f,-.308f),.025f,0xe0dacc);
+        Legend(JetModel.SeatLabel(type,i),P(0,1.129f,-.308f),.025f,0xe0dacc);
     }
 
     void Screen77w(int i)
     {
-        Boeing777Seats.Seat(i,out float x,out float z);
-        bool suite=i<Boeing777Seats.Premium,first=i<Boeing777Seats.Business;
-        float angle=Boeing777Seats.Yaw(i),width=first?.665f:suite?.489f:i<Boeing777Seats.Economy?.279f:.233f;
+        SeatPosition777(i,out float x,out float z);
+        bool suite=i<(short777?Boeing772Seats.Premium:Boeing777Seats.Premium),first=!short777&&i<Boeing777Seats.Business;
+        float angle=JetModel.SeatYaw(type,i),width=first?.665f:suite?.489f:i<(short777?Boeing772Seats.Economy:Boeing777Seats.Economy)?.279f:.233f;
         Quaternion yaw=Quaternion.Euler(0,angle,0);
-        float floor=Floor77w(Boeing777.Station(z));
+        float floor=Floor777(z,short777);
         Vector3 center=V(x,floor+(first?1.112f:suite?.983f:.881f),z)+yaw*V(0,0,first?1.046f:suite?.804f:.415f);
-        for(int j=i-1;!suite&&j>=Boeing777Seats.Premium;j--){
-            Boeing777Seats.Seat(j,out float from,out float prior);
+        for(int j=i-1;!suite&&j>=(short777?Boeing772Seats.Premium:Boeing777Seats.Premium);j--){
+            SeatPosition777(j,out float from,out float prior);
             if(prior-z>1.24f)break;
             if(prior-z<.61f||Mathf.Abs(from-x)>.017f)continue;
             center=V(x,floor+.908f,prior-.369f);

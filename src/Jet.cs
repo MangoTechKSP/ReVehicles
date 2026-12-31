@@ -53,9 +53,9 @@ internal sealed partial class Jet
         neo=JetModel.IsAirbus(type);
         max8=type==Airliner.Max8;
         loft=vintage||six?ClSections():MaxSections(AftShift);
-        root=new GameObject(b77w?"777-300ER":short767?"767-200ER":b767?"767-300ER":long757?"757-300":sevenFiftySeven?"757-200":intercontinental?"747-8 Intercontinental":jumbo?"747-400":original?"737-200 Advanced":six?"737-600":cl500?"737-500":cl400?"737-400":cl300?"737-300":classic?"A321-231":er?"737-900ER":a318?"A318-112":a319n?"A319-151N":a319?"A319-112":seven?"737-700":ceo?"A320-214":xlr?"A321XLR":acf?"A321neo":neo?"A320neo":ng?"737-800":max8?"737-8":"737-9").transform;
+        root=new GameObject(b777?JetModel.Title(type):short767?"767-200ER":b767?"767-300ER":long757?"757-300":sevenFiftySeven?"757-200":intercontinental?"747-8 Intercontinental":jumbo?"747-400":original?"737-200 Advanced":six?"737-600":cl500?"737-500":cl400?"737-400":cl300?"737-300":classic?"A321-231":er?"737-900ER":a318?"A318-112":a319n?"A319-151N":a319?"A319-112":seven?"737-700":ceo?"A320-214":xlr?"A321XLR":acf?"A321neo":neo?"A320neo":ng?"737-800":max8?"737-8":"737-9").transform;
         root.SetParent(parent,false);
-        if(b77w){
+        if(b777){
             Body77w();
             WingRootFairing77w();
             for(int side=-1;side<=1;side+=2)Wing77w(side);
@@ -119,8 +119,8 @@ internal sealed partial class Jet
     {
         if(cabin)return;
         cabin=Begin("Cabin",root,Vector3.zero);
-        if(jumbo){JumboCabin();JumboDisplays();JumboDeck();JumboBulkhead();}else if(b77w)Cabin77w();else if(b767)Cabin763();else if(sevenFiftySeven)Cabin757();else if(classic)ClassicCabin();else if(xlr)XlrCabin();else if(acf)AcfCabin();else if(neo)AirbusCabin();else Interior();
-        int lightCount=jumbo?23:b77w?22:short767?14:b767?16:long757?15:sevenFiftySeven?13:a318||original||six||cl500?7:cl400?9:er?11:(a319||a319n)?8:(seven||cl300)?8:longBus?12:10;
+        if(jumbo){JumboCabin();JumboDisplays();JumboDeck();JumboBulkhead();}else if(short777)Cabin772();else if(b777)Cabin77w();else if(b767)Cabin763();else if(sevenFiftySeven)Cabin757();else if(classic)ClassicCabin();else if(xlr)XlrCabin();else if(acf)AcfCabin();else if(neo)AirbusCabin();else Interior();
+        int lightCount=jumbo?23:short777?18:b777?22:short767?14:b767?16:long757?15:sevenFiftySeven?13:a318||original||six||cl500?7:cl400?9:er?11:(a319||a319n)?8:(seven||cl300)?8:longBus?12:10;
         for(int i=0;i<lightCount;i++){
             var lamp=new GameObject("Indirect light").AddComponent<Light>();
             lamp.transform.SetParent(cabin,false);
@@ -130,15 +130,15 @@ internal sealed partial class Jet
                 float start=long757?45.8f:38.6f;
                 lamp.transform.localPosition=V(0,deck?1.31f:1.51f,Z757(deck?2.65f:start-3.1f*i));
             }
-            if(b77w)lamp.transform.localPosition=i==21?V(0,1.47f,Boeing777.Z(3.17f)):
-                V(0,1.54f,Boeing777.Z(62.46f-i*2.83f));
+            if(b777)lamp.transform.localPosition=i==lightCount-1?V(0,1.47f,Z777(3.17f)):
+                V(0,1.54f,Z777((short777?51.47f:62.46f)-i*2.83f));
             if(b767)lamp.transform.localPosition=i==lightCount-1?V(0,1.27f,Z763(2.70f)):V(0,1.51f,Z763((short767?37.9f:44.2f)-i*2.80f));
             if(jumbo)lamp.transform.localPosition=i<17?V(0,1.78f,JumboZ(JumboDatum-31.35f+i*3.31f)):
                 V(0,4.15f,JumboZ(JumboDatum-28.52f+(i-17)*3.52f));
             lamp.range=jumbo?5.7f:4.8f;lamp.intensity=1.34f;lamp.color=new Color(.75f,.855f,1);
             lamp.renderMode=LightRenderMode.ForceVertex;
         }
-        if(!neo&&!jumbo&&!sevenFiftySeven&&!b767&&!b77w)DeckMotion();
+        if(!neo&&!jumbo&&!sevenFiftySeven&&!b767&&!b777)DeckMotion();
         BuildDeckDoor();
         Flush();cockpitFinish=false;
         if(!jumbo&&JumboBinCount>0)JumboFinishBins(0,upperCabin?upperCabin:cabin);
@@ -199,7 +199,7 @@ internal sealed partial class Jet
         if(vertices.Count==0)return;
         if(cabin&&current.IsChildOf(cabin)){
             if(b767)FitCabin763();
-            else if(b77w)FitCabin77w();
+            else if(b777)FitCabin77w();
         }
         var mesh=new Mesh {name=current.name, indexFormat=vertices.Count<65535?IndexFormat.UInt16:IndexFormat.UInt32};
         mesh.SetVertices(vertices);

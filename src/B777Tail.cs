@@ -2,20 +2,20 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
-    static Vector3 Stab77w(int side,float distance,float t,float face)
+    Vector3 Stab777(int side,float distance,float t,float face)
     {
         float span=distance/10.765f;
         float lead=Mathf.Lerp(61.88f,70.21f,span),chord=Mathf.Lerp(10.06f,3.17f,span);
         float thickness=chord*Mathf.Lerp(.105f,.061f,span)*2.19f*Mathf.Sqrt(t)*(1-t);
-        return V(side*distance,1.595f+.853f*span+face*thickness,Boeing777.Z(lead+t*chord));
+        return V(side*distance,1.595f+.853f*span+face*thickness,Z777(ShortStation777(lead+t*chord)));
     }
-    static Vector3 Fin77w(float height,float t,float face)
+    Vector3 Fin77w(float height,float t,float face)
     {
         float lead=55.49f+15.22f*height-1.74f*Mathf.Pow(Mathf.Clamp01(1-2.8f*height),1.8f);
         float back=Mathf.Lerp(69.21f,73.86f,height);
-        float y=Mathf.Lerp(2.754f,Boeing777.Ground+Boeing777.Height,height);
+        float y=Mathf.Lerp(2.754f,Boeing777.Ground+(short777?Boeing772.Height:Boeing777.Height),height);
         float thickness=(back-lead)*Mathf.Lerp(.105f,.058f,height)*2.26f*Mathf.Sqrt(t)*(1-t);
-        return V(face*thickness,y,Boeing777.Z(Mathf.Lerp(lead,back,t)));
+        return V(face*thickness,y,Z777(ShortStation777(Mathf.Lerp(lead,back,t))));
     }
     void Tail77w()
     {
@@ -23,13 +23,13 @@ internal sealed partial class Jet
         for(int side=-1;side<=1;side+=2){
             Begin("777 stabilizer torque box "+side,root,Vector3.zero);
             for(int face=-1;face<=1;face+=2)
-                Grid(Al,45,32,(u,v)=>Stab77w(side,10.765f*u,stabHinge*v,face),side!=face);
-            Grid(0x7c8894,43,5,(u,v)=>Stab77w(side,10.765f*u,stabHinge,2*v-1),side>0);
-            var hinge=Stab77w(side,1.812f,stabHinge,0);
-            JointWing77w("777 elevator "+side,root,Vector3.zero,hinge,Stab77w(side,10.702f,stabHinge,0),
+                Grid(Al,45,32,(u,v)=>Stab777(side,10.765f*u,stabHinge*v,face),side!=face);
+            Grid(0x7c8894,43,5,(u,v)=>Stab777(side,10.765f*u,stabHinge,2*v-1),side>0);
+            var hinge=Stab777(side,1.812f,stabHinge,0);
+            JointWing77w("777 elevator "+side,root,Vector3.zero,hinge,Stab777(side,10.702f,stabHinge,0),
                 side,Surface77w.Elevator);
             foreach(int face in new[]{-1,1})
-                Grid(0xbcc3c9,38,19,(u,v)=>Stab77w(side,Mathf.Lerp(1.81f,10.72f,u),
+                Grid(0xbcc3c9,38,19,(u,v)=>Stab777(side,Mathf.Lerp(1.81f,10.72f,u),
                     Mathf.Lerp(stabHinge+.003f,1,v),face),side!=face);
         }
 

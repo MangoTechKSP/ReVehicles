@@ -14,13 +14,16 @@ internal sealed partial class Jet
     readonly Truck77w[] trucks77w=new Truck77w[3];
     internal float Rotation77w;
 
+    float TireRadius777(bool nose)=>short777?(nose?Boeing772.NoseRadius:Boeing772.MainRadius):
+        nose?Boeing777.NoseRadius:Boeing777.MainRadius;
+
     void Gear77w()
     {
         for(int i=0;i<3;i++){
             int side=i-1;
             bool nose=side==0;
-            float radius=nose?Boeing777.NoseRadius:Boeing777.MainRadius;
-            var wheel=V(side*Boeing777.MainTrack*.5f,Boeing777.Ground+radius,nose?Boeing777.NoseZ:Boeing777.MainZ);
+            float radius=TireRadius777(nose);
+            var wheel=V(side*Boeing777.MainTrack*.5f,Boeing777.Ground+radius,nose?JetModel.NoseStation(type):Boeing777.MainZ);
             var pivot=V(wheel.x,nose?-2.392f:-1.616f,wheel.z+(nose?-.129f:.254f));
             var gear=trucks77w[i]=new Truck77w{Side=side,Wheel=wheel,Pivot=pivot};
             Well77w(gear);
@@ -68,7 +71,7 @@ internal sealed partial class Jet
                 Wheels77w(axle,nose,radius);
             }
             gear.LeverLug=pivot+V(0,-.57f,.56f);
-            if(!nose){
+            if(!nose&&!short777){
                 gear.Lever=Begin("777 semi-lever cylinder "+side,gear.Strut,pivot,pivot);
                 Rod(Al,pivot,pivot+Vector3.right,.121f,23);
                 gear.Rod=Begin("777 polished semi-lever ram "+side,gear.Strut,pivot,pivot);
@@ -85,7 +88,7 @@ internal sealed partial class Jet
     void Wheels77w(Vector3 axle,bool nose,float radius)
     {
         float center=nose?Boeing777.NoseHalfWheels:Boeing777.MainHalfWheels;
-        float width=nose?.22225f:.2667f;
+        float width=short777?(nose?.2159f:.254f):nose?.22225f:.2667f;
         Rod(Al,axle-V(center+.14f,0,0),axle+V(center+.14f,0,0),nose?.109f:.164f,24);
         for(int side=-1;side<=1;side+=2){
             var wheel=axle+V(side*center,0,0);
@@ -136,7 +139,7 @@ internal sealed partial class Jet
     void Well77w(Truck77w gear)
     {
         bool nose=gear.Side==0;int s=gear.Side;
-        float near=Boeing777.Z(nose?3.44f:34.49f),far=Boeing777.Z(nose?7.22f:39.81f),z=(near+far)*.5f;
+        float near=Z777(nose?3.44f:WingStation777(34.49f)),far=Z777(nose?7.22f:WingStation777(39.81f)),z=(near+far)*.5f;
         float a=nose?-.823f:s*.435f,b=nose?.823f:s*3.440f;
         float ceiling=nose?-1.79f:-1.23f,bottom=nose?-2.729f:-3.095f;
         float center=(a+b)*.5f,width=Mathf.Abs(b-a);
@@ -198,13 +201,15 @@ internal sealed partial class Jet
                 float tilt=Mathf.Lerp(-29,-Mathf.Max(pitch,rotation),sweep);
                 gear.Bogie.localRotation=Quaternion.Euler(tilt,0,0);
                 gear.RearYoke.localRotation=Quaternion.Euler(0,gear.Steer*sweep,0);
-                var anchor=gear.LeverLug-gear.Pivot;
-                var pin=gear.Oleo.localPosition+gear.Bogie.localRotation*V(0,.229f,1.06f);
-                var sliding=Vector3.Lerp(anchor,pin,.64f);
-                JumboAim(gear.Lever,anchor,sliding,true);
-                JumboAim(gear.Rod,sliding,pin,true);
+                if(gear.Lever){
+                    var anchor=gear.LeverLug-gear.Pivot;
+                    var pin=gear.Oleo.localPosition+gear.Bogie.localRotation*V(0,.229f,1.06f);
+                    var sliding=Vector3.Lerp(anchor,pin,.64f);
+                    JumboAim(gear.Lever,anchor,sliding,true);
+                    JumboAim(gear.Rod,sliding,pin,true);
+                }
             }
-            float radius=nose?Boeing777.NoseRadius:Boeing777.MainRadius;
+            float radius=TireRadius777(nose);
             for(int j=0;j<(nose?1:3);j++){
                 gear.Spin[j]=Mathf.Repeat(gear.Spin[j]+gear.Rolling[j]*Mathf.Rad2Deg/radius*Mathf.Max(0,dt),360);
                 gear.Rolling[j]=Mathf.MoveTowards(gear.Rolling[j],0,Mathf.Max(0,dt)*(travel<.86f?63:2.2f));

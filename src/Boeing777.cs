@@ -58,10 +58,11 @@ internal static class Boeing777
         float limit=demand>=0?MaxLift(flap):1.27f;
         return Math.Max(-limit,Math.Min(limit,demand))*(1-.68f*Unit(spoiler))/(1+.9f*Math.Max(0,Math.Abs(demand)-limit));
     }
-    internal static float Drag(float lift,float flap,float spoiler,float gear,float alpha,float mach)
+    internal static float Drag(float lift,float flap,float spoiler,float gear,float alpha,float mach,bool shorter=false)
     {
         float transonic=Math.Max(0,mach-.811f);
-        return BodyDrag+Area*lift*lift/((float)Math.PI*.847f*Span*Span)+Sample(flapDrag,flap)+
+        float span=shorter?Boeing772.Span:Span,area=shorter?Boeing772.Area:Area;
+        return (shorter?Boeing772.BodyDrag:BodyDrag)+area*lift*lift/((float)Math.PI*.847f*span*span)+Sample(flapDrag,flap)+
             .128f*Unit(spoiler)+.034f*Unit(gear)+.44f*alpha*alpha+2.1f*transonic*transonic;
     }
     internal static int Vfe(float flap)=>vfe[Math.Max(0,Math.Min(6,(int)Math.Ceiling(6*Unit(flap)-.00001f)))];
@@ -84,13 +85,13 @@ internal static class Boeing777
     internal static float Thrust(float rpm,float rho,float mach)=>
         EngineRating*rpm*rpm*(float)Math.Pow(Unit(rho/1.225f),.81f)*(1-.24f*Unit(mach));
     internal static double Fuel(float thrust,float mach,float dt)=>thrust<=0||dt<=0?0:thrust*(.0084+.0068*Unit(mach))*dt/5;
-    internal static float Suspension(float share,float compression,float rate)
+    internal static float Suspension(float share,float compression,float rate,bool shorter=false)
     {
         if(share<=0||compression<=0)return 0;
-        const float dry=Dry*9.81f;
-        float spring=compression<.135f?dry*compression/.135f:dry+(Ramp-Dry)*9.81f*(compression-.135f)/.205f;
+        float dry=(shorter?Boeing772.Dry:Dry)*9.81f,ramp=(shorter?Boeing772.Ramp:Ramp)*9.81f;
+        float spring=compression<.135f?dry*compression/.135f:dry+(ramp-dry)*(compression-.135f)/.205f;
         float beyond=Math.Max(0,compression-.34f);
-        return share*Math.Max(0,Math.Min(3.6f*Ramp*9.81f,spring+11100*beyond+23200*beyond*beyond-1230*rate));
+        return share*Math.Max(0,Math.Min(3.6f*ramp,spring+11100*beyond+23200*beyond*beyond-1230*rate));
     }
     internal static float NoseSteer(float input,float speed)
     {

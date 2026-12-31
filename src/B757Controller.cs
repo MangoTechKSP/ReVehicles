@@ -2,12 +2,13 @@ using UnityEngine;
 
 public sealed partial class RVJet
 {
-    bool Is777=>aircraft==Airliner.B77W;
+    bool Is777=>JetModel.Is777(aircraft);
+    bool Is772=>aircraft==Airliner.B772;
     bool Is762=>aircraft==Airliner.B762;
     bool Is767=>JetModel.Is767(aircraft);
     bool IsTwinBoeing=>JetModel.Is757(aircraft)||Is767||Is777;
     bool Is757Long=>aircraft==Airliner.B753;
-    int ExitMask757=>Is757Long?4095:Is777?1023:Is762?63:255;
+    int ExitMask757=>Is757Long?4095:aircraft==Airliner.B77W?1023:Is762?63:255;
     [KSPField(isPersistant=true)] public int cutoff757;
     [KSPField(isPersistant=true)] public float spool757L,spool757R;
     [KSPField(isPersistant=true)] public float overwing753L1,overwing753L2,overwing753R1,overwing753R2;
@@ -48,7 +49,7 @@ public sealed partial class RVJet
         doorL4=Move(doorL4,5);
         doorL5=Move(doorL5,6);
         doorR3=Move(doorR3,7);
-        if(Is777){
+        if(aircraft==Airliner.B77W){
             doorR4=Move(doorR4,8);
             doorR5=Move(doorR5,9);
         }
@@ -82,8 +83,8 @@ public sealed partial class RVJet
             bool available=engine&&(cutoff757&(1<<i))==0;
             float rpm=JumboModel.Spool(i+1,i==0?spool757L:spool757R,available,throttle,dt);
             if(i==0)n1Left=rpm;else n1Right=rpm;
-            force757[i]=available?(Is777?Boeing777.Thrust(rpm,rho,mach757):Is767?Boeing767.Thrust(rpm,rho,mach757,Is762):Boeing757.Thrust(rpm,rho,mach757,Is757Long)):0;
-            demand757[i]=Is777?Boeing777.Fuel(force757[i],mach757,dt):Is767?Boeing767.Fuel(force757[i],mach757,dt):Boeing757.Fuel(force757[i],mach757,dt);
+            force757[i]=available?(Is772?Boeing772.Thrust(rpm,rho,mach757):Is777?Boeing777.Thrust(rpm,rho,mach757):Is767?Boeing767.Thrust(rpm,rho,mach757,Is762):Boeing757.Thrust(rpm,rho,mach757,Is757Long)):0;
+            demand757[i]=Is772?Boeing772.Fuel(force757[i],mach757,dt):Is777?Boeing777.Fuel(force757[i],mach757,dt):Is767?Boeing767.Fuel(force757[i],mach757,dt):Boeing757.Fuel(force757[i],mach757,dt);
             total+=demand757[i];
         }
         spool757L=n1Left;spool757R=n1Right;

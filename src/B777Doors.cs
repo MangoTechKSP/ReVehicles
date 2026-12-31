@@ -5,15 +5,15 @@ internal sealed partial class Jet
     readonly Transform[] doorUpper77w=new Transform[10],doorLower77w=new Transform[10];
     readonly Vector3[] doorPivot77w=new Vector3[10];
     internal Vector3 DoorPanel77w(int index)=>entry77w[index].localPosition;
-    internal Vector3 EntrySill77w(int index)=>Skin77w(Boeing777.Side(index),Boeing777.Entry(index),Boeing777.Sill(index));
+    internal Vector3 EntrySill77w(int index)=>BodySkin777(ExitSide777(index),ExitStation777(index),ExitSill777(index));
 
     void Door77w(int index)
     {
-        int side=Boeing777.Side(index);
-        float station=Boeing777.Entry(index),sill=Boeing777.Sill(index);
+        int side=ExitSide777(index);
+        float station=ExitStation777(index),sill=ExitSill777(index);
         const float half=Boeing777.DoorWidth*.5f,height=Boeing777.DoorHeight;
-        string name=Boeing777.Doors[index];
-        Vector3 Point(float travel,float y,float depth)=>Skin77w(side,station+travel,sill+y,depth);
+        string name=(short777?Boeing772.Doors:Boeing777.Doors)[index];
+        Vector3 Point(float travel,float y,float depth)=>BodySkin777(side,station+travel,sill+y,depth);
         Begin("777 double seal "+name,root,Vector3.zero);
         foreach(int edge in new[]{-1,1}){
             Grid(SkinPaint,3,21,(u,v)=>Point(edge*(half+.037f*u),height*v,0),side<0);
@@ -56,7 +56,7 @@ internal sealed partial class Jet
         CastPanel(0x7a848a,outerHandle,V(.031f,.191f,.149f),Quaternion.identity,.012f);
         Rod(Al,outerHandle+V(side*.016f,-.061f,0),outerHandle+V(side*.016f,.062f,0),.015f,13);
         var pack=Point(0,.279f,.177f);
-        if(!Boeing777.WingExit(index)){
+        if(!WingExit777(index)){
             CastPanel(0xc3c9ca,pack,V(.273f,.460f,.881f),Quaternion.identity,.058f);
             Box(0xa88242,pack+V(-side*.138f,.107f,.22f),V(.009f,.044f,.205f));
             for(int s=-1;s<=1;s+=2)
@@ -86,7 +86,7 @@ internal sealed partial class Jet
         travel=Mathf.Clamp01(travel);
         if(entryTravel77w[index]==travel)return;
         entryTravel77w[index]=travel;
-        int side=Boeing777.Side(index);
+        int side=ExitSide777(index);
         float unlatch=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.24f,travel));
         float swing=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.23f,.70f,travel));
         float forward=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.46f,1,travel));

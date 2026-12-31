@@ -11,7 +11,7 @@ internal sealed partial class Jet
     float NeoMain=>JetModel.MainStation(type);
     internal float FrontDoor=>jumbo?JumboExitZ(0):six||vintage?SevenSeats.ForwardLeft:classic?ClassicSeats.FrontDoor:er?ErSeats.ForwardLeft:neo?16.02f:shortBoeing?MaxEightSeats.ForwardLeft:15;
     internal float RearDoor=>jumbo?JumboExitZ(1):original?OriginalSeats.RearDoor:six?SixSeats.RearDoor:cl500?FiveSeats.RearDoor:cl400?FourSeats.RearDoor:classic?ClassicSeats.RearDoor:er?ErSeats.RearDoor:a318?A318Seats.RearDoor:a319n?Neo19Seats.RearDoor:a319?A319Seats.RearDoor:(seven||clSeries)?SevenSeats.RearDoor:acf?AcfSeats.RearDoor:neo?-8.47f:shortBoeing?MaxEightSeats.RearDoor:-13;
-    internal Vector3 DeckOffset=>neo?V(0,-.34f,1.13f):Vector3.zero;
+    internal Vector3 DeckOffset=>short777?V(0,0,-Boeing772.ForePlug):neo?V(0,-.34f,1.13f):Vector3.zero;
     internal float DoorStation(int index)=>jumbo?JumboExitZ(index):er&&index==2?ErSeats.ForwardRight:(plainNg||vintage)&&index==2?SevenSeats.ForwardRight:shortBoeing&&index==2?MaxEightSeats.ForwardRight:index%2==0?FrontDoor:RearDoor;
     static readonly float[,] neoTaper={
         {-16.51f,.116f,.128f,1.06f},{-16.18f,.258f,.224f,1.02f},

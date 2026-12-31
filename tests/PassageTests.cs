@@ -189,33 +189,37 @@ internal static class PassageTests
         Console.WriteLine(JetModel.Title(type)+": "+(capacity-2)+" stand points, two continuous aisles, cross-cabin routes and flight deck access.");
     }
 
-    static void Walk777()
+    static void Walk777(Airliner type)
     {
-        const Airliner type=Airliner.B77W;
+        bool shorter=type==Airliner.B772;
+        int capacity=JetModel.Capacity(type);
         var door=new DeckPassage(type);
-        float vestibule=Boeing777.Z(6.74f);
+        float Z(float d)=>shorter?Boeing772.Z(d):Boeing777.Z(d);
+        float front=shorter?6.75f:6.74f,vestibule=Z(front),pilot=shorter?Boeing772.PilotZ:Boeing777Seats.PilotZ;
         Walk(type,door,vestibule,door.StandZ,.91f,3.1f,20,true);
         Walk(type,door,door.StandZ,vestibule,.91f,3.1f,20,true);
         Motion(type,door,.91f);
         foreach(int hz in new[]{20,30,60,120}){
-            float y=Walk(type,door,vestibule,33.21f,.91f,3.1f,hz);
-            Walk(type,door,33.21f,vestibule,y,3.1f,hz);
+            float y=Walk(type,door,vestibule,pilot,.91f,3.1f,hz);
+            Walk(type,door,pilot,vestibule,y,3.1f,hz);
         }
+        float[] cross=shorter?new[]{6.75f,17.07f,36.33f,49.54f}:new[]{6.74f,17.07f,32.92f,46.46f,59.67f};
         for(int s=-1;s<=1;s+=2){
-            for(int i=0;i<=5650;i++){
-                float z=Boeing777.Z(6.74f+i*.01f);
+            int length=shorter?4561:5650;
+            for(int i=0;i<=length;i++){
+                float z=Z(front+i*.01f);
                 Require(JetModel.WalkClear(type,s*Boeing777Seats.AisleX,.94f,z),type,"cabin aisle "+z);
             }
-            foreach(float station in new[]{6.74f,17.07f,32.92f,46.46f,59.67f}){
-                float z=Boeing777.Z(station);
+            foreach(float station in cross){
+                float z=Z(station);
                 for(int i=0;i<117;i++)Require(JetModel.WalkClear(type,s*i*.01f,.94f,z),type,"crossing "+station);
             }
         }
-        for(int i=2;i<Boeing777Seats.Capacity;i++){
-            Boeing777Seats.Seat(i,out _,out float z);
-            Require(JetModel.WalkClear(type,Boeing777Seats.Aisle(i),.94f,z),type,"stand "+Boeing777Seats.Label(i));
+        for(int i=2;i<capacity;i++){
+            JetModel.Seat(type,i,out float x,out float z);
+            Require(JetModel.WalkClear(type,Math.Sign(x)*Boeing777Seats.AisleX,.94f,z),type,"stand "+JetModel.SeatLabel(type,i));
         }
-        Console.WriteLine("777-300ER: 212 stand points, two aisles, five crossings and flight deck access.");
+        Console.WriteLine(JetModel.Title(type)+": "+(capacity-2)+" stand points, two aisles, "+cross.Length+" crossings and flight deck access.");
     }
 
     internal static void Run()
@@ -226,7 +230,7 @@ internal static class PassageTests
                 JumboPassage(type);
                 continue;
             }
-            if(type==Airliner.B77W){Walk777();continue;}
+            if(JetModel.Is777(type)){Walk777(type);continue;}
             if(JetModel.Is767(type)){Walk767(type);continue;}
             aircraft++;
             var d = new DeckPassage(type);

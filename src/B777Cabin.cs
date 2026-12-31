@@ -10,49 +10,60 @@ internal sealed partial class Jet
         Matrix4x4 inv=matrix.inverse;
         for(int i=0;i<vertices.Count;i++){
             var p=matrix.MultiplyPoint3x4(vertices[i]);
-            float d=Boeing777.Station(p.z);
-            if(d>=6.28f&&d<=58&&Mathf.Abs(p.x)<2.43f&&p.y>=-.63f&&p.y<1.593f)continue;
-            float y=Mathf.Clamp(p.y,Profile77w(d,3)+.094f,Profile77w(d,4)-.094f);
-            float r=Skin77w(1,d,y,.112f).x;
+            float d=Station777(p.z);
+            if(d>=6.28f&&d<=(short777?46.6f:58)&&Mathf.Abs(p.x)<2.43f&&p.y>=-.63f&&p.y<1.593f)continue;
+            float y=Mathf.Clamp(p.y,BodyProfile777(d,3)+.094f,BodyProfile777(d,4)-.094f);
+            float r=BodySkin777(1,d,y,.112f).x;
             if(y!=p.y||Mathf.Abs(p.x)>r)
                 vertices[i]=inv.MultiplyPoint3x4(V(Mathf.Clamp(p.x,-r,r),y,p.z));
         }
     }
 
     internal static float Floor77w(float d)=>Boeing777.Floor+.18f*Mathf.InverseLerp(56.6f,59.67f,d);
-    internal static bool WithinCabin77w(Vector3 p)
+    internal static float Floor777(float z,bool shorter)=>shorter
+        ?Boeing777.Floor+.18f*Mathf.InverseLerp(47.90f,49.54f,Boeing772.Station(z)):Floor77w(Boeing777.Station(z));
+    float CabinFloor777(float station)=>Floor777(Z777(station),short777);
+
+    internal static bool WithinCabin77w(Vector3 p,bool shorter=false)
     {
-        float d=Boeing777.Station(p.z);
-        return p.y>=Profile77w(d,3)-.008f&&p.y<=Profile77w(d,4)+.008f&&Mathf.Abs(p.x)<=Skin77w(1,d,p.y,-.013f).x;
+        float station=shorter?Boeing772.Station(p.z):Boeing777.Station(p.z);
+        return p.y>=Profile77w(station,3,shorter)-.008f&&p.y<=Profile77w(station,4,shorter)+.008f&&
+            Mathf.Abs(p.x)<=Skin77w(1,station,p.y,-.013f,shorter).x;
+    }
+
+    void BuildFloor777(int segments)
+    {
+        Begin("777 passenger floor and cross-aisles",cabin,Vector3.zero);
+        for(int i=0;i<segments;i++){
+            float a=4.94f+i*.48f,b=a+.48f;
+            float f=CabinFloor777(a),g=CabinFloor777(b);
+            float x=BodySkin777(1,a,f,.13f).x,y=BodySkin777(1,b,g,.13f).x;
+            Panel(Carpet77w,V(-x,f,Z777(a)),V(x,f,Z777(a)),
+                V(y,g,Z777(b)),V(-y,g,Z777(b)));
+            for(int side=-1;side<=1;side+=2)
+                for(int edge=-1;edge<=1;edge+=2){
+                    float q=side*Boeing777Seats.AisleX+.286f*edge;
+                    Box(0x93918a,V(q,(f+g)*.5f+.013f,Z777((a+b)*.5f)),V(.012f,.019f,.479f));
+                }
+        }
+        for(int i=0;i<ExitCount777;i++){
+            float d=ExitStation777(i),floor=CabinFloor777(d);
+            int side=ExitSide777(i);
+            Box(0x8b9196,V(side*2.127f,floor+.019f,Z777(d)),V(1.68f,.034f,1.08f));
+            Legend("EXIT",V(side*2.21f,floor+2.121f,Z777(d)),.059f,Reading,0,side*90);
+        }
+        for(int side=-1;side<=1;side+=2)
+            CastPanel(PanelCabin77w,V(side*1.417f,.562f,passage.Wall),V(2.079f,2.10f,.077f),Quaternion.identity,.035f);
     }
 
     void Cabin77w()
     {
-        Begin("777 passenger floor and cross-aisles",cabin,Vector3.zero);
-        for(int i=0;i<122;i++){
-            float a=4.94f+i*.48f,b=a+.48f;
-            float f=Floor77w(a),g=Floor77w(b);
-            float x=Skin77w(1,a,f,.13f).x,y=Skin77w(1,b,g,.13f).x;
-            Panel(Carpet77w,V(-x,f,Boeing777.Z(a)),V(x,f,Boeing777.Z(a)),
-                V(y,g,Boeing777.Z(b)),V(-y,g,Boeing777.Z(b)));
-            for(int side=-1;side<=1;side+=2)
-                for(int edge=-1;edge<=1;edge+=2){
-                    float q=side*Boeing777Seats.AisleX+.286f*edge;
-                    Box(0x93918a,V(q,(f+g)*.5f+.013f,Boeing777.Z((a+b)*.5f)),V(.012f,.019f,.479f));
-                }
-        }
-        for(int i=0;i<Boeing777.Doors.Length;i++){
-            float d=Boeing777.Entry(i),floor=Floor77w(d);
-            int side=Boeing777.Side(i);
-            Box(0x8b9196,V(side*2.127f,floor+.019f,Boeing777.Z(d)),V(1.68f,.034f,1.08f));
-            Legend("EXIT",V(side*2.21f,floor+2.121f,Boeing777.Z(d)),.059f,Reading,0,side*90);
-        }
+        BuildFloor777(122);
         for(int side=-1;side<=1;side+=2){
-            CastPanel(PanelCabin77w,V(side*1.417f,.562f,passage.Wall),V(2.079f,2.10f,.077f),Quaternion.identity,.035f);
             for(int i=0;i<3;i++){
                 float d=i==0?12.90f:i==1?39.92f:44.63f;
-                CastPanel(PanelCabin77w,V(side*2.365f,.472f,Boeing777.Z(d)),V(.86f,1.981f,.084f),Quaternion.identity,.032f);
-                Rod(Al,V(side*1.942f,.11f,Boeing777.Z(d)+.011f),V(side*1.942f,1.26f,Boeing777.Z(d)+.011f),.014f,13);
+                CastPanel(PanelCabin77w,V(side*2.365f,.472f,Z777(d)),V(.86f,1.981f,.084f),Quaternion.identity,.032f);
+                Rod(Al,V(side*1.942f,.11f,Z777(d)+.011f),V(side*1.942f,1.26f,Z777(d)+.011f),.014f,13);
             }
         }
 
@@ -74,33 +85,20 @@ internal sealed partial class Jet
         Lav77w(1.94f,61.22f,90,false);
         Bar77w();
         for(int side=-1;side<=1;side+=2){
-            CeoJumpseat(side*2.239f,Boeing777.Z(7.33f),side>0);
-            CeoJumpseat(side*2.244f,Boeing777.Z(59.05f));
+            CeoJumpseat(side*2.239f,Z777(7.33f),side>0);
+            CeoJumpseat(side*2.244f,Z777(59.05f));
             Grid(PanelCabin77w,18,16,(u,v)=>{
-                var bound=Skin77w(side,Boeing777Seats.AftWall,Mathf.Lerp(-.37f,2.695f,v),.175f);
+                var bound=BodySkin777(side,Boeing777Seats.AftWall,Mathf.Lerp(-.37f,2.695f,v),.175f);
                 return V(bound.x*u,bound.y,bound.z);
             },side<0);
         }
 
-        upperCabin=Begin("777 cove lighting and ceiling",cabin,Vector3.zero);
-        for(int i=0;i<109;i++){
-            float d=6.57f+.483f*i,z=Boeing777.Z(d);
-            Grid(Liner77w,22,3,(u,v)=>{
-                float x=(2*u-1)*2.239f;
-                float crown=1.769f+.328f*Mathf.Clamp01(1-Mathf.Abs(x)/1.32f)-.239f*Mathf.Pow(Mathf.Abs(x)/2.24f,2.18f);
-                return V(x,crown,z-.483f*v);
-            },true);
-            for(int s=-1;s<=1;s+=2){
-                Box(Cove,V(s*1.503f,1.753f,z-.2415f),V(.109f,.041f,.482f));
-                Box(Diffuser,V(s*1.551f,1.724f,z-.2415f),V(.060f,.017f,.481f));
-                Box(0xc5c4bb,V(s*2.79f,.274f,z-.2415f),V(.171f,.048f,.483f));
-            }
-        }
+        BuildCeiling777(109);
         for(int side=-1;side<=1;side+=2){
             void Bays(float from,float to,int count,bool center)
             {
                 float width=(to-from)/count;
-                for(int i=0;i<count;i++)Locker77w(side,Boeing777.Z(from+(i+.5f)*width),width-.020f,center);
+                for(int i=0;i<count;i++)Locker77w(side,Z777(from+(i+.5f)*width),width-.020f,center);
             }
             Bays(7.68f,13.17f,4,false);
             Bays(13.60f,16.21f,2,false);
@@ -128,11 +126,29 @@ internal sealed partial class Jet
         FlightDeck77w();
     }
 
+    void BuildCeiling777(int sections)
+    {
+        upperCabin=Begin("777 cove lighting and ceiling",cabin,Vector3.zero);
+        for(int i=0;i<sections;i++){
+            float d=6.57f+.483f*i,z=Z777(d);
+            Grid(Liner77w,22,3,(u,v)=>{
+                float x=(2*u-1)*2.239f;
+                float crown=1.769f+.328f*Mathf.Clamp01(1-Mathf.Abs(x)/1.32f)-.239f*Mathf.Pow(Mathf.Abs(x)/2.24f,2.18f);
+                return V(x,crown,z-.483f*v);
+            },true);
+            for(int s=-1;s<=1;s+=2){
+                Box(Cove,V(s*1.503f,1.753f,z-.2415f),V(.109f,.041f,.482f));
+                Box(Diffuser,V(s*1.551f,1.724f,z-.2415f),V(.060f,.017f,.481f));
+                Box(0xc5c4bb,V(s*2.79f,.274f,z-.2415f),V(.171f,.048f,.483f));
+            }
+        }
+    }
+
     void Locker77w(int side,float z,float width,bool center)
     {
         int hand=center?-side:side;
         float x=center?.824f:1.506f,hinge=center?1.902f:1.764f,floor=center?1.575f:1.306f;
-        float back=center?side*.072f:Skin77w(side,Boeing777.Station(z)+width*.5f,hinge+.092f,.185f).x;
+        float back=center?side*.072f:BodySkin777(side,Station777(z)+width*.5f,hinge+.092f,.185f).x;
         Vector3 Leaf(float u,float v)=>V(side*x+hand*(center?.234f:.305f)*u*u,
             Mathf.Lerp(hinge,floor,u)+.021f*u*u,z+(v-.5f)*width);
         var grip=Leaf(.757f,.50f);
@@ -159,7 +175,7 @@ internal sealed partial class Jet
     void Galley77w(float x,float station,int carts,int direction)
     {
         var q=Quaternion.Euler(0,direction,0);
-        Vector3 P(float a,float y,float z)=>V(x,Floor77w(station),Boeing777.Z(station))+q*V(a,y,z);
+        Vector3 P(float a,float y,float z)=>V(x,CabinFloor777(station),Z777(station))+q*V(a,y,z);
         float w=carts*.347f+.202f;
         CastPanel(PanelCabin77w,P(0,1.142f,0),V(w,2.292f,.755f),q,.046f);
         CastPanel(0x8c8c86,P(0,1.052f,-.413f),V(w+.054f,.055f,.205f),q,.023f);
@@ -183,7 +199,7 @@ internal sealed partial class Jet
     void Lav77w(float x,float station,int direction,bool wide)
     {
         var q=Quaternion.Euler(0,direction,0);
-        Vector3 P(float a,float y,float z)=>V(x,Floor77w(station),Boeing777.Z(station))+q*V(a,y,z);
+        Vector3 P(float a,float y,float z)=>V(x,CabinFloor777(station),Z777(station))+q*V(a,y,z);
         float w=wide?1.66f:1.124f,d=wide?.632f:.491f;
         CastPanel(PanelCabin77w,P(0,1.076f,0),V(w,2.159f,2*d),q,.041f);
         CastPanel(0xd6d2c7,P(0,1.060f,-d-.012f),V(wide?1.06f:.796f,2.021f,.052f),q,.028f);
@@ -199,7 +215,7 @@ internal sealed partial class Jet
 
     void Bar77w()
     {
-        float z=Boeing777.Z(33.60f);
+        float z=Z777(33.60f);
         CastPanel(0x776c5e,V(0,.511f,z),V(1.283f,.129f,.781f),Quaternion.identity,.067f);
         CastPanel(0x917e69,V(0,.024f,z+.204f),V(1.191f,.884f,.411f),Quaternion.identity,.057f);
         CastPanel(0x596263,V(0,.565f,z+.274f),V(1.221f,.041f,.225f),Quaternion.identity,.019f);

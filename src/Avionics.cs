@@ -61,7 +61,7 @@ internal sealed partial class Jet
             }
             indices.AddRange(new[]{start,start+1,start+2,start,start+2,start+3});
         }
-        if(b77w)Maps77w(Screen);
+        if(b777)Maps77w(Screen);
         else if(b767)Maps763(Screen);
         else if(sevenFiftySeven)Maps757(Screen);
         else if(neo)AirbusScreens(Screen);
@@ -120,7 +120,7 @@ internal sealed partial class Jet
         Word(345,249,ap?"CMD":"OFF",ap?Cg:Ca,3);
         Word(444,306,dualVhf&&transmitTwo?"REVEHICLES   COM 2":"REVEHICLES   COM 1",Cw,2);
         Word(445,288,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Cc,2);
-        Word(445,271,enhancedDeck?CeoType+" "+CeoEngineType:ng?NgModel+" "+NgPowerplant:b77w?"777-300ER GE90-115B":short767?"767-200ER CF6-80C2":b767?"767-300ER CF6-80C2":sevenFiftySeven?(long757?"757-300     PW2043":"757-200     PW2037"):max8?"737-8      LEAP 1B":"737-9      LEAP 1B",Cg,2);
+        Word(445,271,enhancedDeck?CeoType+" "+CeoEngineType:ng?NgModel+" "+NgPowerplant:b777?(short777?"777-200ER PW4090":"777-300ER GE90-115B"):short767?"767-200ER CF6-80C2":b767?"767-300ER CF6-80C2":sevenFiftySeven?(long757?"757-300     PW2043":"757-200     PW2037"):max8?"737-8      LEAP 1B":"737-9      LEAP 1B",Cg,2);
         Word(445,251,"ATC        REQUEST",Cw,2);
         bool transit=indicatedGear>.001f && indicatedGear<.999f;
         bool cautionOn=caution=="GEAR" || indicatedDoor>.01f || transit || skidLamp;
@@ -143,7 +143,7 @@ internal sealed partial class Jet
             return;
         }
         for(int x=0;x<=(ng?0:960);x+=960){
-            int tape=(sevenFiftySeven||b767||b77w)||six||a318||neoSystems?Mathf.Clamp(Mathf.RoundToInt(equivalentKnots),0,999):kt;
+            int tape=(sevenFiftySeven||b767||b777)||six||a318||neoSystems?Mathf.Clamp(Mathf.RoundToInt(equivalentKnots),0,999):kt;
             Word(x+15,218,"GS "+kt,Cw,2);Word(x+111,218,ap?"CMD    HDG    ALT":"FLT DIR   MANUAL",Cg,2);
             for(int y=-65;y<=65;y++)for(int i=-73;i<=73;i++){
                 float horizon=y*cos-i*sin+pitch*2.8f;
@@ -178,11 +178,11 @@ internal sealed partial class Jet
             }
             Fill(x+16,126,63,18,Cb);Word(x+25,128,tape.ToString("000"),Cg,3);
             Fill(x+241,126,69,18,Cb);Word(x+243,128,ft.ToString("00000"),Cg,3);
-            Word(x+21,44,(sevenFiftySeven||b767||b77w)||xlr?"CAS KT":six||a318||neoSystems?"EAS KT":"GS KT",Cc,2);Word(x+233,44,"ALT FT",Cc,2);
+            Word(x+21,44,(sevenFiftySeven||b767||b777)||xlr?"CAS KT":six||a318||neoSystems?"EAS KT":"GS KT",Cc,2);Word(x+233,44,"ALT FT",Cc,2);
             Word(x+228,21,"VS "+rate,Cg,2);
             Arc(x+160,-32,87,.63f,2.52f,Cw);Word(x+146,27,hdg,Cw,2);
         }
-        for(int k=ng||(sevenFiftySeven||b767||b77w)?1:0;k<2;k++){
+        for(int k=ng||(sevenFiftySeven||b767||b777)?1:0;k<2;k++){
             if(six){SixNavigation(heading,bug,kt,ap);continue;}
             int x=k==0?407:800;
             Word(x-69,219,"HDG  "+hdg,Cw,2);
@@ -200,22 +200,23 @@ internal sealed partial class Jet
         }
         if(ng)NGInstruments(n1,kt,ft,hdg,heading);
         else{
-            Word(507,191,"N1      N1",Cw,2);
+            Word(507,191,short777?"EPR    EPR":"N1      N1",Cw,2);
             for(int i=0;i<2;i++){
                 int x=524+i*67;Arc(x,149,27,-2.6f,2.6f,Cw);
-                float fan=(sevenFiftySeven||b767||b77w)?N1757[i]:n1;
+                float fan=(sevenFiftySeven||b767||b777)?N1757[i]:n1;
                 float a=(.82f-fan*1.45f)*Mathf.PI;
                 Trace(x,149,x+25*Mathf.Cos(a),149+25*Mathf.Sin(a),Cg);
-                Word(x-13,103,Mathf.RoundToInt(fan*100).ToString("00"),Cg,2);
-                if(sevenFiftySeven||b767||b77w)Word(x-17,178,((Power757Cutoff&(1<<i))!=0?"CUT":Mathf.RoundToInt(FuelFlow757[i]).ToString("0000")),Cg,1);
+                Word(x-13,103,short777?Boeing772.Epr(fan).ToString("0.00",System.Globalization.CultureInfo.InvariantCulture):
+                    Mathf.RoundToInt(fan*100).ToString("00"),Cg,2);
+                if(sevenFiftySeven||b767||b777)Word(x-17,178,((Power757Cutoff&(1<<i))!=0?"CUT":Mathf.RoundToInt(FuelFlow757[i]).ToString("0000")),Cg,1);
             }
-            if(sevenFiftySeven||b767||b77w)Word(499,86,enginesOn?"FUEL KG/H":"ENG OFF",enginesOn?Cg:Ca,2);
+            if(sevenFiftySeven||b767||b777)Word(499,86,enginesOn?"FUEL KG/H":"ENG OFF",enginesOn?Cg:Ca,2);
             else Word(499,86,enginesOn?"ENG RUN":"FUEL CUTOFF",enginesOn?Cg:Ca,2);
-            Word(499,65,"FLAPS "+((sevenFiftySeven||b767||b77w)?(b77w?Boeing777.Flaps:b767?Boeing767.Flaps:Boeing757.Flaps)[Mathf.Clamp(Mathf.RoundToInt(indicatedFlaps*6),0,6)]:
+            Word(499,65,"FLAPS "+((sevenFiftySeven||b767||b777)?(b777?Boeing777.Flaps:b767?Boeing767.Flaps:Boeing757.Flaps)[Mathf.Clamp(Mathf.RoundToInt(indicatedFlaps*6),0,6)]:
                 Mathf.RoundToInt(JetModel.FlapPosition(indicatedFlaps,true)).ToString()),Cw,2);
             Word(499,46,indicatedSpoilers>.03f?"SPD BRK EXT":"SPD BRK DN",indicatedSpoilers>.03f?Ca:Cg,2);
             Word(499,28,parked?"PARK BRAKE":lampsOn?"CABIN ON":"CABIN OFF",parked?Ca:Cc,2);
-            if(sevenFiftySeven||b767||b77w){
+            if(sevenFiftySeven||b767||b777){
                 Word(335,176,"EICAS STATUS",Cg,2);
                 Word(335,147,enginesOn?"ENG RUN":"ENG OFF",Cg,2);
                 Word(335,123,indicatedGear>=.999f?"GEAR DOWN":transit?"GEAR TRANSIT":"GEAR UP",transit?Ca:Cg,2);

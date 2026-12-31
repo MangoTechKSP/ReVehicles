@@ -96,6 +96,9 @@ public sealed partial class RVJet
         string guideText=pages[guideIndex,col+1];
         if(IsTwinBoeing&&guideIndex==0)guideText=string.Format(System.Globalization.CultureInfo.InvariantCulture,
             guideText,JetModel.Capacity(aircraft)-2);
+        if(aircraft==Airliner.B77W&&guideIndex==1)guideText+=guideChinese?
+            "\n\n可点击头等舱和公务舱座位旁的套间隔断手柄。":
+            "\n\nFirst and business suites have clickable privacy-panel handles.";
         if((Is757Long||Is767&&!Is762)&&guideIndex==3)guideText+=guideChinese?
             "\n\n同侧两个翼上出口共用一副离翼滑梯。展开前请收扰流板并回中操纵。":
             "\n\nThe two hatches on each wing share one off-wing slide. Stow spoilers and centre the controls first.";
@@ -311,8 +314,8 @@ public sealed partial class RVJet
     {
         {"777-300ER 入门","在 SPH 单独放置飞机并分配飞行员。机上有两处驾驶位和 {0} 个客座。打开驾驶舱面板，检查刹车、舱门和起飞重量。",
          "777-300ER basics","Place the aircraft alone in the SPH and assign a pilot. There are two pilot stations and {0} passenger seats. Check the brakes, doors and takeoff weight before moving."},
-        {"舱内漫游","点击 Explore cabin，再点 Walk。WASD 移动，Q/E 调整高度，按住右键或中键拖动观察。驾驶舱门默认关闭，可从两侧打开。点击座位、屏幕、行李舱把手或套间隔断手柄使用。",
-         "Cabin and flight deck","Select Explore cabin, then Walk. Use WASD and Q/E to move and change height. Drag with the right or middle button to look. The flight deck door starts closed and opens from either side. Click a seat, screen, overhead bin or suite panel handle to use it."},
+        {"舱内漫游","点击 Explore cabin，再点 Walk。WASD 移动，Q/E 调整高度，按住右键或中键拖动观察。驾驶舱门默认关闭，可从两侧打开。点击座位、屏幕或行李舱把手使用。",
+         "Cabin and flight deck","Select Explore cabin, then Walk. Use WASD and Q/E to move and change height. Drag with the right or middle button to look. The flight deck door starts closed and opens from either side. Click a seat, screen or overhead bin handle to use it."},
         {"发动机、高升力与自动驾驶","关闭门和滑梯，确认两侧燃油开关后开车。襟翼 1 先伸缝翼。大角度转弯时，主起落架后轴随鼻轮反向偏转。飞机稳定离地后可用 AP 接通高度、航向和地速保持。",
          "Engines, high lift and guidance","Service any deployed slides and close the doors before starting. Confirm both fuel switches. Flaps 1 extends the slats first. Main rear axles steer opposite the nose during tight turns. Engage AP only after the aircraft is stable airborne."},
         {"灯具与地面服务","停稳、设刹车、关发动机并等待风扇降速后才可开门。3L 和 3R 使用离翼滑梯。展开前收扰流板、回中滚转操纵。机场面板支持 ReCivil 已提供的跑道和停机坪。",

@@ -44,7 +44,7 @@ Each row is one aircraft. The order prioritizes the first pair, then common deri
 | 23 | P2 | [767-300ER](767-300ER.md) | 65-100 | CF6 twin, 216 seats, overhead plug doors and off-wing slides. [Engineering preview](validation.md#0023-alpha1---boeing-767-300er) |
 | 24 | P2 | [767-200ER](767-200ER.md) | 26-46 | Factory wingtips, CF6-80C2B4F, 174 seats and single overwing exit per side. [Engineering preview](validation.md#0024-alpha1---boeing-767-200er) |
 | 25 | P2 | [777-300ER](777-300ER.md) | 80-130 | GE90-115B, six-wheel trucks, 212 seats in four cabins and ten exits. [Engineering preview](validation.md#0025-alpha1---boeing-777-300er) |
-| 26 | P2 | 777-200ER | 46-78 | Early wing and powerplant, shorter cabin |
+| 26 | P2 | [777-200ER](777-200ER.md) | 46-78 | PW4090, 60.93 m wing, eight doors and 276 Polaris-layout seats. [Engineering preview](validation.md#0026-alpha1---boeing-777-200er) |
 | 27 | P2 | 787-9 | 85-135 | Composite wing response, variable tint and twin aisles |
 | 28 | P2 | 787-8 | 35-58 | Short fuselage, cabin modules and rotation |
 | 29 | P2 | 787-10 | 35-60 | Stretch and semi-levered main gear |

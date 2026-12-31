@@ -52,7 +52,7 @@ internal sealed class RVGuidance
     // triangle to the ground-speed selection. Retain a small tracking margin.
     static float CertifiedCeiling(Sample s)
     {
-        bool b757=JetModel.Is757(s.Type),b767=JetModel.Is767(s.Type),b777=s.Type==Airliner.B77W;
+        bool b757=JetModel.Is757(s.Type),b767=JetModel.Is767(s.Type),b777=JetModel.Is777(s.Type);
         float cas=b777?Boeing777.Vmo:b767?Boeing767.Vmo:b757?Boeing757.Vmo:JumboModel.Vmo;
         float mach=b777?Boeing777.Mmo:b767?Boeing767.Mmo:b757?Boeing757.Mmo:s.Type==Airliner.B748?Intercontinental.MaxMach:JumboModel.Mmo;
         if(s.Gear>.001f){
@@ -70,7 +70,7 @@ internal sealed class RVGuidance
     }
 
     static float Stall(Sample s)=>JetModel.IsJumbo(s.Type)?JumboModel.StallAngle(s.Flap):
-        s.Type==Airliner.B77W?Boeing777.Stall(s.Flap):JetModel.Is767(s.Type)?Boeing767.Stall(s.Flap):JetModel.Is757(s.Type)?Boeing757.Stall(s.Flap):JetModel.StallAngle(s.Flap);
+        JetModel.Is777(s.Type)?Boeing777.Stall(s.Flap):JetModel.Is767(s.Type)?Boeing767.Stall(s.Flap):JetModel.Is757(s.Type)?Boeing757.Stall(s.Flap):JetModel.StallAngle(s.Flap);
 
     static float Clip(float x, float lo, float hi) => Math.Max(lo, Math.Min(hi, x));
     internal static float Wrap(float angle) => (angle % 360 + 360) % 360;
@@ -90,7 +90,7 @@ internal sealed class RVGuidance
         float sum = s.Height+s.Clearance+s.Heading+s.Speed+s.Vertical+s.Pitch+s.Bank+
             s.Alpha+s.Beta+s.PitchRate+s.RollRate+s.YawRate+s.Density+s.Weight+s.Mach+s.Flap+s.Gear+
             s.AirSpeed+s.AxialSpeed+s.AlongWind+s.CrossWind+s.UpWind;
-        bool b757=JetModel.Is757(s.Type),b767=JetModel.Is767(s.Type),b777=s.Type==Airliner.B77W;
+        bool b757=JetModel.Is757(s.Type),b767=JetModel.Is767(s.Type),b777=JetModel.Is777(s.Type);
         bool jumbo=JetModel.IsJumbo(s.Type);
         string reason = null;
         if (float.IsNaN(sum) || float.IsInfinity(sum) || s.Weight <= 0 || s.Mach <= 0 || s.Speed < 0) reason = "Invalid data";
@@ -164,12 +164,12 @@ internal sealed class RVGuidance
 
         float cl = s.Weight / (axialLoad * (float)Math.Cos(s.Bank / Deg));
         bool jumbo=JetModel.IsJumbo(s.Type);
-        bool b757=JetModel.Is757(s.Type),b767=JetModel.Is767(s.Type),b777=s.Type==Airliner.B77W;
+        bool b757=JetModel.Is757(s.Type),b767=JetModel.Is767(s.Type),b777=JetModel.Is777(s.Type);
         float trim = Clip(jumbo?JumboModel.TrimAlpha(cl,s.Flap):b777?Boeing777.Trim(cl,s.Flap):b767?Boeing767.Trim(cl,s.Flap):b757?Boeing757.Trim(cl,s.Flap):(cl-.26f-1.08f*s.Flap)/5.1f, -.13f, Stall(s)-.04f);
         float drag = qS * (jumbo?JumboModel.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B748):
-            b777?Boeing777.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach):b767?Boeing767.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B762):b757?Boeing757.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B753):JetModel.Drag(cl,s.Flap,0,s.Gear,trim,s.Type));
+            b777?Boeing777.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B772):b767?Boeing767.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B762):b757?Boeing757.Drag(cl,s.Flap,0,s.Gear,trim,s.Mach,s.Type==Airliner.B753):JetModel.Drag(cl,s.Flap,0,s.Gear,trim,s.Type));
         float thrust = jumbo?4*JumboModel.EngineThrust(1,s.Density,s.Mach,s.Type==Airliner.B748):
-            b777?2*Boeing777.Thrust(1,s.Density,s.Mach):b767?2*Boeing767.Thrust(1,s.Density,s.Mach,s.Type==Airliner.B762):b757?2*Boeing757.Thrust(1,s.Density,s.Mach,s.Type==Airliner.B753):JetModel.TakeoffThrust(s.Type) * Math.Min(1, s.Density / 1.225f);
+            s.Type==Airliner.B772?2*Boeing772.Thrust(1,s.Density,s.Mach):b777?2*Boeing777.Thrust(1,s.Density,s.Mach):b767?2*Boeing767.Thrust(1,s.Density,s.Mach,s.Type==Airliner.B762):b757?2*Boeing757.Thrust(1,s.Density,s.Mach,s.Type==Airliner.B753):JetModel.TakeoffThrust(s.Type) * Math.Min(1, s.Density / 1.225f);
         float margin = (thrust * .92f - drag) * v / s.Weight;
         float speedError = Speed - s.Speed;
         float heightError = Altitude - s.Height;
