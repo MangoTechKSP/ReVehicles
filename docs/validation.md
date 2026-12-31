@@ -1,5 +1,15 @@
 # Flight readiness
 
+## 0.0.25-alpha.1 - Boeing 777-300ER
+
+- The Unity 2019.4 assembly measured 73.8600 m in length, 64.8000 m in span and 18.5410 m in height. It checked the 31.22 m wheelbase, fourteen tires, two 22-blade fans, fourteen slats, fourteen spoilers and 81 actuator positions.
+- The walkthrough checks covered 212 seat departure points, two aisles, five crossings and the latched flight deck door. The editor verified seat screen selection from every passenger seat, privacy-panel travel and latching, 118 bins and ten slides. Each door 3 slide clears the trailing edge on its own side.
+- ModelTests covered 25 airframes and 4,400 passenger positions. GuidanceTests completed 32 trials for the 777-300ER and 628 earlier cases in the reduced-order plant. LinkTests exercised ReAtmo and FAR test providers. The Unity ReAtmo receiver test exercised light intake and culling for all 25 variants.
+- Unity counted about 500,000 exterior vertices, 919,000 interior vertices in the fully exercised cabin and 6,426 in the distant model. The walkthrough geometry is built on demand, and the flight deck view culls passenger seats, screens and privacy panels. These are mesh inventory figures. Frame time still needs an in-game measurement.
+- The ZIP passed reproducibility, clean install, upgrade and ten malformed-archive checks. Its 27 files are all under GameData/ReVehicles.
+
+Engine handling, save and reload, populated native and replacement crew, combined FAR and ReAtmo operation, and frame timing need verification in a permitted KSP 1.12.5 install. See the [777-300ER aircraft guide](777-300ER.md).
+
 ## 0.0.24-alpha.1 - Boeing 767-200ER
 
 - Unity 2019.4 measured 48.5100 m fuselage length, 47.5700 m span and 15.8516 m height. The editor verified the 19.69 m wheelbase, original wingtips, CF6-80C2B4F fit and 81 actuator positions.

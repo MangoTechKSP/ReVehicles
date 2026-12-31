@@ -2,11 +2,12 @@ using UnityEngine;
 
 public sealed partial class RVJet
 {
+    bool Is777=>aircraft==Airliner.B77W;
     bool Is762=>aircraft==Airliner.B762;
     bool Is767=>JetModel.Is767(aircraft);
-    bool IsTwinBoeing=>JetModel.Is757(aircraft)||Is767;
+    bool IsTwinBoeing=>JetModel.Is757(aircraft)||Is767||Is777;
     bool Is757Long=>aircraft==Airliner.B753;
-    int ExitMask757=>Is757Long?4095:Is762?63:255;
+    int ExitMask757=>Is757Long?4095:Is777?1023:Is762?63:255;
     [KSPField(isPersistant=true)] public int cutoff757;
     [KSPField(isPersistant=true)] public float spool757L,spool757R;
     [KSPField(isPersistant=true)] public float overwing753L1,overwing753L2,overwing753R1,overwing753R2;
@@ -47,6 +48,10 @@ public sealed partial class RVJet
         doorL4=Move(doorL4,5);
         doorL5=Move(doorL5,6);
         doorR3=Move(doorR3,7);
+        if(Is777){
+            doorR4=Move(doorR4,8);
+            doorR5=Move(doorR5,9);
+        }
         if(Is757Long){
             overwing753L1=Move(overwing753L1,8);
             overwing753L2=Move(overwing753L2,9);
@@ -59,11 +64,12 @@ public sealed partial class RVJet
     {
         if(jet==null)return;
         for(int i=0;i<entryNames.Length;i++){
-            if(Is767)jet.PoseEntry763(i,LeafTravel(i));
+            if(Is777)jet.PoseEntry77w(i,LeafTravel(i));
+            else if(Is767)jet.PoseEntry763(i,LeafTravel(i));
             else jet.EntryPose757(i,LeafTravel(i));
         }
         jet.N1757[0]=spool757L;jet.N1757[1]=spool757R;
-        jet.AirKnots763=cas757;
+        jet.AirKnots763=jet.AirKnots77w=cas757;
         jet.Power757Cutoff=cutoff757;
     }
 
@@ -76,8 +82,8 @@ public sealed partial class RVJet
             bool available=engine&&(cutoff757&(1<<i))==0;
             float rpm=JumboModel.Spool(i+1,i==0?spool757L:spool757R,available,throttle,dt);
             if(i==0)n1Left=rpm;else n1Right=rpm;
-            force757[i]=available?(Is767?Boeing767.Thrust(rpm,rho,mach757,Is762):Boeing757.Thrust(rpm,rho,mach757,Is757Long)):0;
-            demand757[i]=Is767?Boeing767.Fuel(force757[i],mach757,dt):Boeing757.Fuel(force757[i],mach757,dt);
+            force757[i]=available?(Is777?Boeing777.Thrust(rpm,rho,mach757):Is767?Boeing767.Thrust(rpm,rho,mach757,Is762):Boeing757.Thrust(rpm,rho,mach757,Is757Long)):0;
+            demand757[i]=Is777?Boeing777.Fuel(force757[i],mach757,dt):Is767?Boeing767.Fuel(force757[i],mach757,dt):Boeing757.Fuel(force757[i],mach757,dt);
             total+=demand757[i];
         }
         spool757L=n1Left;spool757R=n1Right;
@@ -87,7 +93,7 @@ public sealed partial class RVJet
         if(total>0&&fuel<.999f)engine=false;
         if(supplied>0)part.AddThermalFlux(JetModel.HeatKw(supplied,dt));
         for(int i=0;i<2;i++)jet.FuelFlow757[i]=JumboModel.FuelFlow(demand757[i]*fuel,dt);
-        float arm=Is767?Boeing767.EngineX:Is757Long?Boeing757Long.EngineX:Boeing757.EngineX;
+        float arm=Is777?Boeing777.EngineX:Is767?Boeing767.EngineX:Is757Long?Boeing757Long.EngineX:Boeing757.EngineX;
         body.AddTorque(model.up*((force757[0]-force757[1])*arm*fuel));
         return (force757[0]+force757[1])*fuel;
     }

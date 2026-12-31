@@ -21,6 +21,11 @@ internal sealed class DeckPassage
             Wall=26.335f;Floor=2.26f;Header=4.14f;Direction=1;Station=Wall+.006f;
             return;
         }
+        if(type==Airliner.B77W){
+            wideDeck=true;
+            Wall=Boeing777Seats.DeckWall;Floor=Boeing777.Floor;Header=1.467f;Direction=-1;Station=Wall-.026f;
+            return;
+        }
         if(JetModel.Is767(type)){
             wideDeck=true;
             Wall=type==Airliner.B762?Boeing767Short.DeckWall:Boeing767Seats.DeckWall;Floor=Boeing767.Floor;Header=1.46f;Direction=-1;Station=Wall-.026f;

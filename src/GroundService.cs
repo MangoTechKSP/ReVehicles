@@ -10,7 +10,7 @@ public sealed partial class RVJet
     string serviceNote="",airportCode="";
     Vector2 panelScroll;
     bool SlidesOut=>slideMask!=0;
-    int WingExitMask=>IsJumbo?0x90:Is757Long?0xf00:Is762?0x30:Is767?0xf0:0;
+    int WingExitMask=>Is777?0x120:IsJumbo?0x90:Is757Long?0xf00:Is762?0x30:Is767?0xf0:0;
     bool WingSlides=>(slideMask&WingExitMask)!=0;
     float LeafTravel(int k)
     {

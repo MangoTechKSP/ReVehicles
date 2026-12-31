@@ -2,7 +2,7 @@
 
 **[Download an install ZIP from Releases](https://github.com/MangoTechKSP/ReVehicles/releases)**. Choose the attached `ReVehicles-*.zip`. Extract it beside `KSP_x64.exe` to merge `GameData`. If you are already in `GameData`, copy only the `ReVehicles` folder. GitHub's automatic source archives do not contain the built plugin.
 
-Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W, Airbus A320-214, Boeing 737-700, Airbus A319-112, Boeing 737-900ERW, Airbus A321-231, Boeing 737-300, Boeing 737-400, Boeing 737-500, Boeing 737-600, Boeing 737-200 Advanced, Airbus A318-112, Airbus A319neo (A319-151N), Airbus A321XLR (A321-253NY), Boeing 747-400, Boeing 747-8 Intercontinental, Boeing 757-200, Boeing 757-300, Boeing 767-300ER and Boeing 767-200ER.
+Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W, Airbus A320-214, Boeing 737-700, Airbus A319-112, Boeing 737-900ERW, Airbus A321-231, Boeing 737-300, Boeing 737-400, Boeing 737-500, Boeing 737-600, Boeing 737-200 Advanced, Airbus A318-112, Airbus A319neo (A319-151N), Airbus A321XLR (A321-253NY), Boeing 747-400, Boeing 747-8 Intercontinental, Boeing 757-200, Boeing 757-300, Boeing 767-300ER, Boeing 767-200ER and Boeing 777-300ER.
 
 **Engineering preview.** No in-game qualification yet. Do not rely on these builds for a career save. See [flight readiness](docs/validation.md) and the [fleet plan](docs/fleet.md).
 
@@ -10,11 +10,19 @@ Each aircraft has one PART and one controller derived from ModuleCommand. Its ri
 
 ## Cabins and night operations
 
-Select Explore cabin and Walk. Look up and click the local handle or lid. Click again to reverse direction. The 737 MAX bucket carries its contents down, while installed fixed shelves on the other single-aisle models stay in place. The 747 has 114 opening compartments across two decks. The 747-8 adds 126 and the 757-200 adds 50. The 757-300 adds 56 and the 767-300ER adds 84. The 767-200ER adds 70. The fleet has 1,032. Stowage is visual and does not change payload.
+Select Explore cabin and Walk. Look up and click the local handle or lid. Click again to reverse direction. The 737 MAX bucket carries its contents down, while installed fixed shelves on the other single-aisle models stay in place. The 747 has 114 opening compartments across two decks. The 747-8 adds 126 and the 757-200 adds 50. The 757-300 adds 56 and the 767-300ER adds 84. The 767-200ER adds 70 and the 777-300ER adds 118. The fleet has 1,150. Stowage is visual and does not change payload.
 
 [737 MAX 9 pivot bucket](Pics/737-9-locker-inner.png) | [A320neo shelf](Pics/A320neo-locker-open.png) | [737-800 aisle](Pics/737-800-locker-aisle.png) | [737-200 trim](Pics/737-200-locker-open.png) | [747 upper deck](Pics/747-400-upper.png)
 
-Use the light panel to select exterior groups separately. On the 747 and 757, taxi and runway turnoff beams need ground contact. ReAtmo 1.5.20 provides an optional receiver for nearby cloud illumination. An accepted signal indicates that the receiver collected a sample. The renderer also checks camera visibility, cloud-layer height and quality settings. See the [integration checks](docs/validation.md#0019-alpha2---bins-and-lighting).
+Use the light panel to select exterior groups separately. On the 747, 757, 767 and 777, taxi and runway turnoff beams need ground contact. ReAtmo 1.5.20 provides an optional receiver for nearby cloud illumination. An accepted signal indicates that the receiver collected a sample. The renderer also checks camera visibility, cloud-layer height and quality settings. See the [integration checks](docs/validation.md#0019-alpha2---bins-and-lighting).
+
+## Boeing 777-300ER engineering preview
+
+![Boeing 777-300ER in Unity](Pics/777-300ER-apron.png)
+
+[Flight deck](Pics/777-300ER-deck.png) · [Business suites](Pics/777-300ER-business.png) · [Economy cabin](Pics/777-300ER-economy.png) · [GE90 intake](Pics/777-300ER-ge90.png) · [Main gear](Pics/777-300ER-truck.png) · [Aircraft guide](docs/777-300ER.md)
+
+The 777-300ER uses GE90-115B engines, raked wingtips and six-wheel main trucks with steerable aft axles. The 212-seat cabin has a pair of aisles, sliding privacy panels, and ten exits with independently serviced slides.
 
 ## Boeing 767-200ER engineering preview
 
@@ -84,7 +92,7 @@ The part menu has a persistent **Aural warnings** switch. A stall or unsafe land
 
 The A321-253NY has a 182-seat cabin, two plugged third exits and an optional forward ACT installed. Use the FUEL key on the ECAM panel to inspect transfers. Read the mass notes before taking full fuel.
 
-All 22 aircraft start with the [flight deck door closed](Pics/A321XLR-door-closed.png). From Explore cabin, select Walk, drag with the right or middle mouse button to turn and walk with WASD. Q and E control eye height. Click either face of the door or use Open door on the view strip. Step away if the leaf pauses. [Walk through](Pics/A321XLR-door-open.png) and use Shut door. The part menu and Flight deck window also control this door. Boarding doors remain independent.
+All aircraft start with the [flight deck door closed](Pics/A321XLR-door-closed.png). From Explore cabin, select Walk, drag with the right or middle mouse button to turn and walk with WASD. Q and E control eye height. Click either face of the door or use Open door on the view strip. Step away if the leaf pauses. [Walk through](Pics/A321XLR-door-open.png) and use Shut door. The part menu and Flight deck window also control this door. Boarding doors remain independent.
 
 ![Airbus A319neo in Unity](Pics/A319neo-apron.png)
 

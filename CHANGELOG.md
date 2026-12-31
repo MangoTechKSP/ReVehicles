@@ -1,5 +1,11 @@
 # Change log
 
+## 0.0.25-alpha.1 - Boeing 777-300ER
+
+- Add the 73.86 m 777-300ER with two GE90-115B engines, raked tips, individual high-lift surfaces and steerable six-wheel main trucks.
+- Build the 212-seat four-class cabin with active seat screens, 72 sliding privacy panels, 118 opening bins and ten independently served exit doors. The two wing exits route their slides along the trailing edge.
+- Add a separate interactive flight deck with independently gated lights and fuel switches. Keep the twelve paint options, the low-detail exterior mesh and eligible ReAtmo cloud light samples.
+
 ## 0.0.24-alpha.1 - Boeing 767-200ER
 
 - Add the 48.51 m 767-200ER with CF6-80C2B4F engines, original flush wingtips and the 19.69 m wheelbase.

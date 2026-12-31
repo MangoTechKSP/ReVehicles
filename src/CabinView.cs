@@ -22,6 +22,7 @@ internal sealed class CabinView
     Airliner aircraft;
     DeckPassage passage;
     bool jumbo=>JetModel.IsJumbo(aircraft);
+    bool b77w=>aircraft==Airliner.B77W;
     bool b767=>JetModel.Is767(aircraft);
     bool short767=>aircraft==Airliner.B762;
     bool intercontinental=>aircraft==Airliner.B748;
@@ -83,6 +84,8 @@ internal sealed class CabinView
         Seat = seat;
         if(jumbo)eye=seat<0?new Vector3(-1.45f,JumboSeats.Main+1.39f,JumboSeats.Nose-(intercontinental?Intercontinental.Door(1):18.8f)):
             new Vector3(seat==0?-.585f:.585f,3.42f,29.295f);
+        else if(b77w)eye=seat<0?new Vector3(-Boeing777Seats.AisleX,.94f,Boeing777.Z(6.74f)):
+            new Vector3(seat==0?-.704f:.704f,.774f,Boeing777Seats.PilotZ);
         else if(b767)eye=seat<0?new Vector3(-.963f,.94f,short767?Boeing767Short.Z(5.70f):Boeing767.Z(5.70f)):
             new Vector3(seat==0?-.618f:.618f,.85f,short767?Boeing767Short.PilotZ:Boeing767Seats.PilotZ);
         else if(JetModel.Is757(aircraft)){
@@ -131,7 +134,7 @@ internal sealed class CabinView
         if (!Show(model, -1)) return false;
         Seat = index;
         heading=JetModel.SeatYaw(aircraft,index);
-        float seatedHeight=jumbo?(intercontinental?IntercontinentalSeats.Floor(index):JumboSeats.Floor(index))+1.13f:.65f;
+        float seatedHeight=jumbo?(intercontinental?IntercontinentalSeats.Floor(index):JumboSeats.Floor(index))+1.13f:b77w?Jet.Floor77w(Boeing777.Station(z))+1.13f:.65f;
         eye = new Vector3(x,seatedHeight,z)+Quaternion.Euler(0,heading,0)*Vector3.forward*.13f;
         elevation = jumbo?9:0;
         Position();
@@ -150,6 +153,10 @@ internal sealed class CabinView
                 float floor=intercontinental?IntercontinentalSeats.Floor(Seat):JumboSeats.Floor(Seat);
                 eye=new Vector3(aisle,floor+1.39f,z);
             }
+        }else if(b77w){
+            if(Seat<2)eye=new Vector3(0,.88f,passage.StandZ);
+            else if(JetModel.Seat(aircraft,Seat,out _,out float z))
+                eye=new Vector3(Boeing777Seats.Aisle(Seat),Jet.Floor77w(Boeing777.Station(z))+1.39f,z);
         }else if(b767){
             if(Seat<2)eye=new Vector3(0,.94f,passage.StandZ);
             else if(JetModel.Seat(aircraft,Seat,out _,out float z))eye=new Vector3(short767?Boeing767Short.Aisle(Seat):Boeing767Seats.Aisle(Seat),.94f,z);

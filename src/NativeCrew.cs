@@ -51,6 +51,8 @@ internal sealed class NativeCrew
     {
         // Match the vertical scale and longitudinal shift of the 747 chair
         // about its deck. The Kerbal snapshot itself retains its native scale.
+        if(aircraft==Airliner.B77W&&seat<2)
+            return new Vector3(seat==0?-.704f:.704f,.008f,Boeing777Seats.PilotZ-.13f);
         if(JetModel.Is767(aircraft)&&seat<2)
             return new Vector3(seat==0?-.618f:.618f,.077f,(aircraft==Airliner.B762?Boeing767Short.PilotZ:Boeing767Seats.PilotZ)-.13f);
         if(JetModel.Is757(aircraft)&&seat<2)
@@ -59,6 +61,7 @@ internal sealed class NativeCrew
             return new Vector3(seat==0?-.585f:.585f,JumboSeats.Upper+.573f*(1.16f/1.27f),29.175f);
         if(seat<2)return JetModel.IsAirbus(aircraft)?new Vector3(seat==0?-.53f:.53f,-.247f,18.53f):new Vector3(seat==0?-.52f:.52f,.093f,17.4f);
         JetModel.Seat(aircraft,seat,out float x,out float z);
+        if(aircraft==Airliner.B77W)return new Vector3(x,Jet.Floor77w(Boeing777.Station(z))+.513f,z);
         return new Vector3(x,JetModel.IsJumbo(aircraft)?(aircraft==Airliner.B748?IntercontinentalSeats.Floor(seat):JumboSeats.Floor(seat))+.513f:.033f,z);
     }
     static void Warn(Exception e)

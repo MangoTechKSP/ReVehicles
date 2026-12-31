@@ -21,6 +21,7 @@ internal sealed partial class Jet
     {
         lowShell=Begin("Distant shell",root,Vector3.zero);
         if(jumbo){JumboDistant();return;}
+        if(b77w){Distant77w();return;}
         if(b767){Distant763();return;}
         if(sevenFiftySeven){Distant757();return;}
         if(neo)LowAirbus();

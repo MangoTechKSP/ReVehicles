@@ -87,7 +87,7 @@ public sealed partial class RVJet
             guideScroll = Vector2.zero;
         }
         int col = guideChinese ? 0 : 2;
-        var pages=IsJumbo?JumboPages:IsTwinBoeing?Pages757:airbus?AirbusPages:GuidePages;
+        var pages=IsJumbo?JumboPages:Is777?Pages777:IsTwinBoeing?Pages757:airbus?AirbusPages:GuidePages;
         int count = pages.GetLength(0);
         GUI.Label(new Rect(14, 25, w-112, 30), (guideIndex+1) + " / " + count + "   " +
             (IsIntercontinental&&guideIndex==0?(guideChinese?"747-8 入门":"747-8 basics"):IsTwinBoeing&&guideIndex==0?JetModel.Title(aircraft)+(guideChinese?" 入门":" basics"):
@@ -306,6 +306,18 @@ public sealed partial class RVJet
         if (GUI.Button(new Rect(28+2*bw,h-40,bw,30),guideChinese ? "关闭" : "Close")) CloseTutorial();
         GUI.DragWindow(new Rect(0,0,w,23));
     }
+
+    static readonly string[,] Pages777=
+    {
+        {"777-300ER 入门","在 SPH 单独放置飞机并分配飞行员。机上有两处驾驶位和 {0} 个客座。打开驾驶舱面板，检查刹车、舱门和起飞重量。",
+         "777-300ER basics","Place the aircraft alone in the SPH and assign a pilot. There are two pilot stations and {0} passenger seats. Check the brakes, doors and takeoff weight before moving."},
+        {"舱内漫游","点击 Explore cabin，再点 Walk。WASD 移动，Q/E 调整高度，按住右键或中键拖动观察。驾驶舱门默认关闭，可从两侧打开。点击座位、屏幕、行李舱把手或套间隔断手柄使用。",
+         "Cabin and flight deck","Select Explore cabin, then Walk. Use WASD and Q/E to move and change height. Drag with the right or middle button to look. The flight deck door starts closed and opens from either side. Click a seat, screen, overhead bin or suite panel handle to use it."},
+        {"发动机、高升力与自动驾驶","关闭门和滑梯，确认两侧燃油开关后开车。襟翼 1 先伸缝翼。大角度转弯时，主起落架后轴随鼻轮反向偏转。飞机稳定离地后可用 AP 接通高度、航向和地速保持。",
+         "Engines, high lift and guidance","Service any deployed slides and close the doors before starting. Confirm both fuel switches. Flaps 1 extends the slats first. Main rear axles steer opposite the nose during tight turns. Engage AP only after the aircraft is stable airborne."},
+        {"灯具与地面服务","停稳、设刹车、关发动机并等待风扇降速后才可开门。3L 和 3R 使用离翼滑梯。展开前收扰流板、回中滚转操纵。机场面板支持 ReCivil 已提供的跑道和停机坪。",
+         "Lights and ground service","Stop, set the brake, shut down and allow the fans to slow before operating exterior doors. Doors 3L and 3R use off-wing slides. Stow spoilers and centre roll controls before deploying them. ReCivil lists supported runway and apron starts."}
+    };
 
     static readonly string[,] Pages757=
     {
