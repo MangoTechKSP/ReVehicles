@@ -6,18 +6,25 @@ internal sealed partial class Jet
     // Reference the fixed door opening rather than the moving leaf.
     internal Vector3 EntrySill(int index)
     {
-        if(sevenFiftySeven)return Skin757(Boeing757.Side(index),Boeing757.Entry(index),Boeing757.PressureSill);
+        if(sevenFiftySeven)return Skin757(DoorSide757(index),DoorStation757(index),DoorSill757(index));
         if(!jumbo)return Skin(index<2?-1:1,DoorStation(index),-.25f);
         float z=JumboExitZ(index);
         return V(JumboExitSide(index)*JumboWidth(intercontinental?Intercontinental.ReferenceStation(JumboDatum-z):JumboDatum-z,-.48f),-.48f,z);
     }
     void DirectEvacLayout()
     {
-        var ports=new EvacExit[sevenFiftySeven?8:4];
+        var ports=new EvacExit[sevenFiftySeven?Doors757.Length:4];
         for(int i=0;i<ports.Length;i++){
             var p=EntrySill(i);
             float ground=sevenFiftySeven?Boeing757.Ground:neo?-3.80f:-3.20f;
-            int side=sevenFiftySeven?Boeing757.Side(i):i<2?-1:1;
+            int side=sevenFiftySeven?DoorSide757(i):i<2?-1:1;
+            if(long757&&i>=8){
+                // The two hatches above each wing lead to a common escape
+                // slide. Its girt and run-out align with the trailing edge.
+                ports[i]=new EvacExit(V(side*2.34f,.16f,Boeing757Long.Z(25.59f)),
+                    side,ground,8.07f,0,true,-3.32f,2.28f,4.30f);
+                continue;
+            }
             ports[i]=new EvacExit(p,side,ground,1.64f*(p.y-ground),i%2==0?.39f:-.41f);
         }
         EvacConfigure(ports);
@@ -28,12 +35,13 @@ internal sealed partial class Jet
     internal struct EvacExit
     {
         internal readonly Vector3 Sill;
-        internal readonly float Ground, Reach, Sweep;
+        internal readonly float Ground, Reach, Sweep, WingEdge, WingStart, OutboardGain;
         internal readonly int Side;
         internal readonly bool OverWing;
-        internal EvacExit(Vector3 sill, int side, float ground, float reach, float sweep=0, bool overWing=false)
+        internal EvacExit(Vector3 sill, int side, float ground, float reach, float sweep=0, bool overWing=false,float wingEdge=-.87f,float wingStart=4.10f,float outboardGain=0)
         {
             Sill=sill; Side=side<0?-1:1; Ground=ground; Reach=reach; Sweep=sweep; OverWing=overWing;
+            WingEdge=wingEdge;WingStart=wingStart;OutboardGain=outboardGain;
         }
     }
 
@@ -52,6 +60,7 @@ internal sealed partial class Jet
     internal bool EvacMovingOrDeployed=>evacActive!=0;
     internal float EvacTravel(int index)
     {
+        if(long757&&index>=8)index&=~1;
         if(evacUnits==null || (uint)index>=(uint)evacUnits.Length || (evacActive&(1<<index))==0)return 0;
         return evacUnits[index].Time;
     }
@@ -86,6 +95,11 @@ internal sealed partial class Jet
             if(jumbo)JumboEvacLayout();else DirectEvacLayout();
         }
         activeMask&=(int)((1u<<evacPorts.Length)-1u);
+        if(long757){
+            if((activeMask&(3<<8))!=0)activeMask|=1<<8;
+            if((activeMask&(3<<10))!=0)activeMask|=1<<10;
+            activeMask&=~((1<<9)|(1<<11));
+        }
         if(evacUnits==null){
             if(activeMask==0)return;
             evacUnits=new EvacUnit[evacPorts.Length];
@@ -204,12 +218,13 @@ internal sealed partial class Jet
             float z=door.z-aft;
             float crest=y+.716f;
             float crown=crest-.384f*(1-Ease(-.28f,1.69f,d));
-            const float edge=-.87f;
-            float wingRun=Mathf.Clamp01((4.10f-z)/(4.10f-edge));
+            float edge=port.WingEdge;
+            float wingRun=Mathf.Clamp01((port.WingStart-z)/(port.WingStart-edge));
             crown-=(.73f*wingRun+.15f*wingRun*wingRun);
             if(z<edge){
                 float u=(edge-z)/(port.Reach-door.z+edge);
                 crown=Mathf.Lerp(crown,end,Fall(u));
+                x+=port.OutboardGain*Ease(0,1,u);
             }
             return V(door.x+port.Side*x,crown,z);
         }

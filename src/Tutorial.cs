@@ -90,9 +90,16 @@ public sealed partial class RVJet
         var pages=IsJumbo?JumboPages:Is757?Pages757:airbus?AirbusPages:GuidePages;
         int count = pages.GetLength(0);
         GUI.Label(new Rect(14, 25, w-112, 30), (guideIndex+1) + " / " + count + "   " +
-            (IsIntercontinental&&guideIndex==0?(guideChinese?"747-8 入门":"747-8 basics"):airbus&&guideIndex==0&&guideChinese?JetModel.Title(aircraft)+" 入门":pages[guideIndex,col]), guideTitle);
+            (IsIntercontinental&&guideIndex==0?(guideChinese?"747-8 入门":"747-8 basics"):Is757&&guideIndex==0?JetModel.Title(aircraft)+(guideChinese?" 入门":" basics"):
+            airbus&&guideIndex==0&&guideChinese?JetModel.Title(aircraft)+" 入门":pages[guideIndex,col]), guideTitle);
         float innerWidth = Mathf.Max(1, w-52);
-        var body = new GUIContent(pages[guideIndex,col+1]);
+        string guideText=pages[guideIndex,col+1];
+        if(Is757&&guideIndex==0)guideText=string.Format(System.Globalization.CultureInfo.InvariantCulture,
+            guideText,JetModel.Capacity(aircraft)-2);
+        if(Is757Long&&guideIndex==3)guideText+=guideChinese?
+            "\n\n同侧两个翼上出口共用一副离翼滑梯。展开前请收扰流板并回中操纵。":
+            "\n\nThe two hatches on each wing share one off-wing slide. Stow spoilers and centre the controls first.";
+        var body = new GUIContent(guideText);
         if(IsIntercontinental){
             if(guideIndex==0)body.text=guideChinese
                 ?"飞机库内搜索 747-8 Intercontinental，单独放置并安排飞行员。两层合计 364 个乘客席。刹车并将油门归零，然后打开 Flight deck。"
@@ -299,8 +306,8 @@ public sealed partial class RVJet
 
     static readonly string[,] Pages757=
     {
-        {"757-200 入门","在飞机库单独放置飞机并分配飞行员。机上有两个驾驶席及 193 个客座。右键打开 Flight deck，确认刹车、外舱门和起飞质量。",
-         "757-200 basics","Place the aircraft alone in the SPH and assign a pilot. There are two pilot stations and 193 passenger seats. Open Flight deck from the part menu and check brakes, doors and takeoff mass."},
+        {"757-200 入门","在飞机库单独放置飞机并分配飞行员。机上有两个驾驶席及 {0} 个客座。右键打开 Flight deck，确认刹车、外舱门和起飞质量。",
+         "757-200 basics","Place the aircraft alone in the SPH and assign a pilot. There are two pilot stations and {0} passenger seats. Open Flight deck from the part menu and check brakes, doors and takeoff mass."},
         {"客舱与驾驶舱","打开 Explore cabin，然后选择 Walk。使用 WASD 移动、Q/E 调节视点高度，按住鼠标右键或中键环顾。驾驶舱门默认关闭，两侧均可点击打开。点击客座、座椅屏幕或行李架进行操作。选择 Flight controls 恢复飞行按键。",
          "Cabin and flight deck","Select Explore cabin, then Walk. Use WASD, Q/E for eye height and right or middle drag to look. The flight deck door starts closed and opens from either side. Click a passenger seat, seat screen or overhead bin to use it. Select Flight controls to release the keys."},
         {"双发与自动驾驶","关闭外门并收好滑梯。启动前检查两个 FUEL 开关和 N1 指示。离地超过 45 米、飞行稳定且两台发动机运行时可接通 CMD。左键或右键点击速度、航向或高度旋钮设置目标。",

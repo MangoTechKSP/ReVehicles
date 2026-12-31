@@ -2,7 +2,9 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
-    static Vector3 Lip757(int side)=>V(side*Boeing757.EngineX,Boeing757.EngineY,Boeing757.Z(Boeing757.EngineStation));
+    Vector3 Lip757(int side)=>long757?V(side*Boeing757Long.EngineX,Boeing757Long.EngineY,Boeing757Long.Z(Boeing757Long.EngineStation)):
+        V(side*Boeing757.EngineX,Boeing757.EngineY,Boeing757.Z(Boeing757.EngineStation));
+    string EngineName757=>long757?"PW2043":"PW2037";
     const int PwHot=0x937a5b;
     readonly Material[] hot757=new Material[2];
     readonly float[] temperature757=new float[2];
@@ -21,7 +23,7 @@ internal sealed partial class Jet
         hot757[number].EnableKeyword("_EMISSION");
         hot757[number].SetColor("_EmissionColor",Color.black);
         Vector3 lip=Lip757(side);
-        var cowl=Begin("PW2037 fan cowl "+side,wing,lip,origin);
+        var cowl=Begin(EngineName757+" fan cowl "+side,wing,lip,origin);
         Vector3 Circle(float angle,float station,float radius)=>lip+RbCircle(angle,station,radius);
         const int around=96;
         float Shape(int k,int col,float t){
@@ -94,7 +96,7 @@ internal sealed partial class Jet
             Box(Al,edge,V(.013f,.031f,.088f));
         }
 
-        Begin("PW2037 pylon "+side,wing,lip,origin);
+        Begin(EngineName757+" pylon "+side,wing,lip,origin);
         Vector3 Pylon(float u,float t){
             float angle=Tau*u;
             float w=.073f+.194f*Mathf.Sin(Mathf.PI*t);
@@ -109,7 +111,7 @@ internal sealed partial class Jet
             float start=.18f+i*.279f;
             Grid(0x6a7480,26,2,(u,v)=>Pylon(u,start+.012f*v)+V(0,.002f,0),true);
         }
-        rotor757[number]=Begin("PW2037 fan rotor "+side,wing,lip,origin);
+        rotor757[number]=Begin(EngineName757+" fan rotor "+side,wing,lip,origin);
         const int blades=36;
         for(int i=0;i<blades;i++){
             float angle=Tau*i/blades;

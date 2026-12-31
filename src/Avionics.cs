@@ -118,7 +118,7 @@ internal sealed partial class Jet
         Word(345,249,ap?"CMD":"OFF",ap?Cg:Ca,3);
         Word(444,306,dualVhf&&transmitTwo?"REVEHICLES   COM 2":"REVEHICLES   COM 1",Cw,2);
         Word(445,288,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Cc,2);
-        Word(445,271,enhancedDeck?CeoType+" "+CeoEngineType:ng?NgModel+" "+NgPowerplant:sevenFiftySeven?"757-200     PW2037":max8?"737-8      LEAP 1B":"737-9      LEAP 1B",Cg,2);
+        Word(445,271,enhancedDeck?CeoType+" "+CeoEngineType:ng?NgModel+" "+NgPowerplant:sevenFiftySeven?(long757?"757-300     PW2043":"757-200     PW2037"):max8?"737-8      LEAP 1B":"737-9      LEAP 1B",Cg,2);
         Word(445,251,"ATC        REQUEST",Cw,2);
         bool transit=indicatedGear>.001f && indicatedGear<.999f;
         bool cautionOn=caution=="GEAR" || indicatedDoor>.01f || transit || skidLamp;

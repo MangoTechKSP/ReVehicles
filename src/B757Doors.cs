@@ -2,17 +2,18 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
-    readonly Vector3[] entryClosed757=new Vector3[8];
-    readonly float[] entryTravel757=new float[8];
-    readonly Transform[] handle757=new Transform[8];
+    readonly Vector3[] entryClosed757=new Vector3[Boeing757Long.Doors.Length];
+    readonly float[] entryTravel757=new float[Boeing757Long.Doors.Length];
+    readonly Transform[] handle757=new Transform[Boeing757Long.Doors.Length];
 
     void BuildDoor757(int index)
     {
-        int side=Boeing757.Side(index);
-        float station=Boeing757.Entry(index),width=Boeing757.DoorWidth(index)*.5f;
-        float height=Boeing757.DoorHeight(index),sill=Boeing757.PressureSill;
+        int side=DoorSide757(index);
+        float station=DoorStation757(index),width=DoorWidth757(index)*.5f;
+        float height=DoorHeight757(index),sill=DoorSill757(index);
         bool wingExit=index==5||index==7;
-        Begin("757 door frame "+Boeing757.Doors[index],root,Vector3.zero);
+        bool hatch=index>=8;
+        Begin("757 door frame "+Doors757[index],root,Vector3.zero);
         Vector3 P(float u,float v,float inward)=>Skin757(side,station+u,sill+v,inward);
         for(int edge=-1;edge<=1;edge+=2){
             float d=edge;
@@ -26,9 +27,9 @@ internal sealed partial class Jet
         Box(Al,threshold,V(.145f,.026f,2*width-.014f));
         for(int i=0;i<4;i++)Box(0x69737b,threshold+V(side*(i-1.5f)*.025f,.013f,0),V(.005f,.005f,2*width-.027f));
         var lamp=P(0,height+.028f,.103f);
-        if(!wingExit)Box(Reading,lamp,V(.042f,.038f,.319f));
-        Vector3 pivot=entryClosed757[index]=P(wingExit?0:-width+.03f,wingExit?.028f:height*.53f,.038f);
-        var node=exit757[index]=Begin("757 plug leaf "+Boeing757.Doors[index],root,pivot);
+        if(!wingExit&&!hatch)Box(Reading,lamp,V(.042f,.038f,.319f));
+        Vector3 pivot=entryClosed757[index]=P(wingExit||hatch?0:-width+.03f,wingExit?.028f:height*.53f,.038f);
+        var node=exit757[index]=Begin("757 plug leaf "+Doors757[index],root,pivot);
         float outerWidth=width-.008f;
         float windowBottom=height*.49f,windowTop=height*.76f;
         void Leaf(int key,float low,float high,int samples,bool inner){
@@ -54,7 +55,7 @@ internal sealed partial class Jet
         var gripInside=P(width*.52f,height*.54f,.135f);
         Box(0xd9dbd9,gripInside,V(.076f,.194f,.196f));
         Box(0xa03929,gripInside+V(-.042f*side,-.045f,0),V(.021f,.041f,.092f));
-        if(!wingExit){
+        if(!wingExit&&!hatch){
             var slide=P(0,.22f,.138f);
             CastPanel(0xc2c9cb,slide,V(.26f,.376f,2*width-.126f),Quaternion.identity,.037f);
             Box(0x77808c,slide+V(-.14f*side,.074f,0),V(.032f,.041f,.297f));
@@ -65,7 +66,7 @@ internal sealed partial class Jet
             Rod(0x74838d,p-V(0,.074f,0),p+V(0,.102f,0),.028f,12);
             Box(Steel,p,V(.071f,.049f,.144f));
         }
-        handle757[index]=Begin("757 release handle "+Boeing757.Doors[index],node,gripInside,pivot);
+        handle757[index]=Begin("757 release handle "+Doors757[index],node,gripInside,pivot);
         Rod(0x535a62,gripInside,gripInside+V(-.077f*side,0,0),.026f,14);
         Box(0xdaddd9,gripInside+V(-.081f*side,.051f,0),V(.034f,.096f,.172f));
         Flush();
@@ -73,15 +74,18 @@ internal sealed partial class Jet
 
     internal void EntryPose757(int index,float travel)
     {
-        if((uint)index>=8||!exit757[index])return;
+        if((uint)index>=(uint)Doors757.Length||!exit757[index])return;
         travel=Mathf.Clamp01(travel);
         entryTravel757[index]=travel;
         float release=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.22f,travel));
         float swing=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.18f,1,travel));
-        int side=Boeing757.Side(index);
+        int side=DoorSide757(index);
         bool wingExit=index==5||index==7;
         Vector3 p=entryClosed757[index];
-        if(wingExit){
+        if(index>=8){
+            p+=V(-side*.47f*swing,.086f*release-.954f*swing,.44f*swing);
+            exit757[index].localRotation=Quaternion.Euler(52*swing,side*101*swing,side*15*swing);
+        }else if(wingExit){
             p+=V(side*(.035f*swing-.072f*release),.132f*release,0);
             exit757[index].localRotation=Quaternion.Euler(0,0,-side*104*swing);
         }else{

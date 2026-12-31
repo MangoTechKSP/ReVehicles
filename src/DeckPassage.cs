@@ -20,8 +20,8 @@ internal sealed class DeckPassage
             Wall=26.335f;Floor=2.26f;Header=4.14f;Direction=1;Station=Wall+.006f;
             return;
         }
-        if(type==Airliner.B752){
-            Wall=Boeing757Seats.DeckWall;Floor=Boeing757.Floor;Header=1.418f;Direction=-1;Station=Wall-.026f;
+        if(JetModel.Is757(type)){
+            Wall=type==Airliner.B753?Boeing757Long.DeckWall:Boeing757Seats.DeckWall;Floor=Boeing757.Floor;Header=1.418f;Direction=-1;Station=Wall-.026f;
             return;
         }
         bool bus=JetModel.IsAirbus(type);

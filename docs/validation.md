@@ -1,5 +1,22 @@
 # Flight readiness
 
+## 0.0.22-alpha.1 - Boeing 757-300
+
+### Offline verification
+
+- Unity 2019.4.18f1 measured 54.430 m length, 41.017 m span and 13.561 m height. The model has separate forward and aft extensions, a measured 22.35 m wheelbase and two PW2043s. The deployed skid clears the nominal runway by approximately 2.79 m and moves upward during retraction. The shape and contact response still require aircraft handling tests.
+- Checked 234 seat positions and displays, 56 bin targets, twelve exit leaves and ten slide meshes. Each side's overwing exits share a slide. Restoration from the second hatch produced the correct side's assembly. The test checked ground contact and clearance from the adjacent aft door slide run-out.
+- The cabin-door and walking checks covered both faces, occupancy stops, relatching and 234 stand positions. The complete fleet has 3,798 passenger positions. The 757 variants use the specified 31-inch nose tires, 40-inch main tires and 45-inch truck axle spacing.
+- GuidanceTests passed 32 757-300 runs and 532 prior trials in the reduced-order plant. LinkTests covered ReAtmo and FAR contracts with test providers. The Unity receiver test exercised sample intake and culling across all 22 aircraft.
+- The near exterior has 388,939 vertices in 165 meshes. The interior contains 753,608 vertices. The distant geometry uses 3,658 vertices. The trim around the cockpit follows the nose profile with interior geometry visible. Frame times are pending.
+- Package tests passed with 24 entries under a single GameData/ReVehicles directory. The checks cover clean and upgrade extraction, reproducibility and invalid layouts.
+
+### In-game validation pending
+
+KSP was not launched locally. Real-time tests still need to cover ground handling, tail clearance, takeoff and landing, control handoff, save/reload, native or replacement occupants, and simultaneous FAR, ReAtmo, ReCam and airport integration. The receiver harness confirms light submission without measuring the appearance or brightness of rendered clouds. Numbered gates and jet bridges await airport-provider support.
+
+See the [757-300 aircraft guide](757-300.md).
+
 ## 0.0.21-alpha.1 - Boeing 757-200
 
 ### Offline verification

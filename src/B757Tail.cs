@@ -2,20 +2,20 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
-    static Vector3 Stab757(int s,float x,float chord,float face)
+    Vector3 Stab757(int s,float x,float chord,float face)
     {
         float t=x/7.605f,lead=Mathf.Lerp(39.24f,44.79f,t),length=Mathf.Lerp(4.98f,1.74f,t);
         float across=length*(.10f-.042f*t)*Mathf.Sqrt(chord)*(1-chord)*2.12f;
-        return V(s*x,1.11f+.709f*t+across*face,Boeing757.Z(lead+length*chord));
+        return V(s*x,1.11f+.709f*t+across*face,TailZ757(lead+length*chord));
     }
 
-    static Vector3 Fin757(float span,float chord,float face)
+    Vector3 Fin757(float span,float chord,float face)
     {
         float sweep=38.77f+6.43f*span-2.57f*Mathf.Pow(Mathf.Max(0,1-3*span),3);
         float end=44.21f+3.11f*span;
         float h=2.016f+(Boeing757.Ground+Boeing757.Height-2.016f)*span;
         float width=(end-sweep)*(.137f-.08f*span)*Mathf.Sqrt(chord)*(1-chord);
-        return V(width*face,h,Boeing757.Z(Mathf.Lerp(sweep,end,chord)));
+        return V(width*face,h,TailZ757(Mathf.Lerp(sweep,end,chord)));
     }
 
     void Empennage757()

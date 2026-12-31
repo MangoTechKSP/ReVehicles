@@ -9,6 +9,7 @@ internal sealed partial class Jet
 
     void FlightDeck757()
     {
+        int firstSwitch=switches.Count;
         Transform flight=Begin("757 flight deck",cabin,Vector3.zero);
         cockpitFinish=true;
         Box(0x42494d,V(0,-.483f,21.11f),V(2.24f,.06f,2.31f));
@@ -182,6 +183,45 @@ internal sealed partial class Jet
         Flush();
         cockpitFinish=false;
         AddScreens(flight);
+        if(long757){
+            Vector3 offset=Vector3.forward*Boeing757Long.NoseShift;
+            flight.localPosition=offset;
+            for(int i=firstSwitch;i<switches.Count;i++){
+                var button=switches[i];
+                button.shift+=offset;
+                switches[i]=button;
+            }
+        }
+        FitDeckTrim757(flight);
+    }
+
+    // The outer foredeck panels follow the taper of the windscreen and
+    // pressure shell. Use the same station profiles as the exterior.
+    void FitDeckTrim757(Transform flight)
+    {
+        float datum=long757?Boeing757Long.Datum:Boeing757.Datum;
+        foreach(var filter in flight.GetComponentsInChildren<MeshFilter>()){
+            var mesh=filter.sharedMesh;
+            var points=mesh.vertices;
+            var toRoot=root.worldToLocalMatrix*filter.transform.localToWorldMatrix;
+            var toPanel=toRoot.inverse;
+            bool changed=false;
+            for(int i=0;i<points.Length;i++){
+                var point=toRoot.MultiplyPoint3x4(points[i]);
+                float station=datum-point.z;
+                if(station>=3.65f)continue;
+                float y=Mathf.Clamp(point.y,Body757Value(station,3)+.06f,Body757Value(station,4)-.074f);
+                float width=Mathf.Abs(Skin757(1,station,y,.087f).x);
+                float x=Mathf.Clamp(point.x,-width,width);
+                if(Mathf.Abs(x-point.x)<.0001f&&Mathf.Abs(y-point.y)<.0001f)continue;
+                points[i]=toPanel.MultiplyPoint3x4(V(x,y,point.z));
+                changed=true;
+            }
+            if(!changed)continue;
+            mesh.vertices=points;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+        }
     }
 
     void Push757(Vector3 point,Vector3 size,int paint,string text,Command command)

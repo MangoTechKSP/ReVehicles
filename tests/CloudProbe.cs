@@ -105,7 +105,7 @@ public static class CloudProbe
             Select(false,false,false,true,true,true);
             int taxiCount=type==Airliner.Max8||type==Airliner.Max9?4:3;
             Require(Submit(.35f)==taxiCount,type+" taxi and turnoff");
-            if(JetModel.IsJumbo(type)||type==Airliner.B752){
+            if(JetModel.IsJumbo(type)||JetModel.Is757(type)){
                 Select(false,false,false,true,true,false);
                 Require(Submit(.35f)==0,type+" airborne turnoff");
             }

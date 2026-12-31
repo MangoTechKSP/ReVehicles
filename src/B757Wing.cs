@@ -24,7 +24,7 @@ internal sealed partial class Jet
     static float Aft757(float x)=>26.31f+.028f*Mathf.Min(x,7.7f)+.224f*Mathf.Max(0,x-7.7f);
     static float Chord757(float x)=>Aft757(x)-Lead757(x);
 
-    static Vector3 Foil757(int side,float x,float chord,float skin)
+    Vector3 Foil757(int side,float x,float chord,float skin)
     {
         float camber=.076f*chord*(1-chord);
         float c=Chord757(x),f=x/Boeing757.TipRoot;
@@ -33,7 +33,7 @@ internal sealed partial class Jet
             .3516f*chord*chord+.2843f*chord*chord*chord-.1036f*chord*chord*chord*chord);
         float incidence=Mathf.Lerp(.026f,-.024f,f);
         float y=-.772f+.0758f*(x-1.86f)+c*(camber+incidence*(.31f-chord))+shape*skin;
-        return V(side*x,y,Boeing757.Z(Lead757(x)+c*chord));
+        return V(side*x,y,WingZ757(Lead757(x)+c*chord));
     }
 
     Transform Leaf757(string name,Transform parent,Vector3 origin,Vector3 pivot,Vector3 finish,
@@ -79,6 +79,19 @@ internal sealed partial class Jet
                 Beam(s<0?0:1,spar,p-pivot+V(0,-.031f,.097f),4,s*2,133,22);
             }
             if(i==1)PW2037(s,spar,pivot);
+            if(long757&&i==0){
+                for(int mark=0;mark<2;mark++){
+                    float centerline=mark==0?.458f:.647f;
+                    Grid(0xd5d2b6,12,2,(u,v)=>Foil757(s,X(.198f+.746f*u),
+                        centerline+.008f*v,1)+V(0,.004f,0),s<0);
+                }
+                for(int mark=0;mark<3;mark++){
+                    float at=.36f+.22f*mark;
+                    for(int f=-1;f<=1;f+=2)
+                        Grid(0xb3ad88,3,5,(u,v)=>Foil757(s,X(at+.092f*v+.034f*u),
+                            .553f+.076f*f*(1-v),1)+V(0,.004f,0),s*f<0);
+                }
+            }
             void Device(string name,Surface757 kind,float a,float b,float t0,float t1,int paint)
             {
                 var p=Foil757(s,a,t0,0);
@@ -128,13 +141,13 @@ internal sealed partial class Jet
         BlendedTip757(s,previous,parentPivot);
     }
 
-    static Vector3 Tip757(int s,float u,float v,float side)
+    Vector3 Tip757(int s,float u,float v,float side)
     {
         Vector3 p=Foil757(s,Boeing757.TipRoot,v,side);
         float outboard=1.483f*(1-Mathf.Pow(1-u,2.6f));
         float rise=2.43f*u*u;
         float station=1.567f*u*u, taper=1-.72f*u;
-        float hinge=Boeing757.Z(Lead757(Boeing757.TipRoot));
+        float hinge=WingZ757(Lead757(Boeing757.TipRoot));
         return V(s*(Boeing757.TipRoot+outboard+.027f*side*Mathf.Sin(Mathf.PI*v)*(1-u)),p.y+rise,
             hinge-station+(p.z-hinge)*taper);
     }

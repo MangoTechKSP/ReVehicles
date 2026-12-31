@@ -153,7 +153,7 @@ internal sealed partial class Jet
             Bar(14,80,356,1,grey);
             Label(14,49,"HEADING",3,grey);
             Label(118,46,(Mathf.RoundToInt(Mathf.Repeat(heading,360))%360).ToString("000"),4,gold);
-            Label(220,49,sevenFiftySeven?"757-200":intercontinental?"747-8I":jumbo?"747-400":"A321XLR",3,light);
+            Label(220,49,sevenFiftySeven?(long757?"757-300":"757-200"):intercontinental?"747-8I":jumbo?"747-400":"A321XLR",3,light);
             Label(14,13,"TOUCH TO SWITCH OFF",2,grey);
         }
         passengerPage.SetPixels32(page);

@@ -4,52 +4,73 @@ internal sealed partial class Jet
 {
     const int Wall757=0xd5d8d9,Shell757=0xaab4bc,Carpet757=0x3a4759;
 
+    int Seats757=>long757?Boeing757LongSeats.Capacity:Boeing757Seats.Capacity;
+    int Comfort757=>long757?Boeing757LongSeats.ComfortStart:Boeing757Seats.ComfortStart;
+    int Main757=>long757?Boeing757LongSeats.MainStart:Boeing757Seats.MainStart;
+    bool Seat757(int index,out float x,out float z)=>long757?Boeing757LongSeats.Seat(index,out x,out z):Boeing757Seats.Seat(index,out x,out z);
+    string SeatLabel757(int index)=>long757?Boeing757LongSeats.Label(index):Boeing757Seats.Label(index);
+
     void Cabin757()
     {
         Begin("757 floor and partitions",cabin,Vector3.zero);
-        for(int i=0;i<72;i++){
+        for(int i=0;i<(long757?87:72);i++){
             float d=3.24f+i*.502f,end=d+.502f;
             float a=Skin757(1,d,Boeing757.Floor,.097f).x;
             float b=Skin757(1,end,Boeing757.Floor,.097f).x;
-            Panel(Carpet757,V(-a,Boeing757.Floor,Boeing757.Z(d)),V(a,Boeing757.Floor,Boeing757.Z(d)),
-                V(b,Boeing757.Floor,Boeing757.Z(end)),V(-b,Boeing757.Floor,Boeing757.Z(end)));
+            Panel(Carpet757,V(-a,Boeing757.Floor,Z757(d)),V(a,Boeing757.Floor,Z757(d)),
+                V(b,Boeing757.Floor,Z757(end)),V(-b,Boeing757.Floor,Z757(end)));
         }
-        Box(0x202e41,V(0,Boeing757.Floor+.009f,Boeing757.Z(21.37f)),V(.456f,.017f,35.62f));
+        float aisleLength=long757?42.73f:35.62f, center=3.56f+aisleLength*.5f;
+        Box(0x202e41,V(0,Boeing757.Floor+.009f,Z757(center)),V(.456f,.017f,aisleLength));
         for(int i=-1;i<=1;i+=2){
-            Box(0x9c9c88,V(i*.232f,Boeing757.Floor+.01f,Boeing757.Z(21.37f)),V(.016f,.019f,35.5f));
-            Rod(0x777c89,V(i*.467f,Boeing757.Floor+.009f,Boeing757.Z(6.03f)),
-                V(i*.467f,Boeing757.Floor+.009f,Boeing757.Z(37.98f)),.009f,6);
+            Box(0x9c9c88,V(i*.232f,Boeing757.Floor+.01f,Z757(center)),V(.016f,.019f,aisleLength-.12f));
+            Rod(0x777c89,V(i*.467f,Boeing757.Floor+.009f,Z757(6.03f)),
+                V(i*.467f,Boeing757.Floor+.009f,Z757(long757?44.82f:37.98f)),.009f,6);
         }
-        foreach(float d in new[]{4.78f,5.05f,13.99f,31.08f,38.23f}){
-            for(int s=-1;s<=1;s+=2){
-                if(d==4.78f&&s<0||d==5.05f&&s>0)continue;
-                Box(0x8a949b,V(s*.946f,Boeing757.Floor+.012f,Boeing757.Z(d)),V(1.372f,.024f,.89f));
-                for(int j=0;j<5;j++)Box(0xb7bfc2,V(s*(1.108f+.103f*j),Boeing757.Floor+.029f,Boeing757.Z(d)),V(.017f,.007f,.745f));
-                Box(0x526d68,V(s*1.245f,1.545f,Boeing757.Z(d)),V(.342f,.127f,.033f));
-                for(int k=-1;k<=1;k+=2)Legend("EXIT",V(s*1.245f,1.549f,Boeing757.Z(d)+.018f*k),.064f,Reading,0,k>0?180:0);
+        for(int exit=0;exit<Doors757.Length;exit++){
+            float z=Z757(DoorStation757(exit));
+            int side=DoorSide757(exit);
+            if(exit<8){
+                Box(0x8a949b,V(side*.946f,Boeing757.Floor+.012f,z),V(1.372f,.024f,.89f));
+                for(int j=0;j<5;j++)Box(0xb7bfc2,V(side*(1.108f+.103f*j),Boeing757.Floor+.029f,z),V(.017f,.007f,.745f));
+            }else{
+                CastPanel(0x7d8895,V(side*1.418f,.116f,z),V(.325f,.229f,.473f),Quaternion.identity,.025f);
+                Rod(Al,V(side*1.71f,.218f,z-.19f),V(side*1.71f,.218f,z+.19f),.014f,9);
             }
+            Box(0x526d68,V(side*1.245f,1.545f,z),V(.342f,.127f,.033f));
+            for(int k=-1;k<=1;k+=2)Legend("EXIT",V(side*1.245f,1.549f,z+.018f*k),.064f,Reading,0,k>0?180:0);
         }
         foreach(float side in new[]{-1f,1f}){
             Partition757(side,3.603f,1.42f,.08f);
             Partition757(side,5.91f,1.54f,.06f);
-            Partition757(side,10.755f,1.45f,.06f);
-            Partition757(side,39.63f,1.42f,.082f);
+            Partition757(side,long757?11.82f:10.755f,1.45f,.06f);
+            Partition757(side,long757?46.74f:39.63f,1.42f,.082f);
         }
 
         Begin("757 kitchens and lavatories",cabin,Vector3.zero);
         Service757(1.13f,4.208f,2,false,90);
         Service757(-1.13f,4.191f,1,true,-90);
-        Service757(1.19f,12.835f,1,true,-90);
-        Service757(-1.16f,30.116f,1,true,-90);
-        Service757(1.16f,30.087f,1,true,90);
-        Service757(-1.13f,39.104f,2,false,-90);
-        Service757(1.13f,39.104f,2,false,90);
-        Box(0x4a5965,V(0,.55f,Boeing757.Z(39.72f)),V(.611f,2.018f,.178f));
+        if(long757){
+            Service757(-1.14f,12.25f,1,true,-90);
+            Service757(-1.14f,13.21f,1,true,-90);
+            Service757(1.13f,12.66f,2,false,90);
+            Service757(-1.14f,36.74f,1,true,-90);
+            Service757(1.14f,36.74f,1,true,90);
+            Service757(-1.13f,46.25f,2,false,-90);
+            Service757(1.13f,46.25f,2,false,90);
+        }else{
+            Service757(1.19f,12.835f,1,true,-90);
+            Service757(-1.16f,30.116f,1,true,-90);
+            Service757(1.16f,30.087f,1,true,90);
+            Service757(-1.13f,39.104f,2,false,-90);
+            Service757(1.13f,39.104f,2,false,90);
+        }
+        Box(0x4a5965,V(0,.55f,Z757(long757?46.83f:39.72f)),V(.611f,2.018f,.178f));
 
         upperCabin=Begin("757 overhead valance",cabin,Vector3.zero);
-        for(int i=0;i<67;i++){
+        for(int i=0;i<(long757?81:67);i++){
             float d=5.58f+i*.492f;
-            float z=Boeing757.Z(d);
+            float z=Z757(d);
             Grid(0xe2e0d9,15,3,(u,v)=>V((2*u-1)*.69f,1.737f-.192f*Mathf.Pow(2*u-1,2),
                 z-(v-.5f)*.49f));
             for(int s=-1;s<=1;s+=2){
@@ -63,34 +84,44 @@ internal sealed partial class Jet
         for(int s=-1;s<=1;s+=2){
             void Racks(float from,float to,int count){
                 float length=(to-from)/count;
-                for(int i=0;i<count;i++)CeoLocker(s,Boeing757.Z(from+length*(i+.5f)),length-.016f,false);
+                for(int i=0;i<count;i++)CeoLocker(s,Z757(from+length*(i+.5f)),length-.016f,false);
             }
-            Racks(6.03f,10.53f,4);
-            Racks(11.01f,13.22f,2);
-            Racks(14.63f,29.47f,13);
-            Racks(31.54f,37.77f,6);
-            for(int row=0;row<35;row++){
-                float d=6.44f+.902f*row;
-                if(Mathf.Abs(d-13.99f)<.66f||Mathf.Abs(d-31.08f)<.66f)continue;
-                ServiceUnit(s,Boeing757.Z(d),row<5,row+1);
+            if(long757){
+                Racks(6.03f,11.64f,5);
+                Racks(14.58f,23.83f,8);
+                Racks(26.39f,35.35f,8);
+                Racks(37.17f,44.87f,7);
+            }else{
+                Racks(6.03f,10.53f,4);
+                Racks(11.01f,13.22f,2);
+                Racks(14.63f,29.47f,13);
+                Racks(31.54f,37.77f,6);
+            }
+            float last=float.PositiveInfinity;
+            for(int i=2;i<Seats757;i++){
+                if(!Seat757(i,out float x,out float z)||x*s<0||z==last)continue;
+                last=z;
+                string label=SeatLabel757(i);
+                int row=int.Parse(label.Substring(0,label.Length-1),System.Globalization.CultureInfo.InvariantCulture);
+                ServiceUnit(s,z+.11f,i<Comfort757,row);
             }
         }
 
-        displays=new SeatDisplay[Boeing757Seats.Capacity];
-        for(int section=0;section<5;section++){
+        displays=new SeatDisplay[Seats757];
+        for(int section=0;section<(long757?6:5);section++){
             Begin("757 passenger seating section "+section,cabin,Vector3.zero);
             int start=2+section*39;
-            for(int i=start;i<Mathf.Min(start+39,Boeing757Seats.Capacity);i++)Passenger757(i);
+            for(int i=start;i<Mathf.Min(start+39,Seats757);i++)Passenger757(i);
         }
         Begin("757 passenger displays",cabin,Vector3.zero);
-        for(int i=2;i<Boeing757Seats.Capacity;i++)Display757(i);
+        for(int i=2;i<Seats757;i++)Display757(i);
         Flush();
         FlightDeck757();
     }
 
     void Partition757(float side,float station,float width,float depth)
     {
-        var p=V(side*(width*.5f+(station<4?.365f:.248f)),.487f,Boeing757.Z(station));
+        var p=V(side*(width*.5f+(station<4?.365f:.248f)),.487f,Z757(station));
         CastPanel(Wall757,p,V(width,1.889f,depth),Quaternion.identity,.037f);
         Box(0x65737e,p+V(0,-.854f,0),V(width,.169f,depth+.009f));
         Box(Al,p+V(-side*(width*.5f-.024f),0,0),V(.032f,1.562f,depth+.006f));
@@ -99,7 +130,7 @@ internal sealed partial class Jet
     void Service757(float side,float d,int carts,bool lav,float angle)
     {
         var frame=Quaternion.Euler(0,angle,0);
-        Vector3 P(float x,float y,float z)=>V(side,Boeing757.Floor,Boeing757.Z(d))+frame*V(x,y,z);
+        Vector3 P(float x,float y,float z)=>V(side,Boeing757.Floor,Z757(d))+frame*V(x,y,z);
         float width=lav?.946f:.446f+.335f*carts;
         CastPanel(Wall757,P(0,1.004f,0),V(width,2.023f,lav?.719f:.673f),frame,.033f);
         Box(0x5a646e,P(0,.081f,-.352f),V(width-.043f,.162f,.014f),frame);
@@ -140,8 +171,8 @@ internal sealed partial class Jet
 
     void Passenger757(int index)
     {
-        Boeing757Seats.Seat(index,out float x,out float z);
-        bool first=index<Boeing757Seats.ComfortStart,comfort=!first&&index<Boeing757Seats.MainStart;
+        Seat757(index,out float x,out float z);
+        bool first=index<Comfort757,comfort=!first&&index<Main757;
         float width=first?.525f:.439f,half=width*.5f;
         Vector3 P(float a,float y,float d)=>V(x+a,Boeing757.Floor+y,z+d);
         Quaternion tilt=Quaternion.Euler(-8,0,0);
@@ -174,18 +205,33 @@ internal sealed partial class Jet
             Rod(0x607183,P(a,.481f,-.312f),P(a+.029f,.372f,-.309f),.0036f,5);
         }
         Box(0x596775,P(0,.483f,-.318f),V(width*.81f,.012f,.016f));
-        Legend(Boeing757Seats.Label(index),P(0,1.041f,-.255f),.024f,0xe9e8e1);
+        Legend(SeatLabel757(index),P(0,1.041f,-.255f),.024f,0xe9e8e1);
+    }
+
+    bool ForwardDisplay757(int index,out int previous)
+    {
+        if(!long757)return Boeing757Seats.HasForwardBackrest(index,out previous);
+        previous=-1;
+        Seat757(index,out float x,out float z);
+        for(int i=index-1;i>=2;i--){
+            Seat757(i,out float from,out float ahead);
+            if(ahead-z>1.07f)break;
+            if(ahead-z<.63f||Mathf.Abs(from-x)>.012f)continue;
+            previous=i;
+            return true;
+        }
+        return false;
     }
 
     void Display757(int index)
     {
-        bool first=index<Boeing757Seats.ComfortStart;
-        Boeing757Seats.Seat(index,out float x,out float z);
+        bool first=index<Comfort757;
+        Seat757(index,out float x,out float z);
         Quaternion q;
         Vector3 p;
         float width=first?.252f:.218f;
-        if(Boeing757Seats.HasForwardBackrest(index,out int prev)){
-            Boeing757Seats.Seat(prev,out float ahead,out float zAhead);
+        if(ForwardDisplay757(index,out int prev)){
+            Seat757(prev,out float ahead,out float zAhead);
             q=Quaternion.Euler(-8,0,0);
             p=V(ahead,.396f,zAhead-.311f);
         }else{

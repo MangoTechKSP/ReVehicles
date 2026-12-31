@@ -270,6 +270,12 @@ public sealed partial class RVJet : ModuleCommand
         Fields[nameof(skidStatus)].guiActive=four||aircraft==Airliner.B739;
         Fields[nameof(fourCabinLevel)].guiActive=CabinDimmable;
         Events[nameof(ServiceFourSkid)].guiActive=four;
+        Fields[nameof(skid753Status)].guiActive=Is757Long;
+        Events[nameof(ServiceSkid753)].guiActive=Is757Long;
+        if(Is757Long){
+            crush753=float.IsNaN(crush753)?0:Mathf.Clamp01(crush753);
+            skid753Status=crush753>0?"Inspect skid":"Serviceable";
+        }
         var stairEvent=Events[nameof(ToggleAirstairs)];
         stairEvent.guiActive=aircraft==Airliner.A319;
         stairEvent.guiName=StairsLabel;
@@ -546,9 +552,10 @@ public sealed partial class RVJet : ModuleCommand
                 IsIntercontinental?Intercontinental.GearZ(i):JumboModel.Station(i),JumboModel.Share(i),c.yaw,i);
         }else if(gear>.99f&&Is757){
             float halfTrack=Boeing757.MainTrack*.5f, share=(1-Boeing757.NoseShare)*.5f;
-            Wheel(rb,v,f,u,-halfTrack,Boeing757.MainZ,share,0);
-            Wheel(rb,v,f,u,0,Boeing757.NoseZ,Boeing757.NoseShare,c.yaw);
-            Wheel(rb,v,f,u,halfTrack,Boeing757.MainZ,share,0);
+            float main=JetModel.MainStation(aircraft),nose=JetModel.NoseStation(aircraft);
+            Wheel(rb,v,f,u,-halfTrack,main,share,0);
+            Wheel(rb,v,f,u,0,nose,Boeing757.NoseShare,c.yaw);
+            Wheel(rb,v,f,u,halfTrack,main,share,0);
         }else if (gear > .99f)
         {
             float main=JetModel.MainStation(aircraft),offset=airbus?3.795f:JetModel.Vintage(aircraft)?JetModel.ClHalfTrack:2.86f;
@@ -557,6 +564,7 @@ public sealed partial class RVJet : ModuleCommand
             Wheel(rb, v, f, u, offset, main, 4f/9, 0);
         }
         if(aircraft==Airliner.B739||aircraft==Airliner.B734)TailSkid(rb,v,u,dt);
+        if(Is757Long)SkidContact753(rig,rb,v,u,dt);
         ReportGroundContact();
         AdvanceEntries(dt);
         gear = JetModel.Approach(gear, retract ? 0 : 1, dt, IsJumbo?14:Is757?11:8);
@@ -662,7 +670,7 @@ public sealed partial class RVJet : ModuleCommand
         float liftSpoiler=aircraft==Airliner.A318?steep.AerodynamicFraction(symmetric):symmetric;
         float cl = IsJumbo?JumboModel.Lift(alpha,flap,liftSpoiler):Is757?Boeing757.Lift(alpha,flap,liftSpoiler):JetModel.Lift(alpha, highLift, liftSpoiler);
         float drag = IsJumbo?JumboModel.Drag(cl,flap,symmetric,gear,alpha,quadMach,IsIntercontinental):
-            Is757?Boeing757.Drag(cl,flap,symmetric,gear,alpha,mach757):JetModel.Drag(cl, highLift, symmetric, gear, alpha,aircraft);
+            Is757?Boeing757.Drag(cl,flap,symmetric,gear,alpha,mach757,Is757Long):JetModel.Drag(cl, highLift, symmetric, gear, alpha,aircraft);
         if(aircraft==Airliner.A318)drag+=steep.ExtraDrag(symmetric);
         float lift = axialLoad * cl;
         bool replacesBody=false;
@@ -686,7 +694,7 @@ public sealed partial class RVJet : ModuleCommand
             + u * (IsJumbo?JumboModel.YawMoment(surfaceYaw,beta,Vector3.Dot(w,u),rate):JetModel.YawMoment(surfaceYaw, beta, Vector3.Dot(w, u), rate))));
         alert=JetModel.Annunciation(alpha>(IsJumbo?JumboModel.StallAngle(flap):Is757?Boeing757.Stall(flap):JetModel.StallAngle(highLift))&&forward>25,
             !contact&&vessel.radarAltitude<150&&vessel.verticalSpeed< -2&&gear<.99f,
-            erSkidAlert>0,door>0,engine);
+            erSkidAlert>0||Is757Long&&skidAlert753>0,door>0,engine);
         if(IsJumbo&&alert!="STALL"&&alert!="GEAR"){
             string limit=JumboModel.SpeedAlert(quadCas,quadMach,gear,retract,flap,loadedMains,runwaySpeed*1.94384449f,IsIntercontinental);
             if(limit!=null)alert=limit;

@@ -79,7 +79,7 @@ internal static class Airframe
             }else if(jet.sevenFiftySeven){
                 for(int side=-1;side<=1;side++)
                     Hull(placement,new Vector3(side*Boeing757.MainTrack*.5f,Boeing757.Ground+.051f,
-                        side==0?Boeing757.NoseZ:Boeing757.MainZ),new Vector3(.33f,.1f,side==0?.24f:1.38f));
+                        side==0?JetModel.NoseStation(type):JetModel.MainStation(type)),new Vector3(.33f,.1f,side==0?.24f:1.38f));
             }else foreach(int side in new[]{-1,0,1})
                 Hull(placement,new Vector3((airbus?3.795f:jet.vintage?JetModel.ClHalfTrack:2.86f)*side,airbus?-3.75f:-3.15f,
                     side==0?JetModel.NoseStation(type):JetModel.MainStation(type)),new Vector3(.17f,.1f,.18f));
@@ -110,7 +110,7 @@ internal static class Airframe
         Vector3 midpoint=j.original?root.TransformPoint(0,0,21.06f-JetModel.OriginalLength*.5f):j.six?root.TransformPoint(0,0,21.06f-JetModel.SixLength*.5f):j.clSeries?root.TransformPoint(0,0,21.06f-(j.cl500?JetModel.FiveLength:j.cl400?JetModel.FourLength:JetModel.ClLength)*.5f):j.a318?root.TransformPoint(0,0,21.06f-JetModel.A318Length*.5f):(j.a319||j.a319n)?root.TransformPoint(0,0,21.06f-JetModel.A319Length*.5f):j.seven?root.TransformPoint(0,0,JetModel.SevenTailShift*.5f):j.longBus?root.TransformPoint(0,0,-1.195f):j.shortBoeing?root.TransformPoint(0,0,1.325f):root.position;
         float range=cam?Vector3.Distance(cam.transform.position,midpoint):float.PositiveInfinity;
         float height=cam?(cam.orthographic?cam.orthographicSize:range*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f)):0;
-        float halfExtent=j.sevenFiftySeven?Boeing757.Length*.5f:j.jumbo?(j.intercontinental?Intercontinental.Length:JumboModel.Length)*.5f:j.original?JetModel.OriginalLength*.5f:j.clSeries?(j.cl500?JetModel.FiveLength:j.cl400?JetModel.FourLength:JetModel.ClLength)*.5f:j.er?JetModel.ErLength*.5f:j.a319n?JetModel.Neo19Span*.5f:j.shortBus?JetModel.A319Span*.5f:j.plainNg?JetModel.SevenSpan*.5f:j.longBus?22.255f:j.shortBoeing?19.735f:21.06f;
+        float halfExtent=j.sevenFiftySeven?(j.long757?Boeing757Long.Length:Boeing757.Length)*.5f:j.jumbo?(j.intercontinental?Intercontinental.Length:JumboModel.Length)*.5f:j.original?JetModel.OriginalLength*.5f:j.clSeries?(j.cl500?JetModel.FiveLength:j.cl400?JetModel.FourLength:JetModel.ClLength)*.5f:j.er?JetModel.ErLength*.5f:j.a319n?JetModel.Neo19Span*.5f:j.shortBus?JetModel.A319Span*.5f:j.plainNg?JetModel.SevenSpan*.5f:j.longBus?22.255f:j.shortBoeing?19.735f:21.06f;
         float pixels=cam&&height>.001f?halfExtent*cam.pixelHeight/height:float.PositiveInfinity;
         j.Range(pixels,exploring);
         // All passenger panes are opaque on their exterior faces. Avoid

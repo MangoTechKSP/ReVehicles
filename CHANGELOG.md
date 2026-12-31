@@ -1,5 +1,12 @@
 # Change log
 
+## 0.0.22-alpha.1 - Boeing 757-300
+
+- Add the 54.43 m 757-300 with PW2043 engines, 22.35 m wheelbase and a retractable tail skid with modeled ground contact and a service action.
+- Build the 234-seat cabin, five lavatories, three galley positions, 56 moving overhead bins and 234 passenger screens. Fit twelve exits and ten slide assemblies, including one shared off-wing slide per side.
+- Correct wheel diameters, axle spacing and dual-wheel tracks on both 757 variants using Boeing's footprint drawing.
+- Retain single-part flight controls, bendable wings, twelve paints, distance-based rendering and ReAtmo light submission. See the [aircraft guide](docs/757-300.md) for operating details and limitations.
+
 ## 0.0.21-alpha.1 - Boeing 757-200
 
 - Add the 757-200 with PW2037 engines, blended winglets, two-axle main trucks, dedicated flight deck, independent fuel switches and two N1 indications.

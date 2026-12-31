@@ -18,8 +18,8 @@ internal sealed partial class Jet
         for(int i=0;i<3;i++){
             int side=i-1;
             bool nose=side==0;
-            float radius=nose?.4318f:.5715f;
-            var hub=V(side*Boeing757.MainTrack*.5f,Boeing757.Ground+radius,nose?Boeing757.NoseZ:Boeing757.MainZ);
+            float radius=nose?Boeing757.NoseWheelRadius:Boeing757.MainWheelRadius;
+            var hub=V(side*Boeing757.MainTrack*.5f,Boeing757.Ground+radius,nose?(long757?Boeing757Long.NoseZ:Boeing757.NoseZ):(long757?Boeing757Long.MainZ:Boeing757.MainZ));
             var pivot=V(hub.x,nose?-1.598f:-.991f,hub.z+(nose?-.104f:.181f));
             var leg=legs757[i]=new GearUnit757{Side=side,Radius=radius,Trunnion=pivot,WheelCenter=hub};
             BuildWell757(leg);
@@ -82,7 +82,8 @@ internal sealed partial class Jet
 
     void BuildTire757(Vector3 center,bool nose,float radius)
     {
-        float half=nose?.223f:.306f,band=nose?.123f:.162f;
+        float half=nose?Boeing757.NoseWheelHalfTrack:Boeing757.MainWheelHalfTrack;
+        float band=nose?Boeing757.NoseTyreHalfWidth:Boeing757.MainTyreHalfWidth;
         Rod(Steel,center-V(half+.143f,0,0),center+V(half+.143f,0,0),nose?.088f:.122f,26);
         for(int s=-1;s<=1;s+=2){
             Vector3 p=center+Vector3.right*s*half;

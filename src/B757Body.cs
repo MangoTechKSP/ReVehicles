@@ -3,8 +3,19 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
-    internal bool sevenFiftySeven=>type==Airliner.B752;
-    readonly Transform[] exit757=new Transform[8];
+    internal bool sevenFiftySeven=>JetModel.Is757(type);
+    internal bool long757=>type==Airliner.B753;
+    internal string[] Doors757=>long757?Boeing757Long.Doors:Boeing757.Doors;
+    float ShipStation757(float station)=>long757?Boeing757Long.StationFromBase(station):station;
+    float Z757(float station)=>long757?Boeing757Long.Z(station):Boeing757.Z(station);
+    float WingZ757(float station)=>Boeing757.Z(station)+(long757?Boeing757Long.WingShift:0);
+    float TailZ757(float station)=>Boeing757.Z(station)+(long757?Boeing757Long.TailShift:0);
+    float DoorStation757(int index)=>long757?Boeing757Long.Entry(index):Boeing757.Entry(index);
+    int DoorSide757(int index)=>long757?Boeing757Long.Side(index):Boeing757.Side(index);
+    float DoorWidth757(int index)=>long757?Boeing757Long.DoorWidth(index):Boeing757.DoorWidth(index);
+    float DoorHeight757(int index)=>long757?Boeing757Long.DoorHeight(index):Boeing757.DoorHeight(index);
+    float DoorSill757(int index)=>long757?Boeing757Long.Sill(index):Boeing757.PressureSill;
+    readonly Transform[] exit757=new Transform[Boeing757Long.Doors.Length];
 
     // The lower cockpit radome rises into the double-lobe 757 body.
     // Entries are station, maximum half breadth, vertical datum, keel and crown.
@@ -21,8 +32,10 @@ internal sealed partial class Jet
         {46.26f,.295f,1.188f,.480f,1.515f},{46.965f,.127f,1.268f,1.131f,1.405f}
     };
 
-    static float Body757Value(float d,int channel)
+    float Body757Value(float d,int channel)
     {
+        float station=d;
+        if(long757)d=Boeing757Long.BaseStation(d);
         int last=body757.GetLength(0)-1,k=1;
         while(k<last&&d>body757[k,0])k++;
         int i=k-1;
@@ -32,10 +45,13 @@ internal sealed partial class Jet
         float u=Mathf.InverseLerp(body757[i,0],body757[k,0],d);
         float m=span*(b-body757[Mathf.Max(0,i-1),channel])/(body757[k,0]-body757[Mathf.Max(0,i-1),0]);
         float n=span*(body757[Mathf.Min(last,k+1),channel]-a)/(body757[Mathf.Min(last,k+1),0]-body757[i,0]);
-        return Mathf.Clamp(Mathf.Lerp(a,b,u*u*(3-2*u))+u*(1-u)*((1-u)*m-u*n),Mathf.Min(a,b),Mathf.Max(a,b));
+        float profile=Mathf.Clamp(Mathf.Lerp(a,b,u*u*(3-2*u))+u*(1-u)*((1-u)*m-u*n),Mathf.Min(a,b),Mathf.Max(a,b));
+        if(long757&&channel==3)
+            profile+=.275f*Mathf.SmoothStep(0,1,1-Mathf.Abs(station-Boeing757Long.SkidStation)/3.47f);
+        return profile;
     }
 
-    static Vector3 Skin757(int side,float station,float height,float inset=0)
+    Vector3 Skin757(int side,float station,float height,float inset=0)
     {
         float mid=Body757Value(station,2);
         float cap=Body757Value(station,height>mid?4:3);
@@ -43,18 +59,18 @@ internal sealed partial class Jet
         float round=Mathf.Sqrt(Mathf.Max(0,1-level*level));
         float waist=.97f+.03f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.62f,.51f,level));
         float breadth=Mathf.Max(.001f,Body757Value(station,1)-inset);
-        return V(side*breadth*round*waist,Mathf.Lerp(mid,cap,Mathf.Abs(level))-inset*level,Boeing757.Z(station));
+        return V(side*breadth*round*waist,Mathf.Lerp(mid,cap,Mathf.Abs(level))-inset*level,Z757(station));
     }
 
-    static float[] Windows757(int side)
+    float[] Windows757(int side)
     {
         var windows=new List<float>();
-        for(int i=0;i<65;i++){
+        for(int i=0;i<(long757?78:65);i++){
             float d=5.96f+i*.502f;
-            if(d>37.2f)break;
+            if(d>(long757?44.32f:37.2f))break;
             bool service=false;
-            for(int j=0;j<8;j++)
-                if(Boeing757.Side(j)==side&&Mathf.Abs(Boeing757.Entry(j)-d)<.74f){service=true;break;}
+            for(int j=0;j<Doors757.Length;j++)
+                if(DoorSide757(j)==side&&Mathf.Abs(DoorStation757(j)-d)<(j<8?.74f:.415f)){service=true;break;}
             if(!service)windows.Add(d);
         }
         return windows.ToArray();
@@ -64,10 +80,11 @@ internal sealed partial class Jet
     {
         for(int s=-1;s<=1;s+=2){
             var windows=Windows757(s);
-            var cut=new SortedSet<float>{0,46.965f,1.45f,1.73f,2.12f,2.51f,2.96f,3.45f,
-                4.42f,6.6f,22.23f,25.71f,31.18f};
-            for(int n=1;n<150;n++)if(n*.315f<46.965f)cut.Add(n*.315f);
-            for(int n=0;n<body757.GetLength(0);n++)cut.Add(body757[n,0]);
+            float end=ShipStation757(46.965f),wellStart=ShipStation757(22.23f),wellEnd=ShipStation757(25.71f);
+            var cut=new SortedSet<float>{0,end,1.45f,1.73f,2.12f,2.51f,2.96f,3.45f,
+                4.42f,6.6f,wellStart,wellEnd,ShipStation757(31.18f)};
+            for(int n=1;n*.315f<end;n++)cut.Add(n*.315f);
+            for(int n=0;n<body757.GetLength(0);n++)cut.Add(ShipStation757(body757[n,0]));
             foreach(float d in windows){cut.Add(d-.209f);cut.Add(d+.209f);}
             for(int j=0;j<8;j++)if(Boeing757.Side(j)==s){
                 float d=Boeing757.Entry(j),w=Boeing757.DoorWidth(j)*.5f+.047f;
@@ -79,7 +96,7 @@ internal sealed partial class Jet
                 float a=left,b=right,d=(a+b)*.5f;
                 left=right;
                 float floor=Body757Value(d,3),top=Body757Value(d,4);
-                int rings=d<6||d>36?3:1;
+                int rings=d<6||d>ShipStation757(36)?3:1;
                 void Section(int paint,float bottom,float crown,int bands)
                 {
                     if(floor>=crown||top<=bottom)return;
@@ -93,18 +110,21 @@ internal sealed partial class Jet
                         return Skin757(s,t,y,inset);
                     }
                     Grid(paint,rings,bands,(u,v)=>Point(u,v,0),s<0);
-                    if(d>3.8f&&d<39.52f&&crown>Boeing757.Floor)
+                    if(d>3.8f&&d<ShipStation757(39.52f)&&crown>Boeing757.Floor)
                         Grid(0xdadedf,rings,bands,(u,v)=>Point(u,v,.085f),s>0);
                 }
                 int door=-1;
-                for(int j=0;j<8;j++)if(Boeing757.Side(j)==s&&Mathf.Abs(Boeing757.Entry(j)-d)<Boeing757.DoorWidth(j)*.5f+.047f)door=j;
+                for(int j=0;j<Doors757.Length;j++)if(DoorSide757(j)==s&&Mathf.Abs(DoorStation757(j)-d)<DoorWidth757(j)*.5f+.047f)door=j;
                 bool window=System.Array.Exists(windows,p=>Mathf.Abs(p-d)<.209f);
                 bool cockpit=d>1.73f&&d<3.45f;
-                if(!(d>3.26f&&d<6.72f||d>22.23f&&d<25.71f))Section(Belly,-9,-1.403f,12);
+                if(!(d>3.26f&&d<6.72f||d>wellStart&&d<wellEnd))Section(Belly,-9,-1.403f,12);
                 else Section(Belly,-1.694f,-1.403f,3);
                 Section(StripePaint,-1.403f,-1.352f,2);
                 Section(SkinPaint,-1.352f,Boeing757.PressureSill,8);
-                if(door>=0)Section(SkinPaint,Boeing757.PressureSill+Boeing757.DoorHeight(door)+.075f,8,12);
+                if(door>=0){
+                    if(door>=8)Section(SkinPaint,Boeing757.PressureSill,DoorSill757(door),5);
+                    Section(SkinPaint,DoorSill757(door)+DoorHeight757(door)+.075f,8,12);
+                }
                 else{
                     Section(SkinPaint,Boeing757.PressureSill,.477f,5);
                     if(!window&&!cockpit)Section(SkinPaint,.477f,1.035f,5);
@@ -113,19 +133,19 @@ internal sealed partial class Jet
             }
             foreach(float d in windows)Window757(s,d);
             Windscreen757(s);
-            for(int n=0;n<8;n++)if(Boeing757.Side(n)==s)BuildDoor757(n);
+            for(int n=0;n<Doors757.Length;n++)if(DoorSide757(n)==s)BuildDoor757(n);
             Begin("757 skin markings "+s,root,Vector3.zero);
             Markings757(s);
             if(s>0){
                 Cargo757(10.95f,1.40f,1.08f);
-                Cargo757(31.78f,1.40f,1.14f);
+                Cargo757(long757?38.89f:31.78f,1.40f,1.14f);
             }
         }
         Begin("757 radome service and APU",root,Vector3.zero);
-        Rod(Al,V(0,1.268f,Boeing757.Z(46.965f)),V(0,1.268f,Boeing757.Z(47.027f)),.127f,24);
-        Rod(Dark,V(0,1.268f,Boeing757.Z(47.027f)),V(0,1.268f,Boeing757.Z(47.030f)),.106f,24);
+        Rod(Al,V(0,1.268f,TailZ757(46.965f)),V(0,1.268f,TailZ757(47.027f)),.127f,24);
+        Rod(Dark,V(0,1.268f,TailZ757(47.027f)),V(0,1.268f,TailZ757(47.030f)),.106f,24);
         BeaconFixture(Skin757(1,13.02f,2.016f),1);
-        BeaconFixture(Skin757(1,16.38f,-1.994f),-1);
+        BeaconFixture(Skin757(1,ShipStation757(16.38f),-1.994f),-1);
     }
 
     void Window757(int s,float d)
@@ -180,7 +200,7 @@ internal sealed partial class Jet
     void Markings757(int side)
     {
         Titles(side);
-        for(int i=0;i<22;i++){
+        for(int i=0;i<(long757?26:22);i++){
             float d=6.72f+i*1.467f;
             Grid(0xc4cbd0,1,9,(u,v)=>Skin757(side,d+.0065f*u,-1.22f+2.241f*v,-.002f),side<0);
             for(int j=0;j<4;j++){
@@ -189,10 +209,10 @@ internal sealed partial class Jet
             }
         }
         for(int a=0;a<2;a++){
-            var p=Skin757(side,a==0?9.82f:36.61f,-1.315f,-.049f);
+            var p=Skin757(side,a==0?9.82f:ShipStation757(36.61f),-1.315f,-.049f);
             Rod(Al,p,p+V(.059f*side,-.109f,-.175f),.014f,8);
         }
-        var vent=Skin757(side,44.28f,1.055f,-.004f);
+        var vent=Skin757(side,ShipStation757(44.28f),1.055f,-.004f);
         Ball(0x343d44,vent,V(.022f,.182f,.382f),16);
     }
 

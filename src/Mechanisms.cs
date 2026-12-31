@@ -209,6 +209,7 @@ internal sealed partial class Jet
         if(sevenFiftySeven){
             Heat757(dt);
             PoseGear757(gear,dt);
+            if(long757)PoseSkid753(gear,SkidCompression753);
             PoseWing757(roll,pitch,yaw,flap,spoiler,wings,dt);
             if(cabin&&cabin.gameObject.activeInHierarchy)PoseDeck757(pitch,roll,leverThrust,gear);
             return;

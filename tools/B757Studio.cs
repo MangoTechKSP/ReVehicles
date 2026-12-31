@@ -90,25 +90,7 @@ public static partial class Studio
         for(int j=0;j<8;j++)jet.EntryPose757(j,0);
         if(jet.EntryOpen757)throw new System.Exception("757 relatch");
         Debug.Log("RVTEST 757 eight exit leaves, 61 gear and Fowler poses");
-        var sun=Object.FindObjectsOfType<Light>().Where(l=>l.type==LightType.Directional).ToArray();
-        var sky=RenderSettings.ambientSkyColor;
-        var equator=RenderSettings.ambientEquatorColor;
-        var soil=RenderSettings.ambientGroundColor;
-        var back=cam.backgroundColor;
-        var powers=sun.Select(l=>l.intensity).ToArray();
-        for(int i=0;i<sun.Length;i++)sun[i].intensity*=.15f;
-        RenderSettings.ambientSkyColor=sky*.19f;
-        RenderSettings.ambientEquatorColor=equator*.17f;
-        RenderSettings.ambientGroundColor=soil*.14f;
-        cam.backgroundColor=new Color(.03f,.045f,.072f);
-        jet.ExtendedLights(true,true,true,true,1);jet.SetLights(true,true,true,true,1);
-        jet.Pose(0,0,0,0,0,0,1,0,new JetModel.WingResponse(),.54f);
-        Shot("night",new Vector3(-36,6.5f,53),new Vector3(-1,.1f,1),36);
-        jet.ExtendedLights(false,false,false,false,1);jet.SetLights(false,false,false,false,1);
-        jet.Pose(0,0,0,0,0,0,1,0,new JetModel.WingResponse(),0);
-        cam.backgroundColor=back;
-        RenderSettings.ambientSkyColor=sky;RenderSettings.ambientEquatorColor=equator;RenderSettings.ambientGroundColor=soil;
-        for(int i=0;i<sun.Length;i++)sun[i].intensity=powers[i];
+        Night757(jet,new Vector3(-36,6.5f,53),new Vector3(-1,.1f,1),36);
         jet.EnsureCabin();
         jet.ShowCabin(true);
         jet.ConfigureView(false);
@@ -173,4 +155,27 @@ public static partial class Studio
         jet.Release();
         Object.DestroyImmediate(parent);
     }
+    static void Night757(Jet jet,Vector3 eye,Vector3 aim,float fov)
+    {
+        var sun=Object.FindObjectsOfType<Light>().Where(l=>l.type==LightType.Directional).ToArray();
+        var sky=RenderSettings.ambientSkyColor;
+        var equator=RenderSettings.ambientEquatorColor;
+        var soil=RenderSettings.ambientGroundColor;
+        var back=cam.backgroundColor;
+        var powers=sun.Select(l=>l.intensity).ToArray();
+        for(int i=0;i<sun.Length;i++)sun[i].intensity*=.15f;
+        RenderSettings.ambientSkyColor=sky*.19f;
+        RenderSettings.ambientEquatorColor=equator*.17f;
+        RenderSettings.ambientGroundColor=soil*.14f;
+        cam.backgroundColor=new Color(.03f,.045f,.072f);
+        jet.ExtendedLights(true,true,true,true,1);jet.SetLights(true,true,true,true,1);
+        jet.Pose(0,0,0,0,0,0,1,0,new JetModel.WingResponse(),.54f);
+        Shot("night",eye,aim,fov);
+        jet.ExtendedLights(false,false,false,false,1);jet.SetLights(false,false,false,false,1);
+        jet.Pose(0,0,0,0,0,0,1,0,new JetModel.WingResponse(),0);
+        cam.backgroundColor=back;
+        RenderSettings.ambientSkyColor=sky;RenderSettings.ambientEquatorColor=equator;RenderSettings.ambientGroundColor=soil;
+        for(int i=0;i<sun.Length;i++)sun[i].intensity=powers[i];
+    }
+
 }

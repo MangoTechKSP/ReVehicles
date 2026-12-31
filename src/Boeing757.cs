@@ -11,11 +11,14 @@ internal static class Boeing757
     internal const float Ground=-4.35f, Floor=-.46f;
     internal const double FuelUnits=34275d/5d;
     internal const float NoseStation=5.89f,MainStation=24.18f,MainTrack=7.32f;
-    internal const float NoseZ=Datum-NoseStation,MainZ=Datum-MainStation,MainAxle=.635f;
+    internal const float NoseZ=Datum-NoseStation,MainZ=Datum-MainStation,MainAxle=.5715f;
     internal const float EngineX=6.48f,EngineStation=16.61f,EngineY=-2.205f;
     internal const float EngineRating=37000*.00444822161526f;
     internal const float PressureSill=Floor+.042f;
     internal const float NoseShare=.105f;
+    internal const float NoseWheelRadius=.3937f, MainWheelRadius=.508f;
+    internal const float NoseWheelHalfTrack=.3048f,MainWheelHalfTrack=.4318f;
+    internal const float NoseTyreHalfWidth=.1651f,MainTyreHalfWidth=.18415f;
     internal const float Center=NoseShare*NoseZ+(1-NoseShare)*MainZ;
     internal static readonly string[] Doors={"1L","4L","1R","4R","2L","3L","2R","3R"};
     internal static readonly string[] Flaps={"UP","1","5","15","20","25","30"};
@@ -68,10 +71,10 @@ internal static class Boeing757
         float demand=Sample(liftAtZero,flap)+5.33f*alpha;
         return Math.Max(-peak,Math.Min(peak,demand))*(1-.70f*Clip(spoil))/(1+.81f*Math.Max(0,Math.Abs(demand)-peak));
     }
-    internal static float Drag(float lift,float flap,float spoil,float gear,float alpha,float mach)
+    internal static float Drag(float lift,float flap,float spoil,float gear,float alpha,float mach,bool stretched=false)
     {
         float wave=Math.Max(0,mach-.793f);
-        return BodyDrag+Area*lift*lift/((float)Math.PI*.815f*Span*Span)+
+        return (stretched?Boeing757Long.BodyDrag:BodyDrag)+Area*lift*lift/((float)Math.PI*.815f*Span*Span)+
             Sample(flapDrag,flap)+.13f*Clip(spoil)+.025f*Clip(gear)+.46f*alpha*alpha+1.48f*wave*wave;
     }
 
@@ -79,10 +82,10 @@ internal static class Boeing757
     static readonly int[] limits={0,240,220,210,195,190,162};
     internal static int Vfe(float flap)=>limits[Math.Max(0,Math.Min(6,(int)Math.Ceiling(Clip(flap)*6-.00001f)))];
 
-    internal static float Thrust(float spool,float rho,float mach)
+    internal static float Thrust(float spool,float rho,float mach,bool stretched=false)
     {
         float lapse=(float)Math.Pow(Clip(rho/1.225f),.899f);
-        return EngineRating*spool*spool*lapse*(1-.256f*Clip(mach));
+        return (stretched?Boeing757Long.EngineRating:EngineRating)*spool*spool*lapse*(1-.256f*Clip(mach));
     }
 
     internal static double Fuel(float thrust,float mach,float dt)
@@ -99,13 +102,14 @@ internal static class Boeing757
         return cas>Vmo||mach>Mmo?"OVERSPEED":null;
     }
 
-    internal static float Suspension(float share,float compression,float rate)
+    internal static float Suspension(float share,float compression,float rate,bool stretched=false)
     {
         if(share<=0||compression<=0)return 0;
-        float light=Dry*9.81f;
+        float dry=stretched?Boeing757Long.Dry:Dry,ramp=stretched?Boeing757Long.Ramp:Ramp;
+        float light=dry*9.81f;
         float force=compression<.11f?light*compression/.11f:
-            light+(Ramp-Dry)*9.81f/.18f*(compression-.11f);
+            light+(ramp-dry)*9.81f/.18f*(compression-.11f);
         float stop=Math.Max(0,compression-.29f);
-        return share*Math.Max(0,Math.Min(3.6f*Ramp*9.81f,force+stop*(5200+11000*stop)-560*rate));
+        return share*Math.Max(0,Math.Min(3.6f*ramp*9.81f,force+stop*(5200+11000*stop)-560*rate));
     }
 }

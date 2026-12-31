@@ -14,7 +14,8 @@ internal sealed partial class Jet
         void Section(float a,float b,float y,float radius)
         {
             var node=new GameObject("757 fuselage collider").transform;
-            node.SetParent(root,false);node.localPosition=V(0,y,Boeing757.Z((a+b)*.5f));
+            a=ShipStation757(a);b=ShipStation757(b);
+            node.SetParent(root,false);node.localPosition=V(0,y,Z757((a+b)*.5f));
             node.gameObject.layer=root.gameObject.layer;
             CapsuleCollider shape=node.gameObject.AddComponent<CapsuleCollider>();
             shape.direction=2;shape.radius=radius;shape.height=b-a;
@@ -37,7 +38,7 @@ internal sealed partial class Jet
             }
             Hull("757 tailplane collider",Stab757(s,3.88f,.44f,0),V(7.81f,.272f,2.13f),Quaternion.Euler(0,s*36,s*5));
         }
-        Hull("757 fin collider",V(0,5.51f,Boeing757.Z(43.81f)),V(.226f,7.18f,3.03f),Quaternion.Euler(-29,0,0));
+        Hull("757 fin collider",V(0,5.51f,TailZ757(43.81f)),V(.226f,7.18f,3.03f),Quaternion.Euler(-29,0,0));
     }
 
     void Distant757()
@@ -46,7 +47,7 @@ internal sealed partial class Jet
             for(int i=1;i<body757.GetLength(0);i++){
                 int j=i;
                 Vector3 P(float u,float angle){
-                    float station=Mathf.Lerp(body757[j-1,0],body757[j,0],u);
+                    float station=Mathf.Lerp(ShipStation757(body757[j-1,0]),ShipStation757(body757[j,0]),u);
                     float y=Body757Value(station,2);
                     return Skin757(s,station,Mathf.Lerp(y,Body757Value(station,angle<0?3:4),Mathf.Abs(Mathf.Sin(angle))));
                 }
