@@ -24,7 +24,8 @@ public static partial class RunwayHost
     }
     public static void Run()=>Run(false);
     public static void Hulls()=>Run(true);
-    static void Run(bool hulls)
+    public static void Keyboard()=>Run(true,true);
+    static void Run(bool hulls,bool keyboard=false)
     {
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
         bool was=Physics.autoSimulation;
@@ -39,7 +40,7 @@ public static partial class RunwayHost
             int trials=0;
             FleetAction((type,mass,fuel)=>{
                 try{
-                    Test(type,mass+fuel,.020f,0,true,hulls);
+                    Test(type,mass+fuel,.020f,0,true,hulls,keyboard);
                     if(hulls){trials++;return;}
                     Test(type,mass,.020f,-.18f,false);
                     Test(type,mass+fuel,.040f,.22f,false);
@@ -49,14 +50,15 @@ public static partial class RunwayHost
             });
             Require(bad==0,"Runway failures "+bad);
             Require(trials>0,"empty runway suite");
-            if(hulls)Debug.Log("RVTEST full hulls "+trials+" departures");
+            if(keyboard)Debug.Log("RVTEST keyboard "+trials+" departures");
+            else if(hulls)Debug.Log("RVTEST full hulls "+trials+" departures");
             else Debug.Log("RVTEST runway "+trials+" departures and "+(3*trials)+" additional stability cases");
         }finally{
             UnityEngine.Object.DestroyImmediate(pad.gameObject);
             Physics.autoSimulation=was;
         }
     }
-    static void Test(Airliner type,float mass,float dt,float offset,bool depart,bool hulls=false)
+    static void Test(Airliner type,float mass,float dt,float offset,bool depart,bool hulls=false,bool keyboard=false)
     {
         var frame=new GameObject("Body").AddComponent<Rigidbody>();
         Jet visual=null;
@@ -106,13 +108,14 @@ public static partial class RunwayHost
             float throttle=0,control=0,thrust=0,gear=1;
             var power=new Powerplant();
             float groundDistance=0,speedOff=0,liftTime=0,peakPitch=0;
-            float release=18f;
+            float release=keyboard?5:18f;
+            float key=0,nextPress=0;
             bool bigTwin=JetModel.Is777(type)||JetModel.Is757(type)||JetModel.Is767(type);
             bool lifted=false,contact=false;
             float tilt=0;
-            float flap=type==Airliner.Concorde?0:type==Airliner.A333?Airbus333.FlapTarget(2,false):
-                type==Airliner.A388?Airbus380.FlapTarget(2,false):JetModel.Is787(type)?Boeing789.Target(4):
-                JetModel.IsJumbo(type)||bigTwin?JumboModel.FlapTarget(3):JetModel.IsAirbus(type)?.50f:JetModel.FlapTarget(3);
+            int detent=JetModel.InitialFlaps(type,-1,false,true);
+            float flap=JetModel.FlapCommand(type,detent,false);
+            float takeoffMix=type==Airliner.A321Xlr?1:0;
             for(int step=0;step<(depart?111:22)/dt;step++){
                 float clock=step*dt;
                 var body=frame.transform;
@@ -124,7 +127,7 @@ public static partial class RunwayHost
                     Require(RunwayDynamics.EnsureInertia(frame,model,type),"inertia recovery");
                 }
                 RunwayDynamics.EnsureInertia(frame,model,type);
-                bool brake=clock<release||!depart;
+                bool brake=!keyboard&&(clock<release||!depart);
                 var v=frame.velocity;
                 var f=model.forward;
                 float forward=Vector3.Dot(v,f);
@@ -153,20 +156,32 @@ public static partial class RunwayHost
                 }
                 contact=wheels>0;
                 // Use idle through the starter interval, then test a powered brake hold.
-                throttle=clock<16?0:clock<release?.5f:depart?1:0;
+                throttle=keyboard?(clock<5?0:1):clock<16?0:clock<release?.5f:depart?1:0;
                 thrust=power.Step(type,1.225f,speed/340,throttle,dt,clock>=5,false);
                 if(lifted){
                     bool twin=bigTwin||JetModel.Is787(type)||type==Airliner.A333;
                     gear=JetModel.Approach(gear,0,dt,type==Airliner.A388?16.8f:type==Airliner.Concorde?12.6f:JetModel.IsJumbo(type)?14:twin?11:8);
-                    if(clock>liftTime+6)flap=JetModel.Approach(flap,0,dt,JetModel.IsJumbo(type)?36:twin?30:24);
+                    if(clock>liftTime+6){
+                        flap=JetModel.Approach(flap,0,dt,JetModel.IsJumbo(type)?36:twin?30:24);
+                        takeoffMix=JetModel.Approach(takeoffMix,0,dt,3);
+                    }
                 }
                 float pitchAngle=Mathf.Asin(Mathf.Clamp(f.y,-1,1))*Mathf.Rad2Deg;
                 float targetPitch=type==Airliner.Concorde?13:10;
                 float request=forward>cruise?Mathf.Clamp((targetPitch-pitchAngle)*.19f+.19f,-1,1):0;
+                if(keyboard){
+                    // Stage into full power with brakes off, use the new part's flap preset.
+                    // Approximate discrete pilot decisions every 180 ms.
+                    if(clock>=nextPress){
+                        nextPress=clock+.18f;
+                        key=forward<cruise?0:pitchAngle<targetPitch?1:pitchAngle>targetPitch+3?-1:0;
+                    }
+                    request=key;
+                }
                 peakPitch=Mathf.Max(peakPitch,pitchAngle);
                 control=Mathf.MoveTowards(control,request,dt/.21f);
                 float alpha=Mathf.Atan2(-Vector3.Dot(v,model.up),Mathf.Max(.1f,forward));
-                rig.Loads(type,alpha,flap,JetModel.HighLift(type,flap,0),0,0,gear,speed/340,5,out var cl,out var drag);
+                rig.Loads(type,alpha,flap,JetModel.HighLift(type,flap,0,takeoffMix),0,0,gear,speed/340,5,out var cl,out var drag);
                 float q=JetModel.DynamicLoad(1.225f,Mathf.Max(0,forward),type);
                 float beta=Mathf.Asin(Mathf.Clamp(Vector3.Dot(v,model.right)/Mathf.Max(.1f,speed),-1,1));
                 float qS=JetModel.DynamicLoad(1.225f,speed,type);
@@ -209,6 +224,7 @@ public static partial class RunwayHost
             Require(staticSpeed<.35f&&peak<.26f&&angle<3,"rebound "+staticSpeed+" dt="+dt);
             Require(travel<.15f,"parking drift "+travel);
             Require(!depart||lifted,"no rotation before "+frame.position.z+" at "+frame.velocity.z);
+            if(keyboard)Require(groundDistance<2450,"runway length "+groundDistance);
             if(depart)Require(gear==0&&flap<.01f&&frame.position.y-height>100&&frame.velocity.y>2,
                 "climb lost "+frame.position.y+" vs "+frame.velocity.y+" flap "+flap);
         }finally{

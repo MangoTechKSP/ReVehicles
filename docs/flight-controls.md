@@ -8,6 +8,18 @@ See [737 wheel and pedestal controls](737-wheel.md) for the paired trim switches
 
 With the aircraft stationary, gear down, exterior doors closed and slides stowed, right-click it and select **One-click cold start**. The shortcut works from the Flight deck panel and a custom action group. It sets brakes and idle power, stows the speed brake, selects beacon and position lights, restores starting services where modeled and commands group ignition. It preserves damage and fire isolation. No fuel is added. Existing engine spool timing still applies. Concorde selects a five-degree nose and leaves reheat disarmed.
 
+### Takeoff flaps
+
+New aircraft in the SPH start with a takeoff flap position. Loading an existing craft preserves the saved selection, including UP. Check **Flight deck** before rolling. Staging and cold start do not move the lever.
+
+| Family | Preset |
+|---|---|
+| 737 | 5 |
+| 747 | 10 |
+| 757, 767, 777, 787 | 15 |
+| Airbus | CONF 2, with takeoff scheduling on the A321XLR |
+| Concorde | No flaps. Select the 5° nose position separately when staging. |
+
 Check **Fan speed**, **Net thrust** and **Gear load** in the part menu. Select takeoff flaps as appropriate. Release the stock brake indicator and advance thrust. Stay seated to use flight controls. Pull back or press **S** for nose up. On a new, default-fuel MAX 9 at sea level, try flaps 5 and begin rotating at about 81 m/s surface speed. Ease the input as the nose rises. The pitch response softens near the ground envelope and returns progressively after liftoff. This setting belongs to the simulation and varies with mass, wind and aircraft. Retract the gear with **G** after establishing a climb. The default engine stage is an alternative start. It does not run the ground setup.
 
 ## Fly from either pilot seat

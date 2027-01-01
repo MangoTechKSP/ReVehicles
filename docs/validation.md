@@ -1,5 +1,48 @@
 # Flight readiness
 
+## 0.1.2-alpha.13 - Default departures
+
+**Offline test.** All 32 aircraft passed `tools/Preview.ps1 -StageChecks` in Unity 2019.4. The first run used flaps up. The 747-8 and all three 787s exceeded our 2,450 m runway target. With the new presets the longest measured run was 2095 m. The smallest sampled clearance under any hull bounding box was 0.215 m. The harness retained the default configured mass and fuel. The aircraft began stationary with the brakes off. After five seconds, it commanded engine start and full power together. It sampled discrete pitch requests every 180 ms and required a sustained climb through gear and flap retraction for 30 seconds. Concorde used the takeoff nose configuration and dry thrust in both runs.
+
+The distance is measured at a one-metre rise with positive climb. These values are specific to the simulated flat runway at fixed sea-level density. The staging callback is checked separately in the input host. The physics test does not run the KSP editor, supply a physical key event or simulate live resource routing. In-game acceptance is [pending](flight-acceptance.md).
+
+The Release build and all four managed suites passed. Model checks include explicit UP selection, migration from older lever settings and restoration of saved detents. Archive tests covered clean and upgrade installs with 68 files. ZIP SHA-256 `f58a429d411c2b5335a6dd5f54e94fec30ce10c8c0f4cd69497059cf18533458`.
+
+| ID | Flaps up (m) | New part (m) | Height after 30 s (m) | Min gap (m) |
+|---|---:|---:|---:|---:|
+| B732 | 2436 | 1770 | 378.0 | 0.545 |
+| B733 | 1873 | 1344 | 478.4 | 0.495 |
+| B734 | 1816 | 1324 | 510.9 | 0.495 |
+| B735 | 2026 | 1495 | 440.2 | 0.486 |
+| B736 | 1811 | 1335 | 436.4 | 0.532 |
+| B737 | 1709 | 1254 | 470.9 | 0.549 |
+| Max8 | 1951 | 1448 | 475.4 | 0.379 |
+| B738 | 1779 | 1273 | 479.9 | 0.357 |
+| Max9 | 2264 | 1632 | 490.4 | 0.269 |
+| B739 | 2052 | 1481 | 508.0 | 0.574 |
+| B744 | 2447 | 1572 | 387.5 | 0.859 |
+| B748 | 2823 | 1638 | 358.9 | 0.613 |
+| B752 | 1293 | 1165 | 470.6 | 0.847 |
+| B753 | 1240 | 1093 | 502.7 | 0.939 |
+| B762 | 1431 | 1225 | 429.4 | 0.879 |
+| B763 | 1654 | 1281 | 405.3 | 0.872 |
+| B772 | 2350 | 1546 | 411.0 | 0.788 |
+| B77W | 2245 | 1382 | 440.1 | 0.698 |
+| B78X | 2919 | 1640 | 363.6 | 0.281 |
+| B788 | 2486 | 1648 | 382.8 | 0.719 |
+| B789 | 2564 | 1640 | 373.0 | 0.368 |
+| A318 | 1470 | 1239 | 443.7 | 0.631 |
+| A319 | 1515 | 1253 | 448.5 | 0.631 |
+| A319Neo | 1547 | 1258 | 438.5 | 0.510 |
+| A320Ceo | 1330 | 1123 | 506.1 | 0.620 |
+| A320Neo | 1686 | 1252 | 424.5 | 0.540 |
+| A321Ceo | 1602 | 1089 | 509.4 | 0.594 |
+| A321Acf | 1738 | 1137 | 484.2 | 0.435 |
+| A321Xlr | 2363 | 1364 | 360.6 | 0.215 |
+| A333 | 2333 | 1452 | 375.0 | 0.572 |
+| A388 | 1823 | 1811 | 328.3 | 1.258 |
+| Concorde | 2095 | 2095 | 523.6 | 0.887 |
+
 ## 0.1.2-alpha.12 - Takeoff, guidance and landing
 
 **Offline verification only.** Unity 2019.4 ran independent scripted tests in a flat local frame. No KSP 1.12.5 gameplay was performed. Runway seams and slopes, floating origin changes, KSP vessel startup and resource routing, crash logic, live pilot input and third-party forces still require the [in-game checklist](flight-acceptance.md).

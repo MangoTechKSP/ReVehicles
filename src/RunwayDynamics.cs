@@ -31,7 +31,7 @@ internal sealed class RunwayDynamics
         float stop=type==Airliner.Concorde?11.3f:type==Airliner.A388?8.2f:
             type==Airliner.Max9||type==Airliner.B739||type==Airliner.B78X?5.2f:
             JetModel.Is787(type)||JetModel.Is777(type)||JetModel.IsJumbo(type)||type==Airliner.A333?5.6f:
-            JetModel.Is737(type)?5.8f:(type==Airliner.A321Ceo||type==Airliner.A321Xlr||type==Airliner.A321Acf)?6.5f:7.5f;
+            JetModel.Is737(type)?5.8f:JetModel.LongBus(type)?6.5f:7.5f;
         float advance=Mathf.Max(0,rate)*.27f;
         float fraction=Mathf.SmoothStep(1,0,(pitch+advance-stop+1.8f)/1.8f);
         float command=Mathf.Max(0,elevator*fraction-.26f*Mathf.Max(0,rate-2.25f));

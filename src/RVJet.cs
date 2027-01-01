@@ -152,7 +152,7 @@ public sealed partial class RVJet : ModuleCommand
         jet.BindA319Radio(a319Tx2,a319OtherVhf,a319Standby1,a319Standby2,RememberRadios);
     }
     [KSPField(isPersistant = true)] public bool engine, open, spoilers, retract;
-    [KSPField(isPersistant = true)] public int detent;
+    [KSPField(isPersistant = true)] public int detent=-1;
     [KSPField(isPersistant=true)] public bool namedFlaps;
     [KSPField(isPersistant=true)] public int entryMask=-1;
     [KSPField(isPersistant=true)] public string windowTint789="";
@@ -363,7 +363,13 @@ public sealed partial class RVJet : ModuleCommand
         if(Is777)services777.Restore(switchState777,aux777,cabinFeet777);
         LoadConcorde();
         max8=aircraft==Airliner.Max8;
-        detent=IsConcorde?0:Is787?Mathf.Clamp(detent,0,Boeing789.LastFlap):IsJumbo||IsTwinBoeing?Mathf.Clamp(detent,0,6):airbus?Mathf.Clamp(detent,0,4):JetModel.RestoreFlaps(detent,namedFlaps);
+        bool fresh=detent<0&&(HighLogic.LoadedSceneIsEditor||
+            (HighLogic.LoadedSceneIsFlight&&vessel&&vessel.situation==Vessel.Situations.PRELAUNCH));
+        detent=JetModel.InitialFlaps(aircraft,detent,namedFlaps,fresh);
+        if(fresh){
+            flap=FlapCommand;
+            if(aircraft==Airliner.A321Xlr){xlrDeparting=true;xlrTakeoffMix=1;}
+        }
         lastLever=detent;
         cleanOne=JetModel.HasSlatsOnly(aircraft)?Mathf.Clamp01(cleanOne):0;
         namedFlaps=true;

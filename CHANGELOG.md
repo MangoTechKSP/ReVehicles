@@ -1,5 +1,11 @@
 # Change log
 
+## 0.1.2-alpha.13 - Takeoff flap presets
+
+- Set takeoff flaps on new aircraft. Select 5 on the 737, 10 on the 747, 15 on the 757, 767, 777 and 787, and CONF 2 on Airbus models. The A321XLR uses the departure schedule. Concorde retains its flapless configuration.
+- Preserve saved lever settings, including flaps up. Keep lever selection independent of engine staging, shortcuts and in-flight restarts.
+- Add keyboard-style departure tests with the full collision shapes, an unbraked start and full power. Check the runway used and 30 seconds of sustained climb. See the [comparison](docs/validation.md) with the previous clean configuration.
+
 ## 0.1.2-alpha.12 - Takeoff and landing
 
 - Reduce initial landing loads on short aircraft by phasing in hydraulic damping as each tyre compresses. Add end-of-travel resistance on Concorde. Retain parking friction and reduce braking force at speed.

@@ -1025,6 +1025,23 @@ internal static class JetModel
     internal static readonly string[] Positions={"UP","1","2","5","10","15","25","30","40"};
     static readonly float[] travel={0,.105f,.164f,.25f,.367f,.5f,.645f,.75f,1};
     static readonly float[] trailing={0,1,2,5,10,15,25,30,40};
+    // Only a newly placed aircraft carries the -1 sentinel. Zero is a
+    // deliberate clean configuration, including in legacy craft.
+    internal static int InitialFlaps(Airliner type,int saved,bool modern,bool fresh)
+    {
+        if(type==Airliner.Concorde)return 0;
+        if(saved<0)return fresh?(IsAirbus(type)?2:Is787(type)?4:3):0;
+        if(Is787(type))return Math.Min(saved,Boeing789.LastFlap);
+        if(IsAirbus(type))return Math.Min(saved,4);
+        if(IsJumbo(type)||Is757(type)||Is767(type)||Is777(type))return Math.Min(saved,6);
+        return RestoreFlaps(saved,modern);
+    }
+    internal static float FlapCommand(Airliner t,int slot,bool slatsOnly)=>
+        t==Airliner.Concorde?0:t==Airliner.A388?Airbus380.FlapTarget(slot,slatsOnly):
+        t==Airliner.A333?Airbus333.FlapTarget(slot,slatsOnly):Is787(t)?Boeing789.Target(slot):
+        IsJumbo(t)||Is757(t)||Is767(t)||Is777(t)?JumboModel.FlapTarget(slot):
+        IsAirbus(t)?slot*.25f:FlapTarget(slot);
+
     internal static int RestoreFlaps(int saved,bool modern)
     {
         if(modern)return Math.Max(0,Math.Min(8,saved));

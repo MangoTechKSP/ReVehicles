@@ -2236,6 +2236,13 @@ internal static class ModelTests
         Check(map[179]==null,"no stale seats");
         int[] oldSlots={0,3,5,7,8};
         for(int k=0;k<oldSlots.Length;k++)Check(JetModel.RestoreFlaps(k,false)==oldSlots[k],"legacy flap migration");
+        foreach(Airliner id in Enum.GetValues(typeof(Airliner))){
+            int slot=JetModel.InitialFlaps(id,-1,false,true);
+            float target=JetModel.FlapCommand(id,slot,false);
+            Check(id==Airliner.Concorde?slot==0&&target==0:slot>0&&target>=.24f&&target<=.65f,"takeoff setting "+id);
+            Check(JetModel.InitialFlaps(id,0,true,true)==0&&JetModel.InitialFlaps(id,0,false,true)==0,"saved clean "+id);
+            Check(JetModel.InitialFlaps(id,slot,true,false)==slot&&JetModel.InitialFlaps(id,-1,true,false)==0,"restore detent "+id);
+        }
         float[] labels={0,1,2,5,10,15,25,30,40};
         for(int k=0;k<9;k++){
             float t=JetModel.FlapTarget(k);
