@@ -191,8 +191,29 @@ namespace DeckTest
                         if(station==0){view.Render(null);CheckImage(camera,jet.type,"Selectors");}
                         Debug.Log("RVTEST MCP focus "+station+" "+found);
                     }
+                    if(jet.b777){
+                        view.FocusControls();Frame();
+                        Require(view.Seat==station&&view.Eye==jet.StandView777(station)&&view.CanPoint,"pedestal position");
+                        int found=0;
+                        for(int i=0;i<jet.switches.Count;i++){
+                            var control=jet.switches[i];
+                            var a=control.action;
+                            if(a!=Jet.Command.DragThrottle&&a!=Jet.Command.FlapDown&&a!=Jet.Command.Spoilers&&
+                               a!=Jet.Command.Brake&&a!=Jet.Command.OriginalReverse&&a!=Jet.Command.YokeTrim&&
+                               a!=Jet.Command.Fuel757L&&a!=Jet.Command.Fuel757R&&a!=Jet.Command.Stab777)continue;
+                            var q=camera.WorldToViewportPoint(model.TransformPoint(control.Center));
+                            var p=new Vector2(q.x*Screen.width,Screen.height*(1-q.y));
+                            float limit=2.45f;
+                            Require(q.z>0&&view.WorldContains(p)&&FlightDeckPointer.Pick(jet,view.LocalRay(p),ref limit)==i,
+                                "pedestal view "+control.name+" "+station);
+                            found++;
+                        }
+                        Require(found==12,"pedestal count");
+                        if(station==0){view.Render(null);CheckImage(camera,jet.type,"Pedestal");}
+                        Debug.Log("RVTEST pedestal focus "+jet.type+" seat "+station+" "+found);
+                    }
                     view.FocusControls();Frame();
-                    Require(Quaternion.Angle(forward,camera.transform.localRotation)<.05f,"look ahead");
+                    Require(view.Eye==seatEye&&Quaternion.Angle(forward,camera.transform.localRotation)<.05f,"look ahead");
                 }
                 Require(view.Show(model,0),"reset view");Frame();
                 Input.held=Input.pressed=true;

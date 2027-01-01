@@ -37,7 +37,7 @@ internal sealed partial class Jet
         SixMainL, SixMainR, SixLowerL, SixLowerR, SixCardL, SixCardR,
         OriginalReverse, OriginalBugL, OriginalBugR, OriginalTest, SteepApproach,
         Neo19TransferL, Neo19TransferR, Neo19EcamTransfer, XlrFuelPage, Hud789L, Hud789R, HudDim789, HudManual789, HudSimple789, HudDirector789, Efis789Key, Efis789Dial, NoseCPrev, NoseCNext, ReheatC1, ReheatC2, ReheatC3, ReheatC4, TrimCForward, TrimCAuto, TrimCAft, ConcordeInstrumentDim, ConcordeFlood, ConcordeService, ConcordeAfcs, ConcordeWarningReset, MasterAcknowledge388, Key388, Panel388, Rotary388, Service388, Page388, Mode388, HoldGroundSpeed, HoldHeading, HoldAltitude,
-        Key333, Dial333, Line333, Mode333, Service333, Key777, Line777, Mode777, Dial777, Service777, DragColumn, DragThrottle, MaxFuel, MaxTrim, ConcordeTrim, ConcordeTest, ThrustRelease, NeutralC, GearTestC, LampC, MaxMode, YokeTrim, YokeRelease }
+        Key333, Dial333, Line333, Mode333, Service333, Key777, Line777, Mode777, Dial777, Service777, DragColumn, DragThrottle, MaxFuel, MaxTrim, ConcordeTrim, ConcordeTest, ThrustRelease, NeutralC, GearTestC, LampC, MaxMode, YokeTrim, YokeRelease, Stab777 }
     internal struct Switch
     {
         internal Command action;

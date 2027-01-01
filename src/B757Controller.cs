@@ -106,8 +106,8 @@ public sealed partial class RVJet
         if(supplied>0)part.AddThermalFlux(JetModel.HeatKw(supplied,dt));
         for(int i=0;i<2;i++)jet.FuelFlow757[i]=JumboModel.FuelFlow(demand757[i]*fuel,dt);
         float arm=Is333?Airbus333.EngineX:Is78X?Boeing78X.EngineX:Is788?Boeing788.EngineX:Is787?Boeing789.EngineX:Is777?Boeing777.EngineX:Is767?Boeing767.EngineX:Is757Long?Boeing757Long.EngineX:Boeing757.EngineX;
-        if(Is333&&!engine)reverse.Cancel();
-        float differential=Is333?reverse.Axial(force757[0])-reverse.Axial(force757[1]):force757[0]-force757[1];
+        if((Is333||Is777)&&!engine)reverse.Cancel();
+        float differential=Is333||Is777?reverse.Axial(force757[0])-reverse.Axial(force757[1]):force757[0]-force757[1];
         body.AddTorque(model.up*(differential*arm*fuel));
         return (force757[0]+force757[1])*fuel;
     }

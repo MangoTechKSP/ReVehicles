@@ -3,31 +3,39 @@ using UnityEngine;
 public sealed partial class RVJet
 {
     [KSPField(isPersistant=true)] public int brakeGate737=-1;
-    JetModel.LandingSpoilers liftDump737;
+    [KSPField(isPersistant=true)] public bool automaticDump;
+    [KSPField(isPersistant=true)] public int stab777;
+    JetModel.LandingSpoilers landingDump;
     bool Has737=>JetModel.Is737(aircraft);
-    int SpeedGate737=>brakeGate737<0?(spoilers?3:0):brakeGate737;
-    void SetSpeedGate737(int setting)
+    bool GatedStand=>Has737||Is777;
+    string GateFlapName=>Is777?Boeing777.Flaps[detent]:JetModel.Positions[detent];
+    int SpeedBrakeGate=>brakeGate737<0?(spoilers?3:0):brakeGate737;
+    void SetSpeedBrakeGate(int setting)
     {
         if(WingSlides)setting=0;
         brakeGate737=Mathf.Clamp(setting,0,3);
         spoilers=brakeGate737>=2;
-        if(brakeGate737==0)liftDump737.Reset();
+        // A manual selection cancels the automatic UP state. Preserve the
+        // approach timer when arming immediately before touchdown.
+        if(brakeGate737==0||landingDump.Deployed)landingDump.Reset();
+        automaticDump=false;
     }
-    float SpoilerTarget737(float throttle,float dt)
+    float LandingBrakeTarget(float throttle,float dt)
     {
-        if(brakeGate737<0)SetSpeedGate737(spoilers?3:0);
-        if(spoilers!=(brakeGate737>=2))SetSpeedGate737(spoilers?3:0);
-        float target=liftDump737.Step(ref brakeGate737,loadedMains,contact,reverseWheelSpeed,
+        if(brakeGate737<0)SetSpeedBrakeGate(spoilers?3:0);
+        if(spoilers!=(brakeGate737>=2))SetSpeedBrakeGate(spoilers?3:0);
+        float target=landingDump.Step(ref brakeGate737,loadedMains,contact,reverseWheelSpeed,
             throttle,gear>=.999f&&!retract,WingSlides,dt,aircraft==Airliner.B739&&flap<.001f);
         spoilers=brakeGate737>=2;
+        automaticDump=landingDump.Deployed;
         return target;
     }
-    string GateName737=>SpeedGate737==0?"DOWN":SpeedGate737==1?"ARM":SpeedGate737==2?"FLT":"UP";
-    bool MayUse737=>Has737&&walk.CanPoint&&walk.Seat>=0&&walk.Seat<2&&OwnsActiveCommand()&&
+    string SpeedBrakeSetting=>SpeedBrakeGate==0?"DOWN":SpeedBrakeGate==1?"ARM":SpeedBrakeGate==2?"FLT":"UP";
+    bool CanUseStand=>GatedStand&&walk.CanPoint&&walk.Seat>=0&&walk.Seat<2&&OwnsActiveCommand()&&
         vessel.IsControllable&&!vessel.packed&&!atmosphere.Conflict&&!tutorialVisible;
-    void BeginLever737(Jet jet,Jet.Switch key,Vector2 p)
+    void BeginStandHandle(Jet jet,Jet.Switch key,Vector2 p)
     {
-        if(!MayUse737||!jet.SelectorEnds(key,out var a,out var b))return;
+        if(!CanUseStand||!jet.SelectorEnds(key,out var a,out var b))return;
         bool flaps=key.action!=Jet.Command.Spoilers;
         if(!flaps&&WingSlides)return;
         var cam=walk.ViewCamera;
@@ -37,14 +45,14 @@ public sealed partial class RVJet
         if(FlightDeckPointer.Project(walk.Eye,inverse,focal,view.center,a,out var from)&&
             FlightDeckPointer.Project(walk.Eye,inverse,focal,view.center,b,out var to)){
             var axis=to-from;
-            selector.Begin(flaps,flaps?detent:SpeedGate737,flaps?8:3,walk.Revision,walk.Seat,p.x,p.y,axis.x,axis.y);
+            selector.Begin(flaps,flaps?detent:SpeedBrakeGate,flaps?(Is777?6:8):3,walk.Revision,walk.Seat,p.x,p.y,axis.x,axis.y);
             selectorNode=key;
         }
     }
     Jet.Switch selectorNode;
-    bool MoveLever737(Vector2 p)
+    bool DragStandHandle(Vector2 p)
     {
-        if(!MayUse737||!selectorNode.moving||Input.GetMouseButton(1)||Input.GetMouseButton(2)||
+        if(!CanUseStand||!selectorNode.moving||Input.GetMouseButton(1)||Input.GetMouseButton(2)||
             !selector.Flaps&&WingSlides){CancelPointer();return true;}
         if(!Input.GetMouseButton(0)||Input.GetMouseButtonUp(0)){
             bool moved=selector.Moved;
@@ -54,15 +62,20 @@ public sealed partial class RVJet
         }
         if(selector.Sample(walk.Revision,walk.Seat,p.x,p.y)){
             if(selector.Flaps)SelectFlapDetent(selector.Selected);
-            else SetSpeedGate737(selector.Selected);
+            else SetSpeedBrakeGate(selector.Selected);
             ClickPanel(selectorNode.Center);
         }
         if(selector.Moved)pointerPress.Cancel();
         return true;
     }
-    void SwitchTrim737(int seat,int sign)
+    void SwitchPitchTrim(int seat,int sign)
     {
-        if(!MayUse737||!CanDrag(AircraftInput.Grip.Column,seat)||FlightInputHandler.state==null)return;
+        if(!CanUseStand||!CanDrag(AircraftInput.Grip.Column,seat)||FlightInputHandler.state==null)return;
+        if(Is777&&!Boeing777.TrimAvailable(stab777)){
+            pointerPress.Cancel();
+            ScreenMessages.PostScreenMessage(RVText.T("Stabilizer cutout"),2);
+            return;
+        }
         if(AutopilotOn||vessel.ActionGroups[KSPActionGroup.SAS]){
             pointerPress.Cancel();
             ScreenMessages.PostScreenMessage(RVText.T("Release SAS and autopilot to trim"),2);
@@ -70,6 +83,9 @@ public sealed partial class RVJet
         }
         var stock=FlightInputHandler.state;
         stock.pitchTrim=Mathf.Clamp(stock.pitchTrim+sign*.0125f,-1,1);
-        if(Airframe.Find(model,out var jet))jet.Thumb737(seat,sign);
+        if(Airframe.Find(model,out var jet)){
+            if(Is777)jet.TrimSwitch777(sign);
+            else jet.Thumb737(seat,sign);
+        }
     }
 }

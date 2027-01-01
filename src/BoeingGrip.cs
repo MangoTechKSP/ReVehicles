@@ -14,10 +14,15 @@ internal sealed partial class Jet
     {
         forward=aft=Vector3.zero;
         bool flap=key.action==Command.FlapUp||key.action==Command.FlapDown;
-        if(!JetModel.Is737(type)||!key.moving||!flap&&key.action!=Command.Spoilers)return false;
+        if(!(b777||JetModel.Is737(type))||!key.moving||!flap&&key.action!=Command.Spoilers)return false;
         var arm=key.center-key.pivot;
         arm.z=0;
         var pivot=key.shift+key.moving.localPosition;
+        if(b777){
+            forward=pivot+Quaternion.Euler(HandleAngle777(flap,0),0,0)*arm;
+            aft=pivot+Quaternion.Euler(HandleAngle777(flap,flap?6:3),0,0)*arm;
+            return true;
+        }
         forward=pivot+Quaternion.Euler(flap?32:29,0,0)*arm;
         aft=pivot+Quaternion.Euler(flap?-36:-39,0,0)*arm;
         return true;

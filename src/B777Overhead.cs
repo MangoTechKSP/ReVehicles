@@ -190,7 +190,8 @@ internal sealed partial class Jet
             float rpm=N1757[i];
             int x=1300+i*92;
             bool off=(Power757Cutoff&(1<<i))!=0||!enginesOn;
-            Word(x-13,519,short777?"EPR":"N1",Cw,2);
+            Word(x-13,519,Reverse777>.001f?"REV":short777?"EPR":"N1",
+                Reverse777>=.999f?Cg:Reverse777>.001f?Ca:Cw,2);
             Arc(x,469,37,-.53f,Mathf.PI+.46f,Cw);
             float ang=Mathf.Lerp(Mathf.PI+.46f,-.53f,rpm);
             Trace(x,469,x+Mathf.Cos(ang)*36,469+Mathf.Sin(ang)*36,Cg);
@@ -209,6 +210,7 @@ internal sealed partial class Jet
         int y=515;
         void Note(string line,int tone=Cw){Word(1447,y,line,tone,2);y-=22;}
         if(!string.IsNullOrEmpty(caution)&&caution!="NORMAL")Note(caution,caution=="STALL"?0xff402d:Ca);
+        if(!Boeing777.TrimAvailable(StabMask777))Note("STABILIZER CUTOUT",Ca);
         if(a.Cabin>10000)Note("CABIN ALT",0xff402d);
         if(a.Bus!=3)Note("ELEC BUS",Ca);
         if(a.Hydraulic!=7)Note("HYD SYS",Ca);

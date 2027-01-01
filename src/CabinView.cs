@@ -217,8 +217,8 @@ internal sealed class CabinView
         movementLock = null;
     }
 
-    // Keep the same eye point. A pilot can find and drag the handles even
-    // at a narrow field of view without any keypad or flight key binding.
+    // Normal presets rotate in the pilot seat. A separate 777 overhead
+    // view of the pedestal moves the eye inside the gap between both seats.
     internal static bool InPanelView(Jet j,Jet.Switch sw,int page)
     {
         var c=sw.action;
@@ -239,11 +239,18 @@ internal sealed class CabinView
     internal void FocusControls()
     {
         if(!Active||Seat<0||Seat>1||!Airframe.Find(owner,out var jet))return;
-        int next=(focusStep+1)%(a380?5:jet.maxPanel||wideAirbus||b777?4:3);
+        int next=(focusStep+1)%(a380||b777?5:jet.maxPanel||wideAirbus?4:3);
         if(next==0){
+            eye=DeckStation.Eye(aircraft,Seat);
             heading=DeckStation.Heading(aircraft,Seat);
             elevation=DeckStation.Pitch(aircraft,Seat);
             camera.fieldOfView=DeckStation.Field(aircraft,Seat);
+        }else if(next==4&&b777){
+            eye=jet.StandView777(Seat);
+            var vector=jet.StandAim777-eye;
+            heading=Mathf.Atan2(vector.x,vector.z)*Mathf.Rad2Deg;
+            elevation=-Mathf.Asin(vector.normalized.y)*Mathf.Rad2Deg;
+            camera.fieldOfView=Screen.width<Screen.height*1.5f?47:42;
         }else{
             int count=0;
             Vector3 aim=Vector3.zero;
@@ -416,7 +423,7 @@ internal sealed class CabinView
         if (GUILayout.Button(passage.Waiting?RVText.T("Step clear"):passage.Requested?RVText.T("Shut door"):RVText.T("Open door"))) passage.Toggle();
         if(Seat>=0&&Seat<2&&rect.width>=800&&GUILayout.Button(RVText.T(
             focusStep==0?"Throttles":focusStep==1?(airbus?"Sidestick":"Yoke"):focusStep==2&&(JetModel.IsMax(aircraft)||b777)?"MCP":
-            focusStep==2&&(a380||wideAirbus)?"FCU":focusStep==3&&a380?"Light switches":"Look ahead")))FocusControls();
+            focusStep==2&&(a380||wideAirbus)?"FCU":focusStep==3&&a380?"Light switches":focusStep==3&&b777?"Pedestal":"Look ahead")))FocusControls();
         if (GUILayout.Button(RVText.T("Zoom +"))) Zoom(-5);
         if (GUILayout.Button(RVText.T("Zoom -"))) Zoom(5);
         if (GUILayout.Button(RVText.T("Flight deck"))) jet?.Panel();

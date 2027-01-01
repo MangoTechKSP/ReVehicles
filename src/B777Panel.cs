@@ -170,11 +170,7 @@ internal sealed partial class Jet
                 Rod(0x393532,foot,foot+V(0,.043f,.034f),.012f,12);
             }
             CastPanel(0x5a5145,V(side*.254f,.281f,33.283f),V(.179f,.055f,.070f),Quaternion.identity,.021f);
-            Box(0x181a1c,V(side*.069f,.282f,33.106f),V(.029f,.008f,.229f));
-            for(int k=0;k<=8;k++)Box(Ink777,V(side*.108f,.282f,33.016f+k*.024f),V(k%2==0?.029f:.015f,.002f,.002f));
             CastPanel(Bezel777,V(side*.176f,.266f,32.613f),V(.317f,.026f,.471f),Quaternion.identity,.012f);
-            Keycap388(V(side*.102f,.286f,32.897f),.094f,.047f,side<0?"FUEL L":"FUEL R",
-                side<0?Command.Fuel757L:Command.Fuel757R,0,90,-1,0x653229);
             var radio=V(side*.18f,.281f,32.732f);
             CastPanel(Bakelite,radio+V(0,0,.063f),V(.288f,.012f,.058f),Quaternion.identity,.005f);
             for(int i=0;i<12;i++)
@@ -195,7 +191,6 @@ internal sealed partial class Jet
                 Box(0x3f3e3a,p+V(0,.021f,.004f),V(.002f,.001f,.009f));
             }
         }
-        Keycap388(V(0,.285f,32.895f),.071f,.046f,"PARK",Command.Brake,0,90);
         Keycap388(V(0,.263f,32.291f),.110f,.052f,"ENG START",Command.Engine,0,90);
     }
 
@@ -249,6 +244,7 @@ internal sealed partial class Jet
         Word(327,125,"FLAPS",Cw,2);
         Word(402,125,Boeing777.Flaps[Mathf.Clamp(Mathf.RoundToInt(indicatedFlaps*6),0,6)].ToString(),Cg,2);
         Word(327,98,"SPEED BRK",Cw,2);
+        if(brakeRequest737==1)Word(423,98,"ARM",Cg,2);
         Fill(330,79,135,4,0x373d45);Fill(330,79,Mathf.RoundToInt(135*indicatedSpoilers),4,Cg);
         Word(327,49,"BRK",Cw,2);Word(402,49,parked?"SET":"OFF",parked?Ca:Cg,2);
         Word(328,19,EntryOpen77w?"DOORS OPEN":"DOORS CLOSED",EntryOpen77w?Ca:Cg,2);

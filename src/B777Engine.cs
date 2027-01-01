@@ -30,7 +30,7 @@ internal sealed partial class Jet
         }
 
         Begin("GE90-115B fan cowl "+side,parent,lip,origin);
-        for(int i=0;i<ge90Profile.GetLength(0)-1;i++){
+        for(int i=0;i<6;i++){
             int row=i;
             Grid(i<3?InletMetal:Cowl,112,i<4?8:5,(u,v)=>Ring(Tau*u,
                 Mathf.Lerp(ge90Profile[row,0],ge90Profile[row+1,0],v),
@@ -47,29 +47,17 @@ internal sealed partial class Jet
             Panel(0x58636c,Ring(a,2.265f,.45f),Ring(a-.033f,2.113f,1.639f),
                 Ring(a+.004f,2.21f,1.634f),Ring(a+.037f,2.307f,.449f),true);
         }
-        Cone(0x50555a,6.011f,1.575f,6.17f,1.532f);
-        Cone(0x91979b,6.17f,1.532f,6.26f,1.419f);
-        Cone(0x3d4448,6.26f,1.419f,5.83f,1.523f,true);
         Cone(0x525b61,5.61f,1.108f,6.25f,1.041f);
         Cone(0x85827b,6.25f,1.041f,6.698f,.983f);
         Cone(0x928a7e,6.698f,.983f,7.20f,.858f);
         Cone(0x5a514a,7.20f,.858f,7.35f,.745f);
-        Cone(hot,7.35f,.745f,7.044f,.276f,true);
-        Cone(0xaaa094,6.981f,.292f,7.70f,.196f);
-        Cone(0x736b63,7.70f,.196f,8.045f,.025f);
-        for(int j=0;j<18;j++){
-            float a=Tau*j/18;
-            Rod(0x677078,Ring(a,6.14f,1.383f),Ring(a+.024f,5.89f,1.057f),.020f,9);
-        }
-
-        foreach(float d in new[]{.72f,2.49f,4.22f,5.42f})
-            Grid(0x697f8a,84,1,(u,v)=>Ring(u*Tau,d+.0055f*v,Radius77w(d)+.0024f));
-        for(int j=0;j<8;j++){
-            float a=(.65f+.511f*j)*side;
-            var p=Ring(a,3.151f,Radius77w(3.151f)+.008f);
-            Vector3 normal=V(Mathf.Cos(a),Mathf.Sin(a),0);
-            Rod(0x8d9caa,p,p+normal*.023f,.015f,12);
-        }
+        TurbineExit777(lip,hot,false);
+        foreach(float d in new[]{.72f,2.49f})
+            Grid(0x697f8a,84,1,(u,v)=>Ring(u*Tau,d+.0055f*v,Radius77w(d)+.0024f),true);
+        BuildReverser777(parent,lip,origin,side);
+        Cone(0x50555a,6.011f,1.575f,6.17f,1.532f);
+        Cone(0x91979b,6.17f,1.532f,6.26f,1.419f);
+        Cone(0x3d4448,6.26f,1.419f,5.83f,1.523f,true);
         Flush();
 
         Begin("777 GE90 pylon "+side,parent,lip,origin);
@@ -122,6 +110,7 @@ internal sealed partial class Jet
     void PoseEngines77w(float dt)
     {
         for(int i=0;i<2;i++){
+            PositionReverser777(i);
             if(!fans77w[i])continue;
             float rpm=N1757[i];
             angle77w[i]=Mathf.Repeat(angle77w[i]+rpm*6*(short777?2900:2355)*Mathf.Max(0,dt),360);

@@ -236,7 +236,7 @@ internal sealed partial class Jet
             PoseSurfaces77w(roll,pitch,yaw,flap,spoiler,wings,dt);
             if(cabin&&cabin.gameObject.activeInHierarchy){
                 StepSuite77w(dt);
-                PoseDeck77w(pitch,roll,gear,spoiler);
+                PoseDeck77w(pitch,roll,gear,spoiler,dt);
             }
             return;
         }

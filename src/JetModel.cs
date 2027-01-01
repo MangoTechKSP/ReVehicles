@@ -362,6 +362,11 @@ internal static class JetModel
         bool approach;
         float offGround,rollout;
         internal void Reset(){this=default(LandingSpoilers);}
+        internal void Restore(int gate,bool automatic)
+        {
+            Reset();
+            Deployed=automatic&&gate==3;
+        }
         internal float Step(ref int gate,int mains,bool strut,float forward,float power,
             bool gearDown,bool blocked,float dt,bool limitFull)
         {
@@ -423,6 +428,9 @@ internal static class JetModel
         internal float Power {get;private set;}
         internal bool Recovering {get;private set;}
         internal bool Active=>Requested||Recovering;
+        // Forward lever position must never follow a reverse spool request.
+        // Keep the new pilot demand in stock input until recovery is complete.
+        internal float Lever(float demand)=>Active?0:demand;
         internal string Status=>Recovering?(Extension>0?"STOWING":"WAIT IDLE"):!Requested?"STOWED":
             Extension>=1?"REVERSE":Extension>0?"DEPLOYING":"WAIT IDLE";
         internal void Cancel()

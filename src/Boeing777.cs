@@ -4,6 +4,18 @@ using System;
 // midpoint and the geometric main truck center as published references.
 internal static class Boeing777
 {
+    // Lower bits record the two guard positions. Upper bits isolate the
+    // respective centre and right stabilizer trim channels.
+    internal static int NormalizeStab(int mask)=>(mask&15)|((mask>>2)&3);
+    internal static int SetStab(int mask,int side,bool forward)
+    {
+        mask=NormalizeStab(mask);
+        if(side<0||side>1)return mask;
+        int cover=1<<side,cut=cover<<2;
+        if(forward)return mask|((mask&cover)==0?cover:cut);
+        return mask&~((mask&cut)!=0?cut:cover);
+    }
+    internal static bool TrimAvailable(int mask)=>(mask&12)!=12;
     internal const float Length=73.86f,Datum=Length*.5f,Span=64.80f,Height=18.54f,Width=6.20f,Area=436.8f;
     internal const float Dry=167.829f,Ramp=352.441f,Takeoff=351.534f,Landing=251.290f,ZeroFuel=237.682f;
     internal const double FuelUnits=145570d/5d;

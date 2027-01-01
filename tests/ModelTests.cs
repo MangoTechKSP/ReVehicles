@@ -452,6 +452,18 @@ internal static class ModelTests
         CheckConcordeServices();
         CheckConcordeAfcs();
         {
+            foreach(int first in new[]{0,1}){
+                int state=Boeing777.SetStab(0,first,true);
+                Check(state==1<<first,"opening a guard cannot isolate trim");
+                state=Boeing777.SetStab(state,first,true);
+                Check(Boeing777.TrimAvailable(state),"one stabilizer channel retained");
+                state=Boeing777.SetStab(Boeing777.SetStab(state,1-first,true),1-first,true);
+                Check(state==15&&!Boeing777.TrimAvailable(state)&&Boeing777.NormalizeStab(12)==15,"dual trim cutout");
+                state=Boeing777.SetStab(state,first,false);
+                Check(Boeing777.TrimAvailable(state)&&(state&3)==3,"restoring before closing");
+                state=Boeing777.SetStab(state,first,false);
+                Check(state==(5<<(1-first)),"guard closed with other channel isolated");
+            }
             var brake=new JetModel.LandingSpoilers();
             int gate=1;
             for(int n=0;n<60;n++)
@@ -459,6 +471,16 @@ internal static class ModelTests
             for(int n=0;n<45;n++)brake.Step(ref gate,0,false,float.PositiveInfinity,0,true,false,.02f,false);
             Check(brake.Step(ref gate,0,true,46,0,true,false,.02f,false)==0,"nose alone");
             Check(brake.Step(ref gate,3,true,46,0,true,false,.02f,false)==1&&brake.Deployed&&gate==3,"armed lift dump");
+            var restored=new JetModel.LandingSpoilers();
+            restored.Restore(gate,brake.Deployed);
+            int saved=gate;
+            Check(restored.Step(ref saved,3,true,45,0,true,false,.02f,false)==1,"resume automatic UP on rollout");
+            Check(restored.Step(ref saved,3,true,45,1,true,false,.02f,false)==0&&saved==0,"resume automatic stow on power");
+            restored.Restore(gate,false);
+            saved=gate;
+            Check(restored.Step(ref saved,3,true,45,1,true,false,.02f,false)==1&&saved==3,"manual UP stays manual");
+            restored.Restore(1,true);
+            Check(!restored.Deployed,"ignore stale automatic flag");
             Check(brake.Step(ref gate,3,true,25,.23f,true,false,.02f,false)==0&&!brake.Deployed&&gate==0,"automatic stow on power");
             gate=2;
             Check(brake.Step(ref gate,0,false,0,0,true,false,.02f,false)==.66f,"flight detent");
@@ -1241,10 +1263,16 @@ internal static class ModelTests
             Check(!slow.Requested&&slow.Axial(100)==0,"auto stow before rest");
             var manual=rev;
             Check(manual.Toggle(true,60,0)&&!manual.Requested&&!manual.Toggle(true,60,0),"manual stow lockout");
+            var dump=new JetModel.LandingSpoilers();
+            int dumpGate=3;
+            dump.Restore(dumpGate,true);
+            Check(rev.Lever(1)==0&&rev.Extension==1,"raised reversers lock front handles");
             bool waitingForIdle=false;
             for(int i=0;i<6/dt;i++){
                 float demand=rev.Step(true,50,1,rpm,dt);
-                if(rev.Active)Check(demand==0&&rev.Axial(100)==0,"no forward surge during stow");
+                if(rev.Active)Check(demand==0&&rev.Lever(1)==0&&rev.Axial(100)==0,"no forward surge or lever lift during stow");
+                else Check(demand==1&&rev.Lever(1)==1,"restore stock lever after idle");
+                Check(dump.Step(ref dumpGate,3,true,50,1,true,false,dt,false)==0&&dumpGate==0,"pilot demand stows automatic dump before spool recovery");
                 if(rev.Extension==0&&rpm>.20f&&!waitingForIdle){
                     Check(rev.Recovering&&!rev.Requested&&demand==0&&rev.Status=="WAIT IDLE","stowed buckets still waiting for spool decay");
                     waitingForIdle=true;

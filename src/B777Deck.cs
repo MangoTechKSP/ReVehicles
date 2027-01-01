@@ -121,31 +121,12 @@ internal sealed partial class Jet
                 for(int j=0;j<6;j++)Box(0x90979b,pedal+Quaternion.Euler(19,0,0)*V(0,.092f-.036f*j,-.032f),V(.145f,.010f,.023f),Quaternion.Euler(19,0,0));
             }
         }
-        var pivot=V(0,.284f,33.117f);
-        throttle77w=Begin("777 thrust quadrant",deck,pivot);
-        for(int s=-1;s<=1;s+=2){
-            var handle=pivot+V(s*.071f,.187f,-.041f);
-            ThrottleGrip(throttle77w,handle,V(.123f,.064f,.114f));
-            RedPlunger(throttle77w,handle+V(s*.066f,0,0),V(s,0,0),.012f,Command.Mode777,"Autothrust disconnect",12);
-            Rod(Al,pivot+V(s*.070f,0,0),handle,.021f,17);
-            CastPanel(0xddd6be,handle,V(.123f,.064f,.114f),Quaternion.Euler(0,s*4,0),.018f);
-            Rod(Steel,handle+V(0,.031f,.037f),handle+V(0,.087f,.017f),.011f,15);
-            CastPanel(0x25282b,handle+V(0,.085f,.014f),V(.095f,.028f,.035f),Quaternion.identity,.009f);
-            Rod(0x393c41,pivot+V(s*.068f,0,0),handle-V(0,.030f,0),.028f,22);
-        }
-        var brakePivot=V(-.237f,.272f,33.122f);
-        spoilerArm77w=Begin("777 speedbrake lever",deck,brakePivot);
-        Rod(Al,brakePivot,brakePivot+V(-.029f,.168f,-.061f),.014f,16);
-        Box(0x75716b,brakePivot+V(-.03f,.173f,-.06f),V(.094f,.045f,.058f));
-        Hot(Command.Spoilers,"Speed brake",brakePivot+V(-.03f,.172f,-.059f),V(.091f,.064f,.081f),spoilerArm77w);
+        BuildStand777(deck);
         var gear=V(.329f,.337f,33.858f);
         gearSelector77w=Begin("777 gear selector",deck,gear);
         Rod(Al,gear,gear+V(0,-.038f,-.134f),.017f,17);
         Rod(0xc7c1b6,gear+V(-.045f,-.038f,-.134f),gear+V(.045f,-.038f,-.134f),.036f,20);
         Hot(Command.Gear,"Landing gear",gear+V(0,-.038f,-.137f),V(.112f,.093f,.086f),gearSelector77w);
-        Begin("777 flap controls",deck,Vector3.zero);
-        Keycap388(V(.245f,.286f,33.164f),.091f,.048f,"FLAP",Command.FlapDown,0,90);
-        Keycap388(V(.245f,.286f,33.028f),.083f,.044f,"UP",Command.FlapUp,0,90);
         AssembleConsole(deck);
         cockpitFinish=flightDeckFinish=false;
         AddScreens(deck);
@@ -218,12 +199,11 @@ internal sealed partial class Jet
         }
     }
 
-    void PoseDeck77w(float pitch,float roll,float gear,float brake)
+    void PoseDeck77w(float pitch,float roll,float gear,float brake,float dt)
     {
         MoveOverhead777();
         TwinColumnPose(columns77w,Arm77w,-11*pitch,-75*roll);
-        if(throttle77w)throttle77w.localRotation=Quaternion.Euler(32*leverThrust,0,0);
+        MoveStand777(brake,dt);
         if(gearSelector77w)gearSelector77w.localRotation=Quaternion.Euler(Mathf.Lerp(-36,37,gear),0,0);
-        if(spoilerArm77w)spoilerArm77w.localRotation=Quaternion.Euler(-41*brake,0,0);
     }
 }

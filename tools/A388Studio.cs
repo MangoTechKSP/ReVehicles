@@ -307,6 +307,7 @@ public static partial class Studio
     {
         prefix=type+"-";
         jet.CheckConsole(type);
+        if(jet.b777)jet.CheckStand777(Shot);
         var grip=jet.switches.First(k=>k.action==Jet.Command.DragColumn);
         var power=jet.switches.Where(k=>k.action==Jet.Command.DragThrottle).ToArray();
         Vector3 centre=(power[0].Center+power[power.Length-1].Center)*.5f;
@@ -1080,6 +1081,119 @@ public static partial class Studio
 internal sealed partial class Jet
 {
     // This partial class is compiled only by the Unity editor harness.
+    internal void CheckStand777(System.Action<string,Vector3,Vector3,float> shot)
+    {
+        int selects=0,misses=0,seated=0;
+        var preview=JetModel.WingResponse.Parked(type);
+        int Pick(Jet.Switch key,int station,string state){
+            var eye=DeckStation.Eye(type,station);
+            float limit=2.45f;
+            int normal=FlightDeckPointer.Pick(this,new Ray(eye,key.Center-eye),ref limit);
+            if(normal>=0&&switches[normal].Equals(key))seated++;
+            eye=StandView777(station);
+            if(!FlightDeckPointer.OnDeck(this,eye))throw new Exception("Pedestal behind deck");
+            var ray=new Ray(eye,key.Center-eye);
+            limit=2.45f;
+            int index=FlightDeckPointer.Pick(this,ray,ref limit);
+            selects++;
+            if(index>=0&&switches[index].Equals(key))return index;
+            Debug.Log("RV777BLOCK "+type+" seat "+station+" "+state+" "+key.name+" "+key.Center.ToString("F3")+" behind "+(index<0?"none":switches[index].name));
+            misses++;
+            return -1;
+        }
+        var forward=Stand777+DeckOffset;
+        var flap=switches.Single(k=>k.action==Command.FlapDown);
+        var brake=switches.Single(k=>k.action==Command.Spoilers);
+        var trim=switches.Single(k=>k.action==Command.YokeTrim);
+        var park=switches.Single(k=>k.action==Command.Brake);
+        var fuel=switches.Where(k=>k.action==Command.Fuel757L||k.action==Command.Fuel757R).ToArray();
+        var reverses=switches.Where(k=>k.action==Command.OriginalReverse).ToArray();
+        if(reverses.Length!=2||fuel.Length!=2)throw new Exception("Missing 777 control pair");
+        var stab=switches.Where(k=>k.action==Command.Stab777).ToArray();
+        if(stab.Length!=2)throw new Exception("Missing cutouts");
+        var ready=forward+V(.027f,.758f,-.377f);
+        var centre=forward+V(0,.236f,-.033f);
+        var origin=reversers777[0].shell.parent.TransformPoint(reversers777[0].home);
+        Vector3 camera=origin+V(-7.15f,.43f,1.21f),engine=origin+V(0,.005f,-3.14f);
+        void ShowEngine(string name){
+            ConfigureView(false);
+            shot(name,camera,engine,37);
+            shot(name+"-aft",origin+V(-.9f,-.58f,short777?-9f:-10.7f),origin+V(0,0,-5.4f),short777?48:42);
+            shot(name+"-duct",origin+V(short777?-1.12f:-1.24f,.15f,short777?-6.33f:-7.1f),
+                origin+V(short777?-1.36f:-1.59f,.28f,-3.12f),38);
+            ConfigureView(true);
+        }
+        for(int n=0;n<7;n++){
+            StabMask777=n==1?1:n==2?5:n==3?7:n==4?15:n==5?11:0;
+            FuelSelected777=n%4;
+            parked=n%2!=0;
+            FlapSelector=n;
+            brakeRequest737=Mathf.Min(n,3);
+            leverThrust=n<3?n*.5f:0;
+            Reverse777=n<=3?0:n==4?.4f:n==5?1:0;
+            Pose(0,0,0,n/6f,n>=3?1:0,0,1,.36f,preview,.05f);
+            foreach(var rig in reversers777){
+                float dx=Vector3.Distance(rig.shell.localPosition,rig.home);
+                if(rig.lapEnd-(rig.sleeveInlet+dx)<.0379f)throw new Exception("Bypass liner open "+dx);
+                if(Mathf.Abs(dx-rig.stroke*Reverse777)>.00002f)throw new Exception("Sleeve stroke "+dx);
+                foreach(var door in rig.blocker){
+                    float angle=Quaternion.Angle(door.localRotation,Quaternion.identity);
+                    if(Mathf.Abs(angle-rig.angle*Mathf.SmoothStep(0,1,Reverse777))>.12f)
+                        throw new Exception("Blocker travel "+angle);
+                }
+            }
+            if(!SelectorEnds(flap,out var front,out var back)||front.z-back.z<.33f||
+                !SelectorEnds(brake,out _,out _))throw new Exception("Gate projection");
+            if(n==0&&(front-flap.Center).magnitude>.001f||n==6&&(back-flap.Center).magnitude>.001f)
+                throw new Exception("Flap pivot");
+            for(int seat=0;seat<=1;seat++){
+                Pick(flap,seat,"flap "+n);
+                Pick(brake,seat,"brake "+n);
+                Pick(trim,seat,"trim "+n);
+                Pick(park,seat,"parking "+n);
+                foreach(var lever in fuel)Pick(lever,seat,"fuel "+n);
+                Pick(reverses[seat],seat,"reverse "+n);
+            }
+            int baseSeated=seated;
+            for(int j=0;j<2;j++){
+                bool open=(StabMask777&(1<<j))!=0;
+                bool cut=(StabMask777&(4<<j))!=0;
+                if(Quaternion.Angle(stabGuards777[j].localRotation,Quaternion.Euler(open?-91:0,0,0))>.1f||
+                   Quaternion.Angle(stabSwitch777[j].localRotation,Quaternion.Euler(cut?-27:27,0,0))>.1f)
+                    throw new Exception("Guard sequence "+j);
+                Pick(stab[j],0,"stabilizer "+n);
+                Pick(stab[j],1,"stabilizer "+n);
+            }
+            seated=baseSeated;
+            if(n==4)shot("cutout",forward+V(-.176f,.388f,-.516f),forward+V(-.053f,.166f,-.204f),35);
+            // Freeze a matching powered electrical and engine page for the photograph.
+            if(n==0||n==2||n==5){
+                StabMask777=FuelSelected777=0;
+                parked=false;
+                Refresh777();
+                PanelState(1,n/6f,n>=3?1:n==2?.66f:0,0,true,true,false,"NORMAL");
+                DrawInstruments(n==5?55:0,0,0,0,0,244,142,4876,244,false,n==0?.18f:.79f,120900);
+                Pose(0,0,0,n/6f,n>=3?1:0,0,1,.36f,preview,.05f);
+            }
+            if(n==0){shot("stand",ready,centre,49);ShowEngine("cowl");}
+            if(n==2)shot("power",ready,centre,49);
+            if(n==5){
+                shot("reverse",ready,centre,49);
+                ShowEngine("cascade");
+                shot("reverse-detail",forward+V(-.365f,.538f,-.57f),forward+V(0,.344f,-.111f),39);
+            }
+        }
+        parked=false;FuelSelected777=0;FlapSelector=0;brakeRequest737=-1;
+        Refresh777();
+        PanelState(0,0,0,0,true,true,false,"NORMAL");
+        DrawInstruments(142,4876,.2f,1.5f,0,244,142,4876,244,true,.74f,120900);
+        leverThrust=Reverse777=0;
+        Pose(0,0,0,0,0,0,1,0,preview,.05f);
+        if(misses!=0||selects!=126)throw new Exception("777 stand "+type+" missed "+misses+" / "+selects);
+        if(seated<80)throw new Exception("Seated access regressed "+seated);
+        Debug.Log("RVTEST 777 stand "+type+" 126/126 picks, 2 sleeves and 24 blocker doors, seated "+seated+"/98");
+    }
+
     internal void CheckConsole(Airliner type)
     {
         if(motion==null||motion.keys.Count<180||motion.encoders.Count<10)throw new Exception("Missing panel rig");

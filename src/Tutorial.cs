@@ -130,11 +130,14 @@ public sealed partial class RVJet
             "\n\nThe 767 has two aisles. Use the cross-aisles at the vestibules and cabin dividers. The overwing exits are in the middle of the cabin. The main doors move inward before rising into the ceiling.";
         if((Is388||Is333||Is777)&&guideIndex==0){
             guideText+=guideChinese?
-                "\n\n按空格启用发动机所在分级。按 C 后点看油门，左键拖动手柄，松手保持推力。按油门外侧的红钮可以单独解除自动推力。再切到驾驶盘或侧杆，下拉抬头，左右拖动滚转。红钮解除自动驾驶。":
-                "\n\nActivate the engine stage with Space. Press C and choose Throttles. Drag a lever with the left button and release to hold power. A red lever button releases automatic thrust alone. Switch to Yoke or Sidestick and pull down to pitch up. Drag sideways to bank. The red grip button disengages autopilot.";
+                "\n\n按空格启用发动机所在分级。按 C 后点看油门，左键拖动手柄，松手保持推力。按油门外侧按钮可以单独解除自动推力。再切到驾驶盘或侧杆，下拉抬头，左右拖动滚转。红钮解除自动驾驶。":
+                "\n\nActivate the engine stage with Space. Press C and choose Throttles. Drag a lever with the left button and release to hold power. The lever end button releases automatic thrust alone. Switch to Yoke or Sidestick and pull down to pitch up. Drag sideways to bank. The red grip button disengages autopilot.";
             guideText+=guideChinese?
                 "\n\n继续切到自动驾驶面板。左键增加，右键减少，按住旋钮连调。先在空中启用 AP 再调节目标。速度指令使用地速，V/S 限制爬升率。":
                 "\n\nContinue to MCP or FCU. Left-click to increase and right-click to decrease. Hold a dial to repeat. Engage AP in flight before selecting targets. Speed commands use ground speed and V/S limits the vertical rate.";
+            if(Is777)guideText+=guideChinese?
+                "\n\n从 MCP 再切到俯看操纵台。左侧是减速板，右侧是襟翼。左键沿轨道拖动到卡位。按油门外侧深色按钮解除自动油门。":
+                "\n\nContinue from MCP to Pedestal. Drag the speed brake on the left and flaps on the right between detents. The dark button at either end of the thrust levers disconnects autothrottle.";
             if(Is388)guideText+=guideChinese?"再点看灯光开关可以操作顶板拨杆。":" Select Light switches to operate the overhead toggles.";
         }
         var body = new GUIContent(guideText);
@@ -365,12 +368,14 @@ public sealed partial class RVJet
 
     static readonly string[,] Pages777=
     {
-        {"777-300ER 入门","在 SPH 单独放置飞机并分配飞行员。机上有两处驾驶位和 {0} 个客座。打开驾驶舱面板，检查刹车、舱门和起飞重量。",
-         "777-300ER basics","Place the aircraft alone in the SPH and assign a pilot. There are two pilot stations and {0} passenger seats. Check the brakes, doors and takeoff weight before moving."},
+        {"777 入门","在 SPH 单独放置飞机并分配飞行员。机上有两处驾驶位和 {0} 个客座。打开驾驶舱面板，检查刹车、舱门和起飞重量。",
+         "777 basics","Place the aircraft alone in the SPH and assign a pilot. There are two pilot stations and {0} passenger seats. Check the brakes, doors and takeoff weight before moving."},
         {"舱内漫游","点击 Explore cabin，再点 Walk。WASD 移动，Q/E 调整高度，按住右键或中键拖动观察。驾驶舱门默认关闭，可从两侧打开。点击座位、屏幕或行李舱把手使用。",
          "Cabin and flight deck","Select Explore cabin, then Walk. Use WASD and Q/E to move and change height. Drag with the right or middle button to look. The flight deck door starts closed and opens from either side. Click a seat, screen or overhead bin handle to use it."},
         {"发动机、高升力与自动驾驶","关闭门和滑梯，确认两侧燃油开关后开车。襟翼 1 先伸缝翼。大角度转弯时，主起落架后轴随鼻轮反向偏转。飞机稳定离地后可用 AP 接通高度、航向和地速保持。",
          "Engines, high lift and guidance","Service any deployed slides and close the doors before starting. Confirm both fuel switches. Flaps 1 extends the slats first. Main rear axles steer opposite the nose during tight turns. Engage AP only after the aircraft is stable airborne."},
+        {"反推与配平","进近时把减速板拖到 ARM。主轮着陆后收油门，关自动驾驶和自动油门。两侧主轮都向前滚动且速度至少 18 米/秒时，左键点任一白色小提杆。再点一次收回。加油时先收反推并等待发动机降速。\n\n备用配平用左键抬头、右键低头。C 和 R 两路开关各自独立。左键先开红色护盖，再点切断。右键先恢复，再点合盖。同时切断两路将停用备用配平。",
+         "Reverse and trim","Drag the speed brake to ARM on approach. Touch down, reduce to idle and disconnect AP and automatic thrust. With both mains rolling forward at 18 m/s or more, click either small reverse handle. Click again to stow. Forward power waits for stow and spool decay.\n\nOn ALTN PITCH TRIM use left for nose up and right for nose down. Each C and R switch has two steps. Left-click to lift its red guard, then again to cut out. Right-click to restore, then close. Cutting out both disables alternate trim."},
         {"灯具与地面服务","停稳、设刹车、关发动机并等待风扇降速后才可开门。3L 和 3R 使用离翼滑梯。展开前收扰流板、回中滚转操纵。机场面板支持 ReCivil 已提供的跑道和停机坪。",
          "Lights and ground service","Stop, set the brake, shut down and allow the fans to slow before operating exterior doors. Doors 3L and 3R use off-wing slides. Stow spoilers and centre roll controls before deploying them. ReCivil lists supported runway and apron starts."}
     };

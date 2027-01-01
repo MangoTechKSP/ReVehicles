@@ -10,15 +10,15 @@ Use the staging key (default **Space**) to activate the aircraft stage. Enter wi
 |---|---|---|---|---|
 | A380-841 | [Throttles](../Pics/Power-A388.png) | [Sidestick](../Pics/Column-A388.png) | [FCU](../Pics/Selectors-A388.png) | [Light switches](../Pics/Lighting-A388.png) |
 | A330-300 | [Throttles](../Pics/Power-A333.png) | [Sidestick](../Pics/Column-A333.png) | [FCU](../Pics/Selectors-A333.png) | Look ahead |
-| 777-200ER | [Throttles](../Pics/Power-B772.png) | [Yoke](../Pics/Column-B772.png) | [MCP](../Pics/Selectors-B772.png) | Look ahead |
-| 777-300ER | [Throttles](../Pics/Power-B77W.png) | [Yoke](../Pics/Column-B77W.png) | [MCP](../Pics/Selectors-B77W.png) | Look ahead |
+| 777-200ER | [Throttles](../Pics/Power-B772.png) | [Yoke](../Pics/Column-B772.png) | [MCP](../Pics/Selectors-B772.png) | [Pedestal](../Pics/Pedestal-B772.png) |
+| 777-300ER | [Throttles](../Pics/Power-B77W.png) | [Yoke](../Pics/Column-B77W.png) | [MCP](../Pics/Selectors-B77W.png) | [Pedestal](../Pics/Pedestal-B77W.png) |
 
-Select **Look ahead** to return to the forward view. Selecting your seat again also resets the angle and zoom.
+See [777 control stands and reversers](777-stand.md) for the flap gates, fuel levers and reverse handles. Select **Look ahead** to return to the forward view. Selecting your seat again also resets the angle and zoom.
 
 ![Outboard A380 thrust release and numbered grips](../Pics/A388-quadrant.png)
 
 - Left-drag the grip along its track or vertically. Release to hold the new command. All engines use KSP's shared power axis. A380 reverse levers remain on engines 2 and 3 only.
-- When automatic thrust is active, press either red end button to take manual power while keeping guidance. Either button can disconnect but cannot rearm. Use the central A/THR key or the 777 ARM key to reselect automatic thrust. On the 777, **DISC** directly below ARM releases thrust. The outboard **DISC** keys disengage the autopilot.
+- When automatic thrust is active, press an outboard end button (red on the Airbus aircraft and dark on the 777) to take manual power while keeping guidance. Either button can disconnect but cannot rearm. Use the central A/THR key or the 777 ARM key to reselect automatic thrust. On the 777, **DISC** directly below ARM releases thrust. The outboard **DISC** keys disengage the autopilot.
 - Hold your stick or a wheel horn to steer. Pull down for nose up, move right to roll right, then release. A large manual input overrides the hold. Press the red button on the stick or wheel to disengage the autopilot. The two Airbus sticks are independent. The inactive pilot's stick stays neutral.
 - When walking, the add-on holds the last automatic thrust command locally until its movement lock clears. Release movement keys and switch to **Flight controls**. A new throttle command, an outside lock or loss of command authority cancels a pending transfer. No transfer is written to a different vessel.
 

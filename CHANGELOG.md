@@ -1,5 +1,14 @@
 # Change log
 
+## 0.1.2-alpha.10 - 777 control stands and reversers
+
+- Rebuild the two 777 stands with shaped main and reverse grips, dark thrust disconnects, individual fuel controls, a rising parking brake handle, alternate pitch trim and two guarded cutouts.
+- Add a centred pedestal view for both pilot seats, a seven-position flap track and a four-position speed brake with landing deployment. Update cockpit indications and the English and Simplified Chinese tutorials.
+- Fit moving bypass sleeves, fixed cascades, hinged blockers, overlapping inner barrels and recessed turbine outlets to the PW4090 and GE90-115B. Reverse requires both mains, idle levers, manual control and available engines.
+- Keep forward levers at idle through reverse recovery. Respond to the pilot's forward command when stowing automatic ground spoilers. Preserve automatic deployment in new 737 and 777 saves.
+
+See the [illustrated 777 controls](docs/777-stand.md) and [editor test results](docs/validation.md). Live KSP testing is pending.
+
 ## 0.1.2-alpha.9 - Widebody flight deck controls
 
 - Add spring return, moving legends and annunciators, tactile encoder turns and paired release buttons to the A380, A330 and both 777 variants. Batch keys by mesh and move one group only during travel.

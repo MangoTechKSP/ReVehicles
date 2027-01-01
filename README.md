@@ -4,7 +4,7 @@
 
 **[Download an install ZIP from Releases](https://github.com/MangoTechKSP/ReVehicles/releases)**. Choose the attached `ReVehicles-*.zip`. Extract it beside `KSP_x64.exe` to merge `GameData`. If you are already in `GameData`, copy only the `ReVehicles` folder. GitHub's automatic source archives do not contain the built plugin.
 
-**[0.1.2 Alpha 9 engineering preview](https://github.com/MangoTechKSP/ReVehicles/releases/tag/v0.1.2-alpha.9)** adds [moving keys and thrust disconnects for the A380, A330 and both 777 variants](docs/widebody-controls.md). See also [737 wheels and pedestal](docs/737-wheel.md), [737 MAX mode controls](docs/max-controls.md) and [Concorde power controls, instruments and lighting](docs/concorde-controls.md). Read [how to fly from either pilot seat](docs/flight-controls.md) for the rest of the fleet. KSP 1.12.5 flight verification is pending. Use a separate sandbox save. See the [flight checklist](docs/flight-acceptance.md) and [Concorde engine installation](docs/concorde-powerplant.md).
+**[0.1.2 Alpha 10 engineering preview](https://github.com/MangoTechKSP/ReVehicles/releases/tag/v0.1.2-alpha.10)** adds [777 control stands and thrust reversers](docs/777-stand.md). Explore [moving keys and thrust disconnects for the A380, A330 and both 777 variants](docs/widebody-controls.md). See also [737 wheels and pedestal](docs/737-wheel.md), [737 MAX mode controls](docs/max-controls.md) and [Concorde power controls, instruments and lighting](docs/concorde-controls.md). Read [how to fly from either pilot seat](docs/flight-controls.md) for the rest of the fleet. KSP 1.12.5 flight verification is pending. Use a separate sandbox save. See the [flight checklist](docs/flight-acceptance.md) and [Concorde engine installation](docs/concorde-powerplant.md).
 
 | Task | Controls in the engineering preview |
 |---|---|
@@ -13,7 +13,8 @@
 | Look and operate | Drag with the right or middle mouse button. Scroll to zoom. Click a switch, or right-click a selector to decrease it. **Show controls** marks nearby controls on wider displays. |
 | Set power | Choose **Throttles** in a pilot seat. Left-drag a lever along the track or vertically. Release to keep the new setting. Disconnect automatic thrust first. |
 | Steer | Choose **Yoke** or **Sidestick**. Left-drag a grip sideways to bank and pull down for nose up. Release to hand back control. Select **Look ahead** to return. |
-| A380, A330 and 777 | Press the red lever button to release automatic thrust. Press the red grip button for autopilot disconnect. Choose **FCU** or **MCP** to set targets. See [widebody controls](docs/widebody-controls.md). |
+| A380, A330 and 777 | Press an outboard lever button to release automatic thrust. Press the red grip button for autopilot disconnect. Choose **FCU** or **MCP** to set targets. See [widebody controls](docs/widebody-controls.md). |
+| 777 | After **MCP**, choose **Pedestal** for the [gated flap lever, speed brakes, trim, fuel and reverse controls](docs/777-stand.md). |
 | 737 MAX | Click the two black start levers independently, toggle the parking brake, adjust trim with left and right clicks and lift the paired reverse handles after touchdown. See [interlocks and controls](docs/flight-controls.md). |
 | Walk | Select **Stand & walk**, move with **WASD**, adjust height with **Q/E** and hold **Shift** to move faster. **Flight controls** returns the axes to the aircraft once the movement keys are released. |
 | Change the interface language | The initial language follows KSP. Select **中文** or **EN** in the aircraft panel or tutorial to switch for this session. Catalogue language follows the game's language. |

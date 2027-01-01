@@ -25,7 +25,7 @@ internal sealed partial class Jet
         }
 
         Begin("PW4090 fan cowl "+side,parent,lip,origin);
-        for(int i=1;i<pw4090Cowl.GetLength(0);i++){
+        for(int i=1;i<=6;i++){
             int row=i;
             Grid(i<4?InletMetal:Cowl,104,i<5?9:6,(u,v)=>Ring(Tau*u,
                 Mathf.Lerp(pw4090Cowl[row-1,0],pw4090Cowl[row,0],v),
@@ -42,28 +42,17 @@ internal sealed partial class Jet
             Panel(0x71797d,Ring(a,2.19f,.385f),Ring(a-.028f,2.03f,1.446f),
                 Ring(a+.008f,2.15f,1.444f),Ring(a+.037f,2.25f,.385f),true);
         }
-        Duct(0x525c62,5.24f,1.368f,5.46f,1.316f);
-        Duct(0x979897,5.46f,1.316f,5.534f,1.274f);
-        Duct(0x37414a,5.534f,1.274f,5.11f,1.323f,true);
         Duct(0x848888,4.91f,.982f,5.56f,.914f);
         Duct(0x8c8f8b,5.56f,.914f,6.07f,.826f);
         Duct(0x686862,6.07f,.826f,6.28f,.759f);
         Duct(0x72655c,6.28f,.759f,6.34f,.688f);
-        Duct(hot,6.34f,.688f,6.02f,.237f,true);
-        Duct(0x9e9689,6.02f,.251f,6.54f,.132f);
-        Duct(0x70665b,6.54f,.132f,6.73f,.017f);
-        foreach(float depth in new[]{.62f,2.27f,3.82f,4.88f})
-            Grid(0x778690,79,2,(u,v)=>Ring(Tau*u,depth+.007f*v,PwCowlRadius(depth)+.0025f),true);
-
-        for(int s=-1;s<=1;s+=2){
-            float a=s>0?-.55f:-2.586f;
-            for(int j=0;j<5;j++){
-                float d=2.54f+.292f*j;
-                var p=Ring(a,d,PwCowlRadius(d)+.018f);
-                var normal=V(Mathf.Cos(a),Mathf.Sin(a),0);
-                Rod(0x8d9a9f,p,p+normal*.012f,.018f,11);
-            }
-        }
+        TurbineExit777(lip,hot,true);
+        foreach(float d in new[]{.62f,2.27f})
+            Grid(0x778690,79,2,(u,v)=>Ring(Tau*u,d+.007f*v,PwCowlRadius(d)+.0025f),true);
+        BuildReverser777(parent,lip,origin,side);
+        Duct(0x525c62,5.24f,1.368f,5.46f,1.316f);
+        Duct(0x979897,5.46f,1.316f,5.534f,1.274f);
+        Duct(0x37414a,5.534f,1.274f,5.11f,1.323f,true);
         Flush();
 
         Begin("777 PW4090 pylon "+side,parent,lip,origin);

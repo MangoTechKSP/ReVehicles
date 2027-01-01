@@ -143,7 +143,7 @@ public sealed partial class RVJet
     public void ToggleBeacon()=>redBeacon=!redBeacon;
     void Act(Jet.Command action,int sign,int channel=0)
     {
-        if(Has737&&!MayUse737&&(action==Jet.Command.FlapDown||action==Jet.Command.FlapUp||
+        if(GatedStand&&!CanUseStand&&(action==Jet.Command.FlapDown||action==Jet.Command.FlapUp||
             action==Jet.Command.Spoilers||action==Jet.Command.Gear||action==Jet.Command.Brake))return;
         if(Is777&&Airframe.Find(model,out var triple)&&Act777(triple,action,sign,channel))return;
         if(Is333&&Airframe.Find(model,out var wide)&&Act333(wide,action,sign,channel))return;
@@ -203,7 +203,7 @@ public sealed partial class RVJet
             case Jet.Command.Navigation:ToggleNavigation();break;
             case Jet.Command.Guide:OpenTutorial();break;
             case Jet.Command.YokeRelease:
-                if(!MayUse737)break;
+                if(!CanUseStand)break;
                 if(Airframe.Find(model,out var wheel))wheel.Thumb737(channel,0);
                 if(AutopilotOn)ToggleAutopilot();
                 break;
@@ -256,7 +256,7 @@ public sealed partial class RVJet
             case Jet.Command.TrimCForward:if(IsConcorde)transferC=1;break;
             case Jet.Command.TrimCAuto:if(IsConcorde)transferC=0;break;
             case Jet.Command.TrimCAft:if(IsConcorde)transferC=2;break;
-            case Jet.Command.FlapDown:Extend();break;
+            case Jet.Command.FlapDown:if(Is777&&sign<0)RetractFlaps();else Extend();break;
             case Jet.Command.FlapUp:RetractFlaps();break;
             case Jet.Command.Spoilers:SpeedBrakes();break;
             case Jet.Command.Brake:vessel.ActionGroups.ToggleGroup(KSPActionGroup.Brakes);break;
@@ -292,8 +292,11 @@ public sealed partial class RVJet
                 else if(channel==1)trim.rollTrim=Mathf.Clamp(trim.rollTrim+delta,-1,1);
                 else trim.yawTrim=Mathf.Clamp(trim.yawTrim+delta,-1,1);
                 break;
+            case Jet.Command.Stab777:
+                if(Is777&&CanUseStand)stab777=Boeing777.SetStab(stab777,channel,sign>0);
+                break;
             case Jet.Command.YokeTrim:
-                SwitchTrim737(channel,sign);
+                SwitchPitchTrim(channel,sign);
                 break;
             case Jet.Command.MaxTrim:
                 if(!IsMax||!CanDrag(AircraftInput.Grip.Column,channel)||FlightInputHandler.state==null)break;
@@ -613,8 +616,8 @@ public sealed partial class RVJet
     void ShowGrip(Vector2 p)
     {
         string label=selector.Held?
-            (selector.Flaps?(RVText.Chinese?"襟翼 ":"FLAPS ")+JetModel.Positions[detent]:
-                (RVText.Chinese?"减速板 ":"SPEED BRAKE ")+GateName737):
+            (selector.Flaps?(RVText.Chinese?"襟翼 ":"FLAPS ")+GateFlapName:
+                (RVText.Chinese?"减速板 ":"SPEED BRAKE ")+SpeedBrakeSetting):
             grip.Kind==AircraftInput.Grip.Throttle?
             RVText.T("Throttle ")+Mathf.RoundToInt(grip.Lever*100)+"%":
             RVText.T("Pitch ")+Mathf.RoundToInt(grip.Pitch*100)+"%    "+
@@ -687,7 +690,7 @@ public sealed partial class RVJet
         pointerPress.Move(walk.Revision,p.x,p.y);
         if(!walk.WorldContains(p)||PanelContains(p)){CancelPointer();return;}
         if(grip.Held){DragGrip(p);return;}
-        if(selector.Held&&MoveLever737(p))return;
+        if(selector.Held&&DragStandHandle(p))return;
         if(pointerPress.Due(Time.unscaledTime)&&Input.GetMouseButton(pointerPress.Button)){
             PointAtCockpit(p,pointerPress.Button,false,true);
             return;
@@ -882,9 +885,13 @@ public sealed partial class RVJet
             action==Jet.Command.ConcordeAfcs&&channel>=(int)ConcordeMode.AirspeedSelector&&channel<=(int)ConcordeMode.VerticalSpeedSelector;
         if(button<0){
             label=RVText.T(label);
-            if(Has737&&(action==Jet.Command.FlapUp||action==Jet.Command.FlapDown))
-                label+=RVText.T(" | Drag to set ")+JetModel.Positions[detent];
-            else if(Has737&&action==Jet.Command.Spoilers)label+=RVText.T(" | Drag to set ")+GateName737;
+            if(GatedStand&&(action==Jet.Command.FlapUp||action==Jet.Command.FlapDown))
+                label+=RVText.T(" | Drag to set ")+GateFlapName+(Is777?RVText.T("   L +   R -"):"");
+            else if(GatedStand&&action==Jet.Command.Spoilers)label+=RVText.T(" | Drag to set ")+SpeedBrakeSetting;
+            else if(Is777&&action==Jet.Command.Stab777){
+                bool open=(stab777&(1<<channel))!=0,cut=(stab777&(4<<channel))!=0;
+                label+=RVText.T(cut?" | R NORM":open?" | L CUTOUT   R close guard":" | L lift guard");
+            }
             if(seat>=2)label+="  /  "+JetModel.SeatLabel(aircraft,seat);
             else if(dial)label+=RVText.T("   L +   R -");
             else if(action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
@@ -903,8 +910,8 @@ public sealed partial class RVJet
                 pointerPress.Begin(button,target,walk.Revision,p.x,p.y,
                     scroll?Time.unscaledTime:-1);
                 if(button==0)jet.PushConsole(target);
-                if(button==0&&Has737&&target>=0&&target<jet.switches.Count)
-                    BeginLever737(jet,jet.switches[target],p);
+                if(button==0&&GatedStand&&target>=0&&target<jet.switches.Count)
+                    BeginStandHandle(jet,jet.switches[target],p);
                 return;
             }
             if(!pointerPress.End(button,target,walk.Revision,p.x,p.y))return;
@@ -926,7 +933,7 @@ public sealed partial class RVJet
             else if(shade>=0){if(button==0)jet.ToggleShade(shade);}
             else if(tray>=0){if(button==0)jet.ToggleTray(tray);}
             else if(seat>=2){if(button==0&&!jet.SuiteClosed77w(seat))walk.Sit(model,seat);}
-            else if(button==0||dial||action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
+            else if(button==0||dial||Is777&&(action==Jet.Command.FlapDown||action==Jet.Command.Stab777)||action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
             {
                 Act(action,button==0?1:-1,channel);
                 jet.TurnConsole(target,button==0?1:-1);

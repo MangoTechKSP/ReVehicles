@@ -1,5 +1,15 @@
 # Flight readiness
 
+## 0.1.2-alpha.10 - 777 control stands and reversers
+
+The plugin built against the local KSP 1.12.5 assemblies. Unity rendered the [777 guide](777-stand.md) using simulated states. [Game acceptance](flight-acceptance.md), hardware and add-on combinations remain pending.
+
+- Both 777 variants passed 303 of 303 projected switch selections at three aspect ratios. In each variant 80 of 98 additional changing-position picks were clear in the regular seats. The near grip can hide controls across the pedestal. Both pedestal views together covered all 98 plus 28 guard and switch checks. The camera host checked 12 projected controls per seat and the return to the original eye and aim.
+- Both sleeves, all 24 blocker hinges per aircraft and the remaining liner overlap passed the sampled poses. Editor inspections found an incomplete duct and disconnected supports. The corrected exhaust has a continuous bypass barrel, outlet vanes and a recessed core. The static and travelling skins overlap at full stroke.
+- The 777-200ER reached 1,687,416 vertices. The 777-300ER reached 1,640,460. These mesh counts include the interior. In-game GPU cost and frame rate are unknown.
+- Managed tests cover guard order, alternate trim authority, automatic and manual UP restoration, full throttle during reverse, wait for idle and recovery. Pilot demand controls automatic spoiler stow. Forward grip position remains interlocked. The four .NET suites, editor part checks, clean and upgrade installations, repeat packing and malformed archive tests passed.
+- Unity projected 2,723 cockpit targets on 32 aircraft, exercised 624 steering and throttle rays, 994 key strokes, 221 light strips, 51 encoders and eight camera lifecycles. Real KSP input, saving, aerodynamic performance and mod interactions remain unverified.
+
 ## 0.1.2-alpha.9 - Widebody control panels
 
 See the [illustrated controls](widebody-controls.md) and [outstanding flight tests](flight-acceptance.md). Unity preview results use simulated input and instrument values. KSP was not launched.
