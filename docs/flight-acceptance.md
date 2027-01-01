@@ -2,6 +2,11 @@
 
 **Pending. No in-game sign-off.** Use a clean sandbox with a licensed KSP 1.12.5 installation on a host where game execution is permitted. Use this engineering preview only in a separate test save. Record the exact commit and ZIP checksum with each test result.
 
+## Alpha 19 Concorde apron turns
+
+1. With the default fuel load, start at idle. Use the 15% taxi command, then try short yaw taps and sustained left and right yaw. Verify the signed angle and handwheel label at low speed. Check centring and braking before restarting.
+2. Repeat with SAS, a yaw lock, a controller, modified bindings and a loss of steering pressure. Confirm sustained automatic yaw cannot engage the tiller. Inspect the wheel position from outside during turns and retraction.
+
 ## Alpha 18 Concorde ground recovery
 
 1. Stage once with an open exterior door. Close it, let the aircraft settle and try the tutorial, part menu and action group on separate runs. Check cold start after a rejected stage, while holding a throttle key, with an input lock and after releasing the lock. Verify successful start cancels an active lever drag.

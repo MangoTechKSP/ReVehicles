@@ -4,7 +4,7 @@
 
 **[Download an install ZIP from Releases](https://github.com/MangoTechKSP/ReVehicles/releases)**. Choose the attached `ReVehicles-*.zip`. Extract it beside `KSP_x64.exe` to merge `GameData`. If you are already in `GameData`, copy only the `ReVehicles` folder. GitHub's automatic source archives do not contain the built plugin.
 
-**[0.1.2 Alpha 18](https://github.com/MangoTechKSP/ReVehicles/releases/tag/v0.1.2-alpha.18)** checks power and reheat before prompting for rotation and recovers excessive aft trim on parked Concorde saves. See the [first departure guide](docs/concorde-controls.md#first-departure) and [737 NG and MAX main gear](docs/737-gear.md).
+**[0.1.2 Alpha 19](https://github.com/MangoTechKSP/ReVehicles/releases/tag/v0.1.2-alpha.19)** adds [low-speed steering and articulated nose gear](docs/concorde-controls.md#turning-on-the-apron) to Concorde. See the [first departure guide](docs/concorde-controls.md#first-departure) and [737 NG and MAX main gear](docs/737-gear.md).
 
 **Concorde still parked?** Select **One-click cold start** on the first tutorial page for idle with brakes set. Alternatively, use **Space** on the engine stage to retain your brake and power settings. If the stage was already used, clear the fault before using the cold start. Tap and release **X** to idle. After about five seconds check four N1 readings near 21.5%. Wait for any trim countdown to finish. Click **5° nose + arm four reheats**, wait for 5°, then select **Release brakes + 15% power**. Use **X** for idle and hold **B** to brake.
 

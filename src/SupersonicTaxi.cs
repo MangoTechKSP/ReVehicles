@@ -40,6 +40,8 @@ public sealed partial class RVJet
         if(reverse.Active)return RVText.T("Stow reverse before taxi.");
         if(ConcordeSystems.AwaitTrim(trimFuelC))
             return RVText.T("Wait for forward trim transfer.")+"  "+ConcordeSystems.TrimSeconds(trimFuelC)+" s";
+        if(vessel.srfSpeed>=.5&&vessel.ActionGroups[KSPActionGroup.Brakes])
+            return RVText.T("Braking. X selects idle.");
         if(vessel.srfSpeed<=3){
             if(!grounded||!contact||!concordeServices.Brakes||!concordeServices.Steer)
                 return RVText.T("Check ground contact, speed and hydraulics");
@@ -52,7 +54,10 @@ public sealed partial class RVJet
                     "Brakes on. Tap X for idle before taxi.":
                     "Brakes on. Use the 15% taxi button in the tutorial.");
         }
-        if(vessel.srfSpeed>=.5)return RVText.T("Rolling. X selects idle. Hold B to brake.");
+        if(vessel.srfSpeed>=.5){
+            return RVText.T(steeringC.Tiller?"Tiller active. Release yaw to centre.":
+                "A/D steer. X for idle. Hold B to brake.");
+        }
         if(vessel.ctrlState.mainThrottle<.02f)
             return RVText.T("Idle. Shift adds power. Z selects full power.");
         return RVText.T("Power rising. Check gear load if stationary.");
@@ -66,9 +71,12 @@ public sealed partial class RVJet
         if(Time.unscaledTime<nextRollHint&&rollHint!=null&&hintChinese==RVText.Chinese)return rollHint;
         hintChinese=RVText.Chinese;
         nextRollHint=Time.unscaledTime+.2f;
-        return rollHint=string.Format("OLYMPUS   N1   {0:P1}   {1:P1}   {2:P1}   {3:P1}\n{4:F1} kN    {5} {6:P0}    {7}   {8:F1} m/s   {10:F2} g\n{9}",
+        bool turning=steeringC.Tiller||System.Math.Abs(steeringC.Angle)>=.5f;
+        string title=turning?(steeringC.Tiller?RVText.T("Tiller"):"NWS")+
+            " "+steeringC.Angle.ToString("+0;-0;0")+"°":"OLYMPUS";
+        return rollHint=string.Format("{11}   N1   {0:P1}   {1:P1}   {2:P1}   {3:P1}\n{4:F1} kN    {5} {6:P0}    {7}   {8:F1} m/s   {10:F2} g\n{9}",
             quadN1A,quadN1B,quadN1C,quadN1D,netThrust,RVText.T("Throttle"),vessel.ctrlState.mainThrottle,
-            RVText.T(vessel.ActionGroups[KSPActionGroup.Brakes]?"Brake ON":"Brake OFF"),vessel.srfSpeed,RollMessage(),wheelWeight);
+            RVText.T(vessel.ActionGroups[KSPActionGroup.Brakes]?"Brake ON":"Brake OFF"),vessel.srfSpeed,RollMessage(),wheelWeight,title);
     }
 
     void StartIndication(bool staged)

@@ -24,6 +24,33 @@ internal static class ConcordeSystems
     internal static float Unit(float x)=>Limit(x,0,1);
     internal static float Smooth(float x){x=Unit(x);return x*x*(3-2*x);}
     internal static float Step(float from,float to,float delta)=>from+Limit(to-from,-delta,delta);
+    // The real pedal and handwheel limits are 10 and 60 degrees. For a
+    // single keyboard axis, a sustained manual command engages the tiller.
+    // Blending, thresholds and actuator rates are simulator settings.
+    internal static float Pedals(float yaw,float speed)=>Limit(yaw,-1,1)*(3+7/(1+.035f*speed*speed));
+    internal struct GroundSteering
+    {
+        float held;
+        internal float Angle {get;private set;}
+        internal bool Tiller {get;private set;}
+        internal void Advance(float yaw,float pilotYaw,float speed,float power,bool available,float dt)
+        {
+            if(!available||!(dt>0)||float.IsNaN(yaw+pilotYaw+speed+power)){
+                this=default;
+                return;
+            }
+            speed=Math.Abs(speed);
+            float pedal=Pedals(yaw,speed);
+            bool manual=speed<8&&power<.25f&&Math.Abs(pilotYaw)>=.75f&&pilotYaw*yaw>.5f;
+            if(!manual||held*pilotYaw<0)held=0;
+            if(manual)held=Limit(held+Math.Sign(pilotYaw)*dt,-1,1);
+            Tiller=Math.Abs(held)>=.5f;
+            float assist=Tiller?(1-Smooth((speed-3)/5))*(1-Smooth((power-.2f)/.05f)):0;
+            float target=pedal+assist*(60*Limit(yaw,-1,1)-pedal);
+            float rate=speed>=8||power>=.25f?100:Tiller?28:65;
+            Angle=Step(Angle,target,rate*dt);
+        }
+    }
     internal const float Inner593=4.74f,Outer593=6.28f,Axis593=-1.82f,BucketPivot=46.765f;
     internal static float YawMoment(float[] force,JetModel.OriginalReverse buckets)=>
         (buckets.Axial(force[0])-buckets.Axial(force[3]))*Outer593+

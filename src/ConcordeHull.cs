@@ -147,7 +147,7 @@ internal sealed partial class Jet
             Rod(Al,C(side*.643f,.508f,6.44f),C(side*.919f,.748f,7.60f),.018f,17);
         }
         Begin("Concorde fixed pressure shell and flight deck glazing",root,Vector3.zero);
-        var cuts=new SortedSet<float>(DeckFrameStationsC){NoseJointC,11.04f,13.35f,TipStationC};
+        var cuts=new SortedSet<float>(DeckFrameStationsC){NoseJointC,BayFrontC,BayAftC,TipStationC};
         for(float d=NoseJointC+.371f;d<TipStationC;d+=.371f)cuts.Add(d);
         foreach(float d in windowsC){
             cuts.Add(d-CabinWindowC);
@@ -163,10 +163,10 @@ internal sealed partial class Jet
                 if(!(b>a))continue;
                 float d=(a+b)*.5f;
                 int door=ExitAtC(side,d);
-                bool wind=d<9.64f&&d>7.04f,window=AtWindowC(d),bay=d>11.04f&&d<13.35f;
+                bool wind=d<9.64f&&d>7.04f,window=AtWindowC(d),bay=d>BayFrontC&&d<BayAftC;
                 Func<float,float> lo=s=>wind?DeckSillC(s):CenterWindowC(s)-WindowHalfHeightC;
                 Func<float,float> hi=s=>wind?DeckHeaderC(s):CenterWindowC(s)+WindowHalfHeightC;
-                BandC(side,a,b,SkinPaint,_=>bay?-1.30f:-5,s=>door>=0?SillC(door):lo(s),15);
+                BandC(side,a,b,SkinPaint,s=>bay?BellyC(s,BayHalfC):-5,s=>door>=0?SillC(door):lo(s),15);
                 BandC(side,a,b,SkinPaint,s=>door>=0?SillC(door)+ConcordeSystems.DoorHeight(door):hi(s),_=>5,14);
                 if(door<0&&!window){
                     BandC(side,a,b,wind?DeckGlazing:SkinPaint,lo,hi,7);

@@ -27,37 +27,49 @@ internal sealed partial class Jet
             var pivot=C(track,nose?-1.158f:-1.081f,station-.073f);
             var hub=C(track,ConcordeSystems.Ground+radius,station);
             var leg=legsC[side+1]=new ConcordeGear{Side=side,Pivot=pivot,Hub=hub,Shorten=nose?.096f:.670f};
-            float center=nose?0:side*(half-1.665f),width=nose?1.035f:3.98f,roof=nose?-.676f:-1.075f;
-            float front=station-(nose?4.31f:1.38f),rear=station+(nose?.64f:1.43f);
-            float lower=nose?-1.397f:-1.615f;
-            Begin("Concorde lined wheel bay "+side,root,Vector3.zero);
-            Box(0x6e7770,C(center,roof,(front+rear)*.5f),V(width,.059f,rear-front));
-            for(int j=0;j<8;j++)Rod(0x89938c,C(center-width*.48f,roof-.04f,Mathf.Lerp(front,rear,(j+.5f)/8)),
-                C(center+width*.48f,roof-.04f,Mathf.Lerp(front,rear,(j+.5f)/8)),.025f,10);
-            for(int j=0;j<2;j++){
-                float x=center+(j-.5f)*width;
-                var hinge=C(x,lower,(front+rear)*.5f);
-                leg.Doors[j]=Begin("Concorde gear door "+side+" "+j,root,hinge);
-                CastPanel(SkinPaint,C((x+center)*.5f,lower,(front+rear)*.5f),
-                    V(width*.493f,.070f,rear-front-.031f),Quaternion.identity,.033f);
-                for(int k=0;k<5;k++){
-                    float d=Mathf.Lerp(front+.11f,rear-.11f,k/4f);
-                    Rod(0x858d84,C(Mathf.Lerp(x,center,.065f),lower+.047f,d),
-                        C(Mathf.Lerp(x,center,.95f),lower+.047f,d),.020f,11);
+            if(nose)NoseBayC(leg);
+            else{
+                float center=side*(half-1.665f),width=3.98f,roof=-1.075f;
+                float front=station-1.38f,rear=station+1.43f;
+                float lower=-1.615f;
+                Begin("Concorde lined wheel bay "+side,root,Vector3.zero);
+                Box(0x6e7770,C(center,roof,(front+rear)*.5f),V(width,.059f,rear-front));
+                for(int j=0;j<8;j++)Rod(0x89938c,C(center-width*.48f,roof-.04f,Mathf.Lerp(front,rear,(j+.5f)/8)),
+                    C(center+width*.48f,roof-.04f,Mathf.Lerp(front,rear,(j+.5f)/8)),.025f,10);
+                for(int j=0;j<2;j++){
+                    float x=center+(j-.5f)*width;
+                    var hinge=C(x,lower,(front+rear)*.5f);
+                    leg.Doors[j]=Begin("Concorde gear door "+side+" "+j,root,hinge);
+                    CastPanel(SkinPaint,C((x+center)*.5f,lower,(front+rear)*.5f),
+                        V(width*.493f,.070f,rear-front-.031f),Quaternion.identity,.033f);
+                    for(int k=0;k<5;k++){
+                        float d=Mathf.Lerp(front+.11f,rear-.11f,k/4f);
+                        Rod(0x858d84,C(Mathf.Lerp(x,center,.065f),lower+.047f,d),
+                            C(Mathf.Lerp(x,center,.95f),lower+.047f,d),.020f,11);
+                    }
                 }
             }
             leg.Strut=Begin("Concorde trunnion "+side,root,pivot);
             Rod(Al,pivot-V(.34f,0,0),pivot+V(.34f,0,0),.152f,26);
-            Rod(0x818b8b,pivot,hub+V(0,1.305f,.017f),nose?.103f:.166f,32);
-            Rod(0xb6b9b1,pivot+V(.03f,-.18f,-.15f),hub+V(.15f,.915f,-.18f),.056f,25);
-            Rod(0x454e51,pivot+V(-.098f,-.133f,.101f),hub+V(-.134f,.907f,.089f),.016f,12);
-            Rod(0x89978e,pivot+V(.23f,-.133f,-.176f),hub+V(.183f,.997f,-.146f),.018f,12);
-            if(!nose)
+            if(nose)NoseLegC(hub,pivot);
+            else{
+                Rod(0x818b8b,pivot,hub+V(0,1.305f,.017f),.166f,32);
+                Rod(0xb6b9b1,pivot+V(.03f,-.18f,-.15f),hub+V(.15f,.915f,-.18f),.056f,25);
+                Rod(0x454e51,pivot+V(-.098f,-.133f,.101f),hub+V(-.134f,.907f,.089f),.016f,12);
+                Rod(0x89978e,pivot+V(.23f,-.133f,-.176f),hub+V(.183f,.997f,-.146f),.018f,12);
                 Rod(0x83908b,pivot-V(.79f*side,.090f,-1.087f),hub+V(.18f*side,1.904f,.35f),.077f,20);
+            }
             leg.Oleo=Begin("Concorde sliding oleo "+side,leg.Strut,hub,pivot);
             Rod(Steel,hub+Vector3.up*1.474f,hub+Vector3.up*.142f,nose?.076f:.124f,32);
-            Rod(Al,hub+V(.12f,.52f,-.107f),hub+V(0,.102f,-.279f),.045f,18);
-            Rod(Al,hub+V(-.12f,.53f,-.108f),hub+V(0,.104f,-.279f),.045f,18);
+            if(!nose){
+                Rod(Al,hub+V(.12f,.52f,-.107f),hub+V(0,.102f,-.279f),.045f,18);
+                Rod(Al,hub+V(-.12f,.53f,-.108f),hub+V(0,.104f,-.279f),.045f,18);
+            }else{
+                var lamp=hub+V(0,.964f,.182f);
+                Ball(TaxiLens,lamp,V(.117f,.067f,.039f),20);
+                Beam(2,leg.Oleo,lamp-hub+V(0,0,.052f),1.46f,0,79,29);
+                GearTurnoffs(leg.Oleo,hub,lamp);
+            }
             leg.Truck=Begin("Concorde bogie and steering "+side,leg.Oleo,hub,hub);
             if(!nose){
                 CastPanel(0x606865,hub+V(0,.142f,0),V(.306f,.276f,2.04f),Quaternion.identity,.061f);
@@ -66,15 +78,14 @@ internal sealed partial class Jet
                     Rod(0x909991,V(hub.x-.161f,hub.y+.196f,z),V(hub.x+.161f,hub.y+.196f,z),.028f,14);
                 }
             }else{
-                var lamp=hub+V(0,1.082f,.091f);
-                Ball(TaxiLens,lamp,V(.117f,.067f,.039f),20);
-                Beam(2,leg.Oleo,lamp-hub+V(0,0,.052f),1.46f,0,79,29);
-                GearTurnoffs(leg.Oleo,hub,lamp);
+                NoseTruckC(hub);
+                SteeringLinksC(leg);
             }
             for(int j=0;j<(nose?1:2);j++){
                 var wheel=hub+Vector3.forward*(nose?0:j==0?AxleC:-AxleC);
                 leg.Axles[j]=Begin("Concorde wheel pair "+side+" "+j,leg.Truck,wheel,hub);
-                BuildWheelPair(wheel,radius,nose,nose?.221f:.481f,nose?.1365f:.2000f);
+                if(nose)NoseWheelsC(wheel);
+                else BuildWheelPair(wheel,radius,false,.481f,.2f);
             }
         }
         var attach=C(0,-.663f,TailStationC-.46f);
@@ -113,14 +124,19 @@ internal sealed partial class Jet
         foreach(var leg in legsC){
             bool nose=leg.Side==0;
             float doors=ConcordeSystems.Smooth(Mathf.InverseLerp(.021f,.25f,t))*
-                (1-.96f*ConcordeSystems.Smooth(Mathf.InverseLerp(.805f,.995f,t)));
+                (1-(nose?1:.96f)*ConcordeSystems.Smooth(Mathf.InverseLerp(.805f,.995f,t)));
             float extension=ConcordeSystems.Smooth(Mathf.InverseLerp(.215f,.834f,t));
             for(int j=0;j<2;j++)
                 leg.Doors[j].localRotation=Quaternion.Euler(0,0,95*(j==0?-1:1)*doors);
-            leg.Strut.localRotation=Quaternion.AngleAxis((1-extension)*(nose?-88f:-leg.Side*91.5f),
+            if(nose){
+                float smallDoors=ConcordeSystems.Smooth(Mathf.InverseLerp(.021f,.215f,t));
+                for(int j=0;j<2;j++)rearPanelsC[j].localRotation=Quaternion.Euler(0,0,89*(j==0?-1:1)*smallDoors);
+            }
+            leg.Strut.localRotation=Quaternion.AngleAxis((1-extension)*(nose?-92.34f:-leg.Side*91.5f),
                 nose?Vector3.right:Vector3.forward);
             float max=nose?leg.Travel[0]:Mathf.Max(leg.Travel[0],leg.Travel[1]);
             leg.Oleo.localPosition=leg.Hub-leg.Pivot+Vector3.up*(extension*max+(1-extension)*leg.Shorten);
+            if(nose)PoseLinksC(extension*max+(1-extension)*leg.Shorten);
             float tilt=nose?0:Mathf.Atan2(leg.Travel[0]-leg.Travel[1],2*AxleC)*Mathf.Rad2Deg;
             leg.Truck.localRotation=Quaternion.Euler(extension*tilt,nose?extension*leg.Steer:0,0);
             for(int j=0;j<(nose?1:2);j++){

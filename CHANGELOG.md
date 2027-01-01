@@ -1,5 +1,11 @@
 # Change log
 
+## 0.1.2-alpha.19 - Concorde steering and nose gear
+
+- Add progressive low-speed tiller control to Concorde. Keep short steering taps in the pedal range. Show nose-wheel angle and braking state in the ground display.
+- Build a separate nose-wheel pair, recessed hubs, steering cylinders, braces, hoses, tow fork and articulating torque links. Match the doors to the belly curve. Move the front and rear doors separately.
+- Use actual steering angles in Unity taxi tests and check turn direction, brake hold, wheel support and a second start.
+
 ## 0.1.2-alpha.18 - Concorde cold start and takeoff checks
 
 - Check delivered throttle and actual reheat before prompting for rotation. Prevent a long pause from expiring the takeoff display. Recheck landing-gear locks before suggesting retraction.

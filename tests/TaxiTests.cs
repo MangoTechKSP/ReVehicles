@@ -12,6 +12,7 @@ static class JetModel
 
 public sealed partial class RVJet
 {
+    ConcordeSystems.GroundSteering steeringC;
     float quadN1A,quadN1B,quadN1C,quadN1D,netThrust;
     int quadCutoff,noseSelectorC,reheatArmedC,reheatActiveC;
     float noseDegreesC,visorTravelC,trimFuelC;
@@ -21,7 +22,7 @@ public sealed partial class RVJet
 
     internal void CheckTaxi()
     {
-        void Require(bool ok,string message){if(!ok)throw new Exception("taxi "+message);}
+        void Require(bool ok,string message){if(!ok){Console.WriteLine("FAIL taxi "+message);throw new Exception("taxi "+message);}}
         IsConcorde=true;
         grounded=contact=true;
         vessel.ActionGroups.Brakes=true;
@@ -80,7 +81,16 @@ public sealed partial class RVJet
         GUI.Reset(2);DepartureActions(560,450);GUI.Reset();
         Require(!vessel.ActionGroups.Brakes&&vessel.ctrlState.mainThrottle==.15f&&
             FlightInputHandler.state.mainThrottle==.15f,"pilot taxi request");
-        vessel.srfSpeed=1;Hint("Rolling. X selects idle. Hold B to brake.");vessel.srfSpeed=0;
+        vessel.srfSpeed=1;Hint("A/D steer. X for idle. Hold B to brake.");
+        steeringC.Advance(-1,-1,1,.15f,true,.15f);
+        Time.unscaledTime+=1;
+        Require(StartReadout().Contains("NWS -"),"pedal indicator "+rollHint);
+        for(int n=0;n<125;n++)steeringC.Advance(-1,-1,1,.15f,true,.02f);
+        Hint("Tiller active. Release yaw to centre.");
+        Time.unscaledTime+=1;
+        Require(StartReadout().Contains(RVText.T("Tiller")+" -60°"),"tiller readout "+rollHint);
+        vessel.ActionGroups.Brakes=true;Hint("Braking. X selects idle.");
+        vessel.ActionGroups.Brakes=false;vessel.srfSpeed=0;
         engine=false;noseSelectorC=3;
         FlightInputHandler.state.mainThrottle=vessel.ctrlState.mainThrottle=.65f;
         OnActive();

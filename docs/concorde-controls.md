@@ -17,6 +17,18 @@ These instructions describe ReVehicles for KSP 1.12.5. All thresholds are simula
 
 The first page needs a window at least 360 × 325 pixels for the entire control row. The part menu and flight panel offer the same operations. Click **Throttles** to jump to the four linked grips. Drag the tutorial by the title bar to uncover the instrument panel.
 
+### Turning on the apron
+
+Use the yaw controls, normally **A** and **D**. Tap for a pedal correction. For a tighter turn, switch off SAS and automatic flight, use 15% power or less, and hold full yaw for half a second. The ground display changes from **NWS** to **Tiller**. Negative angles point left. Release to centre the nose wheels. Use **X** and hold **B** to stop.
+
+The [Heritage Concorde steering notes](https://www.heritageconcorde.com/nose-landing-gear-steering) give the 10° pedal and 60° handwheel limits. ReVehicles combines the two on the KSP yaw axis. Full handwheel authority is available up to 3 m/s. It fades out by 8 m/s or 25% throttle. The hold time, rates and blending are game settings. The [Musée Delta gear study](https://museedelta.wixsite.com/musee-delta/single-post/the-landing-gear-ata-32-part-1) informed the braces, steering jack and articulated links. The museum photographs include pre-production aircraft. Small fittings are approximations.
+
+| Pedal limit at rest | Full low-speed steering |
+|---|---|
+| ![Nose-wheel angle at ten degrees](../Pics/Concorde-steer-10.png) | ![Nose-wheel angle at sixty degrees](../Pics/Concorde-steer-60.png) |
+
+![Nose leg folding forward into the open bay](../Pics/Concorde-stow-50.png)
+
 ### Parked trim and old saves
 
 If the display shows a trim countdown, leave the brakes on and wait for AUTO to return fuel forward. On the ground the system cancels manual aft transfer. Loading a parked aircraft with excessive aft trim redistributes the fuel so that the calculated static nose load stays at or above half its nominal value. The total LiquidFuel stays the same. The remaining transfer runs at a modeled 73 kg/s. Airborne loads keep their trim settings.

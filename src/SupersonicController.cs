@@ -27,6 +27,16 @@ public sealed partial class RVJet
     }
     int reheatActiveC;
     ConcordeSystems.NoseDrive noseDriveC;
+    ConcordeSystems.GroundSteering steeringC;
+    void AdvanceSteeringC(float yaw,float speed,float power,float dt)
+    {
+        bool active=contact&&grounded&&gear>.99f&&!retract&&concordeServices.Steer;
+        bool manual=active&&speed<8&&power<.25f&&Mathf.Abs(yaw)>.5f&&
+            Application.isFocused&&OwnsActiveCommand()&&vessel.IsControllable&&FlightInputHandler.state!=null&&
+            !ReVehiclesBridge.OtherUIBusy&&!walk.HoldsMovement&&!AutopilotOn&&!vessel.ActionGroups[KSPActionGroup.SAS]&&
+            !InputLockManager.IsLocked(ControlTypes.YAW);
+        steeringC.Advance(yaw,manual?FlightInputHandler.state.yaw:0,speed,power,active,dt);
+    }
     void LoadConcorde()
     {
         if(!IsConcorde)return;

@@ -1,5 +1,15 @@
 # Flight readiness
 
+## 0.1.2-alpha.19 - Concorde steering and nose gear
+
+**Offline only.** No KSP process was started. See [game acceptance](flight-acceptance.md) for input, live mod and save checks.
+
+- Unity 2019 ran `tools/Preview.ps1 -TaxiChecks` on 32 airframes. Each ran left and right commands at 20 and 40 ms physics steps. All 128 trials checked support, signed heading, stopping, five seconds of brake hold and a second taxi start. The host uses yaw commands, constant sea-level density, a flat surface and constant mass. It bypasses keyboard dispatch.
+- A 10 s sustained yaw input starting near 2.25 m/s produced a heading change of 14.69° with the pedal model alone. With the handwheel enabled, heading changed by about 75° in the same test. The MAX 9 remained near 60° in its own test. These simulation results are specific to each case.
+- The model tests check taps, prolonged yaw, reversal, centring, automatic commands, takeoff power, high speed and loss of pressure at 20, 40 and 80 ms. The input host checks signed steering angles, control labels and braking advice below 3 m/s.
+- The Concorde studio checked eight steering poses, twenty suspension samples and 101 nose-gear travel positions. The first stowed sweep found a torque-link conflict. The final sweep measured minimum sampled vertex separation of 19.3 mm from individual door triangle bounds, 20.9 mm to the bay ceiling, 66.4 mm laterally and 111.5 mm at the ends. This is a sampled test. It does not prove continuous separation or cover every internal fitting.
+- Exterior geometry grew from 418,561 to 436,537 vertices. The additional detail is in the bay, doors and nose leg. No live frame rate was measured. The external dimensions remain 25.586 × 11.401 × 62.105 m in Unity.
+
 ## 0.1.2-alpha.18 - Concorde cold start and takeoff checks
 
 **Offline preview.** No KSP process was launched. Game events, loaded craft, resource routing, third-party input locks, live weather and old saves still require [in-game checks](flight-acceptance.md).

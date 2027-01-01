@@ -735,6 +735,7 @@ public sealed partial class RVJet : ModuleCommand
             float pitch=JetModel.PitchDegrees(Vector3.Dot(f,vessel.upAxis));
             semiLeverTilt=Boeing78X.AdvanceTilt(semiLeverTilt,down,onGround,leverLocked,pitch,dt);
         }
+        if(IsConcorde)AdvanceSteeringC(c.yaw,v.magnitude,c.mainThrottle,dt);
         contact = grounded = false;
         loadedMains=0;
         runwaySpeed=0;
@@ -747,7 +748,7 @@ public sealed partial class RVJet : ModuleCommand
         RunwayDynamics.EnsureInertia(rb,model,aircraft);
         gearLoad=0;
         if(gear>.99f){
-            runway.Layout(aircraft,v.magnitude,c.yaw,!IsConcorde||concordeServices.Steer,semiLeverTilt,leverLocked);
+            runway.Layout(aircraft,v.magnitude,c.yaw,!IsConcorde||concordeServices.Steer,semiLeverTilt,leverLocked,steeringC.Angle);
             for(int i=0;i<runway.Count;i++)Wheel(rb,v,f,u,runway.points[i],dt);
         }
         if(rig!=null&&!IsQuad&&!UsesTwinJet)rig.FinishContacts();

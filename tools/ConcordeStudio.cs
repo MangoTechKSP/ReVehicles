@@ -95,6 +95,104 @@ public static partial class Studio
         jet.NoseC=5;jet.VisorC=1;
         jet.Pose(0,0,0,0,0,0,1,0,wings,.02f);
         Shot("taxi",new Vector3(-13.44f,-.96f,30.55f),new Vector3(0,-.98f,24.13f),62);
+        // Check that forces and meshes use the same nose truck pivot.
+        var truck=assembly.Single(t=>t.name=="Concorde bogie and steering 0");
+        var wheels=assembly.Single(t=>t.name=="Concorde wheel pair 0 0");
+        Vector3 axle=wheels.position;
+        var aim=new Vector3(0,-4.57f,ConcordeSystems.NoseZ);
+        var eye=aim+new Vector3(-.74f,.06f,2.93f);
+        foreach(int angle in new[]{-60,-30,-10,0,10,30,60,0}){
+            jet.ContactC(0,0,0,angle,0);
+            jet.Pose(0,0,0,0,0,0,1,0,wings,.02f);
+            var axis=Quaternion.AngleAxis(angle,Vector3.up)*Vector3.right;
+            if((truck.right-axis).sqrMagnitude>.00001f||(wheels.right-axis).sqrMagnitude>.00001f||
+                (wheels.position-axle).sqrMagnitude>.000001f)throw new Exception("Concorde handwheel angle "+angle);
+            if(angle==10||angle==60)Shot("steer-"+angle,eye,aim,42);
+            if(angle==60)Shot("turn",new Vector3(-8.9f,-3.8f,30.5f),new Vector3(0,-2.2f,21.65f),43);
+        }
+        Debug.Log("RVTEST steering mesh pivot and axle angles");
+        var link=assembly.Single(t=>t.name=="Concorde torque link 1");
+        var lowLink=assembly.Single(t=>t.name=="Concorde torque link 0");
+        var head=assembly.Single(t=>t.name=="Concorde trunnion 0");
+        Vector3 cap=link.TransformPoint(0,Jet.LinkC,0);
+        for(int i=0;i<=19;i++){
+            float stroke=-.24f+i*.025f;
+            jet.ContactC(0,0,stroke,0,0);
+            jet.Pose(0,0,0,0,0,0,1,0,wings,0);
+            if((link.TransformPoint(0,Jet.LinkC,0)-cap).magnitude>.0002f||
+                (lowLink.TransformPoint(0,Jet.LinkC,0)-link.position).magnitude>.0002f)
+                throw new Exception("Steering link pin at stroke "+stroke);
+        }
+        var doors=assembly.Where(t=>t.name.StartsWith("Concorde gear door 0 ")||
+            t.name.StartsWith("Concorde aft nose door ")).ToArray();
+        if(doors.Length!=4)throw new Exception("Concorde nose doors");
+        var leaves=doors.Select(t=>t.GetComponent<MeshFilter>().sharedMesh.vertices).ToArray();
+        // A single box bridges the curved underside and reports collisions
+        // in empty space. Bound each triangle on the moving door instead.
+        Bounds[] Envelopes(Transform panel){
+            var mesh=panel.GetComponent<MeshFilter>().sharedMesh;
+            var points=mesh.vertices;
+            var triangles=mesh.triangles;
+            var boxes=new Bounds[triangles.Length/3];
+            for(int i=0;i<boxes.Length;i++){
+                var b=new Bounds(points[triangles[i*3]],Vector3.zero);
+                b.Encapsulate(points[triangles[i*3+1]]);
+                b.Encapsulate(points[triangles[i*3+2]]);
+                boxes[i]=b;
+            }
+            return boxes;
+        }
+        var detail=doors.Select(Envelopes).ToArray();
+        var moving=head.GetComponentsInChildren<MeshFilter>(true);
+        var surfaces=moving.Select(t=>t.sharedMesh.vertices).ToArray();
+        float gap=.0025f,ceiling=100,lateral=100,ends=100;
+        string closest="";
+        jet.ContactC(0,0,-.24f,0,0);
+        for(int i=0;i<=100;i++){
+            float t=i*.01f;
+            jet.Pose(0,0,0,0,0,0,t,0,wings,0);
+            var inverse=doors.Select(x=>x.worldToLocalMatrix).ToArray();
+            var opening=new Bounds[4];
+            for(int j=0;j<4;j++){
+                var m=doors[j].localToWorldMatrix;
+                var b=new Bounds(m.MultiplyPoint3x4(leaves[j][0]),Vector3.zero);
+                foreach(var v in leaves[j])b.Encapsulate(m.MultiplyPoint3x4(v));
+                opening[j]=b;
+            }
+            for(int k=0;k<moving.Length;k++){
+                var m=moving[k].transform.localToWorldMatrix;
+                foreach(var v in surfaces[k]){
+                    var point=m.MultiplyPoint3x4(v);
+                    if(i==0){
+                        ceiling=Mathf.Min(ceiling,-.661f-point.y);
+                        lateral=Mathf.Min(lateral,.5175f-Mathf.Abs(point.x));
+                        float d=ConcordeSystems.Station(point.z);
+                        ends=Mathf.Min(ends,Mathf.Min(d-Jet.BayFrontC,Jet.BayAftC-d));
+                    }
+                    for(int j=0;j<4;j++){
+                        float square=opening[j].SqrDistance(point);
+                        if(square>=gap)continue;
+                        var local=inverse[j].MultiplyPoint3x4(point);
+                        foreach(var box in detail[j]){
+                            square=box.SqrDistance(local);
+                            if(square>=gap)continue;
+                            gap=square;
+                            closest=moving[k].name+" near "+doors[j].name+" t "+t+" at "+point.ToString("F3");
+                        }
+                    }
+                }
+            }
+            if(i==16||i==50){
+                ramp.SetActive(false);
+                Shot("stow-"+i,new Vector3(-4.5f,-5.33f,23.15f),new Vector3(0,-2.35f,21.15f),47);
+                ramp.SetActive(true);
+            }
+        }
+        Debug.Log($"RVTEST bay gap {Mathf.Sqrt(gap):F4} roof {ceiling:F4} side {lateral:F4} ends {ends:F4} closest {closest}");
+        if(gap<.000004f||ceiling<0||lateral<0||ends<0)throw new Exception("Nose bay clearance "+closest);
+        jet.ContactC(0,0,0,0,0);
+        jet.Pose(0,0,0,0,0,0,1,0,wings,0);
+
         jet.NoseC=12.5f;
         jet.Pose(.25f,.46f,.08f,0,0,0,1,0,new JetModel.WingResponse{left=.51f,right=.33f},.02f);
         Shot("approach",new Vector3(-44,5.7f,68),new Vector3(0,.99f,2.08f),35);

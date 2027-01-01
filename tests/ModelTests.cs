@@ -108,6 +108,38 @@ internal static class ModelTests
                 Check(r==0,"vacuum thrust");
             }
         }
+        foreach(float dtWheel in new[]{.02f,.04f,.08f}){
+            foreach(int direction in new[]{-1,1}){
+                var wheel=new ConcordeSystems.GroundSteering();
+                for(int n=0;n<Math.Round(.4f/dtWheel);n++)
+                    wheel.Advance(direction,direction,0,.15f,true,dtWheel);
+                Near(wheel.Angle,10*direction,.01,"pedals");
+                Check(!wheel.Tiller,"short pedal tap");
+                for(int n=0;n<Math.Round(3/dtWheel);n++)
+                    wheel.Advance(direction,direction,2,.15f,true,dtWheel);
+                Near(wheel.Angle,60*direction,.01,"tiller lock");
+                Check(wheel.Tiller,"continuous manual yaw");
+                wheel.Advance(-direction,-direction,1,.15f,true,dtWheel);
+                Check(!wheel.Tiller&&wheel.Angle*direction>50,"tiller reversal must slew");
+                for(int n=0;n<Math.Round(1.2f/dtWheel);n++)
+                    wheel.Advance(0,0,1,0,true,dtWheel);
+                Near(wheel.Angle,0,.01,"self centring");
+                for(int n=0;n<Math.Round(3/dtWheel);n++)
+                    wheel.Advance(direction,0,1,.15f,true,dtWheel);
+                Check(!wheel.Tiller&&Math.Abs(wheel.Angle)<=10,"no tiller from automated inputs");
+                for(int n=0;n<Math.Round(3/dtWheel);n++)
+                    wheel.Advance(direction,direction,1,1,true,dtWheel);
+                Check(!wheel.Tiller&&Math.Abs(wheel.Angle)<=10,"takeoff power");
+                for(int n=0;n<Math.Round(3/dtWheel);n++)
+                    wheel.Advance(direction,direction,2,.15f,true,dtWheel);
+                for(int n=0;n<Math.Round(1/dtWheel);n++)
+                    wheel.Advance(direction,direction,90,1,true,dtWheel);
+                Check(!wheel.Tiller&&Math.Abs(wheel.Angle)<3.1f,"high speed pedal authority");
+                wheel.Advance(direction,direction,0,.15f,false,dtWheel);
+                Check(!wheel.Tiller&&wheel.Angle==0,"lost nose contact or hydraulics");
+            }
+        }
+        Console.WriteLine("PASS Concorde pedal taps, progressive tiller, reversal, automation, rollout and pressure loss");
         Near(ConcordeSystems.BucketDegrees(0,0),21,.001,"593 static");
         Near(ConcordeSystems.BucketDegrees(.55f,0),21,.001,"593 subsonic");
         Near(ConcordeSystems.BucketDegrees(.825f,0),10.5,.001,"593 intermediate");

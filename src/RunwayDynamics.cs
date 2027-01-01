@@ -53,7 +53,7 @@ internal sealed class RunwayDynamics
     bool Is767=>JetModel.Is767(aircraft);
     bool IsTwinBoeing=>Is767||JetModel.Is757(aircraft);
     bool airbus=>JetModel.IsAirbus(aircraft);
-    internal void Layout(Airliner type,float speed,float yaw,bool steerEnabled,float semiLeverTilt,bool leverLocked)
+    internal void Layout(Airliner type,float speed,float yaw,bool steerEnabled,float semiLeverTilt,bool leverLocked,float? noseAngle=null)
     {
         aircraft=type;
         Count=0;MainShare=0;
@@ -63,7 +63,7 @@ internal sealed class RunwayDynamics
                     Wheel(Airbus380.GearX(station),Airbus380.GearZ(station)+Jet.AxleOffset388(station,axle),
                         Airbus380.Share(station)/Airbus380.Axles(station),yaw,station,axle);
         }else if(IsConcorde){
-            float steer=(steerEnabled?yaw:0)*(3+7/(1+.035f*speed*speed));
+            float steer=steerEnabled?(noseAngle??ConcordeSystems.Pedals(yaw,speed)):0;
             Wheel(0,ConcordeSystems.NoseZ,ConcordeSystems.Share,steer,axle77w:0);
             for(int side=-1;side<=1;side+=2)
             for(int axle=0;axle<2;axle++)
