@@ -157,7 +157,7 @@ internal sealed partial class Jet
         }
         // One-sided, exterior-facing glass is culled from both pilot seats.
         int first=vertices.Count;
-        Grid(Glass,64,2,(u,v)=>Vector3.Lerp(Border(u,3),Pane(.5f,.5f)-normal*.008f,v),s>0);
+        Grid(DeckGlazing,64,2,(u,v)=>Vector3.Lerp(Border(u,3),Pane(.5f,.5f)-normal*.008f,v),s>0);
         for(int n=first;n<vertices.Count;n++)flatNormals[n]=normal;
         if(i==2){
             // Park the blades along the lower gasket. The pantograph pair,

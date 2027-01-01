@@ -47,7 +47,7 @@ public sealed partial class RVJet : ModuleCommand
     {
         if(aircraft!=Airliner.B732&&!Is333&&!IsConcorde&&!Is388||!vessel)return;
         if(!reverse.Toggle(ReversePermitted,runwaySpeed,vessel.ctrlState.mainThrottle))
-            ScreenMessages.PostScreenMessage("Reverse requires both mains loaded, 18 m/s forward, idle throttle, engines on and CMD off.",4);
+            ScreenMessages.PostScreenMessage(RVText.T("Reverse requires both mains loaded, 18 m/s forward, idle throttle, engines on and CMD off."),4);
         reverseStatus=reverse.Status;
     }
     void CancelReverse()
@@ -64,9 +64,9 @@ public sealed partial class RVJet : ModuleCommand
     bool EisServiceAllowed()
     {
         if(EisServiceReady)return true;
-        ScreenMessages.PostScreenMessage(aircraft==Airliner.B734?
+        ScreenMessages.PostScreenMessage(RVText.T(aircraft==Airliner.B734?
             "Stop on wheels, set brakes, shut down and unload the tail skid.":
-            "Stop on wheels, set brakes, close throttles and shut down.",3);
+            "Stop on wheels, set brakes, close throttles and shut down."),3);
         return false;
     }
     [KSPEvent(guiActive=false,guiName="Inspect / replace tail skid")]
@@ -78,7 +78,7 @@ public sealed partial class RVJet : ModuleCommand
         fourInspection=false;
         skidStatus="FIXED";
         if(model&&Airframe.Find(model,out var jet))jet.FourSkidPose(0);
-        ScreenMessages.PostScreenMessage(replaced?"Tail skid cartridge replaced.":"Tail skid inspected.",3);
+        ScreenMessages.PostScreenMessage(RVText.T(replaced?"Tail skid cartridge replaced.":"Tail skid inspected."),3);
     }
     void ResetFourFuel()
     {
@@ -127,7 +127,7 @@ public sealed partial class RVJet : ModuleCommand
         bool engage=!steep.Selected&&!steep.Ground;
         if(engage&&(!OwnsActiveCommand()||vessel.packed||contact||!engine||spoilers||
             spoiler>.01f||atmosphere.Conflict||vessel.radarAltitude<=30)){
-            ScreenMessages.PostScreenMessage("Arm airborne above 30 m with engines on, speed brakes stowed and aircraft control.",4);
+            ScreenMessages.PostScreenMessage(RVText.T("Arm airborne above 30 m with engines on, speed brakes stowed and aircraft control."),4);
             return;
         }
         steep.Select(engage,ref spoilers);
@@ -136,12 +136,12 @@ public sealed partial class RVJet : ModuleCommand
     }
     bool UseAirstairs=>aircraft==Airliner.A319&&airstairs;
     bool StairsUnlocked=>JetModel.CanSelectStairs(aircraft,entryMask,doorL1);
-    string StairsLabel=>airstairs?"1L stairs: selected":"1L stairs: off";
+    string StairsLabel=>RVText.T(airstairs?"1L stairs: selected":"1L stairs: off");
     [KSPEvent(guiActive=false,guiName="1L stairs")]
     public void ToggleAirstairs()
     {
         if(!StairsUnlocked){
-            if(aircraft==Airliner.A319)ScreenMessages.PostScreenMessage("Close 1L fully before changing the stairs selection.",3);
+            if(aircraft==Airliner.A319)ScreenMessages.PostScreenMessage(RVText.T("Close 1L fully before changing the stairs selection."),3);
             return;
         }
         airstairs=!airstairs;
@@ -151,11 +151,11 @@ public sealed partial class RVJet : ModuleCommand
     bool Requested(int index)=>(entryMask&(1<<index))!=0;
     void ToggleEntry(int index)
     {
-        if((slideMask&(1<<index))!=0){ScreenMessages.PostScreenMessage("Service slide before closing this exit.",3);return;}
+        if((slideMask&(1<<index))!=0){ScreenMessages.PostScreenMessage(RVText.T("Service slide before closing this exit."),3);return;}
         int before=entryMask;
         entryMask=JetModel.SelectEntry(entryMask,index,!engine&&CanOpen(),entryNames.Length);
         open=entryMask!=0;
-        if(before==entryMask)ScreenMessages.PostScreenMessage("Park on wheels, stop engines, throttle and N1 at zero.",3);
+        if(before==entryMask)ScreenMessages.PostScreenMessage(RVText.T("Park on wheels, stop engines, throttle and N1 at zero."),3);
     }
     void AdvanceEntries(float dt)
     {
@@ -361,9 +361,11 @@ public sealed partial class RVJet : ModuleCommand
         if (!model) alert = "Airframe unavailable";
         else Airframe.Pose(model, 0, 0, 0, flap, spoiler, door, gear, spool, wings, 0);
         if(model)placementBounds=model.Find("Gear placement bounds");
+        RefreshLabels();
         SetupUI();
         if (HighLogic.LoadedSceneIsFlight)
         {
+            if(model)model.gameObject.AddComponent<RVCameraKey>().Owner=this;
             atmosphere.Attach(part);
             airSource=atmosphere.Status;
             GameEvents.onVesselChange.Remove(ReleaseCabinOnVesselChange);
@@ -374,7 +376,7 @@ public sealed partial class RVJet : ModuleCommand
     [KSPEvent(guiActive = true, guiName = "Flight deck")]
     public void Panel() => panel = !panel;
     [KSPEvent(guiActive = true, guiName = "Start / shut down engines")]
-    public void Engines() { if (!SlidesOut && (engine||!atmosphere.Conflict) && !open && door == 0) engine = !engine; }
+    public void Engines() { if(engine)engine=false;else RequestStart(); }
     [KSPEvent(guiActive = true, guiName = "Open / close boarding doors")]
     public void Boarding()
     {
@@ -404,6 +406,7 @@ public sealed partial class RVJet : ModuleCommand
 
     void OnGUI()
     {
+        if(HighLogic.LoadedSceneIsFlight&&vessel==FlightGlobals.ActiveVessel)RefreshLabels();
         walk.Draw();
         CockpitGUI();
         if (panel && HighLogic.LoadedSceneIsFlight && vessel == FlightGlobals.ActiveVessel)
@@ -412,32 +415,35 @@ public sealed partial class RVJet : ModuleCommand
     void Draw(int id)
     {
         GUILayout.BeginHorizontal();
-        if(GUILayout.Button("Flight")){services=lightPage=false;panelScroll=Vector2.zero;}
-        if(GUILayout.Button("Ground")){services=true;lightPage=false;panelScroll=Vector2.zero;}
-        if(GUILayout.Button("Lights")){lightPage=true;services=false;panelScroll=Vector2.zero;}
+        if(GUILayout.Button(RVText.T("Flight"))){services=lightPage=false;panelScroll=Vector2.zero;}
+        if(GUILayout.Button(RVText.T("Ground"))){services=true;lightPage=false;panelScroll=Vector2.zero;}
+        if(GUILayout.Button(RVText.T("Lights"))){lightPage=true;services=false;panelScroll=Vector2.zero;}
+        if(GUILayout.Button(RVText.Chinese?"EN":"中文",GUILayout.Width(49))){
+            RVText.Set(!RVText.Chinese);RefreshLabels();
+        }
         GUILayout.EndHorizontal();
         panelScroll=GUILayout.BeginScrollView(panelScroll,GUILayout.Width(328),GUILayout.Height(Mathf.Min(550,Mathf.Max(125,Screen.height-188))));
         if(services)ServicePanel();
         else if(lightPage)ExteriorPanel();
         else FlightPanel();
         GUILayout.EndScrollView();
-        if(GUILayout.Button("Close"))panel=false;
+        if(GUILayout.Button(RVText.T("Close")))panel=false;
         GUI.DragWindow(new Rect(0,0,10000,22));
     }
     void FlightPanel()
     {
         if(atmosphere.Conflict)GUILayout.Label(airSource);
-        GUILayout.Label(alert + "   N1 " + spool.ToString("P0"));
-        if((aircraft==Airliner.B732||Is333||IsConcorde||Is388)&&GUILayout.Button("Reverse thrust | "+reverseStatus))ToggleReverse();
-        if(aircraft==Airliner.B734&&fourInspection&&GUILayout.Button("Inspect / replace tail skid"))ServiceFourSkid();
-        if (GUILayout.Button(engine ? "Engine cutoff" : "Engine start")) Engines();
+        GUILayout.Label(RVText.T(alert) + "   N1 " + spool.ToString("P0"));
+        if((aircraft==Airliner.B732||Is333||IsConcorde||Is388)&&GUILayout.Button((RVText.Chinese?"反推 | " : "Reverse thrust | ")+RVText.T(reverseStatus)))ToggleReverse();
+        if(aircraft==Airliner.B734&&fourInspection&&GUILayout.Button(RVText.T("Inspect / replace tail skid")))ServiceFourSkid();
+        if (GUILayout.Button(engine ? RVText.T("Engine cutoff") : RVText.T("Engine start"))) Engines();
         if(model&&Airframe.Find(model,out var viewed)){
             var doorState=viewed.passage;
-            if(GUILayout.Button(doorState.Waiting?"Step clear of flight deck door | Reverse":
-               doorState.Requested?"Close flight deck door":"Open flight deck door"))FlightDeckDoor();
+            if(GUILayout.Button(doorState.Waiting?RVText.T("Step clear of flight deck door | Reverse"):
+               doorState.Requested?RVText.T("Close flight deck door"):RVText.T("Open flight deck door")))FlightDeckDoor();
         }
         GUILayout.BeginHorizontal();
-        if(GUILayout.Button(open?"Close exits":"Open exits"))Boarding();
+        if(GUILayout.Button(open?RVText.T("Close exits"):RVText.T("Open exits")))Boarding();
         for(int k=0;k<4;k++)
             if(GUILayout.Button(entryNames[k]+(Requested(k)?" -":" +")))ToggleEntry(k);
         GUILayout.EndHorizontal();
@@ -450,18 +456,18 @@ public sealed partial class RVJet : ModuleCommand
             if(GUILayout.Button(StairsLabel))ToggleAirstairs();
             GUI.enabled=enabled;
         }
-        if (GUILayout.Button("Gear " + gear.ToString("P0"))) Gear();
-        if(aircraft==Airliner.A318&&GUILayout.Button("STEEP APPR | "+steepStatus))ToggleSteep();
+        if (GUILayout.Button((RVText.Chinese?"起落架 ":"Gear ") + gear.ToString("P0"))) Gear();
+        if(aircraft==Airliner.A318&&GUILayout.Button(RVText.T("STEEP APPR | ")+RVText.T(steepStatus)))ToggleSteep();
         if(!IsConcorde){
         string brakeSetting=steep.Selected?(spoilers?"FULL":"RETRACT"):spoiler.ToString("P0");
-        if (GUILayout.Button("Speed brakes " + brakeSetting)) SpeedBrakes();
+        if (GUILayout.Button((RVText.Chinese?"减速板 ":"Speed brakes ") + brakeSetting)) SpeedBrakes();
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("-")) RetractFlaps();
         string setting=(Is333||Is388||JetModel.HasSlatsOnly(aircraft))&&detent==1&&!slatsOnly?"1+F":(Is388?Airbus380.Positions:IsJumbo?JumboModel.Positions:Is787?Boeing789.Flaps:Is777?Boeing777.Flaps:Is767?Boeing767.Flaps:IsTwinBoeing?Boeing757.Flaps:Is333?Airbus333.Flaps:airbus?JetModel.AirbusPositions:JetModel.Positions)[detent];
         bool moving=Mathf.Abs(flap-FlapCommand)>.001f||
             JetModel.HasSlatsOnly(aircraft)&&detent==1&&Mathf.Abs(cleanOne-(slatsOnly?1:0))>.001f;
         if(xlrFuel!=null&&(detent==2||detent==3))setting+=(xlrDeparting?" TO ":" APPR ")+JetModel.XlrTrailing(flap,cleanOne,xlrTakeoffMix).ToString("F0")+"°";
-        GUILayout.Label("Flaps "+setting+(moving?"  MOVING":""));
+        GUILayout.Label((RVText.Chinese?"襟翼 ":"Flaps ")+setting+(moving?(RVText.Chinese?"  移动中":"  MOVING"):""));
         if (GUILayout.Button("+")) Extend();
         GUILayout.EndHorizontal();
         }
@@ -470,22 +476,22 @@ public sealed partial class RVJet : ModuleCommand
         GUILayout.Label((frequency / 1000f).ToString("F3") + " MHz");
         if (GUILayout.Button("+")) frequency = Math.Min(136975, frequency + 25);
         GUILayout.EndHorizontal();
-        if (GUILayout.Button("Request clearance"))
+        if (GUILayout.Button(RVText.T("Request clearance")))
         {
             reply = Tower == null ? "Tower offline" : "Transmitting";
             Tower?.Transmit(vessel.id, frequency, "REQUEST_CLEARANCE");
         }
-        GUILayout.Label(reply);
+        GUILayout.Label(RVText.T(reply));
         GUILayout.BeginHorizontal();
         if(GUILayout.Button("<",GUILayout.Width(34)))PreviousPaint();
         GUILayout.Label(paintName);
         if(GUILayout.Button(">",GUILayout.Width(34)))NextPaint();
         GUILayout.EndHorizontal();
         GuidancePanel();
-        if (GUILayout.Button("Captain seat")) { walk.Show(model,0);panel=false; }
-        if (ReVehiclesBridge.HasAirports && GUILayout.Button("ReCivil airports")) OpenAirports();
-        if (GUILayout.Button("Aircraft tutorial")) { OpenTutorial();panel=false; }
-        if (GUILayout.Button("Explore cabin")) { Explore(); panel = false; }
+        if (GUILayout.Button(RVText.T("Captain seat"))) { walk.Show(model,0);panel=false; }
+        if (ReVehiclesBridge.HasAirports && GUILayout.Button(RVText.T("ReCivil airports"))) OpenAirports();
+        if (GUILayout.Button(RVText.T("Aircraft tutorial"))) { OpenTutorial();panel=false; }
+        if (GUILayout.Button(RVText.T("Explore cabin"))) { Explore(); panel = false; }
 
     }
 
@@ -502,6 +508,7 @@ public sealed partial class RVJet : ModuleCommand
         if(!allowed)CancelReverse();
         if (!allowed && AutopilotOn) director.Disconnect("Control unavailable");
         walk.InputStep(model, allowed, viewKeys);
+        StepCockpitPointer();
         UpdateWarnings(allowed);
         if (Time.unscaledTime >= nextRefresh || (walk.Active && !viewWasActive))
         {

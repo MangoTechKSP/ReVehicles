@@ -68,7 +68,7 @@ internal sealed partial class Jet
                         return P(x,Mathf.Lerp(Top(x),1,v));
                     },flip);
                 }
-                Grid(Glass,16,7,(u,v)=>Plate(u,v,0),s>0);
+                Grid(DeckGlazing,16,7,(u,v)=>Plate(u,v,0),s>0);
                 for(int edge=0;edge<4;edge++){
                     Vector3 Border(float u,float t)=>Plate(edge<2?u:edge==2?.047f*t:1-.047f*t,
                         edge>=2?u:edge==0?.095f*t:1-.095f*t,.002f);

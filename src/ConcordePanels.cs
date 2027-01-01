@@ -18,18 +18,11 @@ internal sealed partial class Jet
         Hot(command,text,p,V(w+.002f,h+.004f,.030f),null,channel);
     }
 
-    TextMesh DigitsC(Transform parent,Vector3 p,float width,string initial)
+    ReadoutC DigitsC(Transform parent,Vector3 p,float width,string initial)
     {
-        var digits=new GameObject("Concorde "+initial+" readout").AddComponent<TextMesh>();
-        digits.transform.SetParent(parent,false);
-        digits.transform.localPosition=p;
-        digits.anchor=TextAnchor.MiddleCenter;
-        digits.alignment=TextAlignment.Center;
-        digits.fontSize=58;
-        digits.characterSize=width*.0135f;
-        digits.color=new Color(.88f,.73f,.44f);
-        digits.text=initial;
-        return digits;
+        bool mode=width==.121f;
+        return new ReadoutC(this,parent,p,mode?.089f:width*.89f,
+            mode?.015f:.025f,initial,false);
     }
 
     void ConcordeGlareshield(Transform deck,float f,float z)

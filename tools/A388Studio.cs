@@ -282,23 +282,111 @@ public static partial class Studio
         jet.PanelState(0,0,0,0,true,true,false,"NORMAL");
         if(jet.jumbo)jet.DrawJumbo(142,4876,.2f,1.5f,0,244,142,4876,244,true,.74f,120900);
         else jet.DrawInstruments(142,4876,.2f,1.5f,0,244,142,4876,244,true,.74f,120900);
-        Vector3 eye;
-        if(jet.jumbo)eye=new Vector3(-.585f,3.42f,29.295f);
-        else if(jet.concorde)eye=new Vector3(-.674f,ConcordeSystems.Floor(ConcordeSystems.Pilot)+1.213f,ConcordeSystems.Pilot);
-        else if(jet.a388)eye=XForStudio388(-.824f,1.15f,4.58f);
-        else if(jet.a333)eye=new Vector3(-.727f,Airbus333.Floor(Airbus333Seats.PilotZ)+1.59f,Airbus333Seats.PilotZ);
-        else if(jet.dreamliner){
-            eye=Jet.Eye789(-1);
+        var eye=DeckStation.Eye(type,0);
+        if(jet.dreamliner){
             jet.ShowHud789(eye,new Jet.HudSample{Velocity=new Vector3(2,-3.5f,142),GroundSpeed=276,Speed=227,
                 Altitude=15997,Radio=14521,Heading=244,Pitch=1.5f,SelSpeed=276,SelAlt=15997,SelHdg=244,
                 Command=true,Ambient=.83f},0,true);
         }
-        else if(jet.b777)eye=new Vector3(-.704f,1.033f,type==Airliner.B772?Boeing772.PilotZ:Boeing777Seats.PilotZ);
-        else if(jet.b767)eye=new Vector3(-.618f,.94f,type==Airliner.B762?Boeing767Short.PilotZ:Boeing767Seats.PilotZ);
-        else if(jet.sevenFiftySeven)eye=new Vector3(-.535f,.914f,Boeing757Seats.PilotZ+(type==Airliner.B753?Boeing757Long.NoseShift:0));
-        else eye=JetModel.IsAirbus(type)?new Vector3(-.53f,.45f,18.65f):new Vector3(-.52f,.79f,17.52f);
+        CheckPilotInput(jet,type,eye);
         prefix="FlightDeck-";
         Shot(type.ToString(),eye,eye+new Vector3(.264f,-.338f,1),74);
+    }
+
+    static void CheckPilotInput(Jet jet,Airliner type,Vector3 eye)
+    {
+        if(!jet.HasDeckGlass)throw new Exception("Missing transparent cockpit material "+type);
+        // Try the same switch from both seats. A physical lever can hide an
+        // opposite-side key, even though it is reachable from its own seat.
+        int reachable=0,visible=0;
+        var stations=new Vector3[jet.concorde?3:2];
+        for(int k=0;k<stations.Length;k++){
+            stations[k]=DeckStation.Eye(type,k);
+            if(!FlightDeckPointer.OnDeck(jet,stations[k]))throw new Exception("Seat behind bulkhead "+type+" "+k);
+        }
+        int firstCount=0;
+        foreach(var viewport in new[]{new Rect(0,0,1920,1080),new Rect(0,0,1280,960),new Rect(0,0,3440,1440)}){
+            float fov=viewport.width==1920?DeckStation.Field(type,0):viewport.width==1280?36:94;
+            cam.aspect=viewport.width/viewport.height;
+            cam.fieldOfView=fov;
+            visible=reachable=0;
+            for(int i=0;i<jet.switches.Count;i++){
+                var control=jet.switches[i];
+                Vector3 pos=control.Center;
+                if(jet.a388&&!jet.Exposed388(control))continue;
+                bool near=false,matched=false;
+                foreach(var seat in stations){
+                    if((pos-seat).sqrMagnitude>2.45f*2.45f||(pos-seat).sqrMagnitude<.0004f)continue;
+                    near=true;
+                    var orientation=Quaternion.LookRotation(pos-seat)*Quaternion.Euler(fov*.16f,-fov*.26f,0);
+                    cam.transform.SetPositionAndRotation(seat,orientation);
+                    var uv=cam.WorldToViewportPoint(pos);
+                    var pixel=new Vector2(uv.x*viewport.width,(1-uv.y)*viewport.height);
+                    float focal=.5f*viewport.height/Mathf.Tan(.5f*fov*Mathf.Deg2Rad);
+                    if(!FlightDeckPointer.Project(seat,Quaternion.Inverse(orientation),focal,viewport.center,pos,out var hint)
+                        ||(hint-pixel).sqrMagnitude>.04f)throw new Exception("Control marker projection "+type);
+                    var ray=FlightDeckPointer.LocalRay(seat,orientation,fov,viewport,pixel);
+                    if(!viewport.Contains(pixel)||Vector3.Cross(ray.direction,pos-seat).magnitude>.0003f||Vector3.Dot(ray.direction,pos-seat)<0)
+                        throw new Exception("Input projection "+type+" "+control.name);
+                    float max=2.45f;
+                    if(jet.PickDeckDoor(ray,max,out float leaf))max=leaf;
+                    int pick=FlightDeckPointer.Pick(jet,ray,ref max);
+                    if(pick!=i)continue;
+                    float wall=max*.5f;
+                    if(FlightDeckPointer.Pick(jet,ray,ref wall)==i)
+                        throw new Exception("Selection behind wall "+type+" "+control.name);
+                    var press=new AircraftInput.Press();
+                    press.Begin(0,pick,4,pixel.x,pixel.y);
+                    if(!press.End(0,pick,4,pixel.x,pixel.y))throw new Exception("Lost press");
+                    matched=true;
+                    break;
+                }
+                if(!near)continue;
+                visible++;
+                if(matched)reachable++;
+                else if(viewport.width==1920)Debug.Log($"RVMISS {type} #{i} {control.name} {pos.ToString("F3")}");
+            }
+            if(viewport.width==1920)firstCount=reachable;
+            if(firstCount!=reachable||reachable==0)throw new Exception("Inconsistent screen mapping "+type);
+        }
+        cam.ResetAspect();
+        if(reachable!=visible)throw new Exception("Unreachable control centre "+type);
+        if(jet.a333){
+            int selected=0;
+            var origin=new Vector3[2];
+            foreach(float amount in new[]{0f,.3f,1f,0f}){
+                jet.Reverse333=amount;
+                jet.Pose(0,0,0,0,0,0,1,0,JetModel.WingResponse.Parked(type),.02f);
+                int side=0;
+                for(int i=0;i<jet.switches.Count;i++){
+                    var sw=jet.switches[i];
+                    if(sw.action!=Jet.Command.OriginalReverse)continue;
+                    var point=sw.Center;
+                    var from=stations[side];
+                    float limit=2.45f;
+                    if(FlightDeckPointer.Pick(jet,new Ray(from,(point-from).normalized),ref limit)!=i)
+                        throw new Exception("A330 lever hidden "+side+" "+amount);
+                    if(selected<2)origin[side]=point;
+                    else if(amount==0?(origin[side]-point).magnitude>.001f:(origin[side]-point).magnitude<.018f)
+                        throw new Exception("A330 reverse motion "+amount);
+                    side++;selected++;
+                }
+                if(side!=2)throw new Exception("A330 reverse lever count");
+                if(amount==1){
+                    prefix="Pilot-";
+                    Shot("A333-reverse",new Vector3(-.445f,.85f,27.63f),new Vector3(0,.409f,28.043f),52);
+                }
+            }
+            Debug.Log($"RVTEST A330 paired reverse levers {selected} picks at idle, lift, reverse and stowed");
+        }
+        Debug.Log($"RVTEST cockpit ray {type} {reachable}/{visible} selectable at 3 screen ratios + glazing");
+        if(type==Airliner.Concorde||type==Airliner.Max9||type==Airliner.A388||type==Airliner.B789){
+            jet.DeckVisibility(6);
+            prefix="Glass-";
+            Shot(type.ToString(),eye+new Vector3(-3,.86f,4.58f),eye,39);
+            prefix="Pilot-";
+            Shot(type.ToString(),eye,eye+Quaternion.Euler(DeckStation.Pitch(type,0),DeckStation.Heading(type,0),0)*Vector3.forward,DeckStation.Field(type,0));
+        }
     }
 
     public static void Study380()

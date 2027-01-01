@@ -54,16 +54,16 @@ public sealed partial class RVJet
     public void OpenServices(){panel=true;services=true;lightPage=false;panelScroll=Vector2.zero;}
     void ServicePanel()
     {
-        GUILayout.Label("DEPARTURE");
+        GUILayout.Label(RVText.T("DEPARTURE"));
         GUILayout.Label(GateStatus);
         GUILayout.BeginHorizontal();
         airportCode=GUILayout.TextField(airportCode,4,GUILayout.Width(71));
-        if(GUILayout.Button("ReCivil airports")){
+        if(GUILayout.Button(RVText.T("ReCivil airports"))){
             if(OpenDepartureDesk(airportCode,out serviceNote))panel=false;
         }
         GUILayout.EndHorizontal();
-        GUILayout.Label("EMERGENCY SLIDES");
-        GUILayout.Label("Open the required exits first. Select only clear exits. Boarding leaves slides stowed.");
+        GUILayout.Label(RVText.T("EMERGENCY SLIDES"));
+        GUILayout.Label(RVText.T("Open the required exits first. Select only clear exits. Boarding leaves slides stowed."));
         for(int i=0;i<entryNames.Length;i++){
             if(i%5==0)GUILayout.BeginHorizontal();
             int bit=1<<i;
@@ -72,7 +72,7 @@ public sealed partial class RVJet
                 slideSelection^=bit;
             if(i%5==4||i+1==entryNames.Length)GUILayout.EndHorizontal();
         }
-        if(GUILayout.Button("Deploy selected slides")){
+        if(GUILayout.Button(RVText.T("Deploy selected slides"))){
             string block=SlideBlock();
             if(block==null&&slideSelection==0)block="Choose one or more exits.";
             for(int i=0;block==null&&i<entryNames.Length;i++){
@@ -84,13 +84,13 @@ public sealed partial class RVJet
                 serviceNote="Exits locked open. Service slides before departure.";
             }else serviceNote=block;
         }
-        if(SlidesOut&&GUILayout.Button("Ground crew | remove and repack")){
+        if(SlidesOut&&GUILayout.Button(RVText.T("Ground crew | remove and repack"))){
             string block=SlideBlock();
             if(block==null&&Airframe.Find(model,out var jet)){
                 jet.EvacPose(0,0);slideMask=slideSelection=0;
                 serviceNote="Slides repacked. Close doors before engine start.";
             }else serviceNote=block;
         }
-        if(!string.IsNullOrEmpty(serviceNote))GUILayout.Label(serviceNote);
+        if(!string.IsNullOrEmpty(serviceNote))GUILayout.Label(RVText.T(serviceNote));
     }
 }

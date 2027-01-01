@@ -8,6 +8,7 @@
 *.blend1
 *.log
 *.zip
+*.zip.partial
 /GameData/ReVehicles/Plugins/*.dll
 /GameData/ReVehicles/Assets/*.rv
 /Studio/Library/

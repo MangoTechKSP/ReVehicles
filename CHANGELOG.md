@@ -1,5 +1,19 @@
 # Change log
 
+## Unreleased 0.1.2-alpha.4 - Cockpit input, staging and Concorde powerplant
+
+- Use KSP's camera mode binding to enter a full-screen captain view and return to external flight. Preserve separate walk controls and add wheel zoom.
+- Register the aircraft controller for KSP staging. Start the engines when the assigned stage activates and protect a running engine from repeated starts.
+- Put the A330 paired reverser command on both moving throttle latches. Replace through-wall text on Concorde with a shared depth-tested readout atlas.
+- Match a press and release to the same control and camera state. Resolve overlapping pick volumes using the nearest panel and projected control centres. Add optional on-screen control markers.
+- Add cockpit glazing with a close-range interior, depth-tested Concorde displays, Chinese and English part catalogue entries and session language switching.
+- Keep this work local until the [live acceptance checklist](docs/flight-acceptance.md) is complete.
+
+- Rebuild the production Olympus installation with swept rectangular inlets, shared nacelle shoulders, four recessed primary nozzles and eight moving secondary buckets.
+- Keep the rigid exhaust edges forward of the wing trailing edge throughout the bucket travel. Split the elevons around a fixed bridge over each nacelle pair.
+- Anchor intake, jet and reheat audio at the revised stations. Align the engine contact boxes, distant shell, catalogue mesh and reheat plumes with the detailed model.
+- Use the published low-speed and supersonic secondary nozzle settings. Limit the inboard and outboard elevon travel separately.
+
 ## 0.1.2-alpha.3 - Editor hotfix and Boeing 777 pilot stations
 
 - Allow all 32 airliners as first parts. Enable stack and surface placement and allow part overlap.

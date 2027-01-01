@@ -124,7 +124,7 @@ public sealed partial class RVJet
     {
         walk.Close(true);
         if(ReVehiclesBridge.Airports())panel=false;
-        else ScreenMessages.PostScreenMessage("ReCivil airport selector unavailable",3);
+        else ScreenMessages.PostScreenMessage(RVText.T("ReCivil airport selector unavailable"),3);
     }
     [KSPField(isPersistant=true)] public bool cabinLight=true;
     [KSPField(isPersistant=true)] public bool landingLight,taxiLight,redBeacon,positionLight;
@@ -541,24 +541,82 @@ public sealed partial class RVJet
         return distance;
     }
 
-    int pressedButton=-1, pressedTarget, pressedRevision;
-    Vector2 pressedAt;
+    AircraftInput.Press pointerPress;
+    readonly Vector2[] hintPixels=new Vector2[40];
+    int hintCount,hintRevision;
+    Vector3 hintEye;
+    Quaternion hintRotation;
+    float hintFov,hintTime;
+    static void DrawMark(Vector2 pixel,Color tint,int size)
+    {
+        var old=GUI.color;
+        float x=Mathf.Round(pixel.x)-size*.5f,y=Mathf.Round(pixel.y)-size*.5f;
+        GUI.color=new Color(0,0,0,.75f);
+        GUI.DrawTexture(new Rect(x-1,y-1,size+2,size+2),Texture2D.whiteTexture);
+        GUI.color=tint;
+        GUI.DrawTexture(new Rect(x,y,size,size),Texture2D.whiteTexture);
+        GUI.color=old;
+    }
+    // Only the optional cockpit aid samples nearby controls. Reuse visibility
+    // results when seated and looking at the same panel.
+    void ShowNearby(Vector2 pointer)
+    {
+        if(!walk.Hints||!walk.WorldContains(pointer)||PanelContains(pointer)||
+           !Airframe.Find(model,out var jet)||!FlightDeckPointer.OnDeck(jet,walk.Eye))return;
+        var cam=walk.ViewCamera;
+        var rot=cam.transform.localRotation;
+        if(hintRevision!=walk.Revision||hintEye!=walk.Eye||rot!=hintRotation||hintFov!=cam.fieldOfView||
+           Time.unscaledTime>=hintTime){
+            hintRevision=walk.Revision;hintEye=walk.Eye;hintRotation=rot;hintFov=cam.fieldOfView;
+            hintCount=0;hintTime=Time.unscaledTime+.18f;
+            var inverse=Quaternion.Inverse(rot);
+            var view=walk.ViewRect;
+            float focal=.5f*view.height/Mathf.Tan(.5f*hintFov*Mathf.Deg2Rad);
+            for(int i=0;i<jet.switches.Count&&hintCount<hintPixels.Length;i++){
+                var control=jet.switches[i];
+                if(jet.a388&&!jet.Exposed388(control))continue;
+                if(!FlightDeckPointer.Project(hintEye,inverse,focal,view.center,control.Center,out var pixel)||
+                    !walk.WorldContains(pixel)||(pixel-pointer).sqrMagnitude>180*180)continue;
+                var ray=walk.LocalRay(pixel);
+                float limit=SightLimit(ray);
+                if(jet.PickDeckDoor(ray,limit,out float leaf))limit=leaf;
+                if(FlightDeckPointer.Pick(jet,ray,ref limit)==i)hintPixels[hintCount++]=pixel;
+            }
+        }
+        for(int i=0;i<hintCount;i++)if(!PanelContains(hintPixels[i]))
+            DrawMark(hintPixels[i],new Color(.37f,.84f,1,.88f),4);
+    }
     void CockpitGUI()
     {
         SyncToolbar();
-        if(!OwnsActiveCommand()){pressedButton=-1;if(tutorialVisible)CloseTutorial();return;}
+        if(!OwnsActiveCommand()){pointerPress.Cancel();if(tutorialVisible)CloseTutorial();return;}
         DrawTutorial();
-        var e=Event.current;
-        if(!walk.CanPoint||!model||tutorialVisible||PanelContains(e.mousePosition)||
-           GUIUtility.hotControl!=0||!walk.ViewRect.Contains(e.mousePosition))
-        {pressedButton=-1;return;}
-        if(e.type==EventType.MouseDrag&&(e.mousePosition-pressedAt).sqrMagnitude>=16)pressedButton=-1;
-        if(e.type!=EventType.Repaint && e.type!=EventType.MouseDown && e.type!=EventType.MouseUp)return;
-        if(!Airframe.Find(model,out var jet))return;
-        Rect rect=walk.ViewRect;
-        var p=e.mousePosition;
-        Ray world=walk.ViewCamera.ViewportPointToRay(new Vector3((p.x-rect.x)/rect.width,1-(p.y-rect.y)/rect.height,0));
-        var ray=new Ray(model.InverseTransformPoint(world.origin),model.InverseTransformVector(world.direction).normalized);
+        if(Event.current.type==EventType.Repaint&&walk.CanPoint&&model&&!tutorialVisible){
+            ShowNearby(Event.current.mousePosition);
+            PointAtCockpit(Event.current.mousePosition,-1,false);
+        }
+    }
+
+    // A held instrument must survive unrelated IMGUI layout/repaint passes.
+    // Read actual button edges only once, including release outside a control.
+    void StepCockpitPointer()
+    {
+        if(!walk.CanPoint||!model||tutorialVisible){pointerPress.Cancel();return;}
+        var p=new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y);
+        pointerPress.Move(walk.Revision,p.x,p.y);
+        if(!walk.WorldContains(p)||PanelContains(p)){pointerPress.Cancel();return;}
+        for(int button=0;button<2;button++){
+            if(Input.GetMouseButtonDown(button))PointAtCockpit(p,button,true);
+            if(Input.GetMouseButtonUp(button)&&pointerPress.Button==button){
+                PointAtCockpit(p,button,false);
+                pointerPress.Cancel();
+            }
+        }
+    }
+    void PointAtCockpit(Vector2 p,int button,bool down)
+    {
+        if(tutorialVisible||PanelContains(p)||!walk.WorldContains(p)||!Airframe.Find(model,out var jet))return;
+        Ray ray=walk.LocalRay(p);
         float best=SightLimit(ray);
         bool Hit(Vector3 center,Vector3 size)
         {
@@ -574,10 +632,9 @@ public sealed partial class RVJet
                 jet.passage.Requested?"Close flight deck door":"Open flight deck door";
             best=leafDistance;
         }
-        if(jet.jumbo?ray.origin.y>2.26f&&ray.origin.z>26.24f:ray.origin.z>((jet.concorde||jet.a388||jet.a333||jet.sevenFiftySeven||jet.b767||jet.b777||jet.dreamliner)?jet.passage.Wall:airbus?17.37f:jet.er?ErSeats.FrontBulkhead+.03f:JetModel.ShortBoeing(aircraft)?MaxEightSeats.FrontBulkhead+.03f:16.24f))for(int i=0;i<jet.switches.Count;i++){
-            var sw=jet.switches[i];
-            if(jet.a388&&!jet.Exposed388(sw))continue;
-            if(Hit(sw.Center,sw.half*2)){label=sw.name;action=sw.action;target=i;}
+        if(FlightDeckPointer.OnDeck(jet,ray.origin)){
+            int index=FlightDeckPointer.Pick(jet,ray,ref best);
+            if(index>=0){var sw=jet.switches[index];label=sw.name;action=sw.action;target=index;}
         }
         if(jet.jumbo){
             for(int k=0;k<10;k++){
@@ -664,7 +721,8 @@ public sealed partial class RVJet
         int electronic=-1;
         if(jet.PickTint789(ray,Mathf.Min(best,2.3f),out int pane,out float paneHit)){
             best=paneHit;bin=tray=shade=seat=-1;electronic=pane;target=9000+pane;
-            label="Window tint "+(jet.WindowTint789(pane)+1)+"/5   L darker   R lighter";
+            label=RVText.Chinese?"舷窗遮光 "+(jet.WindowTint789(pane)+1)+"/5   左键调暗  右键调亮":
+                "Window tint "+(jet.WindowTint789(pane)+1)+"/5   L darker   R lighter";
         }
         int suiteDoor=-1;
         if(jet.PickSuiteDoor77w(ray,best,out int suite,out float suiteHit)){
@@ -686,7 +744,7 @@ public sealed partial class RVJet
             seat=shade=tray=bin=suiteDoor=electronic=-1;
             label=lit?"Switch off reading lamp":"Switch on reading lamp";
         }
-        if(label==null){pressedButton=-1;return;}
+        if(label==null)return;
         int channel=target>=0&&target<jet.switches.Count?jet.switches[target].channel:0;
         bool dial=action==Jet.Command.Dial777||action==Jet.Command.Dial333||action==Jet.Command.Efis789Dial||action==Jet.Command.HudDim789||action==Jet.Command.Rotary388||action==Jet.Command.Neo19EcamTransfer||action==Jet.Command.OriginalBugL||action==Jet.Command.OriginalBugR||
             action==Jet.Command.SixCardL||action==Jet.Command.SixCardR||
@@ -703,46 +761,50 @@ public sealed partial class RVJet
             action==Jet.Command.WxTilt||action==Jet.Command.PanelDim||action==Jet.Command.ConcordeInstrumentDim||
             action==Jet.Command.ConcordeService&&channel==(int)ConcordeControl.CabinAltitude||
             action==Jet.Command.ConcordeAfcs&&channel>=(int)ConcordeMode.AirspeedSelector&&channel<=(int)ConcordeMode.VerticalSpeedSelector;
-        if(e.type==EventType.Repaint){
+        if(button<0){
+            label=RVText.T(label);
             if(seat>=2)label+="  /  "+JetModel.SeatLabel(aircraft,seat);
-            else if(dial)label+="   L +   R -";
+            else if(dial)label+=RVText.T("   L +   R -");
             else if(action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
-                label+=AutopilotOn||ManualCue789?"   L +   R -":Is787||Is777?"   Engage A/P or F/D":"   Engage CMD first";
-            GUI.Box(new Rect(Mathf.Clamp(p.x+15,0,Mathf.Max(0,Screen.width-283)),Mathf.Max(0,p.y-33),280,28),label);
-        }else if(e.button==0||e.button==1){
-            // RMB drag looks around. Only a matching press/release adjusts a dial.
-            if(e.type==EventType.MouseDown){
-                pressedButton=e.button;pressedAt=p;pressedRevision=walk.Revision;pressedTarget=target;
-                e.Use();return;
+                label+=AutopilotOn||ManualCue789?RVText.T("   L +   R -"):Is787||Is777?RVText.T("   Engage A/P or F/D"):RVText.T("   Engage CMD first");
+            if(target>=0&&target<jet.switches.Count){
+                var cam=walk.ViewCamera;
+                float focal=.5f*Screen.height/Mathf.Tan(.5f*cam.fieldOfView*Mathf.Deg2Rad);
+                if(FlightDeckPointer.Project(walk.Eye,Quaternion.Inverse(cam.transform.localRotation),focal,
+                    walk.ViewRect.center,jet.switches[target].Center,out var center)&&walk.WorldContains(center))
+                    DrawMark(center,pointerPress.Held?new Color(1,.68f,.2f):new Color(.33f,1,.68f),6);
             }
-            bool click=pressedButton==e.button&&pressedRevision==walk.Revision&&pressedTarget==target&&
-                (p-pressedAt).sqrMagnitude<16;
-            pressedButton=-1;
-            if(!click)return;
-            if(readingLamp>=2){if(e.button==0)jet.ToggleReading388(readingLamp);}
-            else if(suiteDoor>=2){if(e.button==0)jet.ToggleSuite77w(suiteDoor);}
+            float width=Mathf.Clamp(GUI.skin.box.CalcSize(new GUIContent(label)).x+14,92,Mathf.Min(Screen.width,480));
+            GUI.Box(new Rect(Mathf.Clamp(p.x+15,0,Mathf.Max(0,Screen.width-width-3)),Mathf.Max(0,p.y-33),width,28),label);
+        }else{
+            if(down){
+                pointerPress.Begin(button,target,walk.Revision,p.x,p.y);
+                return;
+            }
+            if(!pointerPress.End(button,target,walk.Revision,p.x,p.y))return;
+            if(readingLamp>=2){if(button==0)jet.ToggleReading388(readingLamp);}
+            else if(suiteDoor>=2){if(button==0)jet.ToggleSuite77w(suiteDoor);}
             else if(electronic>=0){
-                jet.AdjustTint789(electronic,e.button==0?1:-1);
+                jet.AdjustTint789(electronic,button==0?1:-1);
                 windowTint789=jet.SaveTint789();
             }
-            else if(bin>=0){if(e.button==0)jet.JumboToggleBin(bin);}
+            else if(bin>=0){if(button==0)jet.JumboToggleBin(bin);}
             else if(target>=5002){
-                if(e.button==0){
+                if(button==0){
                     jet.CyclePassengerDisplay(walk.Seat);
                     RefreshPassengerScreen(jet);
                 }
             }
-            else if(target==1100){if(e.button==0)FlightDeckDoor();}
-            else if(target>=1000&&target<1000+entryNames.Length){if(e.button==0)ToggleEntry(target-1000);}
-            else if(shade>=0){if(e.button==0)jet.ToggleShade(shade);}
-            else if(tray>=0){if(e.button==0)jet.ToggleTray(tray);}
-            else if(seat>=2){if(e.button==0&&!jet.SuiteClosed77w(seat))walk.Sit(model,seat);}
-            else if(e.button==0||dial||action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
+            else if(target==1100){if(button==0)FlightDeckDoor();}
+            else if(target>=1000&&target<1000+entryNames.Length){if(button==0)ToggleEntry(target-1000);}
+            else if(shade>=0){if(button==0)jet.ToggleShade(shade);}
+            else if(tray>=0){if(button==0)jet.ToggleTray(tray);}
+            else if(seat>=2){if(button==0&&!jet.SuiteClosed77w(seat))walk.Sit(model,seat);}
+            else if(button==0||dial||action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
             {
-                Act(action,e.button==0?1:-1,channel);
+                Act(action,button==0?1:-1,channel);
                 if((IsConcorde||Is388)&&target>=0&&target<jet.switches.Count)ClickConcordePanel(jet.switches[target].Center);
             }
-            e.Use();
         }
     }
 }

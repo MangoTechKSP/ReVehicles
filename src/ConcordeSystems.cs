@@ -21,7 +21,14 @@ internal static class ConcordeSystems
     internal static float Unit(float x)=>Limit(x,0,1);
     internal static float Smooth(float x){x=Unit(x);return x*x*(3-2*x);}
     internal static float Step(float from,float to,float delta)=>from+Limit(to-from,-delta,delta);
-    internal static float Arm(int i)=>i==0||i==3?5.16f:3.62f;
+    internal const float Inner593=4.74f,Outer593=6.28f,Axis593=-1.82f,BucketPivot=46.765f;
+    internal static float Arm(int i)=>i==0||i==3?Outer593:Inner593;
+    internal static float IntakeStation(float x)=>35.93f+.36f*(Math.Abs(x)-3.97f);
+    internal static float BucketDegrees(float mach,float reverse)
+    {
+        float forward=21*(1-Smooth((mach-.55f)/.55f));
+        return forward+(37.5f-forward)*Unit(reverse);
+    }
     internal static float NozzleAngle(float rpm,float ramp,bool reheat,float reverse)=>
         3.7f*(1-rpm)+(reheat?5.4f:0)+3.6f*ramp+27*reverse;
     internal static float NozzleArea(float rpm,float ramp,bool reheat,float reverse)=>

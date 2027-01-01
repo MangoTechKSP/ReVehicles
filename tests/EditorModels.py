@@ -60,6 +60,9 @@ for part in sorted((mod / "Parts").glob("*.cfg")):
     seen.add(name)
     assert name == props.get("variant", "A321Acf" if "acf" in props else "A320Neo" if "airbus" in props
                              else "Max8" if "max8" in props else "Max9")
+    assert props["stagingIcon"] == "LIQUID_ENGINE"
+    for key in ("stagingEnabled", "stagingToggleEnabledEditor", "stagingToggleEnabledFlight"):
+        assert props[key].lower() == "true", (part, key)
     assert props["attachRules"] == "1,1,1,1,1,1,1,1"
     assert props["rescaleFactor"] == "1" and props["scale"] == "1"
     limits = check_mesh(name)
@@ -72,4 +75,4 @@ for part in sorted((mod / "Parts").glob("*.cfg")):
             front, main = (float(dims[name][k]) for k in ("gearFwd", "gearMain"))
             assert main+2 < y < front-2 if key.endswith("Fwd") else y < main-2, (name, key, y)
 assert len(seen) == 32 and seen == set(dims)
-print("PASS", len(seen), "root candidates, 64 hold nodes, surface anchors, mesh bounds and material references")
+print("PASS", len(seen), "stageable root candidates, 64 hold nodes, surface anchors, mesh bounds and material references")

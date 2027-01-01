@@ -215,6 +215,37 @@ internal sealed partial class Jet
         offset=pivot;
         return current;
     }
+    // Keep flight-deck panes separate from cabin windows and opaque LOD paint.
+    const int DeckGlazing=0x12507186,InsideGlazing=0x135b8290;
+    static void Glazing(Material m,float alpha)
+    {
+        var standard=Shader.Find("Standard");
+        var shader=standard??Shader.Find("Legacy Shaders/Transparent/Specular")??
+            Shader.Find("KSP/Alpha/Translucent Specular")??Shader.Find("KSP/Alpha/Translucent");
+        if(shader)m.shader=shader;
+        m.color=new Color(.22f,.36f,.41f,alpha);
+        if(m.HasProperty("_Glossiness"))m.SetFloat("_Glossiness",.84f);
+        if(m.HasProperty("_Metallic"))m.SetFloat("_Metallic",.08f);
+        m.SetOverrideTag("RenderType","Transparent");
+        if(standard){
+            m.SetFloat("_Mode",2);
+            m.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetInt("_ZWrite",0);
+            m.DisableKeyword("_ALPHATEST_ON");m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            m.EnableKeyword("_ALPHABLEND_ON");
+        }
+        m.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Transparent;
+    }
+    internal bool HasDeckGlass=>mats.TryGetValue(DeckGlazing,out var pane)&&
+        pane.renderQueue>=3000&&pane.color.a>0&&pane.color.a<1;
+    internal void DeckVisibility(float distance)
+    {
+        if(!mats.TryGetValue(DeckGlazing,out var pane))return;
+        var color=pane.color;
+        color.a=Mathf.Lerp(concorde?.25f:.34f,.96f,Mathf.InverseLerp(12,22,distance));
+        pane.color=color;
+    }
     Material Paint(int rgb)
     {
         Material m;
@@ -231,6 +262,7 @@ internal sealed partial class Jet
         if(rgb==Letter||rgb==HudGreen789||rgb==0xfff4cd||rgb==0x8deaff||rgb==0x70eac2||rgb==0xfff4dd||rgb==0xaddcfb||rgb==0x65da9c||rgb==0x6bd8ee||rgb==0x3179ae){
             m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",m.color*.8f);
         }
+        if(rgb==DeckGlazing||rgb==InsideGlazing)Glazing(m,rgb==DeckGlazing?.34f:.085f);
         mats.Add(rgb,m);
         return m;
     }
@@ -352,6 +384,7 @@ internal sealed partial class Jet
     }
     void Grid(int c,int u,int v,Func<float,float,Vector3> point,bool reverse=false)
     {
+        if(c==DeckGlazing&&!concorde)Grid(InsideGlazing,u,v,point,!reverse);
         int start=vertices.Count;var f=Indices(c);
         for(int j=0;j<=v;j++)for(int i=0;i<=u;i++){
             vertices.Add(point((float)i/u,(float)j/v)-offset);
@@ -419,6 +452,9 @@ internal sealed partial class Jet
         foreach(var mesh in contactMeshes)if(mesh)ReleaseAsset(mesh);
         contactMeshes.Clear();
         if(root)foreach(var mf in root.GetComponentsInChildren<MeshFilter>(true))ReleaseAsset(mf.sharedMesh);
+        if(glyphPaintC)ReleaseAsset(glyphPaintC);
+        if(glyphSheetC)ReleaseAsset(glyphSheetC);
+        readoutsC.Clear();
         foreach(var coat in deckSurfaces.Values)if(coat)ReleaseAsset(coat);
         if(matteMaterial)ReleaseAsset(matteMaterial);
         if(palette)ReleaseAsset(palette);

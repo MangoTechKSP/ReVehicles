@@ -31,6 +31,7 @@ def download(url):
 def verify(root, payload):
     mod = Path("GameData/ReVehicles")
     expected = {p.relative_to(root).as_posix(): p for p in (root / mod / "Parts").glob("*.cfg")}
+    expected[(mod / "Localization/Catalogue.cfg").as_posix()] = root / mod / "Localization/Catalogue.cfg"
     models = root / mod / "Models"
     expected.update({p.relative_to(root).as_posix(): p for p in models.glob("*.mu")})
     expected[(mod / "Models/RVPalette.png").as_posix()] = models / "RVPalette.png"

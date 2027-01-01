@@ -43,6 +43,7 @@ for part,identifier,capacity in parts:
     text=part.read_text()
     assert len(re.findall(r'^\s*PART\s*$',text,re.M))==1
     assert len(re.findall(r'^\s*MODULE\s*$',text,re.M))==1
+    assert 'title = #LOC_ReVehicles_'+identifier+'_title' in text and 'description = #LOC_ReVehicles_'+identifier+'_desc' in text
     assert 'name = RVJet' in text and text.count('{')==text.count('}')
     assert 'name = '+identifier in text and 'CrewCapacity = '+str(capacity) in text
     assert ('airbus = true' in text)==(part in (airbus,acf))
@@ -89,6 +90,14 @@ out=root/('ReVehicles-'+version+'.zip')
 # plugin, while development docs and the changelog stay on the release page.
 files={f.relative_to(root).as_posix():f for f in [part for part,_,_ in parts]+[dll]}
 files['GameData/ReVehicles/LICENSE']=root/'LICENSE'
+locales=cfg.parent.parent/'Localization'/'Catalogue.cfg'
+files[locales.relative_to(root).as_posix()]=locales
+labels=locales.read_text(encoding='utf-8')
+for lang in ('en-us','zh-cn'):
+    section=re.search(r'(?s)'+lang+r'\s*\{([^{}]*)\}',labels)[1]
+    keys=re.findall(r'(?m)^\s*(#LOC_ReVehicles_\w+) = [^\r\n]+$',section)
+    required={f'#LOC_ReVehicles_{name}_{field}' for _,name,_ in parts for field in ('title','desc')}
+    assert len(keys)==len(required) and set(keys)==required,lang
 models=cfg.parent.parent/'Models'
 catalogue={models/'RVPalette.png'}
 for part,_,_ in parts:

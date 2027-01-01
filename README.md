@@ -4,6 +4,18 @@
 
 **[Download an install ZIP from Releases](https://github.com/MangoTechKSP/ReVehicles/releases)**. Choose the attached `ReVehicles-*.zip`. Extract it beside `KSP_x64.exe` to merge `GameData`. If you are already in `GameData`, copy only the `ReVehicles` folder. GitHub's automatic source archives do not contain the built plugin.
 
+**Local development build, pending flight validation.** The public editor hotfix predates the changes below. KSP 1.12.5 flight verification is still required. See the [flight checklist](docs/flight-acceptance.md) and [Concorde engine installation](docs/concorde-powerplant.md).
+
+| Task | Controls in the development build |
+|---|---|
+| Enter or leave the cockpit | Press the game's camera mode key (default **C**). Entry starts at the captain's seat. |
+| Start the engines | In the editor, drag the aircraft engine icon to the desired stage. Activate that stage with the game's staging key (default **Space**). |
+| Look and operate | Drag with the right or middle mouse button. Scroll to zoom. Click a switch, or right-click a selector to decrease it. **Show controls** marks nearby controls on wider displays. |
+| Walk | Select **Stand & walk**, move with **WASD**, adjust height with **Q/E** and hold **Shift** to move faster. **Flight controls** returns the axes to the aircraft once the movement keys are released. |
+| Change the interface language | The initial language follows KSP. Select **中文** or **EN** in the aircraft panel or tutorial to switch for this session. Catalogue language follows the game's language. |
+
+The view uses the aircraft's full-screen camera. Stock IVA portraits and IVA-only add-ons have a separate camera lifecycle. Flight deck markings retain their original abbreviations. Some equipment labels and diagnostic values remain in English.
+
 **Editor hotfix for all 32 aircraft**  Select an airliner under Pods and place it first. Right-click the aircraft and select **Toggle cargo loading view** to expose two stack nodes. Snap a payload's bottom node to a pad, then right-click a pad or the small centre block to restore the aircraft. Check clearance, gross mass and centre of mass. The temporary pads have no flight role. Gate placement still requires a single-part craft.
 
 Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W, Airbus A320-214, Boeing 737-700, Airbus A319-112, Boeing 737-900ERW, Airbus A321-231, Boeing 737-300, Boeing 737-400, Boeing 737-500, Boeing 737-600, Boeing 737-200 Advanced, Airbus A318-112, Airbus A319neo (A319-151N), Airbus A321XLR (A321-253NY), Boeing 747-400, Boeing 747-8 Intercontinental, Boeing 757-200, Boeing 757-300, Boeing 767-300ER, Boeing 767-200ER, Boeing 777-300ER, Boeing 777-200ER, Boeing 787-9, Boeing 787-8, Boeing 787-10, Airbus A330-300, Concorde and Airbus A380-841.
@@ -370,8 +382,8 @@ The two wings bend independently under lift and roll moment. The engine, flaps, 
 ### Reproduction
 
 1. Supply local KSP 1.12.5 managed references. Build with `dotnet build ReVehicles.csproj -c Release -p:Managed="PATH_TO_KSP_x64_Data/Managed"` using the .NET Framework 4.7.2 targeting pack. Only the plugin is staged.
-2. Run `dotnet run --project tests/ModelTests.csproj -c Release`. Run `dotnet run --project tests/GuidanceTests.csproj -c Release` for the reduced-order autopilot trials. Run `dotnet run --project tests/LinkTests.csproj -c Release` for adapter contract checks. For screenshots run `tools/Preview.ps1 -Unity "PATH_TO_Unity.exe"` with Unity 2019.4.18f1. The editor uses the same geometry sources as the DLL.
-3. Run `python tools/package.py`. The install ZIP has one top-level directory, `GameData`. Its only child is `ReVehicles`, containing the plugin, 22 part configurations and the unmodified license. Packaging checks the archive and extracts it into a temporary KSP root. Run `python tests/PackageTests.py` to exercise invalid install layouts. Source, notes and validation records are available from the matching tag. After publication, run `python tests/ReleaseAsset.py` on the publishing host with the original staged ZIP. It downloads the public asset without credentials, compares its bytes and extracts it into an empty directory.
+2. Run `dotnet run --project tests/ModelTests.csproj -c Release`. Run `dotnet run --project tests/GuidanceTests.csproj -c Release` for the reduced-order autopilot trials. Run `dotnet run --project tests/LinkTests.csproj -c Release` for adapter contract checks and `dotnet run --project tests/InputTests.csproj -c Release` for simulated camera and staging callbacks. For screenshots run `tools/Preview.ps1 -Unity "PATH_TO_Unity.exe"` with Unity 2019.4.18f1. The editor uses the same geometry sources as the DLL.
+3. Run `python tools/package.py`. The install ZIP has one top-level directory, `GameData`. Its only child is `ReVehicles`, containing the plugin, 32 part configurations, 32 catalogue meshes, a palette, English and Simplified Chinese catalogue entries and the unmodified license. Packaging checks the archive and extracts it into a temporary KSP root. Run `python tests/PackageTests.py` to exercise invalid install layouts. Source, notes and validation records are available from the matching tag. After publication, run `python tests/ReleaseAsset.py` on the publishing host with the original staged ZIP. It downloads the public asset without credentials, compares its bytes and extracts it into an empty directory.
 
 ### Intended sandbox test procedure
 
@@ -381,18 +393,20 @@ Download the **ReVehicles-*.zip** release asset. Its only top-level folder is `G
 GameData/
     ReVehicles/
         LICENSE
+        Localization/
+        Models/
         Parts/
         Plugins/
             ReVehicles.dll
 ```
 
-Extract it into the **KSP installation root** beside KSP_x64.exe and merge the GameData directories. If you already opened your GameData directory, copy only the ReVehicles folder from inside the archive's GameData directory. Verify `GameData/ReVehicles/Plugins/ReVehicles.dll`. GitHub's automatic source archives are for developers. The part loads its own airliner mesh before the controller installs the detailed aircraft. Place the aircraft first in the SPH. Assign a qualified pilot. Zero minimum crew allows placement, but an uncrewed command source may lack CommNet control. Verify runway placement and command authority before engine start. Open **Flight deck** in the part menu. Use the panel for engines, high lift, speed brakes, doors and COM1. Gear is mapped to G. A tower provider can implement IRVTower.Transmit and call RVJet.Receive on the game thread.
+Extract it into the **KSP installation root** beside KSP_x64.exe and merge the GameData directories. If you already opened your GameData directory, copy only the ReVehicles folder from inside the archive's GameData directory. Verify `GameData/ReVehicles/Plugins/ReVehicles.dll`. GitHub's automatic source archives are for developers. The part loads its own airliner mesh before the controller installs the detailed aircraft. Place the aircraft first in the SPH. Assign a qualified pilot. Zero minimum crew allows placement, but an uncrewed command source may lack CommNet control. Verify runway placement and command authority before engine start. Open **Flight deck** in the part menu. In the development build, stage the engine icon with the doors closed and evacuation slides packed. An interlock can consume a stage without starting the engines. Clear the condition and select **Engine start** in the panel to retry. The panel also handles high lift, speed brakes, doors and COM1. Gear is mapped to G. A tower provider can implement IRVTower.Transmit and call RVJet.Receive on the game thread.
 
 ### Aircraft controls
 
 Select the aircraft icon in the stock flight launcher or use **Flight deck** on the part. **Aircraft tutorial** opens a nine-page English and Chinese guide. Reading the guide does not pause the flight.
 
-- **Explore cabin** opens a separate camera. Select **Walk** to reserve WASD, Q/E and Shift for moving, changing height and accelerating. Drag with the middle or right mouse button to look. A right click on a selector is accepted on release if the pointer stayed on the same control. Release the keys and select **Flight controls** to resume manual flight. All camera controls have on-screen buttons. A numeric keypad is optional.
+- **C** opens the full-screen captain view in the development build. **Explore cabin** starts in the aisle. Select **Walk** to reserve WASD, Q/E and Shift for moving, changing height and accelerating. Drag with the middle or right mouse button to look. A right click on a selector is accepted on release if the pointer stayed on the same control. Release the keys and select **Flight controls** to resume manual flight. The seat, zoom, walk and exit controls have on-screen buttons. A numeric keypad is optional.
 - Select a nearby empty seat or use **Captain** and **First officer**. Use **Stand & walk** to return to the aisle. The first two seats are for pilots. Seat assignments survive gaps in the manifest. A missing character model leaves a visually empty seat that remains reserved for the assigned crew member. View selection does not transfer crew between parts.
 - Select an entry door while parked, with wheels loaded, engines off, throttle below 1%, indicated N1 below 2% and speed below 0.5 m/s. Each end door can be selected independently. The part menu also provides **Open / close all doors**.
 - **A/P HOLD CURRENT** or the rightmost **OFF / CMD** window captures heading, altitude and horizontal ground speed within the simulated envelope. The three center selectors change speed, heading and altitude. Left-click to increase and right-click to decrease. The panel uses metric units. The flight deck displays knots and feet. The engine indication is a modeled spool fraction. No certified avionics, route following or autoland are provided.

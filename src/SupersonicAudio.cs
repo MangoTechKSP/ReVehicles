@@ -61,8 +61,8 @@ public sealed partial class RVJet
             float spoolFraction=jet.jumboN1[i];
             if(!olympusSound[i,0]&&spoolFraction>.042f){
                 float x=ConcordeSystems.Arm(i)*(i<2?-1:1);
-                var inlet=new Vector3(x,-1.67f,ConcordeSystems.Z(i==0||i==3?36.63f:34.55f));
-                var exhaust=new Vector3(x,-1.74f,ConcordeSystems.Z(51.64f));
+                var inlet=new Vector3(x,ConcordeSystems.Axis593,ConcordeSystems.Z(ConcordeSystems.IntakeStation(x)+.471f));
+                var exhaust=new Vector3(x,ConcordeSystems.Axis593,ConcordeSystems.Z(ConcordeSystems.BucketPivot+.72f));
                 olympusSound[i,0]=ConcordeSpeaker("Olympus intake "+i,inlet,1,1150,true);
                 olympusSound[i,1]=ConcordeSpeaker("Olympus dry jet "+i,exhaust,1,1520,true);
                 olympusSound[i,2]=ConcordeSpeaker("Olympus reheat "+i,exhaust,1,1680,true);

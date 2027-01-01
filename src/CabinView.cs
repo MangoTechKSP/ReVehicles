@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// The inset has its own projection and clipping planes. Never reparent a game camera.
+// The cockpit fills the viewport. It never reparents a stock or third-party camera.
 internal sealed class CabinView
 {
     Camera camera;
@@ -11,6 +11,7 @@ internal sealed class CabinView
     string lockName;
     string movementLock;
     bool walking;
+    internal bool Hints { get; private set; }
     int lookButton = -1, openedFrame;
     bool waitForRelease, dragging;
     Vector2 lookStart;
@@ -40,14 +41,24 @@ internal sealed class CabinView
     readonly NativeCrew visuals=new NativeCrew();
     internal bool Occupied(int i)=>visuals.Occupied(i);
     internal int Seat { get; private set; } = -1;
-    internal Rect ViewRect
+    internal Rect ViewRect=>new Rect(0,0,Screen.width,Screen.height);
+    internal bool WorldContains(Vector2 p)=>ViewRect.Contains(p)&&p.y<Screen.height-BarHeight;
+    internal Ray LocalRay(Vector2 pixel)=>FlightDeckPointer.LocalRay(camera.transform.localPosition,
+        camera.transform.localRotation,camera.fieldOfView,ViewRect,pixel);
+
+    bool Resize()
     {
-        get
-        {
-            float width = Mathf.Min(Screen.width * .96f, (Screen.height * .96f - BarHeight) * 16 / 9);
-            float height = width * 9 / 16;
-            return new Rect((Screen.width - width) / 2, (Screen.height - height - BarHeight) / 2, width, height);
-        }
+        int w=Mathf.Max(1,Screen.width),h=Mathf.Max(1,Screen.height);
+        float scale=Mathf.Min(1,Mathf.Sqrt(2073600f/(w*(float)h)));
+        int width=Mathf.Max(1,Mathf.RoundToInt(w*scale)),height=Mathf.Max(1,Mathf.RoundToInt(h*scale));
+        if(target&&target.width==width&&target.height==height&&target.IsCreated())return true;
+        var next=new RenderTexture(width,height,24){name="RV flight deck",filterMode=FilterMode.Bilinear};
+        if(!next.Create()){Object.Destroy(next);return false;}
+        camera.targetTexture=next;
+        camera.aspect=w/(float)h;
+        if(target){target.Release();Object.Destroy(target);}
+        target=next;Revision++;
+        return true;
     }
 
     internal void Toggle(Transform model)
@@ -74,12 +85,15 @@ internal sealed class CabinView
             camera.transform.SetParent(model, false);
             camera.nearClipPlane = .025f;
             camera.farClipPlane = 30000;
-            camera.clearFlags = CameraClearFlags.SolidColor;
+            var outside=FlightCamera.fetch?FlightCamera.fetch.mainCamera:Camera.main;
+            if(outside)camera.cullingMask=outside.cullingMask|(1<<owner.gameObject.layer);
+            camera.clearFlags = CameraClearFlags.Skybox;
             camera.backgroundColor = new Color(.56f,.71f,.84f);
-            target = new RenderTexture(1280, 720, 24);
-            camera.targetTexture = target;
+            if(!Resize()){Close(true);return false;}
+            jet.Range(float.PositiveInfinity,true);
+            jet.ShowCabin(true);
             lockName = "ReVehicles.View." + camera.GetInstanceID();
-            InputLockManager.SetControlLock(ControlTypes.CAMERACONTROLS | ControlTypes.ACTIONS_ALL, lockName);
+            InputLockManager.SetControlLock(ControlTypes.CAMERACONTROLS | ControlTypes.ACTIONS_SHIP | ControlTypes.ACTIONS_EXTERNAL, lockName);
         }
         Revision++;
         waitForRelease = true;
@@ -87,32 +101,10 @@ internal sealed class CabinView
         CancelLook();
         SetWalking(false);
         Seat = seat;
-        if(jumbo)eye=seat<0?new Vector3(-1.45f,JumboSeats.Main+1.39f,JumboSeats.Nose-(intercontinental?Intercontinental.Door(1):18.8f)):
-            new Vector3(seat==0?-.585f:.585f,3.42f,29.295f);
-        else if(concorde){
-            float z=seat<0?ConcordeSystems.Z(11.53f):seat==2?ConcordeSystems.Engineer:ConcordeSystems.Pilot;
-            eye=new Vector3(seat<0?0:seat==0?-.674f:seat==1?.674f:.57f,ConcordeSystems.Floor(z)+(seat<0?1.37f:1.213f),z);
-        }
-        else if(a380)eye=seat<0?new Vector3(-A388Seats.LowerAisle,Airbus380.MainFloor+1.39f,Airbus380.Z(8.11f)):
-            new Vector3(seat==0?-.824f:.824f,Airbus380.PilotFloor+1.471f,Airbus380.Z(4.58f));
-        else if(wideAirbus){
-            float z=seat<0?Airbus333.Z(5.93f):Airbus333Seats.PilotZ;
-            eye=new Vector3(seat<0?-Airbus333Seats.Aisle:seat==0?-.727f:.727f,Airbus333.Floor(z)+(seat<0?1.45f:1.59f),z);
-        }else if(dreamliner)eye=seat<0?new Vector3(-Boeing789Seats.Aisle,1.159f,Boeing789.Z(6.30f)):
-            Jet.Eye789(seat==0?-1:1);
-        else if(b777)eye=seat<0?new Vector3(-Boeing777Seats.AisleX,.94f,short777?Boeing772.Z(6.75f):Boeing777.Z(6.74f)):
-            new Vector3(seat==0?-.704f:.704f,1.033f,short777?Boeing772.PilotZ:Boeing777Seats.PilotZ);
-        else if(b767)eye=seat<0?new Vector3(-.963f,.94f,short767?Boeing767Short.Z(5.70f):Boeing767.Z(5.70f)):
-            new Vector3(seat==0?-.618f:.618f,.94f,short767?Boeing767Short.PilotZ:Boeing767Seats.PilotZ);
-        else if(JetModel.Is757(aircraft)){
-            float shift=aircraft==Airliner.B753?Boeing757Long.NoseShift:0;
-            eye=seat<0?new Vector3(0,.93f,Boeing757.Z(5.05f)+shift):
-                new Vector3(seat==0?-.535f:.535f,.914f,Boeing757Seats.PilotZ+shift);
-        }
-        else eye = seat < 0 ? new Vector3(0, 1, 13) : airbus ? new Vector3(seat==0?-.53f:.53f,.45f,18.65f) : new Vector3(seat == 0 ? -.52f : .52f, .79f, 17.52f);
-        heading = seat < 0 ? 180 : concorde&&seat==2?90:0;
-        elevation = seat < 0 ? 0 : 9;
-        camera.fieldOfView = seat < 0 ? 66 : 72;
+        eye=DeckStation.Eye(aircraft,seat);
+        heading=DeckStation.Heading(aircraft,seat);
+        elevation=DeckStation.Pitch(aircraft,seat);
+        camera.fieldOfView=DeckStation.Field(aircraft,seat);
         Position();
         return true;
     }
@@ -262,7 +254,7 @@ internal sealed class CabinView
         { Close(true); return; }
         ReleaseMovement(false);
         // Backspace triggers stock Abort. IJKL and H/N control spacecraft translation.
-        // KEYBOARDINPUT includes CAMERACONTROLS, which this inset itself locks.
+        // Test the entire keyboard mask separately from the camera axis lock.
         var jet = RVJet.ActiveAircraft;
         if (ReVehiclesBridge.OtherUIBusy || jet?.GuideCapturesInput == true || FlightDriver.Pause)
         {
@@ -285,8 +277,10 @@ internal sealed class CabinView
         if (waitForRelease && openedFrame != Time.frameCount && !Input.GetMouseButton(0) &&
             !Input.GetMouseButton(1) && !Input.GetMouseButton(2)) waitForRelease = false;
         var pointer = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
-        if (accept && !waitForRelease && ViewRect.Contains(pointer) && jet && !jet.PanelContains(pointer))
+        if (accept && !waitForRelease && WorldContains(pointer) && jet && !jet.PanelContains(pointer)){
             Look(pointer);
+            if(Input.mouseScrollDelta.y!=0)Zoom(-Input.mouseScrollDelta.y*4);
+        }
         else CancelLook();
         if (accept && (walking || keys))
         {
@@ -331,7 +325,7 @@ internal sealed class CabinView
     internal void Render(Part part)
     {
         if (!Active) return;
-        if (!target || (!target.IsCreated() && !target.Create())) { Close(true); return; }
+        if (!Resize()) { Close(true); return; }
         visuals.Prepare(part,owner,camera,Seat,aircraft);
         if(Seat>=2&&Occupied(Seat))Stand();
         visuals.Render(camera);
@@ -341,22 +335,27 @@ internal sealed class CabinView
     {
         if (!Active) return;
         Rect rect = ViewRect;
-        GUI.DrawTexture(rect, target);
+        GUI.DrawTexture(rect,target,ScaleMode.StretchToFill,false);
         var jet = RVJet.ActiveAircraft;
         bool enabled = GUI.enabled;
         GUI.enabled = enabled && CanPoint && jet && !jet.GuideCapturesInput && !jet.PanelContains(Event.current.mousePosition);
-        GUILayout.BeginArea(new Rect(rect.x, rect.yMax, rect.width, BarHeight), GUI.skin.box);
+        GUILayout.BeginArea(new Rect(rect.x, rect.yMax-BarHeight, rect.width, BarHeight), GUI.skin.box);
         GUILayout.BeginHorizontal();
-        if (GUILayout.Button("Captain")) Show(owner, 0);
-        if (GUILayout.Button("First officer")) Show(owner, 1);
-        if (GUILayout.Button("Cabin")) Show(owner, -1);
-        if (GUILayout.Button(walking ? "Flight controls" : Seat >= 0 ? "Stand & walk" : "Walk")) SetWalking(!walking);
-        if (GUILayout.Button(passage.Waiting?"Step clear":passage.Requested?"Shut door":"Open door")) passage.Toggle();
-        if (GUILayout.Button("Zoom +")) Zoom(-5);
-        if (GUILayout.Button("Zoom -")) Zoom(5);
-        if (rect.width > 1150) GUILayout.Label(walking ? "WASD  Q/E height  Shift fast  RMB / MMB look" :
-            movementLock != null ? "Release movement keys" : "Flight controls active  /  RMB or MMB drag");
-        if (GUILayout.Button("Exit view")) Close();
+        if (GUILayout.Button(RVText.T("Captain"))) Show(owner, 0);
+        if (GUILayout.Button(RVText.T("First officer"))) Show(owner, 1);
+        if (GUILayout.Button(RVText.T("Cabin"))) Show(owner, -1);
+        if (GUILayout.Button(walking ? RVText.T("Flight controls") : Seat >= 0 ? RVText.T("Stand & walk") : RVText.T("Walk"))) SetWalking(!walking);
+        if (GUILayout.Button(passage.Waiting?RVText.T("Step clear"):passage.Requested?RVText.T("Shut door"):RVText.T("Open door"))) passage.Toggle();
+        if (GUILayout.Button(RVText.T("Zoom +"))) Zoom(-5);
+        if (GUILayout.Button(RVText.T("Zoom -"))) Zoom(5);
+        if (GUILayout.Button(RVText.T("Flight deck"))) jet?.Panel();
+        if (rect.width>930&&GUILayout.Button(RVText.T(Hints?"Hide controls":"Show controls")))Hints=!Hints;
+        if (rect.width>1110&&GUILayout.Button(RVText.Chinese?"EN":"中文"))RVText.Set(!RVText.Chinese);
+        if (rect.width > 1220&&GUILayout.Button(RVText.T(jet&&jet.engine?"Engine cutoff":"Engine start")))jet?.Engines();
+        if (rect.width>1320&&jet)GUILayout.Label("N1 "+jet.spool.ToString("P0"));
+        if (rect.width > 1660) GUILayout.Label(walking ? RVText.T("WASD  Q/E height  Shift fast  RMB / MMB look") :
+            movementLock != null ? RVText.T("Release movement keys") : RVText.T("Flight controls active  /  RMB or MMB drag"));
+        if (GUILayout.Button(RVText.T("Exit view"))) Close();
         GUILayout.EndHorizontal();
         GUILayout.EndArea();
         GUI.enabled = enabled;

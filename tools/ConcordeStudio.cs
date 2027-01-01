@@ -40,6 +40,51 @@ public static partial class Studio
             if(Quaternion.Angle(elevons[i].localRotation,elevons[i+1].localRotation)>.05f)
                 throw new Exception("Concorde coupled elevon pair");
         jet.Pose(0,0,0,0,0,0,1,0,wings,0);
+        foreach(var e in elevons)
+            foreach(var v in e.GetComponent<MeshFilter>().sharedMesh.vertices){
+                float x=Mathf.Abs(e.TransformPoint(v).x);
+                if(x>3.95f&&x<7.07f)throw new Exception("Elevon spans a nacelle");
+            }
+        // Ground jet-pump gap, supersonic divergence and full reverse stop.
+        if(assembly.Count(t=>t.name.StartsWith("Olympus primary nozzle "))!=4||
+            assembly.Count(t=>t.name=="Olympus pair collision")!=2)
+            throw new Exception("Olympus primary nozzle or contact geometry missing");
+        void BucketTest(float mach,float reverse,float expected){
+            jet.MachC=mach;jet.ReverseC=reverse;
+            jet.Pose(0,0,0,0,0,0,1,.12f,wings,.024f);
+            for(int k=0;k<8;k++){
+                var b=buckets[k];
+                float sign=b.name.EndsWith(" 0")?1:-1;
+                if(Quaternion.Angle(b.localRotation,Quaternion.Euler(-sign*expected,0,0))>.07f)
+                    throw new Exception("Secondary nozzle schedule "+b.name);
+                var vertices=b.GetComponent<MeshFilter>().sharedMesh.vertices;
+                foreach(var vertex in vertices){
+                    var wp=b.TransformPoint(vertex);
+                    if(ConcordeSystems.Station(wp.z)>48.10f)
+                        throw new Exception("Bucket beyond wing trailing edge");
+                }
+                var lip=b.TransformPoint(vertices[17*57+28]);
+                float height=sign*(lip.y-b.position.y);
+                if(reverse==1?Mathf.Abs(height)>.003f:height<.25f)
+                    throw new Exception("Secondary nozzle opening "+b.name+" "+height);
+            }
+        }
+        BucketTest(0,0,21);
+        ramp.SetActive(false);cam.orthographic=true;cam.orthographicSize=8.91f;
+        Shot("alignment",new Vector3(0,-34,-10.3f),new Vector3(0,-1,-10.302f),45);
+        cam.orthographicSize=4.88f;
+        Shot("profile",new Vector3(-26,-1.5f,-11.1f),new Vector3(0,-1.5f,-11.1f),44);
+        cam.orthographic=false;ramp.SetActive(true);
+        Shot("exhaust",new Vector3(-5.78f,-2.12f,-20.13f),new Vector3(-5.51f,-1.806f,-15.50f),35);
+        Shot("buckets",new Vector3(-8.93f,-2.84f,-19.06f),new Vector3(-5.68f,-1.85f,-15.76f),32);
+        Shot("intakes",new Vector3(-6.16f,-2.57f,.39f),new Vector3(-5.51f,-1.82f,-6.23f),35);
+        Shot("nacelles",new Vector3(-12.34f,-7.56f,-7.51f),new Vector3(-4.43f,-1.83f,-11.61f),69);
+        BucketTest(1.1f,0,0);
+        Shot("divergent",new Vector3(-7.75f,-2.44f,-20.69f),new Vector3(-5.44f,-1.83f,-15.97f),33);
+        BucketTest(0,1,37.5f);
+        Shot("reverse",new Vector3(-5.78f,-2.12f,-20.13f),new Vector3(-5.51f,-1.806f,-15.50f),35);
+        BucketTest(0,0,21);
+        Debug.Log("RVTEST four primary nozzles, eight bucket angles and reverse lip closure");
         Shot("apron",new Vector3(-49,10.5f,66),new Vector3(0,.62f,1.2f),32);
         Shot("plan",new Vector3(-6,78,7.2f),new Vector3(0,-.33f,0),48);
         Shot("ground-wing",new Vector3(0,-2.01f,45),new Vector3(0,-1.06f,-4.4f),36);
@@ -53,13 +98,13 @@ public static partial class Studio
         jet.NoseC=12.5f;
         jet.Pose(.25f,.46f,.08f,0,0,0,1,0,new JetModel.WingResponse{left=.51f,right=.33f},.02f);
         Shot("approach",new Vector3(-44,5.7f,68),new Vector3(0,.99f,2.08f),35);
-        Shot("olympus",new Vector3(-9.31f,-2.88f,1.91f),new Vector3(-4.79f,-1.82f,-5.45f),54);
+        Shot("olympus",new Vector3(-9.31f,-2.88f,1.91f),new Vector3(-5.51f,-1.82f,-6.19f),54);
         jet.MachC=1.3f;jet.ReheatC=15;
         for(int i=0;i<4;i++)jet.jumboN1[i]=.94f;
         jet.Pose(0,0,0,0,0,0,0,.94f,wings,.024f);
         if(!assembly.Where(t=>t.name.StartsWith("Olympus reheat plume ")).All(t=>t.gameObject.activeSelf))
             throw new Exception("Concorde reheat visual synchronization");
-        Shot("reheat",new Vector3(-13.71f,-2.11f,-29.41f),new Vector3(-4.21f,-1.61f,-20.45f),68);
+        Shot("reheat",new Vector3(-13.71f,-2.11f,-24.36f),new Vector3(-5.51f,-1.61f,-16.26f),68);
         jet.MachC=0;jet.ReheatC=0;
         jet.Pose(0,0,0,0,0,0,1,.12f,wings,.024f);
         Shot("main-gear",new Vector3(-9.1f,-3.42f,3.61f),new Vector3(-3.78f,-3.08f,.71f),53);
@@ -74,7 +119,7 @@ public static partial class Studio
         if(serviceCount!=29||afcsCount!=19)throw new Exception("Concorde interactive system controls "+serviceCount+" and "+afcsCount);
         if(jet.switches.Where(s=>s.action==Jet.Command.ConcordeService).Select(s=>s.channel).Distinct().Count()!=serviceCount)
             throw new Exception("Concorde duplicated system channel");
-        var instruments=jet.root.GetComponentsInChildren<TextMesh>(true).Select(readout=>readout.text).ToArray();
+        var instruments=jet.readoutsC.Select(readout=>readout.text).ToArray();
         if(!new[]{"0.79","19587","248","249","52145","121.725"}.All(instruments.Contains))
             throw new Exception("Concorde cockpit readouts do not match supplied flight state");
         var flood=jet.root.GetComponentsInChildren<Light>(true).Where(light=>light.name=="Concorde instrument panel flood").ToArray();
@@ -157,6 +202,7 @@ public static partial class Studio
             " distant "+low.GetComponentsInChildren<MeshFilter>().Sum(x=>x.sharedMesh.vertexCount));
         jet.Release();UnityEngine.Object.DestroyImmediate(host);
         CheckAirframeBreakup();
+        if(Environment.GetEnvironmentVariable("RV_CATALOGUE_MODEL")=="Concorde")ExportEditorModels();
     }
 
     static void CheckAirframeBreakup()

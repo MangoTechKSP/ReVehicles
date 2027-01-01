@@ -132,7 +132,7 @@ internal sealed partial class Jet
                 Band388(side,from,to,SkinPaint,_=>-8,lowBottom,21);
                 if(low<0&&!Window388(false,d))Band388(side,from,to,SkinPaint,lowBottom,lowTop,5);
                 Band388(side,from,to,SkinPaint,lowTop,highBottom,8);
-                if(high<0&&!Window388(true,d))Band388(side,from,to,deck?0x29434f:SkinPaint,highBottom,highTop,deck?14:5);
+                if(high<0&&!Window388(true,d))Band388(side,from,to,deck?DeckGlazing:SkinPaint,highBottom,highTop,deck?14:5);
                 Band388(side,from,to,SkinPaint,highTop,_=>8,21);
                 if(deck){
                     Band388(side,from,to,0x333b40,highBottom,s=>highBottom(s)+.043f,4,-.018f);

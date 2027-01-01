@@ -33,8 +33,8 @@ public sealed partial class RVJet
     void Controls757()
     {
         GUILayout.BeginHorizontal();
-        if(GUILayout.Button((cutoff757&1)==0?"L RUN":"L CUT"))FuelSwitch757(0);
-        if(GUILayout.Button((cutoff757&2)==0?"R RUN":"R CUT"))FuelSwitch757(1);
+        if(GUILayout.Button((cutoff757&1)==0?RVText.T("L RUN"):RVText.T("L CUT")))FuelSwitch757(0);
+        if(GUILayout.Button((cutoff757&2)==0?RVText.T("R RUN"):RVText.T("R CUT")))FuelSwitch757(1);
         GUILayout.EndHorizontal();
         for(int row=4;row<entryNames.Length;row+=4){
             GUILayout.BeginHorizontal();

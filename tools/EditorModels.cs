@@ -37,7 +37,9 @@ public static partial class Studio
         int count=0;
         using(var log=new StreamWriter(Path.Combine(dest,"measurements.csv"))){
             log.WriteLine("model,span,length,height,tail,nose,gearFwd,gearMain,proxySpan,proxyLength,proxyHeight,vertices");
+            string only=Environment.GetEnvironmentVariable("RV_CATALOGUE_MODEL");
             foreach(Airliner type in Enum.GetValues(typeof(Airliner))){
+                if(!string.IsNullOrEmpty(only)&&only!=type.ToString())continue;
                 var go=new GameObject(type.ToString());
                 var jet=new Jet(go.transform,type);
                 try{
@@ -106,6 +108,7 @@ public static partial class Studio
             }
         }
         UnityEngine.Object.DestroyImmediate(tex);
+        if(count==0)throw new ArgumentException("Unknown catalogue model");
         Debug.Log($"RVTEST exported {count} catalogue models");
     }
 

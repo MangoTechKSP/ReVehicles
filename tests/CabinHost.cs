@@ -1,0 +1,215 @@
+using System;
+using System.Reflection;
+using System.Collections.Generic;
+using UnityEngine;
+
+// Editor-only isolation of KSP services. The view, aircraft geometry, camera,
+// viewport projection, render target and rendered pixels use production code.
+namespace DeckTest
+{
+    static class Application { internal static bool isFocused=true; }
+    static class Screen { internal static int width=1280,height=720; }
+    static class Time { internal static int frameCount; internal const float unscaledDeltaTime=.02f; }
+    static class GUIUtility { internal static int keyboardControl=>0; }
+    static class Object
+    {
+        internal static void Destroy(UnityEngine.Object o)=>UnityEngine.Object.DestroyImmediate(o);
+    }
+    static class Input
+    {
+        internal static Vector2 mousePosition=new Vector2(410,340);
+        internal static Vector2 mouseScrollDelta;
+        internal static bool pressed,held,moving;
+        internal static bool GetMouseButton(int i)=>i==1&&held;
+        internal static bool GetMouseButtonDown(int i)=>i==1&&pressed;
+        internal static bool GetKeyDown(KeyCode key)=>false;
+        internal static bool GetKey(KeyCode key)=>key==KeyCode.W&&moving;
+        internal static float GetAxis(string axis)=>axis=="Mouse X"?5:-2;
+    }
+    sealed class Part {}
+    static class FlightDriver { internal static bool Pause=>false; }
+    sealed class FlightCamera
+    {
+        internal static FlightCamera fetch=new FlightCamera();
+        internal Camera mainCamera;
+        public static implicit operator bool(FlightCamera c)=>c!=null;
+    }
+    static class ReVehiclesBridge
+    {
+        internal static bool OtherUIBusy,PositionOpen;
+    }
+    static class RVText
+    {
+        internal static bool Chinese;
+        internal static void Set(bool chinese)=>Chinese=chinese;
+        internal static string T(string label)=>label;
+    }
+    sealed class RVJet
+    {
+        internal static readonly RVJet ActiveAircraft=new RVJet();
+        internal bool GuideCapturesInput=>false;
+        internal bool engine;
+        internal float spool=>engine?.18f:0;
+        internal void Engines(){engine=!engine;}
+        internal void Panel(){}
+        internal bool PanelContains(Vector2 p)=>false;
+        public static implicit operator bool(RVJet jet)=>jet!=null;
+    }
+    static class Airframe
+    {
+        internal static Jet Model;
+        internal static bool Find(Transform root,out Jet jet)
+        {
+            jet=Model;
+            return jet!=null&&jet.root==root;
+        }
+    }
+    sealed class NativeCrew
+    {
+        internal bool Occupied(int seat)=>false;
+        internal void Prepare(Part p,Transform model,Camera camera,int seat,Airliner type){}
+        internal void Render(Camera camera)=>camera.Render();
+        internal void Clear(){}
+    }
+    [Flags] enum ControlTypes
+    {
+        PITCH=1,YAW=2,ROLL=4,THROTTLE=8,THROTTLE_CUT_MAX=16,WHEEL_STEER=32,WHEEL_THROTTLE=64,
+        STAGING=128,CAMERAMODES=256,CAMERACONTROLS=1024,ACTIONS_SHIP=1<<23,ACTIONS_EXTERNAL=1<<24,
+        KEYBOARDINPUT=0x1fff
+    }
+    static class InputLockManager
+    {
+        static readonly Dictionary<string,ControlTypes> locks=new Dictionary<string,ControlTypes>();
+        internal static void SetControlLock(ControlTypes mask,string key)=>locks.Add(key,mask);
+        internal static void RemoveControlLock(string key)
+        {
+            if(!locks.Remove(key))throw new Exception("Bad lock release "+key);
+        }
+        internal static bool IsLocked(ControlTypes mask)
+        {
+            foreach(var value in locks.Values)if((value&mask)!=0)return true;
+            return false;
+        }
+        internal static bool IsAllLocked(ControlTypes mask)
+        {
+            foreach(var value in locks.Values)mask&=~value;
+            return mask==0;
+        }
+        internal static int Count=>locks.Count;
+    }
+
+    static class Check
+    {
+        static void Require(bool value,string text)
+        {
+            if(!value)throw new Exception(Airframe.Model.type+" cabin host "+text);
+        }
+        internal static void Run(Jet jet,Camera external)
+        {
+            var view=new CabinView();
+            var model=jet.root;
+            Airframe.Model=jet;
+            FlightCamera.fetch.mainCamera=external;
+            Screen.width=1280;Screen.height=720;
+            var before=external.transform.position;
+            void Frame(){
+                Time.frameCount++;
+                view.InputStep(model,true,true);
+            }
+            void Walk(bool on)=>typeof(CabinView).GetMethod("SetWalking",BindingFlags.Instance|BindingFlags.NonPublic)
+                .Invoke(view,new object[]{on});
+            try{
+                Application.isFocused=false;
+                Require(!view.Show(model,0)&&InputLockManager.Count==0,"focus");
+                Application.isFocused=true;
+                Require(view.Show(model,0)&&view.Seat==0&&!view.CanPoint,"captain entry");
+                var camera=view.ViewCamera;
+                Require(camera!=external&&camera.transform.parent==model&&!camera.enabled,"camera ownership");
+                Frame();
+                Require(view.CanPoint&&InputLockManager.Count==1&&!InputLockManager.IsLocked(ControlTypes.STAGING|ControlTypes.CAMERAMODES),"initial lock");
+                view.Render(null);
+                CheckImage(camera,jet.type);
+                var rotation=camera.transform.localRotation;
+                var fov=camera.fieldOfView;
+                Input.held=Input.pressed=true;
+                Frame();
+                Input.pressed=false;Input.mousePosition+=new Vector2(25,12);
+                Frame();
+                Require(!view.CanPoint&&Quaternion.Angle(rotation,camera.transform.localRotation)>1,"drag");
+                Input.held=false;Input.mouseScrollDelta=Vector2.up;
+                Frame();Input.mouseScrollDelta=Vector2.zero;
+                Require(view.CanPoint&&camera.fieldOfView<fov,"zoom");
+                Require(view.Show(model,1),"right seat");
+                Frame();
+                Require(view.Eye.x>0&&camera==view.ViewCamera,"right eye and lens reuse");
+                Walk(true);
+                Require(view.Seat<0&&InputLockManager.IsAllLocked(ControlTypes.PITCH|ControlTypes.THROTTLE),"walk mode");
+                Input.moving=true;Frame();Walk(false);
+                Require(InputLockManager.IsLocked(ControlTypes.PITCH),"held walk key");
+                Input.moving=false;Frame();
+                Require(!InputLockManager.IsLocked(ControlTypes.PITCH),"released walk key");
+                Require(view.Sit(model,jet.concorde?3:2),"passenger seat");
+                Frame();
+                Require(view.Seat==(jet.concorde?3:2),"passenger identity");
+                view.Stand();
+                Require(view.Seat==-1,"stand");
+                ReVehiclesBridge.OtherUIBusy=true;
+                Require(!view.CanPoint,"external overlay");
+                ReVehiclesBridge.OtherUIBusy=false;
+                Require(view.Show(model,0),"return to controls");
+                Frame();
+                Screen.width=3440;Screen.height=1440;
+                view.Render(null);
+                var target=camera.targetTexture;
+                Require(target.IsCreated()&&target.width*target.height<=2076000&&
+                    Mathf.Abs(camera.aspect-3440f/1440)<.0001f,"ultrawide resize");
+                var aim=view.LocalRay(view.ViewRect.center);
+                Require(Vector3.Angle(aim.direction,camera.transform.localRotation*Vector3.forward)<.04f,"local aim");
+                ReVehiclesBridge.PositionOpen=true;
+                Frame();
+                ReVehiclesBridge.PositionOpen=false;
+                Require(!view.Active&&InputLockManager.Count==0&&!target&&!camera&&external.transform.position==before,"teardown");
+                Require(view.Show(model,0),"re-entry");
+                view.InputStep(model,false,true);
+                Require(!view.Active&&InputLockManager.Count==0,"vessel switch");
+                Debug.Log("RVTEST camera lifecycle "+jet.type+" pixels, focus, aim, walk, resize, overlay, release");
+            }finally{view.Close(true);Airframe.Model=null;}
+        }
+        static void CheckImage(Camera cam,Airliner type)
+        {
+            var original=RenderTexture.active;
+            var texture=new Texture2D(1280,720,TextureFormat.RGB24,false);
+            try{
+                RenderTexture.active=cam.targetTexture;
+                texture.ReadPixels(new Rect(0,0,1280,720),0,0);texture.Apply();
+                float min=1,max=0;
+                for(int y=0;y<720;y+=10)for(int x=0;x<1280;x+=10){
+                    float g=texture.GetPixel(x,y).grayscale;
+                    min=Mathf.Min(min,g);max=Mathf.Max(max,g);
+                }
+                Require(max-min>.21f,"blank render");
+                string path=Environment.GetEnvironmentVariable("RV_PREVIEW_OUTPUT");
+                if(!string.IsNullOrEmpty(path))System.IO.File.WriteAllBytes(System.IO.Path.Combine(path,"Camera-"+type+".png"),texture.EncodeToPNG());
+            }finally{RenderTexture.active=original;Object.Destroy(texture);}
+        }
+    }
+}
+
+public static partial class Studio
+{
+    public static void CabinChecks()
+    {
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+        SetupScene().transform.position=Vector3.down*7.05f;
+        foreach(var type in new[]{Airliner.Max9,Airliner.A320Neo,Airliner.Concorde,Airliner.B789,Airliner.A333,Airliner.A388}){
+            var parent=new GameObject("Cabin host "+type);
+            var jet=new Jet(parent.transform,type);
+            try{
+                jet.EnsureCabin();
+                jet.Pose(0,0,0,0,0,0,1,0,JetModel.WingResponse.Parked(type),.02f);
+                FleetCockpit(jet,type);
+                DeckTest.Check.Run(jet,cam);
+            }finally{jet.Release();UnityEngine.Object.DestroyImmediate(parent);}
+        }
+    }
+}

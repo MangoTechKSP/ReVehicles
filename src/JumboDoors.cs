@@ -126,7 +126,7 @@ internal sealed partial class Jet
                 var p=Pane(Mathf.Lerp(left*margin,1-right*margin,u),Mathf.Lerp(.053f*margin,1-.055f*margin,v));
                 return Interior(p,depth);
             }
-            Grid(Glass,12,8,(u,v)=>Inset(u,v,1,0),s<0);
+            Grid(DeckGlazing,12,8,(u,v)=>Inset(u,v,1,0),s<0);
             for(int side=0;side<4;side++){
                 Vector3 Edge(float u,float m,float t)=>side==0?Inset(u,0,m,t):side==1?Inset(1,u,m,t):
                     side==2?Inset(1-u,1,m,t):Inset(0,1-u,m,t);

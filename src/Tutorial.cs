@@ -102,6 +102,7 @@ public sealed partial class RVJet
         if (GUI.Button(new Rect(w-94, 26, 80, 26), guideChinese ? "English" : "中文"))
         {
             guideChinese = !guideChinese;
+            RVText.Set(guideChinese);RefreshLabels();
             guideScroll = Vector2.zero;
         }
         int col = guideChinese ? 0 : 2;
@@ -306,6 +307,9 @@ public sealed partial class RVJet
         if(max8 && guideIndex==0)body.text=(guideChinese
             ? "选择标准型 737 MAX 8。驾驶舱有两个座位，客舱前 3 排每排 4 座，后 25 排每排 6 座，共 162 个客座。模组空重 48 吨，满油另加 20 吨。\n\n"
             : "Select the standard 737 MAX 8. There are two pilot seats and 162 passenger seats, with three rows of four and 25 rows of six. This model weighs 48 t empty and carries up to 20 t of fuel.\n\n")+body.text;
+        if(guideIndex==0)body.text=(guideChinese?
+            "按游戏的切换视角键（默认 C）进入机长座位，再按一次返回。用右键或中键拖动环视，滚轮缩放。左键操作开关，旋钮可右键反向调节。选择行走后用 WASD 移动，Q/E 升降。返回座位后恢复飞行操纵。\n\n在编辑器把发动机图标拖到需要的分级。收好滑梯，关好外舱门，在该级按分级键（默认空格）启动发动机。\n\n":
+            "Use the stock camera mode key (default C) to enter or leave the captain seat. Drag with right or middle mouse to look, scroll to zoom and click to operate a control. Right-click a dial to decrease it. Choose Walk for WASD movement and Q/E height. Reseat to restore flight controls.\n\nDrag the engine icon to the desired stage in the editor. Repack slides, close the exterior doors and activate that stage with the stock staging key (default Space).\n\n")+body.text;
         float fullHeight = guideBody.CalcHeight(body, innerWidth) + 10;
         guideScroll = GUI.BeginScrollView(new Rect(14,59,w-28,Mathf.Max(1,h-131)), guideScroll,
             new Rect(0,0,innerWidth,fullHeight));

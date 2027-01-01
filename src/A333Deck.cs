@@ -6,6 +6,8 @@ internal sealed partial class Jet
     const int BlueGray333=0x637489,Panel333=0x57687a,Button333=0x39444e,Ink333=0xd5dbe3;
     readonly Transform[] sticks333=new Transform[2];
     Transform thrust333,flaps333,brake333,gearLever333;
+    readonly Transform[] reverseLatch333=new Transform[2];
+    readonly Vector3[] reversePin333=new Vector3[2];
     internal Airbus333Fuel a333FuelDisplay;
     Command ecam333=Command.EcamFlight;
 
@@ -144,7 +146,22 @@ internal sealed partial class Jet
         Keycap388(V(.122f,.276f,27.403f),.086f,.046f,"FUEL R",Command.Fuel757R,0,90);
         Keycap388(V(0,.276f,27.288f),.103f,.052f,"PARK",Command.Brake,0,90,-1,0x695f53);
         CastPanel(Panel333,V(0,.267f,28.056f),V(.624f,.026f,.392f),Quaternion.identity,.011f);
-        Keycap388(V(0,.281f,27.925f),.100f,.050f,"REV",Command.OriginalReverse,0,90);
+        // Slotted quadrant with fixed idle, climb, flex and takeoff marks.
+        for(int side=-1;side<=1;side+=2){
+            var slot=V(.078f*side,.283f,28.067f);
+            CastPanel(0x252a2d,slot,V(.054f,.009f,.333f),Quaternion.identity,.004f);
+            for(int edge=-1;edge<=1;edge+=2)
+                Box(0x778da0,slot+V(edge*.030f,.006f,0),V(.005f,.008f,.334f));
+            var line=slot+V(side*.046f,.007f,.008f);
+            Rod(Ink333,line-V(0,0,.118f),line+V(0,0,.134f),.001f,7);
+            int index=0;
+            foreach(string mark in new[]{"REV","0","CL","FLX","TO GA"}){
+                float dz=new[]{-.118f,-.054f,.036f,.085f,.134f}[index++];
+                var p=line+V(0,0,dz);
+                Rod(Ink333,p,p+V(side*.009f,0,0),.0013f,8);
+                Legend(mark,p+V(side*.032f,0,0),.009f,Ink333,90);
+            }
+        }
         Keycap388(V(.254f,.281f,27.905f),.086f,.046f,"UP",Command.FlapUp,0,90);
 
         Overhead333(deck);
@@ -168,9 +185,30 @@ internal sealed partial class Jet
         thrust333=Begin("A330 thrust quadrant",deck,control);
         for(int i=-1;i<=1;i+=2){
             var p=control+V(i*.078f,.217f,-.028f);
-            Rod(Al,control+V(i*.078f,0,0),p,.019f,17);
-            CastPanel(0x575f63,p,V(.138f,.059f,.122f),Quaternion.identity,.022f);
-            Rod(0xadada4,p+V(0,.024f,-.051f),p+V(0,.052f,-.070f),.012f,12);
+            CastPanel(0x20262a,p+V(0,-.112f,.014f),V(.037f,.236f,.059f),Quaternion.Euler(-7,0,0),.011f);
+            CastPanel(0x262a2d,p,V(.138f,.059f,.122f),Quaternion.identity,.022f);
+            Rod(0x393b3a,p-V(.066f,0,0),p+V(.066f,0,0),.034f,28);
+            Rod(0x792e29,p+V(i*.068f,.001f,0),p+V(i*.075f,.001f,0),.011f,18);
+            for(int edge=-1;edge<=1;edge+=2)
+                Rod(Steel,p+V(edge*.022f,-.054f,-.03f),p+V(edge*.025f,-.054f,-.03f),.006f,14);
+        }
+        // Both handles request the same paired reverser circuit. Give each
+        // its own moving grip so either seat can pick the nearer handle.
+        for(int index=0;index<2;index++){
+            int side=index==0?-1:1;
+            var pin=control+V(side*.078f,.184f,-.074f);
+            reversePin333[index]=pin-control;
+            var latch=reverseLatch333[index]=Begin("A330 reverse latch "+index,deck,pin);
+            var grip=pin+V(0,.026f,-.066f);
+            for(int edge=-1;edge<=1;edge+=2){
+                var a=V(.039f*edge,0,0);
+                Rod(0x353c3e,pin+a,grip+a,.006f,15);
+                Rod(Al,pin+a,pin+a+V(edge*.006f,0,0),.008f,14);
+            }
+            CastPanel(0x242729,grip,V(.115f,.026f,.036f),Quaternion.Euler(14,0,0),.009f);
+            for(int j=-5;j<=5;j++)
+                Rod(0x46494a,grip+V(j*.009f,.011f,-.012f),grip+V(j*.009f,.015f,.008f),.0012f,8);
+            Hot(Command.OriginalReverse,"Reverse thrust levers",grip,V(.118f,.042f,.046f),latch);
         }
         var brake=control+V(-.254f,-.015f,0);
         brake333=Begin("A330 speedbrake handle",deck,brake);
@@ -396,7 +434,15 @@ internal sealed partial class Jet
         for(int i=0;i<lightSwitches333.Length;i++)
             if(lightSwitches333[i])lightSwitches333[i].localRotation=Quaternion.Euler(avionics333.Lighting[i]?23:-23,0,0);
         foreach(var stick in sticks333)if(stick)stick.localRotation=Quaternion.Euler(-19*pitch,0,18*roll);
-        if(thrust333)thrust333.localRotation=Quaternion.Euler(29*leverThrust-13*Reverse333,0,0);
+        if(thrust333){
+            var rotation=Quaternion.Euler(29*leverThrust-13*Reverse333,0,0);
+            thrust333.localRotation=rotation;
+            var lift=Quaternion.Euler(32*Mathf.SmoothStep(0,1,Reverse333*3.5f),0,0);
+            for(int i=0;i<2;i++)if(reverseLatch333[i]){
+                reverseLatch333[i].localPosition=thrust333.localPosition+rotation*reversePin333[i];
+                reverseLatch333[i].localRotation=rotation*lift;
+            }
+        }
         if(flaps333)flaps333.localRotation=Quaternion.Euler(-38*flap,0,0);
         if(brake333)brake333.localRotation=Quaternion.Euler(-41*brake,0,0);
         if(gearLever333)gearLever333.localRotation=Quaternion.Euler(Mathf.Lerp(-39,39,gear),0,0);

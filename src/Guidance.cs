@@ -367,22 +367,22 @@ public sealed partial class RVJet
 
     void GuidancePanel()
     {
-        if (GUILayout.Button(AutopilotOn ? "A/P DISCONNECT" : "A/P HOLD CURRENT")) ToggleAutopilot();
-        GUILayout.Label(director.Status);
+        if (GUILayout.Button(AutopilotOn ? RVText.T("A/P DISCONNECT") : RVText.T("A/P HOLD CURRENT"))) ToggleAutopilot();
+        GUILayout.Label(RVText.T(director.Status));
         if (!AutopilotOn) return;
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("-100")) AdjustAltitude(-100);
-        GUILayout.Label("ALT " + SelectedAltitude.ToString("F0") + " m");
+        GUILayout.Label(RVText.T("ALT ") + SelectedAltitude.ToString("F0") + " m");
         if (GUILayout.Button("+100")) AdjustAltitude(100);
         GUILayout.EndHorizontal();
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("-5°")) AdjustHeading(-5);
-        GUILayout.Label("HDG " + (Mathf.RoundToInt(SelectedHeading) % 360).ToString("000"));
+        GUILayout.Label(RVText.T("HDG ") + (Mathf.RoundToInt(SelectedHeading) % 360).ToString("000"));
         if (GUILayout.Button("+5°")) AdjustHeading(5);
         GUILayout.EndHorizontal();
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("-5")) AdjustSpeed(-5);
-        GUILayout.Label("GS " + SelectedSpeed.ToString("F0") + " m/s");
+        GUILayout.Label(RVText.T("GS ") + SelectedSpeed.ToString("F0") + " m/s");
         if (GUILayout.Button("+5")) AdjustSpeed(5);
         GUILayout.EndHorizontal();
     }

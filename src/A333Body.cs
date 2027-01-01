@@ -184,7 +184,7 @@ internal sealed partial class Jet
                 float hi=Mathf.Lerp(cockpitGlass333[pane,2],cockpitGlass333[pane+1,2],u);
                 return GlassPoint333(side,pane,u,Mathf.Lerp(lo,hi,v),inset);
             }
-            Grid(Glass,23,14,(u,v)=>P(.026f+u*.948f,.041f+.918f*v,-.012f),side<0);
+            Grid(DeckGlazing,23,14,(u,v)=>P(.026f+u*.948f,.041f+.918f*v,-.012f),side<0);
             Grid(SkinPaint,22,8,(u,v)=>GlassPoint333(side,pane,u,Mathf.Lerp(.475f,P(u,0,0).y,v),-.001f),side<0);
             Grid(SkinPaint,22,8,(u,v)=>GlassPoint333(side,pane,u,Mathf.Lerp(P(u,1,0).y,1.63f,v),-.001f),side<0);
             for(int edge=0;edge<2;edge++){

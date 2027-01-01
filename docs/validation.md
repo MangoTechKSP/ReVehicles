@@ -1,5 +1,22 @@
 # Flight readiness
 
+## Unreleased 0.1.2-alpha.4 - Pilot input and Concorde powerplant
+
+The [flight acceptance checklist](flight-acceptance.md) tracks the required live test. The current host permits Unity previews only. The camera, input and rendering results below do not establish compatibility in a running KSP session.
+
+- Unity 2019.4.18f1 on the Microsoft Basic Render Driver selected 2,417 of 2,417 exposed, in-range control centres on 32 aircraft at each of 1920×1080, 1280×960 and 3440×1440. A centre may be selected from either pilot seat or Concorde's engineer seat. Each case tests one viewing orientation at a time. These figures exclude unavailable controls and hidden pages. The same station and projection functions drive the in-game view and markers.
+- The first nearest-box pass misselected 11 of 96 points on the 787-9 and 5 of 32 on the MAX 9. Screen-space distance now breaks ties only on nearby intersected volumes. A separate depth bound rejects clicks beyond a blocking surface. The final checks fail on a missed eligible control.
+- The A330 replaces the obscured pedestal REV key with paired reverse levers. Each grip follows its own hinge and operates the shared reverse circuit. The studio verified both grips at idle, latch lift, reverse and return. Placement references include the [throttle assembly photograph](https://www.aviation-gadgets.com/photo/airbus-a330-thrust-levers/) and the [A330 training manual](https://cockpitseeker.com/wp-content/uploads/goodies/ac/A330/330FCOM1.pdf#page=1031). Grip dimensions, travel and timing are visual estimates.
+- Run `tools/Preview.ps1 -CabinChecks` with `RV_PREVIEW_OUTPUT` set to a local folder. Six airframes passed a Unity test using the production CabinView source in an isolated namespace. It uses real cameras and render targets with simulated keyboard, mouse, vessel, locks and external UI. Native crew, stock camera order and the IMGUI toolbar are outside this test. Checks include nonblank output, focus, drag, zoom, seat changes, standing, axis lock release, ultrawide sizing, overlay handoff and vessel cleanup.
+- `tests/InputTests.csproj` compiles the same camera key component and staging override against a simulated host. It checks initial idle state, rebinding, focus, modifier, pause, command ownership, map eligibility through the ownership guard, denied camera entry, foreign locks, cleanup, start guards and repeated activation. The same test switches English and Simplified Chinese on simulated event, action and field lists and checks dynamic aircraft state.
+- `tests/ModelTests.csproj` covers all 16 engine command combinations, click cancellation on drag or target/view change, and the nozzle travel schedule.
+- `tests/EditorModels.py` checks all 32 staging icons and editor/flight toggle declarations alongside catalogue geometry and attachment nodes.
+- For cockpit projection tests set `RV_DECK_STUDY=1` and run `tools/Preview.ps1 -GeometryFleet`. The test cameras aim obliquely at exposed controls in reach of a pilot station. A centre hit is a geometric test. It does not dispatch real KSP mouse events, test every display page or verify that every decorative switch is operational.
+
+Run `tools/Preview.ps1 -StudyConcorde` under Unity 2019.4.18f1. Set `RV_CATALOGUE_MODEL=Concorde` to export the matching editor mesh after the checks. The uniform axis convention puts +Z toward the nose.
+
+The tests check four primary nozzle assemblies, eight secondary buckets, two engine colliders, neutral wing clearance and reverse closure. They also exercise load-dependent wing response, the nose and visor, reheat, cockpit controls, cabin passage, bins, evacuation and breakup. The [powerplant guide](concorde-powerplant.md) describes references and limits. Verify emitter positions by ear, installed icon, payload placement, reverser use, engine contact, frame times and third-party mod interactions in live KSP.
+
 ## 0.1.2-alpha.3 - Editor hotfix and Boeing 777 flight decks
 
 The Unity 2019 catalogue export records the [parked bounds](editor-dimensions.csv) of all 32 aircraft in metres. Span, length and height include small visible fittings. The proxy columns describe the raw distant shells before alignment. The exporter maps aircraft coordinates to part coordinates as (x, z minus the centre station, -y). One Unity unit represents one metre. Each catalogue mesh uses one renderer, one material and a launch-time placeholder collider. The controller switches to the detailed model and compound hull at startup.

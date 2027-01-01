@@ -92,7 +92,7 @@ internal sealed partial class Jet
         Legend(title.ToUpperInvariant(),p+V(-.017f,height*.5f-.016f,0),.011f,ScaleC,0,90);
     }
 
-    TextMesh WallDigitsC(Transform deck,Vector3 p,float width,string initial)
+    ReadoutC WallDigitsC(Transform deck,Vector3 p,float width,string initial)
     {
         CastPanel(FrostedC,p,V(.018f,.035f,width),Quaternion.identity,.004f);
         var digits=DigitsC(deck,p-Vector3.right*.011f,width,initial);

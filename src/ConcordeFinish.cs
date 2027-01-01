@@ -92,9 +92,15 @@ internal sealed partial class Jet
                 Grid(SkinPaint,24,6,(u,v)=>FoilC(side,Mathf.Lerp(.871f,ConcordeSystems.Span*.5f,u),v,f),side*f<0);
             Grid(Fin,22,13,(u,v)=>TailC(side,u,v),side>0);
             for(int i=0;i<2;i++){
-                float x=(i==0?3.62f:5.16f)*side;
-                Box(NacelleC,C(x,-1.74f,i==0?41.485f:42.43f),V(1.488f,1.472f,i==0?13.81f:11.89f));
-                Rod(0x888985,C(x,-1.76f,48.31f),C(x,-1.76f,52.25f),.598f,12);
+                float x=ConcordeSystems.Arm(1-i)*side;
+                float front=Lip593(x)+.46f;
+                Box(NacelleC,C(x,Axis593,(front+44.71f)*.5f),V(1.534f,1.385f,44.71f-front));
+                Box(0x1c252b,C(x,Axis593,front-.006f),V(1.414f,1.254f,.017f));
+                Rod(0x817972,C(x,Axis593,44.62f),C(x,Axis593,46.40f),.734f,18);
+                Rod(0x241f1f,C(x,Axis593,46.39f),C(x,Axis593,46.48f),.666f,18);
+                foreach(int sign in new[]{-1,1})
+                    Grid(0x554e47,12,2,(u,v)=>C(x+.704f*Mathf.Cos(u*Mathf.PI),
+                        Axis593+sign*.704f*Mathf.Sin(u*Mathf.PI),46.28f+1.359f*Mathf.Sin(u*Mathf.PI)*v),sign>0);
             }
         }
         lowGear=Begin("Distant gear",lowShell,Vector3.zero);
@@ -124,6 +130,11 @@ internal sealed partial class Jet
             box.gameObject.AddComponent<BoxCollider>().size=V(SectionC(d,1)*1.37f,(SectionC(d,4)-SectionC(d,3))*.76f,b-a);
         }
         for(int side=-1;side<=1;side+=2){
+            var engine=new GameObject("Olympus pair collision").transform;
+            engine.SetParent(root,false);
+            engine.gameObject.layer=root.gameObject.layer;
+            engine.localPosition=C(side*5.51f,Axis593,41.86f);
+            engine.gameObject.AddComponent<BoxCollider>().size=V(2.94f,1.34f,9.26f);
             for(int i=0;i<6;i++){
                 float x=Mathf.Lerp(2.51f,12.22f,(i+.5f)/6),d=StationCurveC(wingC,x,1),tail=StationCurveC(wingC,x,2);
                 var box=new GameObject("Concorde delta collision").transform;

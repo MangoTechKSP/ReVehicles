@@ -12,22 +12,22 @@ internal sealed partial class Jet
     internal ConcordeAfcs AfcsC;
     readonly Transform[] serviceHandleC=new Transform[29];
     readonly Material[] serviceStatusC=new Material[29];
-    TextMesh servicePressureC,serviceDifferentialC,serviceBusC,serviceTargetC;
+    ReadoutC servicePressureC,serviceDifferentialC,serviceBusC,serviceTargetC;
     Transform standbyHorizonC;
     readonly float[] pilotIndicationC=new float[6];
     readonly Material[] modeLampsC=new Material[4];
     readonly Light[] floodC=new Light[2];
     float gaugeLightC=.67f,appliedGaugeLightC=-1;
     bool floodLightC;
-    readonly TextMesh[] afcsValuesC=new TextMesh[3],afcsModeC=new TextMesh[4];
-    TextMesh fuelDisplayC,radioDisplayC;
+    readonly ReadoutC[] afcsValuesC=new ReadoutC[3],afcsModeC=new ReadoutC[4];
+    ReadoutC fuelDisplayC,radioDisplayC;
     string afcsSignatureC;
     Transform droopSelectorC;
     readonly Transform[] horizonC=new Transform[2],ladderC=new Transform[2];
     readonly Material[] annunciatorsC=new Material[9];
     internal float TrimC;
     internal int NoseSelectC;
-    readonly TextMesh[] messageC=new TextMesh[2],machReadoutC=new TextMesh[2],altitudeReadoutC=new TextMesh[2];
+    readonly ReadoutC[] messageC=new ReadoutC[2],machReadoutC=new ReadoutC[2],altitudeReadoutC=new ReadoutC[2];
     int lastDeckMachC=int.MinValue,lastDeckAltitudeC=int.MinValue;
     float nextCabinMessageC;
 
@@ -147,15 +147,8 @@ internal sealed partial class Jet
             var pDisplay=C(0,y+1.578f,d+.32f);
             CastPanel(0x30352f,pDisplay,V(.460f,.134f,.035f),Quaternion.identity,.019f);
             Box(0x272f2b,pDisplay-Vector3.forward*.021f,V(.417f,.095f,.014f));
-            var node=new GameObject("Concorde passenger flight information");
-            node.transform.SetParent(cabin,false);
-            node.transform.localPosition=pDisplay-Vector3.forward*.030f;
-            node.layer=cabin.gameObject.layer;
-            var display=node.AddComponent<TextMesh>();
-            display.anchor=TextAnchor.MiddleCenter;display.alignment=TextAlignment.Center;
-            display.fontSize=56;display.characterSize=.012f;display.color=new Color(.98f,.58f,.234f);
-            display.text="WELCOME TO CONCORDE";
-            messageC[d<15?0:1]=display;
+            messageC[d<15?0:1]=new ReadoutC(this,cabin,pDisplay-Vector3.forward*.030f,
+                .391f,.046f,"WELCOME TO CONCORDE",false);
         }
         BuildConcordeService();
         Flush();
@@ -274,7 +267,7 @@ internal sealed partial class Jet
         }
         foreach(int side in new[]{-1,1}){
             BandC(side,6.82f,10.83f,DeckTrimC,_=>-.622f,
-                d=>Mathf.Lerp(.445f,.726f,Mathf.InverseLerp(6.80f,9.61f,d)),24,.078f,true);
+                d=>Mathf.Lerp(.445f,.726f,Mathf.InverseLerp(6.80f,9.61f,d)),24,.035f,true);
             for(int segment=1;segment<DeckFrameStationsC.Length;segment++)
                 BandC(side,DeckFrameStationsC[segment-1],DeckFrameStationsC[segment],DeckShadeC,
                     d=>DeckHeaderC(d)+.015f,_=>2.85f,26,.084f,true);
@@ -337,7 +330,7 @@ internal sealed partial class Jet
         ConcordeOverhead(deck,f,z);
         for(int side=-1;side<=1;side+=2){
             int pilot=side<0?0:1;
-            float[] xPositions={.706f,.932f,.476f,.706f,.500f,.938f};
+            float[] xPositions={.665f,.858f,.465f,.680f,.500f,.865f};
             float[] yPositions={1.006f,1.004f,.974f,.744f,.777f,.813f};
             string[] dials={"ADI","IAS","ALT","HSI","IVSI","MACH"};
             for(int k=0;k<6;k++){
@@ -560,16 +553,9 @@ internal sealed partial class Jet
             Rod(0xa5a18b,A(-.030f,0,-.003f),A(.030f,0,-.003f),.0014f,8);
         }else if(text=="ALT"||text=="MACH"){
             CastPanel(0x3d4034,A(0,.015f,-.003f),V(radius*.89f,radius*.295f,.006f),q,.003f);
-            var digits=new GameObject("Concorde "+text+" readout").AddComponent<TextMesh>();
-            digits.transform.SetParent(deck,false);
-            digits.transform.localPosition=A(0,.015f,-.007f);
+            var digits=new ReadoutC(this,deck,A(0,.015f,-.007f),radius*.80f,radius*.237f,
+                text=="ALT"?"000":"0.00",true);
             digits.transform.localRotation=q;
-            digits.anchor=TextAnchor.MiddleCenter;
-            digits.alignment=TextAlignment.Center;
-            digits.fontSize=52;
-            digits.characterSize=radius*.033f;
-            digits.color=new Color(.92f,.87f,.74f);
-            digits.text=text=="ALT"?"000":"0.00";
             if(text=="ALT")altitudeReadoutC[index/6]=digits;
             else machReadoutC[index/6]=digits;
         }

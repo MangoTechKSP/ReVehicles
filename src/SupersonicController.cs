@@ -42,7 +42,7 @@ public sealed partial class RVJet
         if(!IsConcorde)return;
         next=Mathf.Clamp(next,0,3);
         if(next>noseSelectorC&&(quadMach>=.95f||next==3&&quadCas>270)){
-            ScreenMessages.PostScreenMessage("Reduce speed before lowering the nose or visor.",3);
+            ScreenMessages.PostScreenMessage(RVText.T("Reduce speed before lowering the nose or visor."),3);
             return;
         }
         noseSelectorC=next;
@@ -51,18 +51,18 @@ public sealed partial class RVJet
     {
         GUILayout.BeginHorizontal();
         for(int i=0;i<4;i++)
-            if(GUILayout.Button(ConcordeSystems.NoseModes[i]))SelectNoseC(i);
+            if(GUILayout.Button(RVText.T(ConcordeSystems.NoseModes[i])))SelectNoseC(i);
         GUILayout.EndHorizontal();
         GUILayout.Label(noseStatusC+"  M "+quadMach.ToString("F2"));
         GUILayout.BeginHorizontal();
         for(int i=0;i<4;i++)
-            if(GUILayout.Button((i+1)+((quadCutoff&(1<<i))!=0?" CUT":" RUN")))QuadFuelSwitch(i);
+            if(GUILayout.Button((i+1)+RVText.T((quadCutoff&(1<<i))!=0?" CUT":" RUN")))QuadFuelSwitch(i);
         GUILayout.EndHorizontal();
         GUILayout.BeginHorizontal();
         for(int i=0;i<4;i++){
             int mask=1<<i;
             string state=(reheatActiveC&mask)!=0?" ON":(reheatArmedC&mask)!=0?" ARM":" OFF";
-            if(GUILayout.Button("RH "+(i+1)+state))reheatArmedC^=mask;
+            if(GUILayout.Button(RVText.T("RH ")+(i+1)+RVText.T(state)))reheatArmedC^=mask;
         }
         GUILayout.EndHorizontal();
         GUILayout.BeginHorizontal();
@@ -70,17 +70,17 @@ public sealed partial class RVJet
             if(GUILayout.Button(entryNames[i]+(Requested(i)?" -":" +")))ToggleEntry(i);
         GUILayout.EndHorizontal();
         GUILayout.BeginHorizontal();
-        GUILayout.Label("Trim "+Mathf.RoundToInt(trimFuelC)+" kg");
-        if(GUILayout.Button("FWD"))transferC=1;
-        if(GUILayout.Button("AUTO"))transferC=0;
-        if(GUILayout.Button("AFT"))transferC=2;
+        GUILayout.Label(RVText.T("Trim ")+Mathf.RoundToInt(trimFuelC)+" kg");
+        if(GUILayout.Button(RVText.T("FWD")))transferC=1;
+        if(GUILayout.Button(RVText.T("AUTO")))transferC=0;
+        if(GUILayout.Button(RVText.T("AFT")))transferC=2;
         GUILayout.EndHorizontal();
         GUILayout.BeginHorizontal();
-        GUILayout.Label("Panel dimmer");
+        GUILayout.Label(RVText.T("Panel dimmer"));
         concordeInstrumentLight=GUILayout.HorizontalSlider(concordeInstrumentLight,0,1,GUILayout.MinWidth(100));
-        if(GUILayout.Button(concordeFlood?"Flood on":"Flood off"))concordeFlood=!concordeFlood;
+        if(GUILayout.Button(concordeFlood?RVText.T("Flood on"):RVText.T("Flood off")))concordeFlood=!concordeFlood;
         GUILayout.EndHorizontal();
-        if(GUILayout.Button("Flight engineer seat")){walk.Show(model,2);panel=false;}
+        if(GUILayout.Button(RVText.T("Flight engineer seat"))){walk.Show(model,2);panel=false;}
     }
     void SyncConcorde(Jet jet)
     {
@@ -119,7 +119,7 @@ public sealed partial class RVJet
         int channel=mode==ConcordeMode.Autothrottle1?1:2;
         if(thrustMode&&(concordeAfcs.Throttles&channel)==0&&
             (!sample.Powered||sample.Ground||sample.Clearance<45||sample.Mach<.28f)){
-            ScreenMessages.PostScreenMessage("Autothrottle is outside its operating envelope.",2);
+            ScreenMessages.PostScreenMessage(RVText.T("Autothrottle is outside its operating envelope."),2);
             return;
         }
         concordeAfcs.Configure(mode,ConcordeInput(sample),quadCas,raw.mainThrottle,sign);
@@ -165,7 +165,7 @@ public sealed partial class RVJet
     void ChangeConcordeService(ConcordeControl control,int direction)
     {
         if(!concordeServices.Change(control,direction,ConcordeParked,quadCas)){
-            ScreenMessages.PostScreenMessage("Control inhibited in the current configuration.",2);
+            ScreenMessages.PostScreenMessage(RVText.T("Control inhibited in the current configuration."),2);
             return;
         }
         concordeServiceConfig=concordeServices.Config;

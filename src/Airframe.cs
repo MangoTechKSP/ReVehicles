@@ -162,11 +162,14 @@ internal static class Airframe
         float halfExtent=j.a388?Airbus380.Datum:j.concorde?ConcordeSystems.Datum:j.a333?Airbus333.Datum:j.dreamliner?(j.stretch787?Boeing78X.Length-Boeing789.Datum:Boeing789.Datum):j.b777?Mathf.Max(j.Datum777,(j.short777?Boeing772.Length:Boeing777.Length)-j.Datum777):j.short767?Boeing767Short.Length*.5f:j.b767?Boeing767.Datum:j.sevenFiftySeven?(j.long757?Boeing757Long.Length:Boeing757.Length)*.5f:j.jumbo?(j.intercontinental?Intercontinental.Length:JumboModel.Length)*.5f:j.original?JetModel.OriginalLength*.5f:j.clSeries?(j.cl500?JetModel.FiveLength:j.cl400?JetModel.FourLength:JetModel.ClLength)*.5f:j.er?JetModel.ErLength*.5f:j.a319n?JetModel.Neo19Span*.5f:j.shortBus?JetModel.A319Span*.5f:j.plainNg?JetModel.SevenSpan*.5f:j.longBus?22.255f:j.shortBoeing?19.735f:21.06f;
         float pixels=cam&&height>.001f?halfExtent*cam.pixelHeight/height:float.PositiveInfinity;
         j.Range(pixels,exploring);
-        // All passenger panes are opaque on their exterior faces. Avoid
-        // allocating the large two-deck interior on a sealed, parked 747.
+        // Measure from the deck rather than the centre of a 70 m airliner.
+        float deckDistance=cam?Vector3.Distance(cam.transform.position,
+            root.TransformPoint(0,j.passage.Floor+1.2f,j.passage.Wall+1.6f)):float.PositiveInfinity;
+        bool throughGlass=deckDistance<23;
+        j.DeckVisibility(exploring?0:deckDistance);
         bool visible=exploring||(j.a388?range<42&&j.EntryOpen388:j.jumbo?range<39&&j.JumboOpen:j.concorde?range<28&&j.ConcordeOpen:j.a333?range<34&&j.EntryOpen333:j.dreamliner?range<36&&j.EntryOpen789:j.b777?range<39&&j.EntryOpen77w:j.b767?range<32&&j.EntryOpen763:j.sevenFiftySeven?range<28&&j.EntryOpen757:range<25);
-        j.ShowCabin(visible);
-        if(visible&&!exploring)j.ConfigureView(false);
+        j.ShowCabin(visible||throughGlass);
+        if(!exploring&&(visible||throughGlass))j.ConfigureView(throughGlass&&!visible);
     }
     internal static bool Find(Transform root,out Jet jet)=>live.TryGetValue(root,out jet);
     internal static void Instruments(Transform root,float speed,float alt,float vs,float pitch,float bank)

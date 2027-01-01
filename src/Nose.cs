@@ -27,7 +27,7 @@ internal sealed partial class Jet
         for(int i=0;i<3;i++){
             Vector3 a=sill[i],b=sill[i+1],c=brow[i+1],d=brow[i];
             Vector3 Pane(float u,float v)=>Vector3.Lerp(Vector3.Lerp(a,b,u),Vector3.Lerp(d,c,u),v);
-            Grid(Glass,4,3,Pane,s>0);
+            Grid(DeckGlazing,4,3,Pane,s>0);
             for(int inner=0;inner<2;inner++){
                 bool inside=inner==1;
                 Grid(inside?0x505763:SkinPaint,20,24,(u,v)=>{

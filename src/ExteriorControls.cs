@@ -8,20 +8,20 @@ public sealed partial class RVJet
     void ExteriorPanel()
     {
         void Switch(string label,ref bool on){
-            if(GUILayout.Button(label+(on?"   ON":"   OFF")))on=!on;
+            if(GUILayout.Button(label+(RVText.Chinese?(on?"   开":"   关"):(on?"   ON":"   OFF"))))on=!on;
         }
-        GUILayout.Label("EXTERIOR");
-        Switch("Position",ref positionLight);
-        Switch("Anti-collision",ref redBeacon);
-        Switch("White strobe",ref strobes);
-        Switch("Landing",ref landingLight);
-        Switch("Taxi",ref taxiLight);
-        Switch("Runway turnoff",ref turnoffs);
-        Switch("Wing inspection",ref inspection);
-        Switch("Tail logo",ref tailLogo);
-        GUILayout.Label(IsJumbo?"Taxi and turnoff require ground contact and gear down.":"Taxi and turnoff beams require gear down.");
-        GUILayout.Label("INTERIOR");
-        if(GUILayout.Button("Cabin lights"+(cabinLight?"   ON":"   OFF")))Act(Jet.Command.Lights,1);
+        GUILayout.Label(RVText.T("EXTERIOR"));
+        Switch(RVText.T("Position"),ref positionLight);
+        Switch(RVText.T("Anti-collision"),ref redBeacon);
+        Switch(RVText.T("White strobe"),ref strobes);
+        Switch(RVText.T("Landing"),ref landingLight);
+        Switch(RVText.T("Taxi"),ref taxiLight);
+        Switch(RVText.T("Runway turnoff"),ref turnoffs);
+        Switch(RVText.T("Wing inspection"),ref inspection);
+        Switch(RVText.T("Tail logo"),ref tailLogo);
+        GUILayout.Label(IsJumbo?RVText.T("Taxi and turnoff require ground contact and gear down."):RVText.T("Taxi and turnoff beams require gear down."));
+        GUILayout.Label(RVText.T("INTERIOR"));
+        if(GUILayout.Button(RVText.T("Cabin lights")+(RVText.Chinese?(cabinLight?"   开":"   关"):(cabinLight?"   ON":"   OFF"))))Act(Jet.Command.Lights,1);
         GUILayout.Label(CloudSubmit.Status);
     }
     void SubmitExteriorLights()

@@ -247,7 +247,7 @@ internal sealed partial class Jet
             }
             Grid(SkinPaint,14,6,(u,v)=>Border(u,Mathf.Lerp(.546f,Edge(u,0,0).y,v)),side<0);
             Grid(SkinPaint,14,6,(u,v)=>Border(u,Mathf.Lerp(Edge(u,1,0).y,1.625f,v)),side<0);
-            Grid(Glass,15,10,(u,v)=>Edge(.037f+.926f*u,.058f+.884f*v,-.02f),side<0);
+            Grid(DeckGlazing,15,10,(u,v)=>Edge(.037f+.926f*u,.058f+.884f*v,-.02f),side<0);
             foreach(int boundary in new[]{0,1}){
                 Grid(0x4b5359,3,10,(u,v)=>Edge(boundary==0?.037f*u:1-.037f*u,v,-.022f),side<0);
                 Grid(0x4b5359,10,3,(u,v)=>Edge(u,boundary==0?.062f*v:1-.062f*v,-.022f),side<0);

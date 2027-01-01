@@ -13,6 +13,44 @@ internal static class ModelTests
     {
         Check(Math.Abs(actual - expected) <= tolerance, name);
     }
+    static void CheckInputs()
+    {
+        for(int bits=0;bits<16;bits++){
+            var expected=(bits&1)!=0?AircraftInput.StartResult.Running:
+                (bits&2)!=0?AircraftInput.StartResult.Slides:
+                (bits&4)!=0?AircraftInput.StartResult.Doors:
+                (bits&8)!=0?AircraftInput.StartResult.Conflict:AircraftInput.StartResult.Start;
+            Check(AircraftInput.Start((bits&1)!=0,(bits&2)!=0,(bits&4)!=0,(bits&8)!=0)==expected,"stage interlock "+bits);
+        }
+        var click=new AircraftInput.Press();
+        for(int b=0;b<=1;b++){
+            click.Begin(b,0,1,174,502);
+            Check(click.Held&&click.Button==b&&click.End(b,0,1,176,504),"press and release on target");
+            Check(!click.Held&&!click.End(b,0,1,174,502),"single use event");
+            click.Begin(b,2,1,100,300);
+            Check(!click.End(1-b,2,1,100,300),"wrong button");
+            click.Begin(b,2,1,100,300);
+            Check(!click.End(b,3,1,100,300),"wrong target");
+            click.Begin(b,2,1,100,300);
+            Check(!click.End(b,2,2,100,300),"view changed");
+            click.Begin(b,2,1,100,300);
+            click.Move(1,100,304);
+            Check(!click.End(b,2,1,100,300),"drag away and return cancelled");
+            click.Begin(b,2,1,100,300);
+            click.Cancel();
+            Check(!click.End(b,2,1,100,300),"overlay interrupted");
+        }
+        click.Begin(2,2,1,100,300);
+        Check(!click.Held,"middle drag cannot press");
+        click.Begin(0,-1,1,100,300);
+        Check(!click.Held,"empty space cannot press");
+        Near(ConcordeSystems.BucketDegrees(0,0),21,.001,"593 static");
+        Near(ConcordeSystems.BucketDegrees(.55f,0),21,.001,"593 subsonic");
+        Near(ConcordeSystems.BucketDegrees(.825f,0),10.5,.001,"593 intermediate");
+        Near(ConcordeSystems.BucketDegrees(1.1f,0),0,.001,"593 open");
+        Near(ConcordeSystems.BucketDegrees(2,0),0,.001,"593 cruise");
+        Near(ConcordeSystems.BucketDegrees(0,1),37.5,.001,"593 reverse");
+    }
     static void CheckFlex()
     {
         foreach(float dt in new[]{.01f,.02f,.04f,.125f}){
@@ -1920,6 +1958,7 @@ internal static class ModelTests
 
     static void Main()
     {
+        CheckInputs();
         ServiceChecks333();
         ServiceChecks777();
         Services388();
