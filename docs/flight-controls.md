@@ -2,7 +2,7 @@
 
 **KSP 1.12.5 engineering preview.** Use a separate sandbox save. The examples show the aircraft camera running in a Unity test scene with synthetic instruments.
 
-For both 737 MAX variants, see [mode panel and EFIS controls](max-controls.md). For the four-engine cockpit, see [Concorde power controls and instruments](concorde-controls.md).
+See [737 wheel and pedestal controls](737-wheel.md) for the paired trim switches, flap gate and landing speedbrake. For both 737 MAX variants, see [mode panel and EFIS controls](max-controls.md). For the four-engine cockpit, see [Concorde power controls and instruments](concorde-controls.md).
 
 ## Fly from either pilot seat
 

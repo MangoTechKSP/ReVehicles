@@ -271,13 +271,17 @@ internal sealed partial class Jet
         if(er)ErShadeMotion(dt);
         var rake=Quaternion.Euler(-10*pitch,0,0);
         for(int i=0;i<2;i++){
+            HornMotion737(i,dt);
             columns737[i].localRotation=rake;
             yokes[i].localPosition=columns737[i].localPosition+rake*V(0,.609f,-.123f);
             yokes[i].localRotation=rake*Quaternion.Euler(0,0,-roll*76);
         }
-        gearLever.localRotation=Quaternion.Euler(Mathf.Lerp(42,-42,gear),0,0);
-        flapLever.localRotation=Quaternion.Euler(32-68*(FlapSelector<0?JetModel.FlapPosition(flap,false):FlapSelector/8f),0,0);
-        brakeLever.localRotation=Quaternion.Euler(29-68*spoiler,0,0);
+        // Control levers move to the command before the surfaces finish
+        // their hydraulic travel. The gear lamps still follow actual travel.
+        float handTime=Application.isPlaying?dt:1;
+        MoveLever737(gearLever,Mathf.Lerp(42,-42,gearRequest737<0?gear:gearRequest737),handTime,300);
+        MoveLever737(flapLever,32-68*(FlapSelector<0?JetModel.FlapPosition(flap,false):FlapSelector/8f),handTime,195);
+        MoveLever737(brakeLever,brakeRequest737<0?29-68*spoiler:BrakeAngle737(brakeRequest737),handTime,235);
         float lever=original&&(originalReverseRequested||originalReverseRecovering||originalReverseExtension>.001f)?0:leverThrust;
         quadrant.localRotation=Quaternion.Euler(-31+63*lever,0,0);
         if(maxPanel)MaxQuadrantPose(dt);

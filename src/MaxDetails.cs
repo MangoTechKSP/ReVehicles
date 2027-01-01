@@ -22,27 +22,28 @@ internal sealed partial class Jet
         // two cross sections are transported along the tangent of the elbow.
         Vector3 Axis(float t){
             float k=1-t;
-            return hub+V(s*(.116f*k*k*k+.205f*3*k*k*t+.191f*3*k*t*t+.162f*t*t*t),
-                .004f*3*k*k*t+.053f*3*k*t*t+.185f*t*t*t,-.015f*t*t);
+            // A generous lower elbow and an inward curve at thumb height.
+            float x=.111f*k*k*k+.209f*3*k*k*t+.181f*3*k*t*t+.152f*t*t*t;
+            float y=-.008f*3*k*k*t+.066f*3*k*t*t+.171f*t*t*t;
+            return hub+V(s*x,y,-.018f*t*t);
         }
-        Grid(Bakelite,24,32,(u,t)=>{
+        Grid(HornEnamel737,32,40,(u,t)=>{
             float a=u*Tau;
             Vector3 axis=(Axis(t+.0003f)-Axis(t-.0003f)).normalized;
             Vector3 n=Vector3.Cross(Vector3.forward,axis).normalized;
             Vector3 b=Vector3.Cross(axis,n);
-            float grip=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.58f,.74f,t));
-            float r=.023f+.0037f*grip+.0017f*grip*Mathf.Cos(t*Tau*10);
-            return Axis(t)+r*(n*Mathf.Cos(a)+b*Mathf.Sin(a)*(1+.135f*grip));
+            float grip=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.48f,.88f,t));
+            float radius=.022f-.0037f*grip+.0062f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.85f,.99f,t));
+            float pad=Mathf.Max(0,Mathf.Sin(a))*.0012f*grip*Mathf.Cos(t*Tau*9);
+            return Axis(t)+(radius+pad)*(n*Mathf.Cos(a)+b*Mathf.Sin(a)*(1+.18f*grip));
         });
         var c=Axis(1);
-        Ball(Bakelite,c,V(.033f,.035f,.036f),24);
-        var boss=c+V(.021f*s,.003f,-.014f);
-        Rod(Guard,boss,boss-V(0,0,.018f),.014f,20);
-        Rod(outer?0xa42526:Marker,boss-V(0,0,.018f),boss-V(0,0,.027f),.0105f,20);
-        if(outer)for(int k=-1;k<=1;k+=2){
-            var trim=c+V(k*.0085f,.03f,-.012f);
-            CastPanel(0x3d4448,trim,V(.014f,.024f,.025f),Quaternion.Euler(-12,0,0),.0027f);
-            for(int j=-1;j<=1;j++)Rod(Steel,trim+V(-.005f,j*.004f,-.013f),trim+V(.005f,j*.004f,-.013f),.00085f,5);
+        Ball(HornEnamel737,c,V(.0255f,.027f,.029f),32);
+        if(!outer){
+            var p=c+V(0,.001f,-.017f);
+            Rod(Guard,p,p-V(0,0,.014f),.022f,30);
+            Rod(Steel,p-V(0,0,.014f),p-V(0,0,.015f),.0201f,32);
+            Rod(0x343739,p-V(0,0,.015f),p-V(0,0,.017f),.0193f,32);
         }
         var trigger=c+V(0,-.028f,.026f);
         Box(Guard,trigger,V(.027f,.036f,.018f),Quaternion.Euler(15,0,0));

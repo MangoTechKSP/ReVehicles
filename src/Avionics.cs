@@ -260,7 +260,7 @@ internal sealed partial class Jet
             Word(499,65,"FLAPS "+((sevenFiftySeven||b767||b777||dreamliner)?(dreamliner?Boeing789.Flaps[Mathf.Clamp(Mathf.RoundToInt(indicatedFlaps*9),0,9)]:
                 (b777?Boeing777.Flaps:b767?Boeing767.Flaps:Boeing757.Flaps)[Mathf.Clamp(Mathf.RoundToInt(indicatedFlaps*6),0,6)]):
                 Mathf.RoundToInt(JetModel.FlapPosition(indicatedFlaps,true)).ToString()),Cw,2);
-            Word(499,46,indicatedSpoilers>.03f?"SPD BRK EXT":"SPD BRK DN",indicatedSpoilers>.03f?Ca:Cg,2);
+            Word(499,46,indicatedSpoilers>.03f?"SPD BRK EXT":maxPanel&&brakeRequest737==1?"SPD BRK ARM":"SPD BRK DN",indicatedSpoilers>.03f?Ca:Cg,2);
             Word(499,28,parked?"PARK BRAKE":lampsOn?"CABIN ON":"CABIN OFF",parked?Ca:Cc,2);
             if(sevenFiftySeven||b767||b777||dreamliner){
                 Word(335,176,"EICAS STATUS",Cg,2);

@@ -58,6 +58,44 @@ internal static class AircraftInput
         internal void Cancel(){this=default(Drag);}
     }
 
+    // Project a drag onto the selector's rail so that approaching from
+    // either seat, or looking across the pedestal, keeps the same detents.
+    internal struct Lever
+    {
+        internal bool Held {get;private set;}
+        internal bool Moved {get;private set;}
+        internal bool Flaps {get;private set;}
+        internal int Selected {get;private set;}
+        int revision,seat,first,count;
+        float x,y,ux,uy,step;
+        internal void Begin(bool flap,int setting,int max,int view,int station,float px,float py,float dx,float dy)
+        {
+            Cancel();
+            float length=(float)System.Math.Sqrt(dx*dx+dy*dy);
+            if(setting<0||setting>max||max<=0||station<0||station>1||
+               !(length>2)||float.IsInfinity(length)||float.IsInfinity(px+py)||float.IsNaN(px+py))return;
+            Flaps=flap;first=Selected=setting;count=max;revision=view;seat=station;
+            x=px;y=py;ux=dx/length;uy=dy/length;
+            step=System.Math.Max(10f,length/max);
+            Held=true;
+        }
+        internal bool Sample(int view,int station,float px,float py)
+        {
+            if(!Held||view!=revision||station!=seat||float.IsNaN(px+py)||float.IsInfinity(px+py)){
+                Cancel();return false;
+            }
+            float advance=(px-x)*ux+(py-y)*uy;
+            if(!Moved&&System.Math.Abs(advance)<4)return false;
+            Moved=true;
+            float v=first+advance/step;
+            if(System.Math.Abs(v-Selected)<.6f)return false;
+            int next=(int)System.Math.Round(System.Math.Max(0,System.Math.Min(count,v)));
+            if(next==Selected)return false;
+            Selected=next;return true;
+        }
+        internal void Cancel(){this=default(Lever);}
+    }
+
     internal struct Press
     {
         int button,target,revision;

@@ -37,7 +37,7 @@ internal sealed partial class Jet
         SixMainL, SixMainR, SixLowerL, SixLowerR, SixCardL, SixCardR,
         OriginalReverse, OriginalBugL, OriginalBugR, OriginalTest, SteepApproach,
         Neo19TransferL, Neo19TransferR, Neo19EcamTransfer, XlrFuelPage, Hud789L, Hud789R, HudDim789, HudManual789, HudSimple789, HudDirector789, Efis789Key, Efis789Dial, NoseCPrev, NoseCNext, ReheatC1, ReheatC2, ReheatC3, ReheatC4, TrimCForward, TrimCAuto, TrimCAft, ConcordeInstrumentDim, ConcordeFlood, ConcordeService, ConcordeAfcs, ConcordeWarningReset, MasterAcknowledge388, Key388, Panel388, Rotary388, Service388, Page388, Mode388, HoldGroundSpeed, HoldHeading, HoldAltitude,
-        Key333, Dial333, Line333, Mode333, Service333, Key777, Line777, Mode777, Dial777, Service777, DragColumn, DragThrottle, MaxFuel, MaxTrim, ConcordeTrim, ConcordeTest, ThrustRelease, NeutralC, GearTestC, LampC, MaxMode }
+        Key333, Dial333, Line333, Mode333, Service333, Key777, Line777, Mode777, Dial777, Service777, DragColumn, DragThrottle, MaxFuel, MaxTrim, ConcordeTrim, ConcordeTest, ThrustRelease, NeutralC, GearTestC, LampC, MaxMode, YokeTrim, YokeRelease }
     internal struct Switch
     {
         internal Command action;
@@ -210,7 +210,7 @@ internal sealed partial class Jet
             erCduIndex=switches.Count;
             for(int s=-1;s<=1;s+=2)
                 Hot(Command.Send,"Request ATC clearance",V(s*.302f,.039f,17.994f),V(.157f,.066f,.082f));
-        }else if(maxPanel){
+        }else if(maxPanel||original){
             var tilt=Quaternion.Euler(50,0,0);
             for(int s=-1;s<=1;s+=2){
                 var lsk=V(.302f*s,-.04f,17.967f)+tilt*V(.092f,.027f,-.041f);
@@ -267,33 +267,18 @@ internal sealed partial class Jet
             Rod(Trim,hub-shaft*.061f,hub-shaft*.054f,.054f,24);
             Rod(Bakelite,hub,hub+V(0,0,.066f),.057f,24);
             yokes[i]=Begin("Control wheel",shell,hub);
-            Rod(Bakelite,hub-V(.13f,0,0),hub+V(.13f,0,0),.023f,16);
+            Rod(HornEnamel737,hub-V(.122f,0,0),hub+V(.122f,0,0),.022f,32);
             Box(Bakelite,hub+V(0,.022f,-.016f),V(.109f,.11f,.066f));
             Box(0x51555c,hub+V(0,.018f,-.053f),V(.08f,.052f,.009f));
             if(er||six)ErChecklist(i,hub);
             else if(cl500||original)FiveYokeCard(hub);
-            else{
-                Box(0xdee0d9,hub+V(0,.051f,-.061f),V(.097f,.128f,.004f));
-                Box(Guard,hub+V(0,.114f,-.065f),V(.069f,.015f,.007f));
-                Legend(clSeries?ClModel:ng?NgModel:max8?"737-8":"737-9",hub+V(0,.094f,-.064f),.009f,Marker);
-                string[] checks={"FLAPS","GEAR","BRAKE","SPEED","TRIM","LIGHTS"};
-                for(int k=0;k<checks.Length;k++){
-                    Legend(checks[k],hub+V(-.018f,.075f-.013f*k,-.064f),.0066f,Marker);
-                    Box(0x6a7986,hub+V(.02f,.074f-.013f*k,-.064f),V(.026f,.0016f,.001f));
-                }
-                Box(0xfdc447,hub+V(.049f,-.018f,-.051f),V(.012f,.014f,.008f));
-            }
+            else Clip737(hub);
             for(int s=-1;s<=1;s+=2){
-                var c=hub+V(.162f*s,.185f,-.015f);
-                bool outer=s==(i==0?-1:1);
-                MaxGrip(s,hub,outer);
-                FlightGrip(yokes[i],hub+V(.16f*s,.088f,-.009f),V(.056f,.125f,.054f),i==0?-1:1);
-                if(outer){
-                    Legend("A/P",c+V(0,0,-.034f),.008f);
-                    Hot(Command.Disconnect,"Autopilot disconnect",c+V(.019f*s,0,-.022f),V(.087f,.086f,.081f),yokes[i]);
-                }
+                MaxGrip(s,hub,s==(i==0?-1:1));
+                FlightGrip(yokes[i],hub+V(.166f*s,.075f,-.006f),V(.052f,.117f,.056f),i==0?-1:1);
             }
             if(six)SixCardSlider(i,hub);
+            HornKeys737(i,hub);
         }
         var pivot=V(0,.115f,17.64f);
         quadrant=Begin("Thrust levers",shell,pivot);
@@ -313,6 +298,16 @@ internal sealed partial class Jet
         if(original)OriginalHandle(pivot);
         flapLever=Begin("Flap detent",shell,pivot+V(.117f,0,0));
         if(maxPanel)MaxFlapGrip(pivot+V(.117f,0,0));
+        else if(original){
+            // Raise the handle and offset it outward for clearance over the
+            // tall JT8D reverse paddles throughout the selection arc.
+            var stem=pivot+V(.117f,.123f,0);
+            var top=pivot+V(.127f,.17f,0);
+            Rod(Chrome,pivot+V(.117f,0,0),stem,.0086f,18);
+            Rod(Chrome,stem,top,.0086f,18);
+            CastPanel(Knob,top,V(.055f,.035f,.048f),Quaternion.identity,.007f);
+            Legend("FLAP",top+V(0,.018f,0),.0097f,Marker,90);
+        }
         else{
         Rod(Steel,pivot+V(.117f,0,0),pivot+V(.117f,.126f,0),.011f);
         Box(Knob,pivot+V(.117f,.135f,0),V(.058f,.033f,.049f));
@@ -331,15 +326,12 @@ internal sealed partial class Jet
         if(ng||vintage){
             for(int side=-1;side<=1;side+=2)
                 Rod(Chrome,gearAxis+V(.022f*side,0,-.067f),gearAxis+V(.025f*side,0,-.067f),.012f,10);
-            Hot(Command.Gear,"Landing gear",gearAxis-V(0,0,.067f),V(.078f,.073f,.064f),gearLever);
-        }else Hot(Command.Gear,"Landing gear",V(.017f,.154f,18.02f),V(.075f,.15f,.083f));
-        // The JT8D reverse grips sweep across the forward end of the
-        // adjacent control lanes. Limit those lanes to the actual handles.
-        Hot(Command.Spoilers,"Speedbrake",pivot+V(-.117f,.099f,0),
-            original?V(.056f,.165f,.219f):V(.065f,.19f,.27f));
-        var lane=original?V(.067f,.153f,.104f):V(.081f,.19f,.15f);
-        float height=original?.091f:.098f,reach=original?.053f:.076f;
-        Hot(Command.FlapDown,"Extend flaps",pivot+V(.117f,height,-reach),lane);
-        Hot(Command.FlapUp,"Retract flaps",pivot+V(.117f,height,reach),lane);
+        }
+        Hot(Command.Gear,"Landing gear",gearAxis-V(0,0,.067f),V(.059f,.051f,.054f),gearLever);
+        var brakeHead=pivot+V(maxPanel?-.136f:-.115f,maxPanel?.161f:.145f,0);
+        Hot(Command.Spoilers,"Speedbrake",brakeHead,V(.046f,.046f,.054f),brakeLever);
+        var flapHead=pivot+V(maxPanel?.137f:original?.127f:.117f,maxPanel?.163f:original?.17f:.135f,0);
+        Hot(Command.FlapDown,"Extend flaps",flapHead-V(0,0,.013f),V(.055f,.047f,.026f),flapLever);
+        Hot(Command.FlapUp,"Retract flaps",flapHead+V(0,0,.013f),V(.055f,.047f,.026f),flapLever);
     }
 }

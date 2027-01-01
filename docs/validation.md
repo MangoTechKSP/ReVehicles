@@ -1,5 +1,13 @@
 # Flight readiness
 
+## 0.1.2-alpha.8 - 737 control wheels and pedestal
+
+See the [control wheel guide](737-wheel.md) and [pending flight tests](flight-acceptance.md). The results below use Unity 2019.4 and the KSP 1.12.5 assemblies. They do not cover a live KSP flight, physical controller, actual map view or live add-on installation.
+
+- Across the ten 737 variants, all 1,080 moving-control selections passed. Each aircraft received 108 rays over nine poses. The centre flap, brake and gear controls were tested from both seats. Wheel trim and disconnect were tested from their own seats. The trim caps deflected by more than 20 degrees and the disconnect moved more than 4 mm.
+- Across 32 types, Unity verified 2,709 eligible centres at three screen ratios and 624 steering and power grip rays. MAX 8 and 9 each exposed 74 controls. The suite repeated the MAX mode panel and Concorde checks. Six aircraft passed camera and input-release checks.
+- Managed tests checked opposite drag directions, gate hysteresis, seat and focus cancellation, arming on the ground, delayed idle after touchdown, reverse wheel motion, go-around cancellation, 900ER flaps-up limiting, slide interlocks and invalid speed samples. Flight dynamics, guidance, provider, editor and repeat packaging checks passed.
+
 ## 0.1.2-alpha.7 - 737 MAX flight controls
 
 See the [illustrated guide](max-controls.md) and [flight acceptance sheet](flight-acceptance.md). The plugin built against KSP 1.12.5. The simulator, controller hardware, live add-ons and GPU frame times have not been verified.

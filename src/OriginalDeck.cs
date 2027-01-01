@@ -51,7 +51,7 @@ internal sealed partial class Jet
         }
         originalReverseKey=switches.Count;
         Hot(Command.OriginalReverse,"Reverse thrust | both JT8D levers",joint+V(0,.064f,.053f),
-            V(.165f,.043f,.043f),quadrant);
+            V(.145f,.032f,.032f),quadrant);
         OriginalReverseLever(originalReverseExtension);
     }
     void OriginalReverseLever(float extension)

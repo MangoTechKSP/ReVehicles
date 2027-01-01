@@ -19,6 +19,8 @@ internal static class RVText
         {"Pull past 40% for manual override","操纵量超过 40% 可接手驾驶"},
         {"Select the pilot seat for this control","请先坐到对应驾驶座"},
         {"MCP","看自动驾驶面板"},
+        {"Paired pitch trim","联动俯仰配平开关"},
+        {" | Drag to set "," | 拖动选挡 "},
         {"A/T ARM","预位或断开自动油门"},
         {"A/P disengage bar","自动驾驶脱开杆"},
         {"IAS / Mach changeover","切换空速和马赫数"},

@@ -4,7 +4,7 @@
 
 **[Download an install ZIP from Releases](https://github.com/MangoTechKSP/ReVehicles/releases)**. Choose the attached `ReVehicles-*.zip`. Extract it beside `KSP_x64.exe` to merge `GameData`. If you are already in `GameData`, copy only the `ReVehicles` folder. GitHub's automatic source archives do not contain the built plugin.
 
-**[0.1.2 Alpha 7 engineering preview](https://github.com/MangoTechKSP/ReVehicles/releases/tag/v0.1.2-alpha.7)** adds [737 MAX mode controls, dual EFIS and throttle disconnects](docs/max-controls.md). See also [Concorde power controls, instruments and lighting](docs/concorde-controls.md). Read [how to fly from either pilot seat](docs/flight-controls.md) for the rest of the fleet. KSP 1.12.5 flight verification is pending. Use a separate sandbox save. See the [flight checklist](docs/flight-acceptance.md) and [Concorde engine installation](docs/concorde-powerplant.md).
+**[0.1.2 Alpha 8 engineering preview](https://github.com/MangoTechKSP/ReVehicles/releases/tag/v0.1.2-alpha.8)** adds [control wheels and pedestal controls for all ten 737 variants](docs/737-wheel.md). See also [737 MAX mode controls](docs/max-controls.md) and [Concorde power controls, instruments and lighting](docs/concorde-controls.md). Read [how to fly from either pilot seat](docs/flight-controls.md) for the rest of the fleet. KSP 1.12.5 flight verification is pending. Use a separate sandbox save. See the [flight checklist](docs/flight-acceptance.md) and [Concorde engine installation](docs/concorde-powerplant.md).
 
 | Task | Controls in the engineering preview |
 |---|---|

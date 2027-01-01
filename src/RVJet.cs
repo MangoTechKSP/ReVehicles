@@ -450,7 +450,12 @@ public sealed partial class RVJet : ModuleCommand
         if(retract||(!contact&&!vessel.Landed&&!open&&door==0))retract=!retract;
     }
     [KSPEvent(guiActive = true, guiName = "Toggle speed brakes")]
-    public void SpeedBrakes() { if(!WingSlides)spoilers=!spoilers; }
+    public void SpeedBrakes()
+    {
+        if(WingSlides)return;
+        if(Has737)SetSpeedGate737(SpeedGate737==0?(loadedMains!=0?3:2):0);
+        else spoilers=!spoilers;
+    }
     [KSPEvent(guiActive = true, guiName = "Extend flaps")]
     public void Extend() => SelectFlapDetent(Math.Min(IsConcorde?0:Is787?Boeing789.LastFlap:IsJumbo||IsTwinBoeing?6:airbus?4:8,detent+1));
     [KSPEvent(guiActive = true, guiName = "Retract flaps")]
@@ -527,7 +532,7 @@ public sealed partial class RVJet : ModuleCommand
         if (GUILayout.Button((RVText.Chinese?"起落架 ":"Gear ") + gear.ToString("P0"))) Gear();
         if(aircraft==Airliner.A318&&GUILayout.Button(RVText.T("STEEP APPR | ")+RVText.T(steepStatus)))ToggleSteep();
         if(!IsConcorde){
-        string brakeSetting=steep.Selected?(spoilers?"FULL":"RETRACT"):spoiler.ToString("P0");
+        string brakeSetting=Has737?GateName737+" "+spoiler.ToString("P0"):steep.Selected?(spoilers?"FULL":"RETRACT"):spoiler.ToString("P0");
         if (GUILayout.Button((RVText.Chinese?"减速板 ":"Speed brakes ") + brakeSetting)) SpeedBrakes();
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("-")) RetractFlaps();
@@ -607,6 +612,10 @@ public sealed partial class RVJet : ModuleCommand
             if(airframe.cl400)airframe.FourSkidPose(fourCompression);
             if(CabinDimmable)airframe.SetCabinLevel(fourCabinLevel*.01f);
             if(airframe.er)airframe.ErSkidPose(erSkidExtension,erSkidCompression);
+            if(Has737){
+                airframe.gearRequest737=retract?0:1;
+                airframe.brakeRequest737=SpeedGate737;
+            }
             airframe.FlapSelector=detent;
             if(!ThrottleManaged)airframe.leverThrust=vessel.ctrlState.mainThrottle;
             if(airframe.jumbo)QuadSignals(airframe);
@@ -844,7 +853,7 @@ public sealed partial class RVJet : ModuleCommand
             steepWasSelected=steep.Selected||steep.Ground;
             steepStatus=steep.Cue.Length==0?steep.Status:steep.Cue;
         }
-        float brakeTarget=ordinary?1:0;
+        float brakeTarget=Has737?SpoilerTarget737(reverse.Active?0:throttle,dt):ordinary?1:0;
         if(aircraft==Airliner.B763&&ordinary)
             brakeTarget=Boeing767.SpeedBrakeLimit(cas757,(float)vessel.GetTotalMass(),flap,loadedMains==3);
         spoiler=JetModel.Approach(spoiler,brakeTarget,dt,steep.Ground?.55f:1.4f);
@@ -1075,7 +1084,7 @@ public sealed partial class RVJet : ModuleCommand
         if(!IsConcorde||axle77w!=2)grounded |= !support || (deck && deck.vessel && deck.vessel.LandedOrSplashed);
         float angle = Is388?Airbus380.Steer(group,axle77w,steering,local.magnitude):group>=0?JumboModel.Steer(group,steering,local.magnitude):axle77w>=0?steering:JetModel.Steering(steering, local.magnitude);
         Vector3 ahead = Vector3.ProjectOnPlane(Quaternion.AngleAxis(angle, hit.normal) * f, hit.normal).normalized;
-        if((group>0||IsConcorde||UsesTwinJet||IsMax||aircraft==Airliner.B732||aircraft==Airliner.A318||aircraft==Airliner.A321Xlr)&&x!=0){
+        if((group>0||IsConcorde||UsesTwinJet||Has737||aircraft==Airliner.A318||aircraft==Airliner.A321Xlr)&&x!=0){
             loadedMains|=x<0?1:2;
             float rolling=Vector3.Dot(local,ahead);
             runwaySpeed=Mathf.Max(runwaySpeed,Mathf.Abs(rolling));

@@ -355,6 +355,49 @@ internal static class JetModel
         gross>0&&dt>0?gross*(type==Airliner.B732?.021f:FuelKgPerKnSecond)*dt/5:0;
     // Keep the paired MAX throttle separate from the two start levers.
     // N1 remains normalized to match the original fleet power curve.
+    internal static bool Is737(Airliner id)=>IsMax(id)||IsNg(id)||Vintage(id);
+    internal struct LandingSpoilers
+    {
+        internal bool Deployed {get;private set;}
+        bool approach;
+        float offGround,rollout;
+        internal void Reset(){this=default(LandingSpoilers);}
+        internal float Step(ref int gate,int mains,bool strut,float forward,float power,
+            bool gearDown,bool blocked,float dt,bool limitFull)
+        {
+            if(blocked||gate<0||gate>3){
+                gate=0;Reset();return 0;
+            }
+            if(!gearDown){approach=false;offGround=rollout=0;}
+            bool valid=power>=0&&power<=1&&dt>0&&dt<.2f;
+            // Model a fresh arrival. Arming beside a gate or during taxi
+            // must not dump lift merely because the wheels are loaded.
+            if(gearDown&&valid&&!strut&&mains==0){
+                offGround+=dt;
+                if(offGround>.75f){approach=true;rollout=0;}
+            }else offGround=0;
+            if(gate==1&&approach&&valid&&gearDown&&power<=.035f){
+                bool spin=mains==3&&forward>60/1.9438445f&&forward<float.PositiveInfinity;
+                if(spin||strut&&mains!=0&&forward>0&&forward<float.PositiveInfinity){
+                    Deployed=true;gate=3;approach=false;
+                }
+            }
+            if(Deployed&&gate!=3)Deployed=false;
+            if(Deployed&&(power>.13f||!gearDown||offGround>.75f)){
+                gate=0;Reset();return 0;
+            }
+            if(approach&&strut&&mains!=0){
+                // The pilot can bring power back just after main-wheel
+                // contact. Do not leave the arrival condition set into taxi.
+                if(valid)rollout+=dt;
+                if(!valid||rollout>=2.5f||forward<8||power>.6f)approach=false;
+            }
+            if(gate<2)return 0;
+            // A single aerodynamic channel represents the flight and
+            // ground spoiler banks. Only a loaded main permits full lift dump.
+            return gate==3&&gearDown&&mains!=0&&!limitFull?1f:.66f;
+        }
+    }
     internal static bool IsMax(Airliner type)=>type==Airliner.Max9||type==Airliner.Max8;
     internal const float MaxEngineArm=5.03f;
     internal static float MaxEngineStep(ref float rpm,bool run,float demand,float density,float dt,Airliner type)

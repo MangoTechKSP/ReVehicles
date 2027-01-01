@@ -1,5 +1,13 @@
 # Change log
 
+## 0.1.2-alpha.8 - 737 control wheels and pedestal
+
+- Rework control wheels across the 737 family with paired trim switches, moving disconnect buttons, revised horn contours, dark enamel and checklist clips. Distinguish the yoke disconnect from the button on the mode panel.
+- Follow the moving flap, speedbrake and gear grips with the pointer. Drag along the projected gate from either pilot seat. Lever position shows the command while the surfaces and gear follow their own travel.
+- Improve clearance between the JT8D reverse handles and the raised flap grip. Route the 737-200 tower request to both CDU 6R keys.
+- Add an armed landing speedbrake, flight and ground limits, go-around cancellation and reverse power handling. The 900ER keeps a lower limit with flaps stowed.
+- Add English and Chinese tutorial text and an [illustrated control guide](docs/737-wheel.md).
+
 ## 0.1.2-alpha.7 - 737 MAX flight controls
 
 - Replace the six broad MCP click areas with 17 individually controlled selectors, switches and buttons. Add eight EFIS controls per pilot, two moving autothrottle disconnects and a seated view of the mode panel.

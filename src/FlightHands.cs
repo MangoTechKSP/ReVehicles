@@ -4,6 +4,7 @@ public sealed partial class RVJet
 {
     AircraftInput.Press pointerPress;
     AircraftInput.Drag grip;
+    AircraftInput.Lever selector;
     readonly FlightCtrlState handFlight=new FlightCtrlState();
 
     bool CanDrag(AircraftInput.Grip kind,int station)
@@ -18,7 +19,7 @@ public sealed partial class RVJet
                 !InputLockManager.IsLocked(ControlTypes.THROTTLE|ControlTypes.THROTTLE_CUT_MAX)&&
                 !GameSettings.THROTTLE_CUTOFF.GetKey(false)&&!GameSettings.THROTTLE_FULL.GetKey(false)&&
                 !GameSettings.THROTTLE_UP.GetKey(false)&&!GameSettings.THROTTLE_DOWN.GetKey(false);
-    void CancelPointer(){grip.Cancel();pointerPress.Cancel();}
+    void CancelPointer(){selector.Cancel();grip.Cancel();pointerPress.Cancel();}
     void PauseFlightControls()
     {
         CancelPointer();

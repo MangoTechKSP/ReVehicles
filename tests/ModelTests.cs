@@ -451,6 +451,34 @@ internal static class ModelTests
         CheckConcorde();
         CheckConcordeServices();
         CheckConcordeAfcs();
+        {
+            var brake=new JetModel.LandingSpoilers();
+            int gate=1;
+            for(int n=0;n<60;n++)
+                Check(brake.Step(ref gate,3,true,5,0,true,false,.02f,false)==0,"no taxi deployment");
+            for(int n=0;n<45;n++)brake.Step(ref gate,0,false,float.PositiveInfinity,0,true,false,.02f,false);
+            Check(brake.Step(ref gate,0,true,46,0,true,false,.02f,false)==0,"nose alone");
+            Check(brake.Step(ref gate,3,true,46,0,true,false,.02f,false)==1&&brake.Deployed&&gate==3,"armed lift dump");
+            Check(brake.Step(ref gate,3,true,25,.23f,true,false,.02f,false)==0&&!brake.Deployed&&gate==0,"automatic stow on power");
+            gate=2;
+            Check(brake.Step(ref gate,0,false,0,0,true,false,.02f,false)==.66f,"flight detent");
+            gate=3;
+            Check(brake.Step(ref gate,0,false,0,0,true,false,.02f,false)==.66f,"ground panels locked in flight");
+            Check(brake.Step(ref gate,3,true,54,0,true,false,.02f,true)==.66f,"no-flap 9ER limit");
+            Check(brake.Step(ref gate,3,true,54,0,true,true,.02f,false)==0&&gate==0,"slide interlock");
+            gate=1;
+            for(int n=0;n<50;n++)brake.Step(ref gate,0,false,0,.25f,true,false,.02f,false);
+            Check(brake.Step(ref gate,3,true,48,.1f,true,false,.02f,false)==0,"thrust above idle");
+            Check(brake.Step(ref gate,3,true,47,0,true,false,.02f,false)==1,"idle just after wheel contact");
+            Check(brake.Step(ref gate,3,true,43,0,true,false,.02f,false)==1,"hold during reverse");
+            Check(brake.Step(ref gate,0,false,0,.6f,false,false,.02f,false)==0&&gate==0,"go around");
+            foreach(float v in new[]{float.NaN,float.PositiveInfinity,-8f}){
+                var warm=new JetModel.LandingSpoilers();
+                gate=1;
+                for(int n=0;n<60;n++)warm.Step(ref gate,0,false,0,0,true,false,.02f,false);
+                Check(warm.Step(ref gate,3,true,v,0,true,false,.02f,false)==0,"invalid or reverse wheel speed");
+            }
+        }
         foreach(float wheel in new[]{-25f,0f,11f,17.9f,20f,float.NaN,float.PositiveInfinity}){
             var buckets=new JetModel.OriginalReverse();
             float roll=JetModel.SlowestMain(JetModel.SlowestMain(float.PositiveInfinity,wheel),28);

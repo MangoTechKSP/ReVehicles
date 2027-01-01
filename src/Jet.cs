@@ -255,7 +255,7 @@ internal sealed partial class Jet
         m.color=new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
         bool metal=rgb==Al||rgb==Steel;
         m.SetFloat("_Metallic",rgb==InletMetal?.39f:metal?.54f:.04f);
-        m.SetFloat("_Glossiness",rgb==InletMetal?.61f:metal||rgb==Glass?.76f:rgb==White||rgb==Navy||rgb>0xffffff?.51f:.23f);
+        m.SetFloat("_Glossiness",rgb==HornEnamel737?.68f:rgb==InletMetal?.61f:metal||rgb==Glass?.76f:rgb==White||rgb==Navy||rgb>0xffffff?.51f:.23f);
         if(rgb==0xe8e9ea||rgb==0xdbe1e6||rgb==0xd8dce1||rgb==0x203248||rgb==0x343a41||rgb==0x4e5966){
             m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",m.color*(rgb==0x203248?.26f:.17f));
         }

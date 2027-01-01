@@ -110,6 +110,23 @@ static class InputTests
         new RVJet().CheckPilotInput();
         var jet=new RVJet();
         var key=new RVCameraKey{Owner=jet};
+        var handle=new AircraftInput.Lever();
+        foreach(float axis in new[]{-1f,1f}){
+            handle.Begin(true,0,8,4,0,300,400,axis*144,0);
+            Check(!handle.Sample(4,0,300,430)&&!handle.Moved,"off-axis pointer cannot select a gate");
+            for(int i=1;i<=8;i++){
+                Check(handle.Sample(4,0,300+axis*18*i,400)&&handle.Selected==i,"nine flap detents");
+                Check(!handle.Sample(4,0,300+axis*18*i-axis*9,400),"flap hysteresis");
+            }
+            Check(handle.Sample(4,0,300,400)&&handle.Selected==0,"flap return");
+            Check(!handle.Sample(4,1,300,400)&&!handle.Held,"change seat cancels drag");
+        }
+        handle.Begin(false,1,3,6,1,180,120,0,90);
+        Check(handle.Sample(6,1,180,179)&&handle.Selected==3,"speed brake full");
+        Check(!handle.Sample(7,1,180,122)&&!handle.Held,"camera revision cancels speed brake");
+        handle.Begin(true,0,8,4,0,300,400,0,0);
+        Check(!handle.Held,"edge-on selector rail");
+        Console.WriteLine("PASS opposing selector views, detents, hysteresis and cancellation");
         var knob=new AircraftInput.Press();
         knob.Begin(1,14,5,30,30,12);
         Check(!knob.Due(12.3f)&&knob.Repeat(1,14,5,12.4f)&&!knob.Due(12.41f),"hold threshold");

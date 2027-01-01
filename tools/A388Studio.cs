@@ -293,6 +293,7 @@ public static partial class Studio
                 Altitude=15997,Radio=14521,Heading=244,Pitch=1.5f,SelSpeed=276,SelAlt=15997,SelHdg=244,
                 Command=true,Ambient=.83f},0,true);
         }
+        if(JetModel.Is737(type))Check737Hands(jet,type,eye);
         if(jet.maxPanel)CheckMaxLevers(jet,type,eye);
         if(jet.concorde)CheckOlympus(jet);
         CheckPilotInput(jet,type,eye);
@@ -478,6 +479,77 @@ public static partial class Studio
         Debug.Log("RVTEST Concorde wing lights "+cases+" masks and motion with simulated cloud submission");
         Debug.Log("RVTEST Olympus 16 individual masks and "+hits+" actuator selections");
         Pose(0,0,0,0,false);
+    }
+
+    static void Check737Hands(Jet jet,Airliner type,Vector3 eye)
+    {
+        var w=JetModel.WingResponse.Parked(type);
+        var a=jet.switches;
+        var column=new Vector3(-.52f,.195f,17.79f);
+        var close=new Vector3(-.522f,.282f,17.35f);
+        var stand=new Vector3(-.028f,.79f,17.36f);
+        var gates=new Vector3(0,.195f,17.623f);
+        int successful=0,attempts=0;
+        void Move(int flap,int brake,int gear,float roll=0,float pitch=0){
+            jet.brakeRequest737=brake;jet.FlapSelector=flap;jet.gearRequest737=gear;
+            jet.Pose(roll,pitch,0,0,0,0,1,0,w,.02f);
+        }
+        void Pick(Jet.Command action,int channel,int slot)
+        {
+            int i=a.FindIndex(k=>k.action==action&&k.channel==channel);
+            if(i<0||!a[i].moving)throw new Exception(type+" missing 737 "+action);
+            bool reached=false;
+            for(int seat=0;seat<2;seat++){
+                if((action==Jet.Command.YokeTrim||action==Jet.Command.YokeRelease)&&channel!=seat)continue;
+                float range=2.45f;
+                var from=DeckStation.Eye(type,seat);
+                var ray=new Ray(from,a[i].Center-from);
+                if(jet.PickDeckDoor(ray,range,out var distance))range=distance;
+                int hit=FlightDeckPointer.Pick(jet,ray,ref range);
+                attempts++;
+                if(hit==i){reached=true;successful++;}
+                else Debug.Log("RV737BLOCK "+type+" "+action+" "+channel+" "+slot+" seat "+seat+" by "+(hit<0?"none":a[hit].name));
+            }
+            if(!reached)throw new Exception(type+" 737 "+action+" "+channel+" "+slot+" unreachable");
+        }
+        jet.leverThrust=0;
+        Move(0,0,1);
+        if(jet.maxPanel){
+            jet.MaxRadioFeet=7000;jet.MaxCas=247;jet.MaxMach=.47f;
+            jet.maxModes.Knots=251;jet.maxModes.Heading=246;jet.maxModes.Altitude=16000;
+            jet.DrawInstruments(142,4876,.2f,1.5f,0,244,142,4876,244,true,.74f,120900);
+        }
+        prefix="Yoke-";Shot(type.ToString(),close,column,42);
+        prefix="Gate-clean-";Shot(type.ToString(),stand,gates,47);
+        var rocker=jet.root.GetComponentsInChildren<Transform>(true).Single(t=>t.name=="737 coupled thumb switches 0");
+        var disc=jet.root.GetComponentsInChildren<Transform>(true).Single(t=>t.name=="737 disconnect 0");
+        var rest=disc.localPosition;
+        jet.Thumb737(0,1);jet.Thumb737(0,0);Move(0,0,1);
+        if(Quaternion.Angle(rocker.localRotation,Quaternion.identity)<20||
+           Vector3.Distance(rest,disc.localPosition)<.004f)throw new Exception("737 thumb travel "+type);
+        prefix="Yoke-thumb-";
+        Shot(type.ToString(),new Vector3(-.59f,.365f,17.54f),new Vector3(-.67f,.282f,17.79f),37);
+        Move(5,1,0,.41f,.24f);
+        prefix="Yoke-bank-";Shot(type.ToString(),eye,column,45);
+        Move(8,3,1);
+        prefix="Gate-landing-";Shot(type.ToString(),stand,gates,47);
+        for(int n=0;n<=8;n++){
+            jet.leverThrust=(n%3)*.5f;
+            Move(n,n%4,n%2,Mathf.Lerp(-.9f,.9f,n/8f),Mathf.Cos(n*.83f)*.95f);
+            Pick(Jet.Command.FlapUp,0,n);
+            Pick(Jet.Command.FlapDown,0,n);
+            Pick(Jet.Command.Spoilers,0,n);
+            Pick(Jet.Command.Gear,0,n);
+            for(int station=0;station<2;station++){
+                Pick(Jet.Command.YokeTrim,station,n);
+                Pick(Jet.Command.YokeRelease,station,n);
+            }
+        }
+        if(successful!=attempts)throw new Exception(type+" incomplete 737 grip coverage");
+        Debug.Log($"RVTEST 737 quadrant {type} {successful}/{attempts} rays including trim and disconnect");
+        Move(0,0,1);
+        jet.gearRequest737=jet.brakeRequest737=jet.FlapSelector=-1;
+        jet.leverThrust=0;
     }
 
     static void CheckMaxLevers(Jet jet,Airliner type,Vector3 eye)
