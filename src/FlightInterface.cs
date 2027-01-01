@@ -138,6 +138,7 @@ public sealed partial class RVJet
     public void ToggleBeacon()=>redBeacon=!redBeacon;
     void Act(Jet.Command action,int sign,int channel=0)
     {
+        if(Is333&&Airframe.Find(model,out var wide)&&Act333(wide,action,sign,channel))return;
         if(Is388&&Airframe.Find(model,out var superjumbo)&&Act388(superjumbo,action,sign,channel))return;
         switch(action){
             case Jet.Command.XlrFuelPage:
@@ -686,7 +687,7 @@ public sealed partial class RVJet
         }
         if(label==null){pressedButton=-1;return;}
         int channel=target>=0&&target<jet.switches.Count?jet.switches[target].channel:0;
-        bool dial=action==Jet.Command.Efis789Dial||action==Jet.Command.HudDim789||action==Jet.Command.Rotary388||action==Jet.Command.Neo19EcamTransfer||action==Jet.Command.OriginalBugL||action==Jet.Command.OriginalBugR||
+        bool dial=action==Jet.Command.Dial333||action==Jet.Command.Efis789Dial||action==Jet.Command.HudDim789||action==Jet.Command.Rotary388||action==Jet.Command.Neo19EcamTransfer||action==Jet.Command.OriginalBugL||action==Jet.Command.OriginalBugR||
             action==Jet.Command.SixCardL||action==Jet.Command.SixCardR||
             action==Jet.Command.SixMainL||action==Jet.Command.SixMainR||
             action==Jet.Command.SixLowerL||action==Jet.Command.SixLowerR||

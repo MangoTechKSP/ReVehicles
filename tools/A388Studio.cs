@@ -257,7 +257,8 @@ public static partial class Studio
     {
         jet.ConfigureView(true);
         jet.equivalentKnots=227;
-        if(jet.sevenFiftySeven||jet.b767||jet.b777||jet.dreamliner){
+        if(jet.a333)jet.services333.Step(3,3,false,true,16000);
+        if(jet.a333||jet.sevenFiftySeven||jet.b767||jet.b777||jet.dreamliner){
             jet.N1757[0]=.74f;jet.N1757[1]=.73f;
             jet.FuelFlow757[0]=1685;jet.FuelFlow757[1]=1640;
         }

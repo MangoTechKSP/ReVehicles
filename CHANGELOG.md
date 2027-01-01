@@ -1,5 +1,13 @@
 # Change log
 
+## 0.1.2-alpha.2 - A330-300 pilot stations and overhead
+
+- Build a new FCU with target capture, a climb limit, two AP selectors and independent manual throttle selection.
+- Equip both pilots with pressure, display reference, format, scale and stopwatch controls. Add twin MCDUs with a shared flight entry, independent scratchpads and six-digit VHF transfers.
+- Model APU startup, auxiliary fuel draw, electrical generation, bleed air, cabin pressure, hydraulic availability, pump redundancy, crossfeed and guarded engine isolation. Show the selected systems on the lower ECAM.
+- Separate the reverse control from the moving sidestick and give the pedestal fixed horizontal controls. Keep the display layers on one shared texture.
+- Correct the A380 stowage count in the overview. See the [A330 guide](docs/A330-300.md) for the supported functions and remaining simulation limits.
+
 ## 0.1.2-alpha.1 - Flight deck finishes and Dreamliner guidance
 
 - Raised the 757 and 767 glareshields clear of the upper displays. Connected target capture keys and shared annunciators to the simulated flight state.

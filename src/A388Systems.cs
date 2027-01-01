@@ -1,11 +1,10 @@
 using System;
 using System.Globalization;
 
-// Reduced-order flight-deck services. No Unity objects, keyboard polling or
-// system clock. The flight controller owns one instance for the entire part.
-internal sealed class DeckSystems388
+// Independent entry and display settings for the two pilots. This has no
+// hydraulic, electrical, airframe or engine assumptions.
+internal abstract class AirbusFlightEntry
 {
-    internal static readonly string[] PageNames={"ENG","BLEED","PRESS","ELEC AC","ELEC DC","HYD","FUEL","AIR","DOOR","WHEEL","F/CTL","STS","CRUISE","APU","COND"};
     internal static readonly string[] Shortcuts={"INIT","F-PLN","PERF","POS","FCU"};
     internal static readonly string[] Rows={"QWERTYUIOP","ASDFGHJKL","ZXCVBNM"};
     internal static readonly int[] Ranges={10,20,40,80,160,320,640};
@@ -28,12 +27,59 @@ internal sealed class DeckSystems388
     }
 
     internal readonly Station[] Pilot={new Station(),new Station()};
+    internal readonly string[] Route={"","",""};
+    // Returns 1 for a VHF transfer and 2..4 for explicit FCU backup entries.
+    internal int Key(int channel,bool active,out int value)
+    {
+        int key=channel%128;
+        var s=Pilot[channel/128];
+        value=0;s.Error="";
+        if(key>=64){
+            int n=key-64;
+            if(n==9)s.Radio="";
+            else if(n==11){
+                if(s.Radio.Length!=6||!int.TryParse(s.Radio,out value)||value<118000||value>136975||value%25!=0)
+                    s.Error="VHF FORMAT";
+                else{s.Radio="";return 1;}
+            }else if(s.Radio.Length<6)s.Radio+=(n==10?0:n+1).ToString(CultureInfo.InvariantCulture);
+            return 0;
+        }
+        if(key>=40){s.ChangePage(key-40);return 0;}
+        if(key==39){s.Next(1);return 0;}
+        if(key==37){if(s.Input.Length>0)s.Input=s.Input.Substring(0,s.Input.Length-1);return 0;}
+        if(key<37){
+            if(s.Input.Length<8)s.Input+=key<26?(char)('A'+key):key<36?(char)('0'+key-26):'.';
+            return 0;
+        }
+        if(s.Page==0){
+            if(s.Input.Length==0||s.Input.Contains(".")||s.Field>0&&(s.Input.Length!=4||!Letters(s.Input)))
+                s.Error="FORMAT ERROR";
+            else{Route[s.Field]=s.Input;s.Next(1);}
+        }else if(s.Page==4){
+            if(!active)s.Error="AP OFF";
+            else if(!int.TryParse(s.Input,out value)||(s.Field==0?(value<50||value>600):s.Field==1?value>359:value<150||value>41000))
+                s.Error="OUT OF RANGE";
+            else{s.Input="";return 2+s.Field;}
+        }else s.Error="READ ONLY";
+        return 0;
+    }
+    static bool Letters(string value){
+        foreach(char c in value)if(c<'A'||c>'Z')return false;
+        return true;
+    }
+}
+
+
+// Reduced-order flight-deck services. No Unity objects, keyboard polling or
+// system clock. The flight controller owns one instance for the entire part.
+internal sealed class DeckSystems388 : AirbusFlightEntry
+{
+    internal static readonly string[] PageNames={"ENG","BLEED","PRESS","ELEC AC","ELEC DC","HYD","FUEL","AIR","DOOR","WHEEL","F/CTL","STS","CRUISE","APU","COND"};
     internal int Page=10,Ap=1;
     internal readonly bool[] Table=new bool[2];
     internal bool AutoThrust=true,Check,Config,Ground,Test,Accepted=false;
     internal float Clock,AuxSpeed,CabinAltitude,Green,Yellow;
     internal readonly int[] Lighting={4,5,7};
-    internal readonly string[] Route={"","",""};
     internal readonly bool[] Light=new bool[9];
     internal readonly bool[] On=new bool[64];
     internal int Running,Generators,Bleeds,FireMask;
@@ -118,44 +164,5 @@ internal sealed class DeckSystems388
         if(channel>=4&&channel<=6){
             int k=channel-4;Lighting[k]=Math.Max(0,Math.Min(10,Lighting[k]+sign));
         }else Pilot[channel>=8&&channel<16?(channel-8)/4:channel%2].Rotate(channel,sign);
-    }
-    // Returns 1 for a VHF transfer and 2..4 for explicit FCU backup entries.
-    internal int Key(int channel,bool active,out int value)
-    {
-        int key=channel%128;
-        var s=Pilot[channel/128];
-        value=0;s.Error="";
-        if(key>=64){
-            int n=key-64;
-            if(n==9)s.Radio="";
-            else if(n==11){
-                if(s.Radio.Length!=6||!int.TryParse(s.Radio,out value)||value<118000||value>136975||value%25!=0)
-                    s.Error="VHF FORMAT";
-                else{s.Radio="";return 1;}
-            }else if(s.Radio.Length<6)s.Radio+=(n==10?0:n+1).ToString(CultureInfo.InvariantCulture);
-            return 0;
-        }
-        if(key>=40){s.ChangePage(key-40);return 0;}
-        if(key==39){s.Next(1);return 0;}
-        if(key==37){if(s.Input.Length>0)s.Input=s.Input.Substring(0,s.Input.Length-1);return 0;}
-        if(key<37){
-            if(s.Input.Length<8)s.Input+=key<26?(char)('A'+key):key<36?(char)('0'+key-26):'.';
-            return 0;
-        }
-        if(s.Page==0){
-            if(s.Input.Length==0||s.Input.Contains(".")||s.Field>0&&(s.Input.Length!=4||!Letters(s.Input)))
-                s.Error="FORMAT ERROR";
-            else{Route[s.Field]=s.Input;s.Next(1);}
-        }else if(s.Page==4){
-            if(!active)s.Error="AP OFF";
-            else if(!int.TryParse(s.Input,out value)||(s.Field==0?(value<50||value>600):s.Field==1?value>359:value<150||value>41000))
-                s.Error="OUT OF RANGE";
-            else{s.Input="";return 2+s.Field;}
-        }else s.Error="READ ONLY";
-        return 0;
-    }
-    static bool Letters(string value){
-        foreach(char c in value)if(c<'A'||c>'Z')return false;
-        return true;
     }
 }

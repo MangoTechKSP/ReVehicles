@@ -4,6 +4,71 @@ using UnityEngine;
 
 public static partial class Studio
 {
+    static void CheckDesk333(Jet jet)
+    {
+        var s=jet.avionics333;
+        int count=0;
+        int Type(int k,int seat=0,bool active=true){
+            int code=s.Key(k+seat*128,active,out int value);
+            return code*1000000+value;
+        }
+        Type(11);Type(14,1);s.Line(10);
+        if(s.Pilot[0].Input!=""||s.Pilot[1].Input!="O")throw new Exception("A330 CLR scratchpad");
+        s.Line(22);s.Line(9);s.Line(23);
+        if(s.Pilot[0].Page!=3||s.Pilot[1].Page!=4)throw new Exception("A330 LSK shortcuts");
+        s.Line(3);s.Line(15);
+        foreach(char c in "RV")Type(c-'A');
+        Type(29);Type(29);Type(26);Type(38);
+        if(s.Route[0]!="RV330"||s.Pilot[1].Input!=""||s.Pilot[0].Field!=1)
+            throw new Exception("A330 INIT");
+        Type(44,1);Type(28,1);Type(31,1);Type(26,1);
+        if(Type(38,1,false)!=0||s.Pilot[1].Error!="AP OFF"||Type(38,1)!=2000250)
+            throw new Exception("A330 FCU transfer");
+        foreach(int k in new[]{0,1,10,8,10,10})Type(64+k);
+        if(Type(75)!=1120900)throw new Exception("A330 VHF entry");
+        s.Route[0]="";
+        s.Pilot[1].ChangePage(0);
+        s.Pilot[0].ChangePage(0);
+        s.Pilot[1].Rotate(17,1);
+        if(s.Pilot[1].Range!=3||s.Pilot[0].Range!=2)throw new Exception("A330 independent map scale");
+        var eyes=new[]{new Vector3(-.727f,Airbus333.Floor(Airbus333Seats.PilotZ)+1.59f,Airbus333Seats.PilotZ),
+            new Vector3(.727f,Airbus333.Floor(Airbus333Seats.PilotZ)+1.59f,Airbus333Seats.PilotZ),
+            new Vector3(0,1.08f,27.92f),new Vector3(0,1.10f,27.47f)};
+        foreach(var button in jet.switches){
+            bool found=false;
+            foreach(var eye in eyes){
+                if(found)break;
+                for(int j=-1;j<=1&&!found;j++)
+                for(int k=-1;k<=1&&!found;k++)
+                for(int z=-1;z<=1&&!found;z++){
+                    var target=button.Center+Vector3.Scale(button.half,new Vector3(j,k,z))*.76f;
+                    var ray=new Ray(eye,target-eye);
+                    float nearest=2.4f;
+                    foreach(var item in jet.switches){
+                        var box=new Bounds(item.Center,item.half*2);
+                        if(box.IntersectRay(ray,out float d)&&d>=0&&d<nearest){
+                            nearest=d;found=item.Center==button.Center&&item.action==button.action&&item.channel==button.channel;
+                        }
+                    }
+                }
+            }
+            if(!found)throw new Exception("A330 unreachable control "+button.name+" "+button.channel+" "+button.Center);
+            count++;
+        }
+        var rest=new JetModel.WingResponse();
+        s.Alarms(5);s.Accept(true);
+        if(s.Accepted!=1)throw new Exception("A330 independent acknowledgement");
+        s.Alarms(4);s.Alarms(5);
+        if(s.Accepted!=0)throw new Exception("A330 warning did not relatch");
+        var lamp=jet.root.GetComponentsInChildren<Transform>().Single(t=>t.name=="A330 light selector 0");
+        s.Lighting[0]=false;jet.Pose(0,0,0,0,0,0,1,0,rest,.02f);
+        var old=lamp.localRotation;
+        s.Lighting[0]=true;jet.Pose(0,0,0,0,0,0,1,0,rest,.02f);
+        if(Mathf.Abs(Quaternion.Angle(old,lamp.localRotation)-46)>.05f)throw new Exception("A330 toggle motion");
+        if(count<250)throw new Exception("A330 missing controls "+count);
+        Debug.Log("RVTEST A330 "+count+" reachable control targets, VHF, FCU and separate displays");
+    }
+
     public static void Study333()
     {
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
@@ -46,6 +111,16 @@ public static partial class Studio
         jet.EnsureCabin();
         jet.ShowCabin(true);
         jet.equivalentKnots=253;
+        jet.avionics333.Course=251;
+        jet.avionics333.ValidTrack=true;
+        jet.avionics333.Pilot[1].ChangePage(2);
+        jet.avionics333.Pilot[1].Mode=0;
+        jet.avionics333.Pilot[1].Range=3;
+        jet.avionics333.Pilot[0].Input="RV330";
+        jet.services333.Step(800,3,false,true,32000);
+        foreach(int i in new[]{0,1,3,6,7})jet.avionics333.Lighting[i]=true;
+        jet.Pose(0,0,0,0,0,0,1,0,rest,.02f);
+        jet.PanelState(0,0,0,0,true,true,false,"NORMAL");
         jet.N1757[0]=.713f;jet.N1757[1]=.720f;
         jet.DrawInstruments(143,9850,.44f,1.8f,-1.2f,247,143,9850,246,true,.72f,120900);
         Shot("deck",new Vector3(-.09f,1.31f,27.35f),new Vector3(0,.589f,29.172f),77);
@@ -54,6 +129,12 @@ public static partial class Studio
         Shot("fcu",new Vector3(-.251f,.884f,28.236f),new Vector3(-.195f,.766f,29.057f),56);
         Shot("pedestal",new Vector3(-.155f,1.259f,27.811f),new Vector3(.003f,.254f,28.317f),61);
         Shot("footwell",new Vector3(-.744f,.147f,28.301f),new Vector3(-.744f,-.204f,29.242f),73);
+        Shot("mcdu",new Vector3(-.208f,.885f,28.242f),new Vector3(-.213f,.340f,28.501f),47);
+        Shot("overhead",new Vector3(.02f,.955f,27.705f),new Vector3(0,1.84f,28.349f),73);
+        jet.avionics333.Pilot[0].Input="";
+        jet.avionics333.Pilot[1].Range=2;
+        jet.avionics333.Pilot[1].ChangePage(0);
+        CheckDesk333(jet);
         void CabinShot(string name,float from,float to,float x,float aim)
         {
             float z=Airbus333.Z(from),end=Airbus333.Z(to);

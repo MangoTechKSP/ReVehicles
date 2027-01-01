@@ -20,7 +20,8 @@ public sealed partial class RVJet
     readonly float[] force757=new float[2];
     readonly double[] demand757=new double[2];
     float mach757,cas757;
-    bool GuidancePower757=>engine&&cutoff757==0&&spool757L>=.175f&&spool757R>=.175f;
+    int EffectiveCutoff757=>cutoff757|(Is333?aux333.Inhibited:0);
+    bool GuidancePower757=>engine&&EffectiveCutoff757==0&&(!Is333||aux333.CanGuide)&&spool757L>=.175f&&spool757R>=.175f;
 
     void FuelSwitch757(int side)
     {
@@ -80,7 +81,7 @@ public sealed partial class RVJet
         jet.AirKnots763=jet.AirKnots77w=jet.AirKnots789=cas757;
         jet.AirMach789=mach757;
         jet.CruiseCamber789=vessel&&vessel.altitude>=7620&&!contact;
-        jet.Power757Cutoff=cutoff757;
+        jet.Power757Cutoff=EffectiveCutoff757;
     }
 
     float Power757(Jet jet,Rigidbody body,float throttle,float rho,float dt)
@@ -89,7 +90,7 @@ public sealed partial class RVJet
         float n1Left=0,n1Right=0;
         double total=0;
         for(int i=0;i<2;i++){
-            bool available=engine&&(cutoff757&(1<<i))==0;
+            bool available=engine&&(EffectiveCutoff757&(1<<i))==0;
             float rpm=JumboModel.Spool(i+1,i==0?spool757L:spool757R,available,throttle,dt);
             if(i==0)n1Left=rpm;else n1Right=rpm;
             force757[i]=available?(Is333?Airbus333.Thrust(rpm,rho,mach757):Is78X?Boeing78X.Thrust(rpm,rho,mach757):Is788?Boeing788.Thrust(rpm,rho,mach757):Is787?Boeing789.Thrust(rpm,rho,mach757):Is772?Boeing772.Thrust(rpm,rho,mach757):Is777?Boeing777.Thrust(rpm,rho,mach757):Is767?Boeing767.Thrust(rpm,rho,mach757,Is762):Boeing757.Thrust(rpm,rho,mach757,Is757Long)):0;

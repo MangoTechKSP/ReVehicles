@@ -12,7 +12,7 @@ Each aircraft has one PART and one controller derived from ModuleCommand. Its ri
 
 ## Cabins and night operations
 
-Select Explore cabin and Walk. Look up and click the local handle or lid. Click again to reverse direction. The 737 MAX bucket carries its contents down, while installed fixed shelves on the other single-aisle models stay in place. The 747 has 114 opening compartments across two decks. The 747-8 adds 126 and the 757-200 adds 50. The 757-300 adds 56 and the 767-300ER adds 84. The 767-200ER adds 70, the 777-300ER adds 118, the 777-200ER adds 112 the 787-9 adds 122 the 787-8 adds 108 and the 787-10 adds 144, the A330-300 adds 132, Concorde adds 46, and the A380-841 adds 122. The fleet has 1,936. Stowage is visual and does not change payload.
+Select Explore cabin and Walk. Look up and click the local handle or lid. Click again to reverse direction. The 737 MAX bucket carries its contents down, while installed fixed shelves on the other single-aisle models stay in place. The 747 has 114 opening compartments across two decks. The 747-8 adds 126 and the 757-200 adds 50. The 757-300 adds 56 and the 767-300ER adds 84. The 767-200ER adds 70, the 777-300ER adds 118, the 777-200ER adds 112, the 787-9 adds 122, the 787-8 adds 108, the 787-10 adds 144, the A330-300 adds 132, Concorde adds 46, and the A380-841 adds 230. Stowage is visual and does not change payload.
 
 [737 MAX 9 pivot bucket](Pics/737-9-locker-inner.png) | [A320neo shelf](Pics/A320neo-locker-open.png) | [737-800 aisle](Pics/737-800-locker-aisle.png) | [737-200 trim](Pics/737-200-locker-open.png) | [747 upper deck](Pics/747-400-upper.png)
 
@@ -40,9 +40,9 @@ The fleet shares a contact-driven wreckage system. Hard impacts buckle and tear 
 
 ![Airbus A330-300 in Unity](Pics/A330-300-apron.png)
 
-[Flight deck](Pics/A330-300-deck.png) · [Business cabin](Pics/A330-300-business.png) · [Aircraft guide](docs/A330-300.md)
+[Flight deck](Pics/A330-300-deck.png) · [Overhead](Pics/A330-300-overhead.png) · [MCDU](Pics/A330-300-mcdu.png) · [Business cabin](Pics/A330-300-business.png) · [Aircraft guide](docs/A330-300.md)
 
-The A330-323 uses a 60.30 m wing, PW4168A engines, a trim tank and a 282-seat cabin. The model has two aisles, eight active exits and 132 overhead bins.
+The A330-323 has two independent pilot stations, shared flight entries, selectable ECAM pages and an overhead for electrical power, air supply, fuel and hydraulics. It uses a 60.30 m wing, PW4168A engines, a trim tank and a 282-seat cabin. The model has two aisles, eight active exits and 132 overhead bins.
 
 ## Boeing 787-10 engineering preview
 

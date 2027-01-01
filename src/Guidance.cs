@@ -210,7 +210,7 @@ internal sealed class RVGuidance
         if (Math.Abs(heightError) < 40) heightIntegral = Clip(heightIntegral + heightError * dt * .0015f, -1.2f, 1.2f);
         else heightIntegral = 0;
         float climb = Clip(heightError * .08f + heightIntegral, -9, Clip(margin + s.UpWind, -3, 9));
-        if(a388&&RateLimit388>0){
+        if((a388||a333)&&RateLimit388>0){
             float limit=RateLimit388/196.8504f;
             climb=Clip(climb,-limit,limit);
         }
@@ -353,14 +353,15 @@ public sealed partial class RVJet
         var s = ReadGuidance(raw);
         // RVJet calls this only from OnFixedUpdate. The rendered pose uses
         // the actual actuator state, so no floating-point tick key is needed.
-        director.Step(s, TimeWarp.fixedDeltaTime,Is388&&!thrust388?(float?)raw.mainThrottle:null);
+        bool manualThrust=Is388&&!thrust388||Is333&&!thrust333;
+        director.Step(s, TimeWarp.fixedDeltaTime,manualThrust?(float?)raw.mainThrottle:null);
         if (!AutopilotOn) return raw;
         guided.CopyFrom(raw);
         var c = director.Output;
         guided.pitch = c.Pitch;
         guided.roll = c.Roll;
         guided.yaw = c.Yaw;
-        if(!Is388||thrust388)guided.mainThrottle = c.Throttle;
+        if(!manualThrust)guided.mainThrottle = c.Throttle;
         return guided;
     }
 

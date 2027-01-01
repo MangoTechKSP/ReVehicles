@@ -50,6 +50,7 @@ internal sealed partial class Jet
         // One additional atlas column for the two independent CDU pages and
         // integrated standby display. No additional renderer or material.
         if(a388){W=1536;H=560;}
+        else if(a333){W=1600;H=544;}
         else if(dreamliner)W=1600;
         else if(b767||sevenFiftySeven)H=492;
         else if(er||six||maxPanel)W=1440;
@@ -154,30 +155,10 @@ internal sealed partial class Jet
         int bug=Mathf.RoundToInt(selectedHeading)%360;
         string hdg=Mathf.RoundToInt(heading).ToString("000");
         int digits=seven||clSeries||twinRmp?Ca:Cw;
-        Word(12,249,hdg,digits,3);Word(96,249,Mathf.RoundToInt(selectedSpeed*1.943844f).ToString("000"),digits,3);
-        Word(181,249,bug.ToString("000"),digits,3);Word(260,249,Mathf.RoundToInt(selectedAlt*3.28084f).ToString("00000"),digits,3);
-        Word(345,249,ap?"CMD":"OFF",ap?Cg:Ca,3);
-        Word(444,306,dualVhf&&transmitTwo?"REVEHICLES   COM 2":"REVEHICLES   COM 1",Cw,2);
-        Word(445,288,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Cc,2);
-        Word(445,271,enhancedDeck?CeoType+" "+CeoEngineType:ng?NgModel+" "+NgPowerplant:dreamliner?(stretch787?"787-10 GENX-1B76":short787?"787-8 GENX-1B70":"787-9 GENX-1B74"):b777?(short777?"777-200ER PW4090":"777-300ER GE90-115B"):short767?"767-200ER CF6-80C2":b767?"767-300ER CF6-80C2":sevenFiftySeven?(long757?"757-300     PW2043":"757-200     PW2037"):max8?"737-8      LEAP 1B":"737-9      LEAP 1B",Cg,2);
-        Word(445,251,"ATC        REQUEST",Cw,2);
         bool transit=indicatedGear>.001f && indicatedGear<.999f;
         bool cautionOn=caution=="GEAR" || indicatedDoor>.01f || transit || skidLamp;
         bool warningOn=caution=="STALL";
-        Fill(607,245,60,27,indicatedGear>=.999f?0x145b31:transit?0x981e16:0x101619);
-        if(indicatedGear>.001f)Word(614,253,transit?"TRANS":"DOWN",transit?0xffd29a:Cg,2);
-        Word(plainNg||er||vintage?707:685,255,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Ca,4);
-        Fill(862,244,89,60,cautionOn?0xf8911f:0x553525);
-        Fill(962,244,89,60,0x471d1a);
-        Word(871,279,"MASTER",cautionOn?Cb:0xd59c70,3);
-        Word(866,253,"CAUTION",cautionOn?Cb:0xd59c70,3);
-        Word(984,279,"FIRE",0xc38170,3);
-        Word(984,253,"WARN",0xc38170,3);
-        if(sevenFiftySeven||b767){
-            TwinModeLights(warningOn,cautionOn,ap);
-            TwinRoundFaces(Mathf.RoundToInt(equivalentKnots),rate);
-        }
-        Fill(1062,244,35,10,ap?Cg:0x343b40);
+        if(!a333)CommonIndicators(hdg,selectedSpeed,bug,selectedAlt,digits,ap,frequency,transit,cautionOn,warningOn,rate);
         float sin=Mathf.Sin(bank*Mathf.Deg2Rad),cos=Mathf.Cos(bank*Mathf.Deg2Rad);
         if(vintage){
             if(original)OriginalDraw(kt,ft,rate,pitch,sin,cos,heading,bug,ap,n1,frequency);
@@ -187,6 +168,10 @@ internal sealed partial class Jet
         }
         for(int x=0;x<=(ng?0:960);x+=960){
             int baro=dreamliner?Mathf.RoundToInt(Baro789(x/960,ft)):ft;
+            if(a333){
+                var station=avionics333.Pilot[x/960];
+                if(!station.Standard)baro+=(station.Baro-1013)*27;
+            }
             int tape=a333||(sevenFiftySeven||b767||b777||dreamliner)||six||a318||neoSystems?Mathf.Clamp(Mathf.RoundToInt(equivalentKnots),0,999):kt;
             Word(x+15,218,"GS "+kt,Cw,2);Word(x+111,218,ap?"CMD    HDG    ALT":"FLT DIR   MANUAL",Cg,2);
             for(int y=-65;y<=65;y++)for(int i=-73;i<=73;i++){
@@ -225,6 +210,13 @@ internal sealed partial class Jet
             Word(x+21,44,(sevenFiftySeven||b767||b777||dreamliner)||xlr||a333?"CAS KT":six||a318||neoSystems?"EAS KT":"GS KT",Cc,2);Word(x+233,44,"ALT FT",Cc,2);
             Word(x+228,21,"VS "+rate,Cg,2);
             Arc(x+160,-32,87,.63f,2.52f,Cw);Word(x+146,27,hdg,Cw,2);
+        }
+        if(a333){
+            Ecam333();
+            ControlScreens333(heading,kt,ft,rate,selectedHeading,Mathf.RoundToInt(selectedSpeed*1.943844f),
+                Mathf.RoundToInt(selectedAlt*3.28084f),frequency,ap,warningOn,cautionOn);
+            atlas.SetPixels32(ink);atlas.Apply(false,false);
+            return;
         }
         for(int k=ng||(sevenFiftySeven||b767||b777||dreamliner)?1:0;k<2;k++){
             if(six){SixNavigation(heading,bug,kt,ap);continue;}
@@ -272,12 +264,37 @@ internal sealed partial class Jet
             }
             if(warningOn||cautionOn)Word(499,8,warningOn?"STALL":caution=="GEAR"?"GEAR":transit?"TRANSIT":"DOOR",warningOn?0xff3923:Ca,2);
             if(neo&&!a388)AirbusInstruments(n1,ap,vs);
-            if(a333)Ecam333();
             if(twinRmp)A319Readouts(frequency,ft,heading,pitch,sin,cos);
         }
         if(dreamliner)Displays789(heading,kt,ft,frequency,ap);
         if(maxPanel)MaxVhfReadouts(frequency);
         if(er||six)ErReadouts(ft,pitch,sin,cos,frequency);
         atlas.SetPixels32(ink);atlas.Apply(false,false);
+    }
+
+    void CommonIndicators(string hdg,float selectedSpeed,int bug,float selectedAlt,int digits,
+        bool ap,int frequency,bool transit,bool cautionOn,bool warningOn,int rate)
+    {
+        Word(12,249,hdg,digits,3);Word(96,249,Mathf.RoundToInt(selectedSpeed*1.943844f).ToString("000"),digits,3);
+        Word(181,249,bug.ToString("000"),digits,3);Word(260,249,Mathf.RoundToInt(selectedAlt*3.28084f).ToString("00000"),digits,3);
+        Word(345,249,ap?"CMD":"OFF",ap?Cg:Ca,3);
+        Word(444,306,dualVhf&&transmitTwo?"REVEHICLES   COM 2":"REVEHICLES   COM 1",Cw,2);
+        Word(445,288,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Cc,2);
+        Word(445,271,enhancedDeck?CeoType+" "+CeoEngineType:ng?NgModel+" "+NgPowerplant:dreamliner?(stretch787?"787-10 GENX-1B76":short787?"787-8 GENX-1B70":"787-9 GENX-1B74"):b777?(short777?"777-200ER PW4090":"777-300ER GE90-115B"):short767?"767-200ER CF6-80C2":b767?"767-300ER CF6-80C2":sevenFiftySeven?(long757?"757-300     PW2043":"757-200     PW2037"):max8?"737-8      LEAP 1B":"737-9      LEAP 1B",Cg,2);
+        Word(445,251,"ATC        REQUEST",Cw,2);
+        Fill(607,245,60,27,indicatedGear>=.999f?0x145b31:transit?0x981e16:0x101619);
+        if(indicatedGear>.001f)Word(614,253,transit?"TRANS":"DOWN",transit?0xffd29a:Cg,2);
+        Word(plainNg||er||vintage?707:685,255,(frequency/1000f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture),Ca,4);
+        Fill(862,244,89,60,cautionOn?0xf8911f:0x553525);
+        Fill(962,244,89,60,0x471d1a);
+        Word(871,279,"MASTER",cautionOn?Cb:0xd59c70,3);
+        Word(866,253,"CAUTION",cautionOn?Cb:0xd59c70,3);
+        Word(984,279,"FIRE",0xc38170,3);
+        Word(984,253,"WARN",0xc38170,3);
+        if(sevenFiftySeven||b767){
+            TwinModeLights(warningOn,cautionOn,ap);
+            TwinRoundFaces(Mathf.RoundToInt(equivalentKnots),rate);
+        }
+        Fill(1062,244,35,10,ap?Cg:0x343b40);
     }
 }

@@ -339,6 +339,7 @@ public sealed partial class RVJet : ModuleCommand
             initial.acfCleanOne=cleanOne;
             initial.xlrFuel=xlrFuel;
             initial.a333FuelDisplay=a333Fuel;
+            if(Is333)initial.services333=aux333;
             initial.xlrTakeoffMix=xlrTakeoffMix;
             initial.AirstairsSelected=UseAirstairs;
             RestoreSlides(initial);
@@ -579,7 +580,9 @@ public sealed partial class RVJet : ModuleCommand
         airSource=atmosphere.Status;
         var c = vessel.ctrlState;
         if(Is388&&Airframe.Find(model,out var active388))Advance388(active388,TimeWarp.fixedDeltaTime);
+        if(Is333)Advance333(TimeWarp.fixedDeltaTime);
         c = GuidedControls(c);
+        if(Is333&&Airframe.Find(model,out var active333))Tick333(active333,TimeWarp.fixedDeltaTime);
         float dt = TimeWarp.fixedDeltaTime;
         if (dt <= 0) return;
         if(SlidesOut){engine=false;retract=false;vessel.ActionGroups.SetGroup(KSPActionGroup.Brakes,true);}
@@ -850,7 +853,7 @@ public sealed partial class RVJet : ModuleCommand
         if(UsesTwinJet&&alert!="STALL"&&alert!="GEAR"){
             string limit=Is333?Airbus333.Limit(cas757,mach757,gear,flap):Is787?Boeing789.Limit(cas757,mach757,gear,flap):Is777?Boeing777.Limit(cas757,mach757,gear,flap):Is767?Boeing767.Limit(cas757,mach757,gear,flap):Boeing757.Limit(cas757,mach757,gear,flap);
             if(limit!=null)alert=limit;
-            else if(engine&&cutoff757!=0)alert="ENG SHUTDOWN";
+            else if(engine&&EffectiveCutoff757!=0)alert="ENG SHUTDOWN";
         }
         if(xlrFuel!=null&&alert!="STALL"&&alert!="GEAR"){
             var overspeed=JetModel.XlrSpeedAlert(xlrCalibrated,xlrMach,

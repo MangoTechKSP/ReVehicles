@@ -1816,8 +1816,63 @@ internal static class ModelTests
         Console.WriteLine("PASS A380 electrical, APU, packs, pumps, crossfeed, 4 guarded isolations, KCCU, FCU, VHF and EFIS");
     }
 
+    static void ServiceChecks333()
+    {
+        var a=new Airbus333Services();
+        void Check(bool ok,string name){if(!ok)throw new Exception("A330 services "+name);}
+        a.Step(3,3,false,true,33000);
+        Check(a.CanGuide&&a.Generating==3&&a.Inhibited==0&&a.Bleed&&a.Pressurized,"cruise");
+        a.Press(Airbus333Services.Left1);
+        Check(a.Inhibited==0,"redundant pump");
+        a.Press(Airbus333Services.Left2);
+        a.Step(3,3,false,true,33000);
+        Check(a.Inhibited==1&&a.Generating==2&&!a.CanGuide&&a.Blue==0,"left side fuel loss");
+        a.Press(Airbus333Services.Cross);
+        a.Step(3,3,false,true,33000);
+        Check(a.Inhibited==0&&a.CanGuide,"crossfeed");
+        a.Press(Airbus333Services.Fire1);
+        Check(a.Armed!=0&&a.Inhibited==0,"fire guard");
+        a.Step(6,3,false,true,33000);
+        Check(a.Armed==0&&a.Inhibited==0,"fire timeout");
+        a.Press(Airbus333Services.Fire2);
+        a.Press(Airbus333Services.Fire2);
+        Check(a.Inhibited==2,"fire isolation overrides crossfeed");
+        a.Press(Airbus333Services.Fire2);
+        a.Press(Airbus333Services.GreenPump);
+        a.Press(Airbus333Services.BluePump);
+        a.Press(Airbus333Services.YellowPump);
+        a.Step(4,3,false,true,33000);
+        Check(!a.CanGuide&&a.AC&&a.Yellow==0,"hydraulic loss");
+        a.Restore(-1,0);
+        a.Press(Airbus333Services.Start);
+        Check(!a.On(Airbus333Services.Start),"master interlock");
+        a.Press(Airbus333Services.Bat1);
+        a.Press(Airbus333Services.Bat2);
+        a.Step(4,0,false,true,33000);
+        Check(!a.Essential&&!a.Bleed,"unpowered");
+        a.Step(4,0,true,true,0);
+        Check(a.Essential&&a.AC,"external");
+        a.Press(Airbus333Services.Master);
+        a.Press(Airbus333Services.Start);
+        a.Step(20,0,true,true,0);
+        Check(a.Apu>0&&!a.ApuReady,"starting");
+        a.Step(24,0,false,true,0);
+        Check(a.ApuReady&&a.AC&&!a.Bleed,"APU generation");
+        a.Press(Airbus333Services.ApuAir);
+        a.Step(1000,0,false,true,33000);
+        Check(a.Pressurized&&Math.Abs(a.CabinFeet-7260)<1,"APU pack supply");
+        a.Press(Airbus333Services.Test);
+        var b=new Airbus333Services();
+        b.Restore(a.Saved,a.Apu);
+        Check(!b.On(Airbus333Services.Test)&&b.ApuReady&&!b.Battery,"persistence");
+        a.Step(3,0,false,false,33000);
+        Check(!a.On(Airbus333Services.Test)&&!a.ApuReady&&!a.Pressurized&&a.CabinFeet>7260,"fuel exhausted");
+        Console.WriteLine("A330 services passed");
+    }
+
     static void Main()
     {
+        ServiceChecks333();
         Services388();
         JumboPhysics.Run();
         PassageTests.Run();

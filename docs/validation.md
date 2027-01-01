@@ -1,5 +1,17 @@
 # Flight readiness
 
+## 0.1.2-alpha.2 - A330-300 cockpit
+
+Unity 2019.4.18 built the production meshes and displays using injected flight data. The A330 study exercised the following paths.
+
+- Rays from two seated and two central positions found **261** distinct cockpit control entries. This checks the nearest input box, with no guarantee of visibility through intervening mesh triangles. The study also checked the strobe lever travel and relatching of master alerts.
+- Input tests covered shared INIT data, independent scratchpads and navigation scale, line-select shortcuts, FCU entry with the autopilot off and on, and a 120.900 MHz radio transfer.
+- Cabin checks covered 282 passenger displays, 132 bins, the eight exits and their slides, interior bounds, the closed cockpit door, the latch and the walking passage over 80 hinge samples. The distant mesh has 6,394 vertices.
+- Model tests covered redundant pumps, side isolation, crossfeed, fire guard timeout, hydraulic loss, APU start, external power, loss of fuel, cabin pressure, the test timer and restoration of saved switches. The 32 A330 guidance trials use a reduced-order airframe. Interface tests simulate optional providers.
+- The A380 study was repeated after sharing the flight entry logic. The fleet geometry pass checked finite geometry on 32 aircraft.
+
+The controls, views, instrument timings and aircraft resource draw still require in-game evaluation. Live KSP, ReAtmo and FAR were not run. No in-game performance figure is claimed.
+
 ## 0.1.2-alpha.1 - Fleet finishes and 787 flight deck
 
 The 787 studies exercise the production cockpit meshes and the actual head-up display drawing code in Unity 2019.4.18. The test script supplies a flight state. KSP was not launched.
