@@ -2,6 +2,13 @@
 
 **Pending. No in-game sign-off.** Use a clean sandbox with a licensed KSP 1.12.5 installation on a host where game execution is permitted. Use this engineering preview only in a separate test save. Record the exact commit and ZIP checksum with each test result.
 
+## Alpha 21 Dreamliner electronic windows
+
+1. Use a 787-8, 787-9 and 787-10. Check each side from a passenger seat. Left click the glass four times and wait for the fade to stop. Verify the mask stays in the rounded reveal while looking around. Right click four times to return to clear.
+2. Click both halves of the circular control. Verify one blue dot tracks the destination. Drag to look around and release without changing the level.
+3. Dim all windows on the Flight page. Set a single exception, leave the cabin and inspect the matching pane from outside at close range. Re-enter, save, reload and compare. Clear the cabin.
+4. Recheck both HUDs, both windscreens, the closest seat screen and overhead bin. Compare frame times in an unchanged cabin and during a full-cabin fade.
+
 ## Alpha 20 Cabin access and EVA
 
 1. Use a spare save. Test 1L from the aisle, the flight panel and the part menu with brakes on and off. Check walking down, returning, threshold protection, slide deployment and engine interlocks.

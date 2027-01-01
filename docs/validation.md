@@ -1,5 +1,21 @@
 # Flight readiness
 
+## 0.1.2-alpha.21 - Dreamliner electronic windows
+
+**Offline preview.** The light samples are from the Unity preview scene. They are relative brightness readings, not measured aircraft transmission. KSP was not launched. In-game shader selection, frame time, actual save/load and compatibility with replacement shaders remain open.
+
+- The 787-8, 787-9 and 787-10 studies checked all switch halves, fade speed, the two independent HUD stations, gear geometry, controls, seats, exits and stowage. The geometry check now excludes disabled exhaust effects and measures actual vertices at the vertical limits. In the 787-9 study an inactive wake had extended 123 mm below the tires.
+- The editor captured 8 by 8 pixel samples at fixed positions on both sides. Each successive setting had to reduce interior brightness, the darkest had to be below 25% of clear and the exterior had to darken with the cabin hidden. A single clear pane among dark neighbours survived the production serializer round trip.
+- Samples and counts appear below. The far model omits the film.
+
+| Aircraft | Windows | Port, clear to dark | Starboard, clear to dark |
+| --- | ---: | --- | --- |
+| 787-8 | 120 | 0.725 0.568 0.348 0.174 0.064 | 0.728 0.568 0.342 0.166 0.053 |
+| 787-9 | 140 | 0.725 0.567 0.346 0.173 0.064 | 0.727 0.565 0.342 0.166 0.053 |
+| 787-10 | 164 | 0.725 0.568 0.347 0.173 0.064 | 0.727 0.566 0.342 0.166 0.053 |
+
+The Release build against local KSP 1.12.5 assemblies, input, model, guidance, provider and editor checks and 68-file clean and upgrade installation tests passed.
+
 ## 0.1.2-alpha.20 - Concorde cabin and passenger stairs
 
 **Offline preview.** No game process was started. Actual spawning and boarding have not been tested. The mobile stair is traversable by the ReVehicles walkthrough camera. Physical Kerbal walking on the mesh is unsupported. Stock EVA is requested at the bottom.

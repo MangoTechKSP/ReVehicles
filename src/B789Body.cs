@@ -157,7 +157,7 @@ internal sealed partial class Jet
                 if(opening>=0)Band(SkinPaint,Boeing789.Sill(opening)+Boeing789.DoorHeight+.052f,6,16);
                 else{
                     float top=mid<glass789[2,0]?Crown789:WindowY789+WindowRise789;
-                    if(!window&&mid>=glass789[2,0])Band(SkinPaint,WindowY789-WindowRise789,top,8);
+                    if(!window&&mid>=glass789[2,0])Band(SkinPaint,WindowY789-WindowRise789,top,12);
                     Band(SkinPaint,top,6,15);
                 }
             }
@@ -190,23 +190,38 @@ internal sealed partial class Jet
 
     Vector3 WindowPoint789(int side,float station,float angle,float radius,float inset,bool square)
     {
-        float a=Tau*angle,u=Mathf.Cos(a),v=Mathf.Sin(a);
-        float q=square?Mathf.Max(Mathf.Abs(u),Mathf.Abs(v)):
-            Mathf.Pow(Mathf.Pow(Mathf.Abs(u),3.36f)+Mathf.Pow(Mathf.Abs(v),3.36f),1f/3.36f);
-        return Skin789(side,station+WindowHalf789*u*radius/q,WindowY789+WindowRise789*v*radius/q,inset);
+        float u,v;
+        // Match the twelve vertical intervals in the shell. Trigonometric
+        // spacing along the straight edges left pinholes beside the lining.
+        if(square){
+            float t=Mathf.Repeat(angle*4+.5f,4);
+            float r=2*(t-Mathf.Floor(t))-1;
+            u=t<1?1:t<2?-r:t<3?-1:r;
+            v=t<1?r:t<2?1:t<3?-r:-1;
+            return Skin789(side,station+WindowHalf789*u*radius,WindowY789+WindowRise789*v*radius,inset);
+        }
+        // Nearly straight side rails meet tangent elliptical shoulders.
+        float q=Mathf.Repeat(angle*4,4);
+        float phase=q<1?q:q<2?2-q:q<3?q-2:4-q;
+        float arc=Mathf.Max(0,phase-.25f)*Mathf.PI/1.5f;
+        u=(q>=1&&q<3?-1:1)*Mathf.Cos(arc);
+        v=(q>=2?-1:1)*(.34f*Mathf.Min(phase*4,1)+.66f*Mathf.Sin(arc));
+        return Skin789(side,station+WindowHalf789*u*radius,WindowY789+WindowRise789*v*radius,inset);
     }
     void WindowFrame789(int side,float station)
     {
         Vector3 P(float a,float radius,float inset,bool square=false)=>WindowPoint789(side,station,a,radius,inset,square);
         void Seal(int rgb,float from,float to,float d0,float d1,bool square,bool inside)
         {
-            Grid(rgb,32,2,(u,v)=>Vector3.Lerp(P(u,from,d0,square),P(u,to,d1),v),(side<0)!=inside);
+            Grid(rgb,48,1,(u,v)=>v<.5f?P(u,from,d0,square):P(u,to,d1),(side<0)!=inside);
         }
         Seal(SkinPaint,1,.914f,0,0,true,false);
         Seal(0x70777a,.914f,.858f,-.004f,.037f,false,false);
         Seal(Glass,.858f,.002f,.038f,.048f,false,false);
-        Seal(0xe1ded8,1,.875f,.147f,.139f,true,true);
-        Seal(0xc8c5be,.875f,.823f,.139f,.054f,false,true);
+        Seal(0xdddcd6,1,.958f,.146f,.148f,true,true);
+        Seal(0x9a9792,.958f,.951f,.148f,.148f,false,true);
+        Grid(0xe9e7e1,48,3,(u,v)=>v<.15f?P(u,.951f,.148f):
+            v<.49f?P(u,.901f,.151f):v<.82f?P(u,.861f,.142f):P(u,.823f,.054f),side>0);
     }
 
     void Windshield789(int side)

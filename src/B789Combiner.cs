@@ -41,9 +41,16 @@ internal sealed partial class Jet
 
     void BuildHud789(Transform deck)
     {
-        hudGlass789=new Material(TintMaterial789(0)){
+        hudGlass789=new Material(Shader.Find("Standard")??Shader.Find("Transparent/Diffuse")){
             name="787 dichroic combiner",color=new Color(.32f,.109f,.515f,.245f)
         };
+        hudGlass789.SetOverrideTag("RenderType","Transparent");
+        hudGlass789.SetFloat("_Mode",2);
+        hudGlass789.SetInt("_SrcBlend",(int)BlendMode.SrcAlpha);
+        hudGlass789.SetInt("_DstBlend",(int)BlendMode.OneMinusSrcAlpha);
+        hudGlass789.SetInt("_ZWrite",0);
+        hudGlass789.EnableKeyword("_ALPHABLEND_ON");
+        hudGlass789.renderQueue=(int)RenderQueue.Transparent;
         hudGlass789.SetFloat("_Glossiness",.62f);
         optics789=new Projector789[2];
         cockpitFinish=flightDeckFinish=true;

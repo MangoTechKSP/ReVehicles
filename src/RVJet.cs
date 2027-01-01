@@ -532,6 +532,16 @@ public sealed partial class RVJet : ModuleCommand
         if(!engine&&GUILayout.Button(RVText.T("One-click cold start")))ColdStart();
         if (GUILayout.Button(engine ? RVText.T("Engine cutoff") : RVText.T("Engine start"))) Engines();
         if(model&&Airframe.Find(model,out var viewed)){
+            if(Is787){
+                GUILayout.BeginHorizontal();
+                bool dark=GUILayout.Button(RVText.T("Dim all windows"));
+                bool clear=GUILayout.Button(RVText.T("Clear all windows"));
+                GUILayout.EndHorizontal();
+                if(dark||clear){
+                    viewed.ResetTint789(dark?4:0);
+                    windowTint789=viewed.SaveTint789();
+                }
+            }
             var doorState=viewed.passage;
             if(GUILayout.Button(doorState.Waiting?RVText.T("Step clear of flight deck door | Reverse"):
                doorState.Requested?RVText.T("Close flight deck door"):RVText.T("Open flight deck door")))FlightDeckDoor();
@@ -679,6 +689,7 @@ public sealed partial class RVJet : ModuleCommand
         Airframe.Pose(model, surfaceRoll, surfacePitch, surfaceYaw, flap, spoiler, door, gear, spool, wings, Time.deltaTime);
         if(airframe!=null){
             if(IsConcorde)PassengerServicesC(airframe);
+            if(Is787&&!FlightDriver.Pause)airframe.AdvanceTint789(Time.deltaTime);
             int mask=IsQuad?15&~(quadCutoff|(Is388?airframe.systems388.Inhibited:0)):
                 UsesTwinJet?3&~EffectiveCutoff757:IsMax?3&~maxCutoff:3;
             if(IsQuad)airframe.UpdateJetExhaust(Time.deltaTime,engine?mask:0,reverse.Extension,

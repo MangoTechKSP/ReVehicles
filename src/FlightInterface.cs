@@ -542,10 +542,11 @@ public sealed partial class RVJet
         if((jet.xlr||jet.shortBus||jet.six||jet.er||jet.classic||jet.vintage)&&jet.FindShade(ray,best,out int hitShade,out float shadeDist)&&shadeDist>0&&shadeDist<best){
             best=shadeDist;bin=tray=-1;shade=hitShade;target=3000+shade;seat=-1;label="Window shade";
         }
-        int electronic=-1;
+        int electronic=-1;bool lighter=false;
         if(jet.PickTint789(ray,Mathf.Min(best,2.3f),out int pane,out float paneHit)){
             best=paneHit;bin=tray=shade=seat=-1;electronic=pane;target=9000+pane;
-            label=RVText.Chinese?"舷窗遮光 "+(jet.WindowTint789(pane)+1)+"/5   左键调暗  右键调亮":
+            lighter=jet.UpperSwitch789(ray,pane);
+            label=lighter?(RVText.Chinese?"调亮舷窗":"Lighten window"):RVText.Chinese?"电致变色舷窗 "+(jet.WindowTint789(pane)+1)+"/5   左键调暗  右键调亮":
                 "Window tint "+(jet.WindowTint789(pane)+1)+"/5   L darker   R lighter";
         }
         int suiteDoor=-1;
@@ -678,7 +679,9 @@ public sealed partial class RVJet
             else if(readingLamp>=2){if(button==0)jet.ToggleReading388(readingLamp);}
             else if(suiteDoor>=2){if(button==0)jet.ToggleSuite77w(suiteDoor);}
             else if(electronic>=0){
-                jet.AdjustTint789(electronic,button==0?1:-1);
+                int oldTint=jet.WindowTint789(electronic);
+                jet.AdjustTint789(electronic,button==0&&!lighter?1:-1);
+                if(oldTint!=jet.WindowTint789(electronic))ClickPanel(jet.WindowButton789(electronic));
                 windowTint789=jet.SaveTint789();
             }
             else if(bin>=0){if(button==0)jet.JumboToggleBin(bin);}

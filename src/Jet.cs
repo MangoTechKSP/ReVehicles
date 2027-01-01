@@ -88,7 +88,7 @@ internal sealed partial class Jet
         if(dreamliner){
             Body789();WingFairing789();
             for(int side=-1;side<=1;side+=2)Wing789(side);
-            Tail789();BuildGear789();
+            Tail789();BuildGear789();InstallTint789();
             ExteriorFixtures();Flush();
             highRenderers=root.GetComponentsInChildren<Renderer>(true);
             BuildJetExhaust();
@@ -525,7 +525,8 @@ internal sealed partial class Jet
         if(hudGlass789)ReleaseAsset(hudGlass789);
         if(optics789!=null)foreach(var projector in optics789)
             if(projector!=null&&projector.Phosphor)ReleaseAsset(projector.Phosphor);
-        foreach(var tint in tintMaterials789)if(tint)ReleaseAsset(tint);
+        if(tintMap789)ReleaseAsset(tintMap789);
+        if(tintGlass789)ReleaseAsset(tintGlass789);
         foreach(var m in mats.Values)ReleaseAsset(m);
         if(root)ReleaseAsset(root.gameObject);
     }

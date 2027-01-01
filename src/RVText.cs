@@ -240,6 +240,8 @@ internal static class RVText
         {"A/D steer. X for idle. Hold B to brake.","A/D 转向，X 收油门，按住 B 刹车。"},
         {"Go back inside before closing 1L.","请回到机舱内再关闭 1L。"},
         {"No crew on board. Walk back up or return to the cabin.","没有机上乘员。可以沿客梯返回或点击回到客舱。"},
+        {"Dim all windows","全舱调暗"},
+        {"Clear all windows","全舱调亮"},
         {"Walk to door 1L","步行至左前门 1L"},
         {"Set parking brake","设置停车刹车"},
         {"Open 1L","从舱内打开 1L"},

@@ -24,12 +24,29 @@ public static partial class Studio
         var jet=new Jet(host.transform,type);
         var idle=new JetModel.WingResponse();
         jet.Pose(0,0,0,0,0,0,1,0,idle,0);
-        var meters=jet.root.GetComponentsInChildren<MeshFilter>();
+        // Dormant exhaust effects extend below the runway, even at zero N1.
+        var meters=jet.root.GetComponentsInChildren<MeshFilter>()
+            .Where(item=>item.GetComponent<MeshRenderer>().enabled).ToArray();
         var extent=meters[0].GetComponent<MeshRenderer>().bounds;
         foreach(var m in meters)extent.Encapsulate(m.GetComponent<MeshRenderer>().bounds);
         Debug.Log("RVTEST "+title+" exterior "+extent.size.ToString("F4")+" vertices "+meters.Sum(m=>m.sharedMesh.vertexCount));
+        // Rotating a local AABB can project empty corners below the tires
+        // or above the fin. Measure actual world-space vertices at the limits.
+        float bottom=float.PositiveInfinity,top=float.NegativeInfinity;
+        string lowest="",highest="";
+        foreach(var item in meters){
+            var bounds=item.GetComponent<MeshRenderer>().bounds;
+            if(bounds.min.y>=bottom&&bounds.max.y<=top)continue;
+            var origin=item.transform.localToWorldMatrix;
+            foreach(Vector3 local in item.sharedMesh.vertices){
+                float y=origin.MultiplyPoint3x4(local).y;
+                if(y<bottom){bottom=y;lowest=item.name;}
+                if(y>top){top=y;highest=item.name;}
+            }
+        }
+        Debug.Log($"RVTEST {title} vertical {lowest} {bottom:F4} to {highest} {top:F4} height {top-bottom:F4}");
         if(Mathf.Abs(extent.size.x-Boeing789.Span)>.09f||Mathf.Abs(extent.size.z-length)>.12f||
-           Mathf.Abs(extent.size.y-height)>.12f)throw new Exception(title+" outer dimensions "+extent.size);
+           Mathf.Abs(top-bottom-height)>.12f||Mathf.Abs(bottom-baseline)>.04f)throw new Exception(title+" outer dimensions "+extent.size);
         jet.Colliders789();
         var nodes=jet.root.GetComponentsInChildren<Transform>();
         if(nodes.Count(n=>n.name.StartsWith("GEnx-1B 18 composite blades"))!=2||
@@ -232,10 +249,7 @@ public static partial class Studio
         jet.RestoreTint789(record);
         if(jet.WindowTint789(index)!=4||jet.WindowTint789(index+1)!=0)
             throw new Exception(title+" window tint save");
-        var tint=jet.root.Find("Cabin/787 electronic window controls/787 variable tint "+index);
-        if(!tint||!tint.GetComponent<MeshRenderer>().enabled)
-            throw new Exception(title+" dimming state");
-        Shot("dimming",window+new Vector3(1.01f,.292f,-.309f),window+new Vector3(-.03f,.416f,.11f),75);
+        CheckWindows789(jet,title);
 
         for(int i=0;i<8;i++)jet.PoseEntry789(i,1);
         jet.EvacRestore(255);
@@ -255,6 +269,97 @@ public static partial class Studio
             " window dimmers and eight slides; cabin "+cabin+" distant "+far+" vertices");
         jet.Release();
         UnityEngine.Object.DestroyImmediate(host);
+    }
+    static void CheckWindows789(Jet jet,string title)
+    {
+        var panes=jet.root.Find("787 electrochromic panes");
+        if(!panes||!panes.GetComponent<MeshRenderer>().enabled||
+           panes.GetComponent<MeshFilter>().sharedMesh.vertexCount!=98*jet.WindowCount789)
+            throw new Exception(title+" double glazing");
+        var root=jet.root.Find("Cabin/787 electronic window controls");
+        if(!root||root.GetComponentsInChildren<MeshRenderer>().Length>3)
+            throw new Exception(title+" dimmer batch count");
+        var target=new RenderTexture(160,100,24);
+        var sample=new Texture2D(8,8,TextureFormat.RGB24,false);
+        var prior=cam.targetTexture;var active=RenderTexture.active;
+        float LightAt(Vector3 eye,Vector3 centre){
+            cam.targetTexture=target;
+            cam.transform.position=eye;cam.transform.LookAt(centre);
+            cam.fieldOfView=39;
+            cam.Render();RenderTexture.active=target;
+            sample.ReadPixels(new Rect(76,46,8,8),0,0);
+            sample.Apply();
+            float sum=0;
+            for(int i=0;i<8;i++)for(int j=0;j<8;j++)sum+=sample.GetPixel(i,j).grayscale;
+            return sum/64;
+        }
+        try{
+            for(int side=-1;side<=1;side+=2){
+                int i=4+(side==1?jet.WindowCount789/2:0);
+                var button=jet.WindowButton789(i);
+                var centre=button+Vector3.up*.44f;
+                var eye=centre-Vector3.right*side*.42f;
+                if(!jet.PickTint789(new Ray(eye,Vector3.right*side),1,out int hit,out _)||hit!=i)
+                    throw new Exception(title+" glazing pick "+hit);
+                jet.RestoreTint789("");
+                float before=LightAt(eye,centre),value=before;
+                string levels=value.ToString("F3");
+                bool descending=true;
+                for(int n=1;n<=4;n++){
+                    jet.AdjustTint789(i,1);
+                    jet.AdvanceTint789(.25f);
+                    if(Mathf.Abs(jet.TintDisplayed789(i)-(n-.6f))>.002f)
+                        throw new Exception(title+" dimmer travel");
+                    jet.AdvanceTint789(.5f);
+                    float next=LightAt(eye,centre);
+                    levels+=" "+next.ToString("F3");
+                    descending&=next<value-.012f;value=next;
+                }
+                string save=jet.SaveTint789();
+                jet.ShowCabin(false);
+                var outside=centre+Vector3.right*side*1.3f;
+                float dark=LightAt(outside,centre);
+                jet.RestoreTint789("");
+                float clear=LightAt(outside,centre);
+                jet.RestoreTint789(save);
+                jet.ShowCabin(true);jet.ConfigureView(false);
+                Debug.Log($"RVTEST glass {title} side {side} cabin {levels} exterior {clear:F3} to {dark:F3}");
+                if(!descending||value>=before*.25f||!(dark<clear-.003f))
+                    throw new Exception(title+" glass transmission");
+            }
+        }finally{
+            cam.targetTexture=prior;RenderTexture.active=active;
+            target.Release();UnityEngine.Object.DestroyImmediate(target);UnityEngine.Object.DestroyImmediate(sample);
+        }
+        jet.ResetTint789(4);jet.AdvanceTint789(3);
+        for(int i=0;i<jet.WindowCount789;i++){
+            int side=i<jet.WindowCount789/2?-1:1;
+            Vector3 p=jet.WindowButton789(i);
+            for(int sign=-1;sign<=1;sign+=2){
+                var ray=new Ray(p+new Vector3(-side*.46f,sign*.014f,0),Vector3.right*side);
+                if(!jet.PickTint789(ray,1,out int hit,out _)||hit!=i||jet.UpperSwitch789(ray,i)!=(sign>0))
+                    throw new Exception(title+" rocker "+i+" "+sign);
+            }
+            if(jet.TintDisplayed789(i)!=4)throw new Exception(title+" all dark "+i);
+        }
+        jet.ResetTint789(0);jet.AdvanceTint789(3);
+        if(jet.SaveTint789()!="")throw new Exception(title+" all clear");
+        for(int n=0;n<5;n++)jet.AdjustTint789(n+2,n);
+        jet.AdvanceTint789(3);
+        var window=jet.WindowButton789(4);
+        var deep=jet.WindowButton789(6);
+
+        Shot("rocker",deep+new Vector3(.187f,.049f,-.045f),deep+Vector3.up*.026f,52);
+        jet.ShowCabin(false);
+        Shot("outside-tint",window+new Vector3(-2.83f,.735f,-.35f),window+Vector3.up*.454f,40);
+        jet.ShowCabin(true);jet.ConfigureView(false);
+        jet.ResetTint789(4);jet.AdjustTint789(4,-4);jet.AdvanceTint789(3);
+        var selection=jet.SaveTint789();
+        jet.RestoreTint789("");jet.RestoreTint789(selection);
+        for(int i=0;i<jet.WindowCount789;i++)
+            if(jet.TintDisplayed789(i)!=(i==4?0:4))throw new Exception(title+" single exception to all dark");
+        Shot("dimming",window+new Vector3(1.01f,.292f,-.309f),window+new Vector3(-.03f,.416f,.11f),75);
+        jet.ResetTint789(0);jet.AdvanceTint789(3);
     }
     static void CheckAperture789(Jet jet,Vector3 eye,Jet.HudSample sample)
     {

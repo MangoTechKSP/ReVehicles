@@ -1,5 +1,11 @@
 # Change log
 
+## 0.1.2-alpha.21 - Dreamliner electronic windows
+
+- Rebuild the 787-8, 787-9 and 787-10 passenger window reveals and circular dimmers. Each switch has an arc of five indicators. The glass fades to a near-black tint with no mechanical blind.
+- Show the selected tint outside the near aircraft even when the passenger interior is hidden. Keep the windshield and both HUD combiners independent.
+- Preserve existing per-pane settings. Batch the glass and indicators on a shared texture and stop uploads at rest. Add English and Chinese controls for cabin-wide changes.
+
 ## 0.1.2-alpha.20 - Concorde cabin and passenger stairs
 
 - Add working washroom doors, occupancy flags, moving lids, timed taps and an interactive galley drawer on Concorde. Move fixed partitions away from the exits and keep the upper wing root outside the cabin lining.
