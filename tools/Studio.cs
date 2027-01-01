@@ -749,9 +749,9 @@ public static partial class Studio
                 var frame=tread.transform.localToWorldMatrix;
                 foreach(var vertex in treadPoints){
                     var p=frame.MultiplyPoint3x4(vertex);
-                    if(p.y< -1.825f||p.x< -1.675f)continue;
-                    float dx=Mathf.Max(0,1.05557f+p.x),dz=p.z-5.74f;
-                    wellGap=Mathf.Min(wellGap,.596f-Mathf.Sqrt(dx*dx+dz*dz));
+                    if(p.y< -2.030f||p.x< -1.755f)continue;
+                    float dx=Mathf.Max(0,jet.NgWheelX+p.x),dz=p.z-5.74f;
+                    wellGap=Mathf.Min(wellGap,(Jet.NgThroat-.04f)-Mathf.Sqrt(dx*dx+dz*dz));
                 }
                 if(i%20==0)Shot("gear-"+Mathf.RoundToInt(extension*100),new Vector3(-3.76f,-4.14f,3.25f),
                     new Vector3(-2.04f,-1.57f,5.74f),51);
@@ -821,13 +821,13 @@ public static partial class Studio
                 .Where(p=>p.x*sign>.203f&&p.y<-.29f).ToArray();
             var wheel=axle.Find("Wheel pair "+sign).GetComponent<MeshFilter>().sharedMesh;
             float outer=wheel.vertices.Max(v=>sign*v.x);
-            if(door.Length<100||outer<.419f||outer>.432f)
+            if(door.Length<100||outer<.638f||outer>.662f)
                 throw new System.Exception("Boeing door or hub envelope "+door.Length+" / "+outer);
             for(int j=0;j<=18;j++){
                 jet.Contact(sign+1,-.2f+.025f*j,0,0);
                 var center=axle.localPosition;
                 foreach(var p in door){
-                    float gap=new Vector2(p.y-center.y,p.z-center.z).magnitude-.56f;
+                    float gap=new Vector2(p.y-center.y,p.z-center.z).magnitude-(jet.six||jet.seven?.55245f:.56515f);
                     minimum=Mathf.Min(minimum,gap);
                 }
             }
@@ -1524,8 +1524,8 @@ public static partial class Studio
             var pair=jet.root.GetComponentsInChildren<MeshFilter>().Single(t=>t.name=="Wheel pair "+sign);
             var hub=pair.transform.position;
             var points=pair.sharedMesh.vertices.Select(p=>pair.transform.TransformPoint(p)).ToArray();
-            if(Mathf.Abs(hub.x*sign-1.056f)>.002f||Mathf.Abs(hub.z-5.74f)>.001f||
-               points.Max(p=>p.y)>-.69f||points.Min(p=>p.y)<-1.79f)
+            if(Mathf.Abs(hub.x*sign-1.055f)>.002f||Mathf.Abs(hub.z-5.74f)>.001f||
+               points.Max(p=>p.y)>-.585f||points.Min(p=>p.y)<-2.025f)
                 throw new System.Exception("737-600 wheel bay clearance "+hub+" "+points.Max(p=>p.y));
             Debug.Log("RVTEST B736 stowed wheel "+sign+" top "+points.Max(p=>p.y)+" bottom "+points.Min(p=>p.y));
         }

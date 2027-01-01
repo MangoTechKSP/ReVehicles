@@ -6,6 +6,6 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="TaxiTests.cs;../src/ConcordeSystems.cs;../src/ConcordeServices.cs;../src/SupersonicTaxi.cs;GearTests.cs;../src/GearControl.cs;InputTests.cs;HandsTests.cs;../src/FlightHands.cs;../src/RVCameraKey.cs;../src/AircraftInput.cs;../src/RVText.cs"/>
+    <Compile Include="TaxiTests.cs;DeparturePanelTests.cs;../src/SupersonicProgress.cs;../src/ConcordeSystems.cs;../src/ConcordeServices.cs;../src/SupersonicTaxi.cs;GearTests.cs;../src/GearControl.cs;../src/GearGesture.cs;InputTests.cs;HandsTests.cs;../src/FlightHands.cs;../src/RVCameraKey.cs;../src/AircraftInput.cs;../src/RVText.cs"/>
   </ItemGroup>
 </Project>

@@ -6,12 +6,14 @@ These instructions describe ReVehicles for KSP 1.12.5. All thresholds are simula
 
 ## First departure
 
+Open the aircraft tutorial from the toolbar. On the ground, the first page shows four N1 readings, thrust, throttle, brake state, speed and gear load. Its bottom row offers **Throttles**, **One-click cold start** and **Release brakes + 15% power**. The last button becomes available when the aircraft is ready to taxi. These controls need a tutorial window at least 360 × 325 pixels. Smaller displays retain the part menu. A separate readout appears for one minute on first parking and after an engine start attempt. It hides behind the flight panel and tutorial.
+
 Use the game defaults below or the equivalent bindings in your own profile. Move the tutorial by its title bar. Its **Throttles** button takes you straight to the four linked grips. The camera key and cockpit controls outside the window remain available.
 
 1. Stop on the runway with gear down, slides stowed and exterior doors shut. Put the engine icon in the next stage. Press **Space** once. On a stationary launch with the nose selector at UP, the aircraft requests 5°. A manually selected position is preserved. The four starter indications rise for about five seconds. Check that each reaches roughly 21.5% at idle. **Space preserves the pilot's brake and throttle settings.**
-2. Check the stock brake indicator and the power lever. For a slow start, use **X** for idle, let the engines settle and right-click the aircraft for **Release brakes and set 15% taxi thrust**. This sets the throttle once. You control it after that. Use **X** to return to idle and hold **B** to brake. At idle, with the brakes off, the aircraft can roll slowly.
+2. Check the stock brake indicator and the power lever. For a slow start, tap and release **X** for idle. Let the engines settle and click **Release brakes + 15% power**. You can also right-click the aircraft for **Release brakes and set 15% taxi thrust**. This sets the throttle once. You control it after that. Use **X** to return to idle and hold **B** to brake. At idle, with the brakes off, the aircraft can roll slowly.
 3. For the manual route, release the stock brake indicator and hold **Left Shift** to add power. Select **Z** for full power when lined up. Check the 5° nose and four open HP valves. Concorde has no flaps. With the default fuel load in the still-air sea-level simulation, start tapping **S** around 101 m/s surface speed. Ease off as the nose rises. Select **G** after establishing a climb.
-4. If the stage was consumed while a door was open, correct the reported problem and use the part menu. **One-click cold start** sets the brakes and idle power, then selects the 5° nose. Follow step 2. A stage cannot be fired a second time by the aircraft.
+4. If the stage was consumed while a door was open, correct the reported problem and use the tutorial or part menu. **One-click cold start** sets the brakes and idle power, then selects the 5° nose. Follow step 2. A stage cannot be fired a second time by the aircraft.
 
 | Observation | What to check |
 |---|---|

@@ -9,17 +9,68 @@ public sealed partial class RVJet
     float rollHintUntil,nextRollHint;
     string rollHint;
 
-    void StartIndication(bool staged)
+    bool rollHelpShown,stageSpent,hintChinese;
+    bool SupportedForStart=>gear>=.99f&&!retract&&!vessel.Splashed&&
+        (grounded||vessel.Landed||part.GroundContact||vessel.situation==Vessel.Situations.PRELAUNCH);
+    void ShowRollHelp()
     {
-        if(!IsConcorde||vessel!=FlightGlobals.ActiveVessel)return;
-        bool onRunway=grounded||vessel.Landed||part.GroundContact||
-            vessel.situation==Vessel.Situations.PRELAUNCH;
-        if(!onRunway||vessel.srfSpeed>5||gear<.99f||retract)return;
-        if(staged&&noseSelectorC==0&&vessel.srfSpeed<.75)SelectNoseC(2);
-        rollHintUntil=Time.unscaledTime+45;
+        rollHelpShown=true;
+        rollHintUntil=Time.unscaledTime+60;
         nextRollHint=0;
+        rollHint=null;
     }
 
+    string RollMessage()
+    {
+        if(!vessel.IsControllable)return RVText.T("No control. Check crew, power and connection.");
+        if(walk.HoldsMovement)return RVText.T("Return to a pilot seat");
+        if(!engine){
+            string reason=StartRefusal();
+            if(reason!=null)return RVText.T(reason);
+            if(stageSpent||part.State==PartStates.ACTIVE)
+                return RVText.T("Stage used. Right-click for One-click cold start.");
+            if(!stagingEnabled)return RVText.T("Staging disabled. Use One-click cold start.");
+            if(InputLockManager.IsLocked(ControlTypes.STAGING))
+                return RVText.T("Staging locked. Check the stock stage indicator.");
+            return RVText.T("Space on the engine stage or One-click cold start.");
+        }
+        if(quadCutoff!=0)return RVText.T("Check HP valves. Four engines required for taxi assist.");
+        if(!AllOlympusReady)return RVText.T("Starting four engines. Allow about 5 seconds.");
+        if(netThrust<=0)return RVText.T("No thrust");
+        if(reverse.Active)return RVText.T("Stow reverse before taxi.");
+        if(vessel.srfSpeed<=3){
+            if(!grounded||!contact||!concordeServices.Brakes||!concordeServices.Steer)
+                return RVText.T("Check ground contact, speed and hydraulics");
+            if(ThrottleManaged||AutopilotOn)return RVText.T("Taxi controls unavailable");
+            if(vessel.ActionGroups[KSPActionGroup.Brakes])
+                return RVText.T(vessel.ctrlState.mainThrottle>TaxiPower+.001f?
+                    "Brakes on. Tap X for idle before taxi.":
+                    "Brakes on. Use the 15% taxi button in the tutorial.");
+        }
+        if(vessel.srfSpeed>=.5)return RVText.T("Rolling. X selects idle. Hold B to brake.");
+        if(vessel.ctrlState.mainThrottle<.02f)
+            return RVText.T("Idle. Shift adds power. Z selects full power.");
+        return RVText.T("Power rising. Check gear load if stationary.");
+    }
+
+    // The PAW and the tutorial share the same interlocks. Poll resource
+    // totals at most five times a second while displaying ground advice.
+    string StartReadout()
+    {
+        if(Time.unscaledTime<nextRollHint&&rollHint!=null&&hintChinese==RVText.Chinese)return rollHint;
+        hintChinese=RVText.Chinese;
+        nextRollHint=Time.unscaledTime+.2f;
+        return rollHint=string.Format("OLYMPUS   N1   {0:P1}   {1:P1}   {2:P1}   {3:P1}\n{4:F1} kN    {5} {6:P0}    {7}   {8:F1} m/s   {10:F2} g\n{9}",
+            quadN1A,quadN1B,quadN1C,quadN1D,netThrust,RVText.T("Throttle"),vessel.ctrlState.mainThrottle,
+            RVText.T(vessel.ActionGroups[KSPActionGroup.Brakes]?"Brake ON":"Brake OFF"),vessel.srfSpeed,RollMessage(),wheelWeight);
+    }
+
+    void StartIndication(bool staged)
+    {
+        if(!IsConcorde||vessel!=FlightGlobals.ActiveVessel||!SupportedForStart||vessel.srfSpeed>5)return;
+        if(staged&&noseSelectorC==0&&vessel.srfSpeed<.75)SelectNoseC(2);
+        ShowRollHelp();
+    }
     bool AllOlympusReady=>engine&&quadCutoff==0&&
         quadN1A>=ConcordeSystems.Idle-.001f&&quadN1B>=ConcordeSystems.Idle-.001f&&
         quadN1C>=ConcordeSystems.Idle-.001f&&quadN1D>=ConcordeSystems.Idle-.001f;
@@ -47,6 +98,7 @@ public sealed partial class RVJet
             if(vessel==FlightGlobals.ActiveVessel)ScreenMessages.PostScreenMessage(RVText.T(reason),4);
             return;
         }
+        ShowRollHelp();
         CancelPointer();
         ClearPowerTransfer();
         FlightInputHandler.state.mainThrottle=vessel.ctrlState.mainThrottle=TaxiPower;

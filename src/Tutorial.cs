@@ -59,7 +59,7 @@ public sealed partial class RVJet
     }
 
     static readonly string[,] ConcordePages={
-        {"从冷机到起飞","1  在跑道停稳，关好外舱门并收好滑梯。按默认空格激活发动机图标所在级。等约 5 秒，左上角四台发动机的 N1 都应达到约 21.5% 或更高。分级保留刹车和油门设置。\n\n2  飞机没动？看刹车。按 X 收油门，等转速降至慢车，右键机身选“松刹车并设 15% 滑行油门”。也可以点原版刹车图标解除刹车，按住左 Shift 加油门。按住 B 刹车。\n\n3  对正跑道，确认机鼻 5°、四个燃油阀 OPEN。协和式没有襟翼。按 Z 全油门，在默认载油、无风、海平面的测试条件下，地速约 101 米/秒时开始轻按 S 抬头。确认爬升后按 G 收轮。\n\n4  没有转速？检查分级图标、飞行控制权和燃料。分级已用过时，排除提示的故障后右键机身选“一键冷启动”。它会设刹车并收油门，再按第 2 步滑行。\n\n按 C 进入或退出驾驶舱。点下方的“看油门”可以直接定位四根油门杆。拖动教程标题栏可让出操作位置。键位均为游戏默认值。","First departure","1  Stop on the runway. Close the exterior doors and stow the slides. Activate the engine icon’s stage with Space. Allow about 5 seconds. Check all four N1 readings at the upper left for roughly 21.5% or higher. Staging preserves throttle and brake settings.\n\n2  Still parked? Check the brakes. Press X for idle. Once N1 settles, right-click the aircraft and choose Release brakes and set 15% taxi thrust. Alternatively, release the stock brake indicator and hold Left Shift to add power. Hold B to brake.\n\n3  Line up and check 5° nose and four OPEN fuel valves. Concorde has no flaps. Select full power with Z. At default fuel on a still, sea-level runway, begin tapping S around 101 m/s surface speed. Press G once climbing.\n\n4  No N1? Check the assigned stage, flight control and fuel. If the stage was already used, correct the reported fault and right-click for One-click cold start. This sets the brakes and idle. Continue at step 2.\n\nC enters or leaves the cockpit. Choose Throttles below to see the four grips. Drag this window aside to use them. Keys shown are KSP defaults."},
+        {"从冷机到起飞","1  在跑道停稳，关好外舱门并收好滑梯。按默认空格激活发动机图标所在级。等约 5 秒，左上角四台发动机的 N1 都应达到约 21.5% 或更高。分级保留刹车和油门设置。\n\n2  飞机没动？看刹车。按 X 收油门，松开 X，等转速降至慢车，点本页下方或机身右键菜单的“松刹车并设 15% 滑行油门”。也可以点原版刹车图标解除刹车，按住左 Shift 加油门。按住 B 刹车。\n\n3  对正跑道，确认机鼻 5°、四个燃油阀 OPEN。协和式没有襟翼。按 Z 全油门，在默认载油、无风、海平面的测试条件下，地速约 101 米/秒时开始轻按 S 抬头。确认爬升后按 G 收轮。\n\n4  没有转速？检查分级图标、飞行控制权和燃料。分级已用过时，排除提示的故障后点下方或机身右键菜单的“一键冷启动”。它会设刹车并收油门，再按第 2 步滑行。\n\n按 C 进入或退出驾驶舱。点下方的“看油门”可以直接定位四根油门杆。拖动教程标题栏可让出操作位置。键位均为游戏默认值。","First departure","1  Stop on the runway. Close the exterior doors and stow the slides. Activate the engine icon’s stage with Space. Allow about 5 seconds. Check all four N1 readings at the upper left for roughly 21.5% or higher. Staging preserves throttle and brake settings.\n\n2  Still parked? Check the brakes. Press X for idle. Release X and let N1 settle. Use the 15% taxi button below or in the part menu. Alternatively, release the stock brake indicator and hold Left Shift to add power. Hold B to brake.\n\n3  Line up and check 5° nose and four OPEN fuel valves. Concorde has no flaps. Select full power with Z. At default fuel on a still, sea-level runway, begin tapping S around 101 m/s surface speed. Press G once climbing.\n\n4  No N1? Check the assigned stage, flight control and fuel. If the stage was already used, correct the fault and choose One-click cold start below or in the part menu. This sets the brakes and idle. Continue at step 2.\n\nC enters or leaves the cockpit. Choose Throttles below to see the four grips. Drag this window aside to use them. Keys shown are KSP defaults."},
         {"油门与配平","按 C 进入驾驶舱，点看油门。左键沿滑槽拖动蓝灰色握把，四杆联动。两端白色按钮只断开自动油门。关闭自动驾驶和 SAS 后可左右键微调左侧三个配平轮。","Thrust and trim","Press C and select Throttles. Left-drag a blue handle to move all four. Press a white end button to disconnect automatic thrust alone. Disengage autopilot and SAS before adjusting pitch, roll and yaw trim with the two mouse buttons."},
         {"机头与起落架","选择 5 度机头并确认风挡罩收起。点轮形手柄收放起落架。点 N 使机构停在当前位置，再点 N 或手柄继续。绿箭头表示放下，红灯表示移动或指令不一致。TEST 测试灯具。","Nose and gear","Select 5 degrees and check visor travel. Click the wheel handle to command the gear. N pauses travel in neutral. Click N or the handle again to resume. Green arrows show down. Red indicates travel or a mismatch. Press TEST to check the lamps."},
         {"着陆灯与反推","顶板 EXT L 和 EXT R 独立收放灯体，LAND L 和 LAND R 分别通电。着陆后关自动驾驶和自动油门，收至慢车。两侧主轮承重且前进至少 18 米每秒时点小反推手柄。再次点击收起。","Landing lights and reverse","Use EXT L/R to deploy the lights and LAND L/R for power. After touchdown disengage AP and AT and select idle. With both main gear loaded and moving forward at least 18 m/s, click a small reverse handle. Click again to stow."},
@@ -339,13 +339,15 @@ public sealed partial class RVJet
             body.text=start+body.text;
         }
         bool concordeIntro=IsConcorde&&guideIndex==0;
-        if(concordeIntro&&engine)body.text=RollMessage()+"\n\n"+body.text;
+        bool runwayIntro=concordeIntro&&part&&model&&vessel.ctrlState!=null&&w>=360&&h>=325&&
+            vessel.srfSpeed<15&&SupportedForStart;
         float fullHeight = guideBody.CalcHeight(body, innerWidth) + 10;
-        guideScroll = GUI.BeginScrollView(new Rect(14,59,w-28,Mathf.Max(1,h-(concordeIntro?164:131))), guideScroll,
+        guideScroll = GUI.BeginScrollView(new Rect(14,59,w-28,Mathf.Max(1,h-(runwayIntro?239:concordeIntro?164:131))), guideScroll,
             new Rect(0,0,innerWidth,fullHeight));
         GUI.Label(new Rect(0,0,innerWidth,fullHeight),body,guideBody);
         GUI.EndScrollView();
-        if(concordeIntro&&GUI.Button(new Rect(14,h-100,w-28,28),RVText.T("Throttles"))){
+        if(runwayIntro)DepartureActions(w,h);
+        else if(concordeIntro&&GUI.Button(new Rect(14,h-100,w-28,28),RVText.T("Throttles"))){
             int seat=walk.Active&&walk.Seat==1?1:0;
             panel=false;
             CancelPointer();

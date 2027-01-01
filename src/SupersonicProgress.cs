@@ -1,33 +1,40 @@
 using UnityEngine;
+
 public sealed partial class RVJet
 {
-    // Render a compact, noninteractive readout while the simulator
-    // starter is working. The text is also available in Flight deck.
-    string RollMessage()
-    {
-        if(!engine)return RVText.T("Start engines");
-        if(quadCutoff!=0)return RVText.T("Check HP valves. Four engines required for taxi assist.");
-        if(!AllOlympusReady)return RVText.T("Starting four engines. Allow about 5 seconds.");
-        if(netThrust<=0)return RVText.T("No thrust");
-        if(walk.HoldsMovement)return RVText.T("Return to a pilot seat");
-        if(vessel.ActionGroups[KSPActionGroup.Brakes])
-            return RVText.T("Brakes ON. Release the stock brakes to move.");
-        if(vessel.ctrlState.mainThrottle<.02f)
-            return RVText.T("Idle. Shift adds power. Z selects full power.");
-        if(vessel.srfSpeed<.5)return RVText.T("Power rising. Check gear load if stationary.");
-        return RVText.T("Rolling. X selects idle. Hold B to brake.");
-    }
+    // Passive external readout. All interactive controls live in a window.
     void DrawStartProgress()
     {
-        if(!IsConcorde||Time.unscaledTime>=rollHintUntil||Event.current.type!=EventType.Repaint||
-            !engine||!vessel||vessel.packed||vessel.srfSpeed>15||vessel!=FlightGlobals.ActiveVessel||
-            panel||tutorialVisible||FlightDriver.Pause||MapView.MapIsEnabled||ReVehiclesBridge.OtherUIBusy)return;
-        if(Time.unscaledTime>=nextRollHint||rollHint==null){
-            nextRollHint=Time.unscaledTime+.2f;
-            rollHint=string.Format("OLYMPUS   N1   {0:P0}    {1:P0}    {2:P0}    {3:P0}\n{4:F1} kN    {5} {6:P0}    {7}   {8:F1} m/s\n{9}",
-                quadN1A,quadN1B,quadN1C,quadN1D,netThrust,RVText.T("Throttle"),vessel.ctrlState.mainThrottle,
-                RVText.T(vessel.ActionGroups[KSPActionGroup.Brakes]?"Brake ON":"Brake OFF"),vessel.srfSpeed,RollMessage());
+        if(!IsConcorde||Event.current.type!=EventType.Repaint||!HighLogic.LoadedSceneIsFlight||
+            !vessel||!part||!model||vessel.packed||vessel.ctrlState==null||vessel.srfSpeed>15||
+            panel||tutorialVisible||FlightDriver.Pause||!OwnsActiveCommand()||ReVehiclesBridge.OtherUIBusy)return;
+        if(!rollHelpShown&&!engine&&vessel.srfSpeed<.75&&SupportedForStart)ShowRollHelp();
+        if(Time.unscaledTime>=rollHintUntil||!SupportedForStart)return;
+        GUI.Box(new Rect(10,108,Mathf.Min(450,Screen.width-20),72),StartReadout());
+    }
+
+    // Keep separate button positions so a double click on start can never
+    // turn into a brake release. This row stays fixed when the guide scrolls.
+    void DepartureActions(float w,float h)
+    {
+        GUI.Box(new Rect(14,h-175,w-28,72),StartReadout());
+        bool narrow=w<515;
+        float focus=Mathf.Min(104,(w-40)*.22f);
+        if(GUI.Button(new Rect(14,h-100,focus,28),RVText.T("Throttles"))){
+            int seat=walk.Active&&walk.Seat==1?1:0;
+            panel=false;
+            CancelPointer();
+            if(walk.Show(model,seat))walk.FocusControls();
         }
-        GUI.Box(new Rect(10,108,Mathf.Min(412,Screen.width-20),69),rollHint);
+        bool enabled=GUI.enabled;
+        float start=Mathf.Min(152,(w-40)*.29f);
+        GUI.enabled=enabled&&!engine&&SupportedForStart&&vessel.srfSpeed<.75&&
+            vessel.IsControllable&&!walk.HoldsMovement&&!FlightDriver.Pause&&!ReVehiclesBridge.OtherUIBusy&&
+            !InputLockManager.IsLocked(ControlTypes.GROUP_BRAKES)&&CanSetHandThrottle();
+        if(GUI.Button(new Rect(20+focus,h-100,start,28),RVText.T(narrow?"Cold start":"One-click cold start")))ColdStart();
+        GUI.enabled=enabled&&engine&&TaxiBlock()==null;
+        if(GUI.Button(new Rect(26+focus+start,h-100,w-40-focus-start,28),
+                RVText.T(narrow?"Brakes off + 15%":"Release brakes + 15% power")))TaxiConcorde();
+        GUI.enabled=enabled;
     }
 }

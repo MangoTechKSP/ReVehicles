@@ -2,6 +2,12 @@
 
 **Pending. No in-game sign-off.** Use a clean sandbox with a licensed KSP 1.12.5 installation on a host where game execution is permitted. Use this engineering preview only in a separate test save. Record the exact commit and ZIP checksum with each test result.
 
+## Alpha 16 departure tutorial and wheel bays
+
+1. Try a fresh Concorde and a saved one. Verify the parked readout, tutorial and flight panel independently. Try English and Chinese, a small screen, UI scaling, a different stage binding and a staging lock. Hold the brakes while staging, try a rejected start, then use the tutorial start. Check power at idle and the brake indication.
+2. Keep the guide open. Click **Throttles**, then return to the ground row. Hold X and release it. With the engines at idle use the 15% button once. Check that it releases the brakes, the aircraft moves and a subsequent throttle command overrides it. Try a double click on start. No brake release should occur. Check for any clicks reaching the cockpit behind the window.
+3. On both MAX models and all four NG models, cycle the gear after takeoff, reverse it part way and load a save at each detent. Check the rods, door overlaps, exposed outboard wheels and matching handle indication. Test LOD transitions with the legs down and up. Inspect the loaded stance after landing and during braking.
+
 ## Alpha 15 departure and touchdown
 
 1. On a fresh Concorde in the SPH assign the engine icon to the first activated stage. Repeat with a saved craft. Wait for gravity to settle and park for at least a minute. Start once at idle and once with power set. Verify four N1 values, rising thrust and slow roll when the brakes are clear. Check that the original pilot commands survive staging.

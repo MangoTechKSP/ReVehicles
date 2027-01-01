@@ -1,5 +1,11 @@
 # Change log
 
+## 0.1.2-alpha.16 - Concorde runway tutorial and 737 main gear
+
+- Show Concorde guidance before ignition and after a refused stage. Keep the ground controls and live readout visible while scrolling the first tutorial page. English and Chinese labels are included.
+- Fit open main wheel wells to the 737-600, -700, -800, -900ER, MAX 8 and MAX 9. Update tyre dimensions, the moving panels, trunnion mounts, torque links and hydraulic runs. The outboard faces remain visible on retraction.
+- Decelerate the main wheels on retraction and the nose pair near the snubbers. Avoid repeated suspension and trunnion updates on unchanged poses.
+
 ## 0.1.2-alpha.15 - Concorde departure and runway controls
 
 - Give Concorde a separate starter curve, idle thrust and four-engine progress display. Add a pilot-operated brake release with 15% taxi power and a bilingual first-departure guide.

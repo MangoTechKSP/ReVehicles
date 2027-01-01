@@ -33,14 +33,31 @@ internal sealed partial class Jet
     readonly Transform[] axles=new Transform[3],tires=new Transform[3];
     readonly Vector3[] neutral=new Vector3[3];
     readonly float[] spin=new float[3],rate=new float[3];
+    int loadedAxles;
+    float lastTrunnion=-1;
     internal void Contact(int index,float compression,float steer,float speed)
     {
+        loadedAxles|=1<<index;
         rate[index]=speed*Mathf.Rad2Deg/TyreRadius(index==1);
-        axles[index].localPosition=neutral[index]+Vector3.up*Mathf.Clamp(compression,-.20f,.25f);
-        axles[index].localRotation=Quaternion.AngleAxis(steer,Vector3.up);
-        LinkPose(index);
+        PositionAxle(index,Mathf.Clamp(compression,-.20f,.25f),steer);
     }
-    internal void ResetContacts(float dt)
+    void PositionAxle(int i,float stroke,float angle)
+    {
+        var target=neutral[i]+Vector3.up*stroke;
+        var turn=Quaternion.AngleAxis(angle,Vector3.up);
+        var axle=axles[i];
+        if((axle.localPosition-target).sqrMagnitude<1e-10f&&Quaternion.Dot(turn,axle.localRotation)>.9999999f)return;
+        axle.localPosition=target;
+        axle.localRotation=turn;
+        LinkPose(i);
+    }
+    // In flight defer the unloaded pose until the three ground samples
+    // are known. Never solve droop and compression in the same tick.
+    internal void FinishContacts()
+    {
+        for(int i=0;i<3;i++)if((loadedAxles&(1<<i))==0)PositionAxle(i,-.20f,0);
+    }
+    internal void ResetContacts(float dt,bool deferred=false,float extension=1,bool raising=false)
     {
         if(a388){ClearGear388(dt);return;}
         if(jumbo){JumboResetContacts(dt);return;}
@@ -49,14 +66,18 @@ internal sealed partial class Jet
         if(concorde){ClearContactC(dt);return;}
         if(a333){ClearContacts333(dt);return;}
         if(sevenFiftySeven||b767){Reset757Contacts(dt);return;}
+        loadedAxles=0;
         for(int i=0;i<3;i++){
-            spin[i]=Mathf.Repeat(spin[i]+rate[i]*dt,360);
+            if(rate[i]==0)continue;
+            // Main brake pressure arrests spin during retraction. The nose
+            // pair coasts to the snubbers near the top of its travel.
+            bool arrest=NgWell&&(i==1?extension<.40f:raising);
+            float next=extension<=.001f?0:Mathf.MoveTowards(rate[i],0,dt*(arrest?(i==1?16400:9200):120));
+            spin[i]=Mathf.Repeat(spin[i]+(rate[i]+next)*(.5f*dt),360);
             tires[i].localRotation=Quaternion.AngleAxis(spin[i],Vector3.right);
-            rate[i]=Mathf.MoveTowards(rate[i],0,dt*120);
-            axles[i].localPosition=neutral[i]-Vector3.up*.2f;
-            axles[i].localRotation=Quaternion.identity;
-            LinkPose(i);
+            rate[i]=next;
         }
+        if(!deferred)FinishContacts();
     }
     readonly Transform[] bayDoors=new Transform[2],forwardLeaves=new Transform[2];
     float WellStart=>neo?15.73f:MaxNoseZ-.26f;
@@ -143,7 +164,14 @@ internal sealed partial class Jet
             }
         }
     }
-    const float SixGearAngle=82.5f;
+    // Boeing 737 MAX and NG airport planning data, section 7.2.1.
+    // Stations and dimensions are metres. The uplock angle and cutout
+    // are a fit to the swept envelope rather than published rigging data.
+    internal bool NgWell=>ng||JetModel.IsMax(type);
+    internal const float NgUplock=81f,NgThroat=.70f;
+    internal float NgWheelX=>2.86f-(2.38f-TyreRadius(false))*Mathf.Sin(NgUplock*Mathf.Deg2Rad);
+    float NgPinHeight=>NgWell?1.549f-TyreRadius(false):.989f;
+    float NgWidth(bool nose)=>nose?.098425f:six||seven?.2032f:.20955f;
     void Gear(int s)
     {
         bool nose=s==0;
@@ -339,24 +367,27 @@ internal sealed partial class Jet
             float rpm=maxPanel?MaxN1(a.sign<0?0:1,spool):spool;
             a.pivot.Rotate(Vector3.forward,rpm*dt*1630);
         }
-        float doorsOpen=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.32f,gear));
-        float forwardOpen=doorsOpen*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.79f,1,gear)));
-        for(int i=0;i<2;i++){
-            bayDoors[i].localRotation=Quaternion.AngleAxis((i==0?-1:1)*doorsOpen*96,hingeAxes[i]);
-            if(neo)forwardLeaves[i].localRotation=Quaternion.AngleAxis((i==0?-1:1)*forwardOpen*96,hingeAxes[i]);
-        }
-        if(keelDoors)A318DoorMotion(gear);
-        foreach(var a in wheels){
-            bool nose=a.axis.x>.9f;
-            float travel=Mathf.SmoothStep(0,1,Mathf.InverseLerp(nose||keelDoors?.19f:0,!nose&&keelDoors?.81f:1,gear));
-            a.Turn((1-travel)*(nose?92:xlr?XlrUplock:keelDoors?81.75f:neo?94:vintage?90:six?SixGearAngle:88));
-            if(!nose){
-                int side=a.origin.x<0?-1:1;
-                if(xlr)XlrLegPose(side,travel);
-                FoldStay(side<0?0:1,side);
-            }else if(vintage)ClNoseBrace(a.pivot);
-            bool visible=gear>.001f||((vintage||six||keelDoors)&&!nose);
-            if(a.pivot.gameObject.activeSelf!=visible)a.pivot.gameObject.SetActive(visible);
+        if(!NgWell||lastTrunnion!=gear){
+            lastTrunnion=gear;
+            float doorsOpen=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.32f,gear));
+            float forwardOpen=doorsOpen*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.79f,1,gear)));
+            for(int i=0;i<2;i++){
+                bayDoors[i].localRotation=Quaternion.AngleAxis((i==0?-1:1)*doorsOpen*96,hingeAxes[i]);
+                if(neo)forwardLeaves[i].localRotation=Quaternion.AngleAxis((i==0?-1:1)*forwardOpen*96,hingeAxes[i]);
+            }
+            if(keelDoors)A318DoorMotion(gear);
+            foreach(var a in wheels){
+                bool nose=a.axis.x>.9f;
+                float travel=Mathf.SmoothStep(0,1,Mathf.InverseLerp(nose||keelDoors?.19f:0,!nose&&keelDoors?.81f:1,gear));
+                a.Turn((1-travel)*(nose?92:xlr?XlrUplock:keelDoors?81.75f:neo?94:vintage?90:NgWell?NgUplock:88));
+                if(!nose){
+                    int side=a.origin.x<0?-1:1;
+                    if(xlr)XlrLegPose(side,travel);
+                    FoldStay(side<0?0:1,side);
+                }else if(vintage)ClNoseBrace(a.pivot);
+                bool visible=gear>.001f||((vintage||NgWell||keelDoors)&&!nose);
+                if(a.pivot.gameObject.activeSelf!=visible)a.pivot.gameObject.SetActive(visible);
+            }
         }
         rudder.localRotation=Quaternion.AngleAxis(-yaw*((a318||a319n)?30:26),(a318||a319n)?A318RudderAxis:original?OriginalRudderAxis:six?SixRudderAxis:clSeries?ClRudderAxis:neo?V(0,a319?6.365f:6.51f,-1.2f):V(0,BoeingFinHeight-1.35f,-1.71f));
         for(int i=0;i<4;i++){

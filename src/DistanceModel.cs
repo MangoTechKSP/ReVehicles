@@ -77,7 +77,7 @@ internal sealed partial class Jet
         }
         lowGear=Begin("Distant gear",lowShell,Vector3.zero);
         foreach(int s in new[]{0,-1,1}){
-            var hub=xlr?V(s*3.795f,s==0?-3.419f:-3.165f,s==0?15.99f:NeoMain):neo?V(s*3.795f,s==0?-3.457f:-3.24f,s==0?15.99f:NeoMain):V(s*(vintage?ClHalfTrack:2.86f),vintage?-3.2f+TyreRadius(s==0):s==0?-2.857f:-2.64f,s==0?MaxNoseZ:MaxMainZ);
+            var hub=xlr?V(s*3.795f,s==0?-3.419f:-3.165f,s==0?15.99f:NeoMain):neo?V(s*3.795f,s==0?-3.457f:-3.24f,s==0?15.99f:NeoMain):V(s*(vintage?ClHalfTrack:2.86f),-3.2f+TyreRadius(s==0),s==0?MaxNoseZ:MaxMainZ);
             Rod(Steel,hub,hub+Vector3.up*1.82f,.109f,6);
             if(xlr){
                 bool nose=s==0;
@@ -86,8 +86,8 @@ internal sealed partial class Jet
                     var p=hub+Vector3.right*side*(nose?.25f:.4635f);
                     Rod(Rubber,p-Vector3.right*half,p+Vector3.right*half,nose?.381f:.635f,14);
                 }
-            }else if(vintage){
-                float width=s==0?ClNoseHalfWidth:ClMainHalfWidth;
+            }else if(vintage||NgWell){
+                float width=NgWell?NgWidth(s==0):s==0?ClNoseHalfWidth:ClMainHalfWidth;
                 foreach(int side in new[]{-1,1}){
                     var p=hub+Vector3.right*side*WheelOffset(s==0);
                     Rod(Rubber,p-Vector3.right*width,p+Vector3.right*width,TyreRadius(s==0),14);

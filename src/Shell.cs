@@ -113,7 +113,7 @@ internal sealed partial class Jet
     void Shell()
     {
         foreach(int s in new[]{-1,1}){
-            if(vintage||six)OpenMainBays(s);
+            if(vintage||NgWell)OpenMainBays(s);
             else Band(s,-21.06f+AftShift,WellStart,-Mathf.PI/2,-.47f,Belly);
             Band(s,-21.06f+AftShift,WellStart+.06f,-.47f,-.425f,StripePaint);
             Band(s,-21.06f+AftShift,WellStart+.06f,-.425f,-.25f,SkinPaint);

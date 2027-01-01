@@ -6,6 +6,8 @@ See [737 wheel and pedestal controls](737-wheel.md) for the paired trim switches
 
 ## Landing gear
 
+See the [737 NG and MAX wheel wells and moving panels](737-gear.md).
+
 From either pilot seat, left-click the wheel grip to toggle or hold the left mouse button, drag up to retract or down to extend and release. Returning the grip near its starting detent before release cancels a drag. **Gear view** centres the selector on displays at least 940 pixels wide. Click **Captain** or **First officer** to restore the normal view. At smaller widths use right- or middle-drag to aim down at the main instrument panel.
 
 | Down and locked | Up |

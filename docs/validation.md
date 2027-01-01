@@ -1,5 +1,20 @@
 # Flight readiness
 
+## 0.1.2-alpha.16 - Concorde runway tutorial and 737 main gear
+
+**Offline checks only.** No KSP execution. The host cannot exercise the stock staging stack, part-menu ordering, game fonts, live mods or saved vessels. See [game acceptance](flight-acceptance.md).
+
+- InputTests drives the production Concorde readout, tutorial row, stage callback and taxi handler with simulated stock controls. It tests 360, 400, 480, 514, 515, 559 and 560 pixel window widths at 325 pixels high. Rectangles clear the navigation row. Tests cover fuel, a locked or disabled stage, recovery instructions after a rejected stage, a timed hint, the brakes and high power, a disabled GUI and brake-release interlocks. The cold-start button dispatch and camera are test doubles. Text metrics and real mouse routing still need a game check.
+- Unity 2019.4 `-BayChecks` passed on six aircraft. Each case sweeps 81 positions while retracting and checks the reverse path back to full extension. Maximum rod closure error rounded to 0.0000001 m. The wheel pair remained visible. Main and nose wheel rotation stopped at different points. The door check also exercised 19 suspension settings per side. The table gives the lowest sampled clearances in metres. The seal check uses transformed tyre vertices against the inboard half-circle. The panel check uses panel vertices against a conservative tyre cylinder. Neither is a continuous collision test.
+
+| Airframes | Fixed leg cover | Moving inner panel | Inboard seal |
+|---|---:|---:|---:|
+| 737-600 and -700 | 0.0761 | 0.0567 | 0.0275 |
+| 737-800, -900ER, MAX 8 and MAX 9 | 0.0507 | 0.0318 | 0.0141 |
+
+- `-GeometryFleet` found finite geometry on 32 airframes. The MAX 9 model had 934,778 vertices across the inspected meshes. `-GearChecks` passed all 32 airframes. `-CabinChecks` passed the camera, focus, aim, walk, overlay, resize and release cases on ten aircraft, including Concorde and the MAX 9. See [the 737 model](737-gear.md) for the rendered states and visual limitations.
+- `-DepartureChecks` passed 32 scripted keyboard departures with hulls, 64 arrivals and three Concorde taxi cases. The first metre took 6.94 s from a cold, unbraked start at idle and 3.04 s after releasing brakes and selecting 15% power from warm idle. MAX 9 and Concorde passed 1 m height at 1,632 and 2,088 m along the simulated runway. These are flat-runway results under the host's default fuel, air and input assumptions. They do not establish in-game performance.
+
 ## 0.1.2-alpha.15 - Concorde departure and runway controls
 
 **Offline checks only.** This build targets KSP 1.12.5. The Unity scene runs the aircraft math and wheel contact model in a local, flat runway frame with scripted commands. It cannot exercise stock stage dispatch, resource flow, UI ordering, live mods, actual flight controls or save migration inside KSP. See the [game acceptance checks](flight-acceptance.md).

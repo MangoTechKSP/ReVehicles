@@ -1118,6 +1118,13 @@ internal static class JetModel
             + (Vintage(type)?ClGearDrag:.019f)*gear + .52f * (float)Math.Pow(Math.Sin(alpha), 2);
     }
 
+    internal static float GearTravel(Airliner type,float travel,bool up,float dt)
+    {
+        if(travel==(up?0:1))return travel;
+        bool twin=Is757(type)||Is767(type)||Is777(type)||Is787(type)||type==Airliner.A333;
+        float seconds=type==Airliner.A388?16.8f:type==Airliner.Concorde?12.6f:IsJumbo(type)?14:twin?11:8;
+        return Approach(travel,up?0:1,dt,seconds);
+    }
     internal static float Approach(float current, float target, float dt, float seconds)
     {
         float step = dt / seconds;

@@ -10,9 +10,10 @@ namespace UnityEngine
     }
     static class Mathf
     {
+        internal static float Min(float a,float b)=>Math.Min(a,b);
         internal static float Clamp(float f,float min,float max)=>Math.Max(min,Math.Min(max,f));
     }
-    static class Screen { internal const int height=900; }
+    static class Screen { internal const int height=900,width=1440; }
     static class Input
     {
         internal static bool L,R,M,Release,Press;
@@ -41,7 +42,9 @@ public sealed partial class RVJet
     {
         internal int Seat=0,Revision=0;
         internal bool Active=>true;
-        internal bool HoldsMovement;
+        internal bool HoldsMovement,focused;
+        internal bool Show(bool model,int seat)=>model;
+        internal void FocusControls()=>focused=true;
         internal bool WorldContains(Vector2 p)=>p.y>=0&&p.y<Screen.height-32;
         internal bool CanPoint=>Application.isFocused&&!FlightDriver.Pause&&!ReVehiclesBridge.OtherUIBusy;
     }

@@ -173,7 +173,7 @@ public static partial class RunwayHost
                 thrust=power.Step(type,1.225f,speed/340,throttle,dt,clock>=5,false);
                 if(lifted){
                     bool twin=bigTwin||JetModel.Is787(type)||type==Airliner.A333;
-                    gear=JetModel.Approach(gear,0,dt,type==Airliner.A388?16.8f:type==Airliner.Concorde?12.6f:JetModel.IsJumbo(type)?14:twin?11:8);
+                    gear=JetModel.GearTravel(type,gear,true,dt);
                     if(clock>liftTime+6){
                         flap=JetModel.Approach(flap,0,dt,JetModel.IsJumbo(type)?36:twin?30:24);
                         takeoffMix=JetModel.Approach(takeoffMix,0,dt,3);

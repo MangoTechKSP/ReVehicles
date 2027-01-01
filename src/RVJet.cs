@@ -738,7 +738,7 @@ public sealed partial class RVJet : ModuleCommand
         runwaySpeed=0;
         reverseWheelSpeed=float.PositiveInfinity;
         if(Airframe.Find(model,out var rig)){
-            rig.ResetContacts(dt);
+            rig.ResetContacts(dt,true,gear,retract);
             if(Is78X)rig.SemiLeverTilt78X=semiLeverTilt;
             rig.leverThrust=reverse.Lever(c.mainThrottle);
         }
@@ -748,12 +748,13 @@ public sealed partial class RVJet : ModuleCommand
             runway.Layout(aircraft,v.magnitude,c.yaw,!IsConcorde||concordeServices.Steer,semiLeverTilt,leverLocked);
             for(int i=0;i<runway.Count;i++)Wheel(rb,v,f,u,runway.points[i],dt);
         }
+        if(rig!=null&&!IsQuad&&!UsesTwinJet)rig.FinishContacts();
         if(aircraft==Airliner.B739||aircraft==Airliner.B734)TailSkid(rb,v,u,dt);
         if(Is757Long)SkidContact753(rig,rb,v,u,dt);
         ReportGroundContact();
         AdvanceEntries(dt);
         if(!IsConcorde||!gearNeutralC&&concordeServices.Gear(retract))
-            gear = JetModel.Approach(gear, retract ? 0 : 1, dt, Is388?16.8f:IsConcorde?12.6f:IsJumbo?14:UsesTwinJet?11:8);
+            gear = JetModel.GearTravel(aircraft,gear,retract,dt);
         float rho = (float)vessel.atmDensity;
         if(IsQuad||UsesTwinJet||JetModel.HasSlatsOnly(aircraft)||JetModel.Vintage(aircraft)||JetModel.PlainNg(aircraft)||aircraft==Airliner.B739)
             equivalentKnots=JetModel.EquivalentKnots((v-ambientWind).magnitude,rho);

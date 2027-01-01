@@ -33,8 +33,10 @@ sealed class PartResourceLibrary
     public PartResourceLibrary GetDefinition(string n)=>n=="LiquidFuel"?this:null;
     public int id=>42;
 }
+enum PartStates {IDLE,ACTIVE}
 sealed class Part:MonoBehaviour
 {
+    internal PartStates State;
     internal Craft vessel=FlightGlobals.ActiveVessel;
     internal bool GroundContact,PermanentGroundContact;
     internal double fuel=100;

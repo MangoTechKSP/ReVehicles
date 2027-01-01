@@ -25,7 +25,21 @@ public sealed partial class RVJet
         grounded=contact=true;
         vessel.ActionGroups.Brakes=true;
         FlightInputHandler.state.mainThrottle=vessel.ctrlState.mainThrottle=0;
+        CheckPreflightCard();CheckPanel(false);
+        void Hint(string key) => Require(RollMessage()==RVText.T(key),"hint "+RollMessage()+" vs "+key);
+        Hint("Space on the engine stage or One-click cold start.");
+        InputLockManager.SetControlLock(ControlTypes.STAGING,"stage");
+        Hint("Staging locked. Check the stock stage indicator.");
+        InputLockManager.RemoveControlLock("stage");
+        stagingEnabled=false;Hint("Staging disabled. Use One-click cold start.");stagingEnabled=true;
+        part.State=PartStates.ACTIVE;Hint("Stage used. Right-click for One-click cold start.");part.State=PartStates.IDLE;
+        open=true;OnActive();
+        Require(stageSpent&&!engine&&rollHelpShown,"failed-stage assistance");
+        Hint("Close all exterior doors first");
+        open=false;Hint("Stage used. Right-click for One-click cold start.");
+        part.fuel=0;Hint("No LiquidFuel");part.fuel=100;
         OnActive();
+        Hint("Starting four engines. Allow about 5 seconds.");
         Require(engine&&noseSelectorC==2&&vessel.ActionGroups.Brakes&&rollHintUntil>0&&
             nextRollHint==0&&rollHint==null&&vessel.ctrlState.mainThrottle==0,"stage with brakes");
         TaxiConcorde();
@@ -41,6 +55,11 @@ public sealed partial class RVJet
         }
         netThrust=4*ConcordeSystems.Thrust(quadN1A,1.225f,0,false);
         Require(AllOlympusReady&&netThrust>24&&netThrust<26&&concordeServices.Steer,"power before taxi");
+        Hint("Brakes on. Use the 15% taxi button in the tutorial.");
+        Require(StartReadout().Contains("21")&&rollHint.Contains(RVText.T("Brake ON")),"readout");
+        vessel.ctrlState.mainThrottle=.65f;
+        Hint("Brakes on. Tap X for idle before taxi.");
+        vessel.ctrlState.mainThrottle=0;
         foreach(Action<bool> change in new Action<bool>[]{
             b=>owned=!b,b=>contact=!b,b=>grounded=!b,b=>vessel.srfSpeed=b?5:0,b=>FlightDriver.Pause=b,
             b=>vessel.packed=b,b=>vessel.Splashed=b,b=>ThrottleManaged=b,b=>walk.HoldsMovement=b,
@@ -55,9 +74,11 @@ public sealed partial class RVJet
         InputLockManager.SetControlLock(ControlTypes.GROUP_BRAKES,"brake");
         TaxiConcorde();Require(vessel.ActionGroups.Brakes,"brake lock");
         InputLockManager.RemoveControlLock("brake");
-        TaxiConcorde();
+        CheckPanel(true);
+        GUI.Reset(2);DepartureActions(560,450);GUI.Reset();
         Require(!vessel.ActionGroups.Brakes&&vessel.ctrlState.mainThrottle==.15f&&
             FlightInputHandler.state.mainThrottle==.15f,"pilot taxi request");
+        vessel.srfSpeed=1;Hint("Rolling. X selects idle. Hold B to brake.");vessel.srfSpeed=0;
         engine=false;noseSelectorC=3;
         FlightInputHandler.state.mainThrottle=vessel.ctrlState.mainThrottle=.65f;
         OnActive();

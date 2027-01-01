@@ -51,15 +51,24 @@ public sealed partial class RVJet
         return amount>0;
     }
 
-    void RequestStart(bool staged=false)
+    string StartRefusal()
     {
         var result=AircraftInput.Start(engine,SlidesOut,open||door>.001f,atmosphere.Conflict);
-        if(result==AircraftInput.StartResult.Running)return;
-        string reason=result==AircraftInput.StartResult.Slides?"Service the evacuation slides first":
+        return result==AircraftInput.StartResult.Slides?"Service the evacuation slides first":
             result==AircraftInput.StartResult.Doors?"Close all exterior doors first":
             result!=AircraftInput.StartResult.Start?"Engine start blocked by conflicting aerodynamic providers":
             !vessel.mainBody.atmosphereContainsOxygen||!(vessel.atmDensity>=.02)?"Insufficient oxygen or air density":
             !HasStartFuel()?"No LiquidFuel":null;
+    }
+
+    void RequestStart(bool staged=false)
+    {
+        if(engine)return;
+        if(staged&&IsConcorde){
+            stageSpent=true;
+            if(vessel==FlightGlobals.ActiveVessel&&SupportedForStart)ShowRollHelp();
+        }
+        string reason=StartRefusal();
         if(reason==null){
             engine=true;
             StartIndication(staged);

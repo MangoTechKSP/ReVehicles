@@ -18,18 +18,17 @@ internal sealed partial class Jet
     // for the sweeping leg. The two wells share a central keel beam.
     void OpenMainBays(int s)
     {
-        const float roof=-.626f,blend=1.86f;
-        // Unloaded NG oleo at 82.5 degrees. Project the two tyres onto
-        // the throat, allowing for the tilt of the outboard sidewall.
-        float radius=six?.636f:.567f;
-        float stowed=six?2.86f-1.82f*Mathf.Sin(SixGearAngle*Mathf.Deg2Rad):ClStowedX;
+        const float blend=1.86f;
+        float roof=NgWell?-.541f:-.626f;
+        float radius=NgWell?NgThroat:.567f;
+        float stowed=NgWell?NgWheelX:ClStowedX;
         float z=MaxMainZ;
         float side=Skin(1,z,-.47f).x;
         Band(s,-21.06f+AftShift,z-blend,-Mathf.PI/2,-.47f,Belly);
         Band(s,z+blend,WellStart,-Mathf.PI/2,-.47f,Belly);
         Vector3 Outer(float x,float dz){
             var point=Skin(s,z+dz,WellAngle(z+dz,x));
-            float flat=(six?-1.81f:-1.94f)+.089f*Mathf.SmoothStep(0,1,x/1.23f);
+            float flat=(NgWell?-2.007f:-1.94f)+.089f*Mathf.SmoothStep(0,1,x/1.23f);
             float roll=Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.29f,side,x));
             float run=Mathf.SmoothStep(0,1,Mathf.InverseLerp(radius,blend,Mathf.Abs(dz)));
             point.y=Mathf.Lerp(flat,point.y,Mathf.Max(roll,run));
@@ -62,7 +61,7 @@ internal sealed partial class Jet
             },j*s>0);
             var rail=V(s*stowed,-1.13f,z+j*radius);
             Rod(ClWeb,rail,rail+V(s*.61f,0,0),.046f,10);
-            if(six){
+            if(NgWell){
                 // Bearing bosses, hydraulic runs and clips on the fore and
                 // aft well walls stay outside of the wheel sweep.
                 for(int k=0;k<3;k++){
@@ -75,6 +74,12 @@ internal sealed partial class Jet
                     }
                 }
                 Rod(ClBushing,rail,rail+V(s*.061f,0,0),.056f,16);
+                var block=rail+V(s*.559f,.171f,-j*.016f);
+                Box(ClWeb,block,V(.064f,.385f,.073f));
+                for(int k=0;k<3;k++){
+                    var port=block+V(-s*.046f,.165f-.073f*k,-j*.01f);
+                    Rod(ClBushing,port,port+V(s*.022f,0,0),.018f,6);
+                }
             }
             for(int i=0;i<5;i++){
                 float x=stowed+.121f*i;
@@ -92,7 +97,8 @@ internal sealed partial class Jet
             Box(ClWeb,a+V(0,0,radius-.007f),V(.043f,.026f,2*radius-.014f));
             for(int k=0;k<8;k++)Box(Pin,a+V(0,-.015f,.08f+.136f*k),V(.012f,.006f,.012f));
         }
-        for(int i=0;i<4;i++){
+        if(NgWell)NgWeb(s,z,stowed,roof);
+        else for(int i=0;i<4;i++){
             float x=.434f-.024f*i;
             var a=V(s*x,-1.37f+.092f*i,z-radius+.003f);
             Hose(i<2?Al:Hydraulic,a,a+V(-s*.022f,.063f,.633f),a+V(s*.024f,-.013f,1.06f),a+V(s*.19f,.171f,1.08f),.01f);
