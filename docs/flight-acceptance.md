@@ -2,6 +2,12 @@
 
 **Pending. No in-game sign-off.** Use a clean sandbox with a licensed KSP 1.12.5 installation on a host where game execution is permitted. Use this engineering preview only in a separate test save. Record the exact commit and ZIP checksum with each test result.
 
+## Alpha 20 Cabin access and EVA
+
+1. Use a spare save. Test 1L from the aisle, the flight panel and the part menu with brakes on and off. Check walking down, returning, threshold protection, slide deployment and engine interlocks.
+2. Test an empty cabin, an ineligible passenger and crew with and without a replacement suit. Confirm a real stock EVA after selecting a crew member at the bottom. Check roster counts, obstruction, boarding and vessel control after the last crew member leaves.
+3. Try each washroom from both sides. Step into the threshold while closing it. Check occupancy, timed water, tray controls, seating sound and ship volume.
+
 ## Alpha 19 Concorde apron turns
 
 1. With the default fuel load, start at idle. Use the 15% taxi command, then try short yaw taps and sustained left and right yaw. Verify the signed angle and handwheel label at low speed. Check centring and braking before restarting.

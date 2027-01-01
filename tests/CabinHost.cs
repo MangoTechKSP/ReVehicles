@@ -19,11 +19,11 @@ namespace DeckTest
     {
         internal static Vector2 mousePosition=new Vector2(410,340);
         internal static Vector2 mouseScrollDelta;
-        internal static bool pressed,held,moving;
+        internal static bool pressed,held,moving,back;
         internal static bool GetMouseButton(int i)=>i==1&&held;
         internal static bool GetMouseButtonDown(int i)=>i==1&&pressed;
         internal static bool GetKeyDown(KeyCode key)=>false;
-        internal static bool GetKey(KeyCode key)=>key==KeyCode.W&&moving;
+        internal static bool GetKey(KeyCode key)=>key==KeyCode.W&&moving||key==KeyCode.S&&back;
         internal static float GetAxis(string axis)=>axis=="Mouse X"?5:-2;
     }
     sealed class Part {}
@@ -171,6 +171,8 @@ namespace DeckTest
         internal static void Run(Jet jet,Camera external,bool gearOnly=false)
         {
             var view=new CabinView();
+            int seatSounds=0;
+            view.Seated=p=>seatSounds++;
             var model=jet.root;
             Airframe.Model=jet;
             FlightCamera.fetch.mainCamera=external;
@@ -187,6 +189,7 @@ namespace DeckTest
                 Require(!view.Show(model,0)&&InputLockManager.Count==0,"focus");
                 Application.isFocused=true;
                 Require(view.Show(model,0)&&view.Seat==0&&!view.CanPoint,"captain entry");
+                Require(seatSounds==1&&view.Show(model,0)&&seatSounds==1,"one sound per entry");
                 var camera=view.ViewCamera;
                 Require(camera!=external&&camera.transform.parent==model&&!camera.enabled,"camera ownership");
                 Frame();
@@ -393,9 +396,33 @@ namespace DeckTest
                 Require(InputLockManager.IsLocked(ControlTypes.PITCH),"held walk key");
                 Input.moving=false;Frame();
                 Require(!InputLockManager.IsLocked(ControlTypes.PITCH),"released walk key");
+                if(jet.concorde){
+                    jet.concordeDoors[0]=1;
+                    jet.Pose(0,0,0,0,0,0,1,0,JetModel.WingResponse.Parked(jet.type),0);
+                    jet.SetMobileStairsC(true,false);
+                    Walk(true);view.ReturnToAisleC();
+                    Input.moving=true;
+                    for(int n=0;n<368;n++)Frame();
+                    Require(ConcordeSystems.CabinAccess.AtFoot(view.Eye.x,view.Eye.z)&&
+                        view.Eye.y<ConcordeSystems.Ground+1.4f,"walk down stairs "+view.Eye);
+                    Input.moving=false;Input.back=true;
+                    for(int n=0;n<368;n++)Frame();
+                    Input.back=false;
+                    Require(Mathf.Abs(view.Eye.x)<.05f&&view.Eye.y>.66f,"walk back inside "+view.Eye);
+                    jet.SetMobileStairsC(false,false);
+                    Input.moving=true;
+                    for(int n=0;n<100;n++)Frame();
+                    Input.moving=false;
+                    Require(view.Eye.x>=-1.05f,"no steps means no walk outside");
+                    view.ReturnToAisleC();Walk(false);
+                    jet.concordeDoors[0]=0;
+                    jet.Pose(0,0,0,0,0,0,1,0,JetModel.WingResponse.Parked(jet.type),0);
+                    Debug.Log("RVTEST walk 1L down, up, no stairs");
+                }
+                int beforeSit=seatSounds;
                 Require(view.Sit(model,jet.concorde?3:2),"passenger seat");
                 Frame();
-                Require(view.Seat==(jet.concorde?3:2),"passenger identity");
+                Require(view.Seat==(jet.concorde?3:2)&&seatSounds==beforeSit+1,"passenger identity and sound");
                 view.Stand();
                 Require(view.Seat==-1,"stand");
                 ReVehiclesBridge.OtherUIBusy=true;

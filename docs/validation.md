@@ -1,5 +1,14 @@
 # Flight readiness
 
+## 0.1.2-alpha.20 - Concorde cabin and passenger stairs
+
+**Offline preview.** No game process was started. Actual spawning and boarding have not been tested. The mobile stair is traversable by the ReVehicles walkthrough camera. Physical Kerbal walking on the mesh is unsupported. Stock EVA is requested at the bottom.
+
+- The Unity cabin test drove the production camera with simulated W and S input for 368 frames each way at a 20 ms frame interval. It reached the stair foot, returned to the aisle and remained inside without stairs. The same host checked fresh seat callbacks, repeated view selection and returning to flight controls on ten aircraft.
+- The studio used the actual room pickers to open and close both doors, raise and lower each lid, run each tap, check occupancy and exercise the galley controls. An earlier preview exposed the wing root in the washroom. The upper surface now ends between the skin and cabin lining.
+- The separate boarding host used Unity transforms, a physical pad, obstacles and the production EVA handler. KSP services, players and eligibility were simulated. The editor substituted its Untagged tag for KSP's Airlock tag. Tests covered 23 blocked cases, a declined hand-off, duplicate suppression, an accepted hand-off and previous airlock restoration. These results cannot verify stock tags, Kerbal placement, roster updates, vessel switching, saves, suit selection or the ability to reboard.
+- Model checks covered threshold protection, the two occupied rooms, 550 samples along the 1L path, access interlocks, a 24 kHz transient and audio bounds. The Release build used KSP 1.12.5 assemblies. Offline model, input, guidance, integration and package checks passed.
+
 ## 0.1.2-alpha.19 - Concorde steering and nose gear
 
 **Offline only.** No KSP process was started. See [game acceptance](flight-acceptance.md) for input, live mod and save checks.

@@ -17,6 +17,25 @@ These instructions describe ReVehicles for KSP 1.12.5. All thresholds are simula
 
 The first page needs a window at least 360 × 325 pixels for the entire control row. The part menu and flight panel offer the same operations. Click **Throttles** to jump to the four linked grips. Drag the tutorial by the title bar to uncover the instrument panel.
 
+### Cabin and disembarkation
+
+1. Park on a level runway, shut down the engines, set idle with **X** and wait for the rotors to stop. On the flight panel use **Walk to door 1L**. From the aisle you can also walk to the first left exit behind the cockpit.
+2. Set the parking brake. Click the door or the **Open 1L** button. Wait until the door is fully open. If slides are deployed, service them first. The aircraft needs stable wheel support for the passenger stairs.
+3. Face outside and hold **W**. The camera follows the stair height. Use the right or middle mouse button to look around. **S** reverses the path without turning. The return button moves the view back to the aisle.
+4. At the foot of the stairs select **Next crew** to choose someone aboard and **Go EVA** to ask KSP to transfer that crew member. The stock game controls the crew roster. The route down the stairs uses the cabin camera. The mod creates no stand-in characters. Empty aircraft can be explored without EVA. A game or mod can decline the transfer. Use a separate test save.
+
+![1L mobile stairs](../Pics/Concorde-steps.png)
+
+| Through the open door | From the landing |
+|---|---|
+| ![Door 1L](../Pics/Concorde-exit.png) | ![View down the stairs](../Pics/Concorde-landing.png) |
+
+Both washrooms are behind the middle exits. Click the panels from the aisle. Step through the centre of the opening, turn and click the edge handle to close. A person in the doorway prevents closure. The indicator changes when the observer is inside. The lid lifts and the tap runs for five seconds or until clicked again. The forward kitchen has a working drawer. Each fresh seating action plays a short comic sound when ship audio is enabled.
+
+| Mid-cabin washroom | Basin and tap |
+|---|---|
+| ![Open panels](../Pics/Concorde-washroom.png) | ![Basin](../Pics/Concorde-basin.png) |
+
 ### Turning on the apron
 
 Use the yaw controls, normally **A** and **D**. Tap for a pedal correction. For a tighter turn, switch off SAS and automatic flight, use 15% power or less, and hold full yaw for half a second. The ground display changes from **NWS** to **Tiller**. Negative angles point left. Release to centre the nose wheels. Use **X** and hold **B** to stop.

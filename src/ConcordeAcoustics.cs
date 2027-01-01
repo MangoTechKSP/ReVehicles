@@ -5,11 +5,11 @@ using System;
 internal static class ConcordeAcoustics
 {
     internal const int Rate=24000;
-    internal enum Layer { Compressor,Jet,Reheat,Cabin,Hydraulic,GearLock,Latch,Switch,Impact }
+    internal enum Layer { Compressor,Jet,Reheat,Cabin,Hydraulic,GearLock,Latch,Switch,Impact,Cushion }
     internal static float[] Build(Layer layer)
     {
         bool transient=layer>=Layer.GearLock;
-        int count=layer==Layer.GearLock?Rate/3:layer==Layer.Latch?Rate/6:layer==Layer.Switch?Rate/16:layer==Layer.Impact?Rate:Rate*3;
+        int count=layer==Layer.Cushion?Rate*3/5:layer==Layer.GearLock?Rate/3:layer==Layer.Latch?Rate/6:layer==Layer.Switch?Rate/16:layer==Layer.Impact?Rate:Rate*3;
         var result=new float[count];
         var noise=new float[count];
         uint seed=0x5930621u+3761u*(uint)layer;
@@ -17,7 +17,7 @@ internal static class ConcordeAcoustics
             seed=unchecked(seed*1664525u+1013904223u);
             noise[i]=(float)((seed>>8)/8388608.0-1);
         }
-        double bass=0,low=0,mid=0;
+        double bass=0,low=0,mid=0,flutter=0;
         for(int i=0;i<count*2;i++){
             int index=i%count;
             double n=noise[index],t=(double)index/Rate;
@@ -54,6 +54,16 @@ internal static class ConcordeAcoustics
                     break;
                 case Layer.Latch:
                     value=Math.Exp(-41*t)*(.33*sin(185)+.19*sin(493)+.31*(mid-low));
+                    break;
+                case Layer.Cushion:
+                    // Irregular valve flutter, a short pause and a final squeak.
+                    double end=t>.414?1:0;
+                    double rate=113-117*t+18*sin(6)+9*sin(17)+35*low+54*end;
+                    flutter+=2*Math.PI*rate/Rate;
+                    double flap=Math.Tanh(2.2*Math.Sin(flutter)+.46*Math.Sin(2*flutter));
+                    double level=t<.414?Math.Min(1,(.399-t)*24):Math.Sin((t-.414)*Math.PI/.186)*.68;
+                    value=Math.Max(0,level)*(.39*flap+.15*Math.Sin(3*flutter)+.64*(low-bass)+.15*(mid-low))
+                        *(.81+.14*sin(11)+.05*sin(27));
                     break;
                 case Layer.Impact:
                     value=Math.Exp(-11*t)*(.72*bass+.49*(mid-low)+.26*sin(68)+.15*sin(151))+

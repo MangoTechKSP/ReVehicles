@@ -4,6 +4,46 @@ using UnityEngine;
 
 public static partial class Studio
 {
+    static void CheckPassengerServices(Jet j)
+    {
+        var a=j.cabinC;
+        void Click(int id,Vector3 from,Vector3 target){
+            var ray=new Ray(from,target-from);
+            if(!j.PickRoomC(ray,1.6f,out int k,out float hit,out var text)||k!=id||hit<=0||!a.Toggle(k))
+                throw new Exception("Service "+id+" picked "+k+" "+text);
+            a.Tick(1,true,from.x,from.z);j.UpdateRoomPoseC();
+        }
+        float z=ConcordeSystems.CabinAccess.LavZ,y=ConcordeSystems.Floor(z);
+        for(int i=0;i<2;i++){
+            int s=i==0?-1:1;
+            Vector3 At(float x,float h,float u)=>new Vector3(s*x,y+h,z+u);
+            var inRoom=At(.685f,1.34f,0);
+            Click(i,At(0,1.35f,0),At(.4f,1.1f,.06f));
+            if(i==0)Shot("washroom",At(-.203f,1.336f,.117f),At(1.25f,.79f,-.02f),81);
+            Click(i,inRoom,At(.399f,1.11f,.42f));
+            if(a.Occupant!=i||a.Leaves[i]!=0)throw new Exception("Occupied indicator");
+            Click(i+2,inRoom,At(1.038f,.51f,-.24f));
+            Click(i+4,inRoom,At(.982f,1.071f,.387f));
+            if(a.Lid[i]<1||a.Water[i]<=0)throw new Exception("Lavatory fittings");
+            if(i==0)Shot("basin",At(.623f,1.315f,-.265f),At(.977f,1.09f,.372f),66);
+            Click(i+2,inRoom,At(1.038f,.66f,-.43f));
+            Click(i,inRoom,At(.4f,1.12f,.06f));
+            Click(i,At(0,1.35f,0),At(.399f,1.11f,.42f));
+            a.Tick(4,false,0,0);j.UpdateRoomPoseC();
+            if(a.Water[i]>0||a.Occupant>=0||a.Lid[i]>0||a.Leaves[i]>0)
+                throw new Exception("Room reset");
+        }
+        float galley=ConcordeSystems.Z(14.78f);
+        var observer=new Vector3(.023f,.761f,galley-.12f);
+        Click(6,observer,new Vector3(.61f,.113f,galley));
+        Click(7,observer,new Vector3(.508f,.05f,galley));
+        if(a.Paper<1)throw new Exception("Folded souvenir");
+        Shot("menu",observer,new Vector3(.482f,.115f,galley),43);
+        Click(6,observer,new Vector3(.31f,.025f,galley));
+        a.Tick(1,false,0,0);
+        if(a.Paper>0||a.Drawer>0)throw new Exception("Cart return");
+        Debug.Log("RVTEST Concorde both lavatories, occupied indication, sinks, lids, galley");
+    }
     public static void StudyConcorde()
     {
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
@@ -281,6 +321,18 @@ public static partial class Studio
             }
         }
         CheckPassage(jet);
+        CheckPassengerServices(jet);
+        jet.concordeDoors[0]=1;
+        jet.Pose(0,0,0,0,0,0,1,0,wings,0);
+        jet.SetMobileStairsC(true,false);
+        float z1=ConcordeSystems.CabinAccess.DoorZ;
+        if(!jet.cabinC.Stairs)throw new Exception("Concorde stairs missing");
+        Shot("steps",new Vector3(-12.4f,-1.7f,28.3f),new Vector3(-4.6f,-2.4f,z1),41);
+        Shot("exit",new Vector3(-.594f,.736f,z1),new Vector3(-4,-1.1f,z1),71);
+        Shot("landing",new Vector3(-2.14f,.766f,z1),new Vector3(-6.9f,-3.1f,z1),69);
+        BoardingTest.RVJet.Check(jet);
+        jet.SetMobileStairsC(true,true);
+        if(jet.cabinC.Stairs)throw new Exception("Slide stair overlap");
         for(int i=0;i<jet.concordeDoors.Length;i++)jet.concordeDoors[i]=1;
         jet.Pose(0,0,0,0,0,0,1,0,wings,0);
         jet.EvacRestore(63);

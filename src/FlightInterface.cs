@@ -61,7 +61,7 @@ public sealed partial class RVJet
         }
     }
     internal bool GuideCapturesInput=>TutorialUnderPointer&&!gearHand.Held&&!grip.Held&&!selector.Held;
-    internal bool PanelContains(Vector2 p)=>panel&&window.Contains(p);
+    internal bool PanelContains(Vector2 p)=>panel&&window.Contains(p)||IsConcorde&&ServiceBoxC(p);
     internal bool InCabin=>walk.Active;
     internal bool SetCabinView(bool active)
     {
@@ -568,6 +568,10 @@ public sealed partial class RVJet
             seat=shade=tray=bin=suiteDoor=electronic=-1;
             label=lit?"Switch off reading lamp":"Switch on reading lamp";
         }
+        if(jet.concorde&&jet.PickRoomC(ray,best,out int service,out float serviceHit,out string caption)){
+            target=10000+service;label=caption;action=Jet.Command.Panel;best=serviceHit;
+            seat=shade=tray=bin=suiteDoor=electronic=readingLamp=-1;
+        }
         if(label==null){if(repeat)pointerPress.Cancel();return;}
         int channel=target>=0&&target<jet.switches.Count?jet.switches[target].channel:0;
         bool throttle=action==Jet.Command.DragThrottle;
@@ -664,7 +668,14 @@ public sealed partial class RVJet
                 return;
             }
             if(!pointerPress.End(button,target,walk.Revision,p.x,p.y))return;
-            if(readingLamp>=2){if(button==0)jet.ToggleReading388(readingLamp);}
+            if(jet.concorde&&target>=10000){
+                if(button==0&&jet.cabinC.Toggle(target-10000)){
+                    ClickPanel(ray.GetPoint(best));
+                    if(target==10007&&jet.cabinC.Surprise)
+                        ScreenMessages.PostScreenMessage(RVText.T("A little delta. Seat 20A, Mach 2."),4);
+                }
+            }
+            else if(readingLamp>=2){if(button==0)jet.ToggleReading388(readingLamp);}
             else if(suiteDoor>=2){if(button==0)jet.ToggleSuite77w(suiteDoor);}
             else if(electronic>=0){
                 jet.AdjustTint789(electronic,button==0?1:-1);

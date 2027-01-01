@@ -1,5 +1,11 @@
 # Change log
 
+## 0.1.2-alpha.20 - Concorde cabin and passenger stairs
+
+- Add working washroom doors, occupancy flags, moving lids, timed taps and an interactive galley drawer on Concorde. Move fixed partitions away from the exits and keep the upper wing root outside the cabin lining.
+- Add an interior route through Concorde 1L, a mobile stair, a crew selector and a guarded call to stock EVA. KSP handles the crew roster. Other doors retain their existing functions.
+- Play a short whoopee-cushion sound on each new flight-deck or passenger seating action across the fleet. Re-selecting the same camera does not replay it. Sound follows the ship volume.
+
 ## 0.1.2-alpha.19 - Concorde steering and nose gear
 
 - Add progressive low-speed tiller control to Concorde. Keep short steering taps in the pedal range. Show nose-wheel angle and braking state in the ground display.

@@ -108,6 +108,40 @@ internal static class ModelTests
                 Check(r==0,"vacuum thrust");
             }
         }
+        {
+            var access=new ConcordeSystems.CabinAccess();
+            const float room=ConcordeSystems.CabinAccess.LavZ,exit=ConcordeSystems.CabinAccess.DoorZ;
+            float eye=ConcordeSystems.Floor(room)+1.33f;
+            for(int i=0;i<2;i++){
+                int sign=2*i-1;
+                Check(!access.Fits(.372f*sign,eye,room),"lavatory shut");
+                Check(access.Toggle(i),"open cabin door");
+                access.Tick(.45f,true,0,room);
+                Check(!access.Fits(.372f*sign,eye,room),"cannot pass moving leaf");
+                access.Tick(.4f,true,0,room);
+                for(int k=0;k<=33;k++)Check(access.Fits(sign*k*.02f,eye,room),"walk into washroom");
+                access.Toggle(i);access.Tick(1,true,.39f*sign,room);
+                Check(access.Open[i]&&access.Leaves[i]==1,"threshold pinch");
+                access.Toggle(i);access.Tick(1,true,.69f*sign,room);
+                Check(access.Occupant==i&&!access.Open[i]&&!access.Fits(.4f*sign,eye,room),"inside latch");
+                access.Toggle(i);access.Tick(1,true,.69f*sign,room);
+                for(int k=33;k>=0;k--)Check(access.Fits(sign*k*.02f,eye,room),"walk out of washroom");
+                Check(!access.Fits(.4f*sign,eye,room+.34f),"washroom partition");
+                access.Toggle(i);access.Tick(1,true,0,room);
+            }
+            for(int mask=0;mask<8;mask++){
+                access.SetStairs((mask&1)!=0,(mask&2)!=0?1:.96f,(mask&4)!=0);
+                Check(access.Stairs==(mask==3),"mobile stairs interlock");
+            }
+            access.SetStairs(true,1,false);
+            for(int k=0;k<550;k++){
+                float x=-k*.02f,y=ConcordeSystems.Floor(exit)+1.34f-ConcordeSystems.CabinAccess.Drop(x);
+                Check(access.Fits(x,y,exit),"stairs continuity");
+                if(x< -1.4f)Check(!access.Fits(x,y,exit+.58f),"no sideways fall");
+            }
+            Check(!access.Toggle(-1)&&!access.Toggle(8),"invalid cabin control");
+            Console.WriteLine("PASS washrooms, occupied interlocks, 1L stairs and landing bounds");
+        }
         foreach(float dtWheel in new[]{.02f,.04f,.08f}){
             foreach(int direction in new[]{-1,1}){
                 var wheel=new ConcordeSystems.GroundSteering();

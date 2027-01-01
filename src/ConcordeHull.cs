@@ -251,6 +251,13 @@ internal sealed partial class Jet
         Grid(0xd0c9b8,12,19,(u,v)=>P(.020f+.96f*u,.013f+.969f*v,.052f),side>0);
         foreach(float top in new[]{.012f,.989f})Grid(0x777d7c,15,3,(u,v)=>P(u,top+.006f*v,-.009f),side<0);
         foreach(float edge in new[]{.010f,.990f})Grid(0x777d7c,3,18,(u,v)=>P(edge+.006f*u,v,-.009f),side<0);
+        // Join pressure panel and cabin lining with an edge strip. Its
+        // thickness is visible from the stair as the hatch swings out.
+        for(int edge=0;edge<2;edge++){
+            float u=edge==0?.014f:.986f,v=edge==0?.011f:.988f;
+            Grid(0x666b6c,19,2,(a,b)=>P(u,.011f+.977f*a,Mathf.Lerp(-.006f,.059f,b)),(side<0)!=(edge==0));
+            Grid(0x868782,12,2,(a,b)=>P(.014f+.972f*a,v,Mathf.Lerp(-.006f,.059f,b)),(side<0)==(edge==0));
+        }
         var grip=P(.779f,.525f,-.040f);
         Box(0x61717a,grip,V(.032f,.095f,.215f));
         Rod(Al,grip+V(-.032f*side,.081f,0),grip+V(-.032f*side,-.053f,0),.012f,14);
@@ -307,7 +314,14 @@ internal sealed partial class Jet
             Grid(SkinPaint,90,53,(u,v)=>{
                 float x=Mathf.Lerp(.88f,12.78f,u);
                 float end=x<1.47f||x>12.56f?1:Hinge(x);
-                return FoilC(side,x,Mathf.Lerp(.12f,end,v),beam);
+                var p=FoilC(side,x,Mathf.Lerp(.12f,end,v),beam);
+                if(beam>0&&x<1.45f){
+                    // Terminate the upper root behind the outer skin, outside the
+                    // cabin liner. The old full-depth section crossed the cabin.
+                    float at=ConcordeSystems.Station(p.z);
+                    p.x=side*Mathf.Max(x,Mathf.Abs(SkinC(side,at,p.y,.043f).x));
+                }
+                return p;
             },side*face<0);
         }
         for(int i=0;i<10;i++){

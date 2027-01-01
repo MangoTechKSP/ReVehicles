@@ -195,6 +195,7 @@ public sealed partial class RVJet : ModuleCommand
     void ToggleEntry(int index)
     {
         if((slideMask&(1<<index))!=0){ScreenMessages.PostScreenMessage(RVText.T("Service slide before closing this exit."),3);return;}
+        if(index==0&&Requested(0)&&GuardDoorC())return;
         int before=entryMask;
         entryMask=JetModel.SelectEntry(entryMask,index,!engine&&CanOpen(),entryNames.Length);
         open=entryMask!=0;
@@ -249,6 +250,7 @@ public sealed partial class RVJet : ModuleCommand
     }
     protected override void OnDestroy()
     {
+        RemovePortC();
         RevokeGuidance("Unload");
         DisposeWarnings();
         GameEvents.onPartWillDie.Remove(WreckageOnDeath);
@@ -317,6 +319,7 @@ public sealed partial class RVJet : ModuleCommand
     public override void OnStart(StartState state)
     {
         base.OnStart(state);
+        walk.Seated=SeatSound;
         if(HighLogic.LoadedSceneIsFlight)GameEvents.onGamePause.Add(PauseFlightControls);
         aircraft=JetModel.Resolve(variant,airbus,max8,acf);
         airbus=JetModel.IsAirbus(aircraft);
@@ -451,6 +454,7 @@ public sealed partial class RVJet : ModuleCommand
     [KSPEvent(guiActive = true, guiName = "Open / close boarding doors")]
     public void Boarding()
     {
+        if(open&&Requested(0)&&GuardDoorC())return;
         if(open)entryMask=slideMask;
         else if(!engine&&CanOpen())entryMask=Is388?65535:IsConcorde?63:IsJumbo?1023:UsesTwinJet?ExitMask757:15;
         open=entryMask!=0;
@@ -485,6 +489,7 @@ public sealed partial class RVJet : ModuleCommand
     {
         if(HighLogic.LoadedSceneIsFlight&&vessel==FlightGlobals.ActiveVessel)RefreshLabels();
         walk.Draw();
+        if(IsConcorde)DrawEgressC();
         CockpitGUI();
         DrawStartProgress();
         if (panel && HighLogic.LoadedSceneIsFlight && vessel == FlightGlobals.ActiveVessel)
@@ -522,6 +527,8 @@ public sealed partial class RVJet : ModuleCommand
         }
         if((IsMax||aircraft==Airliner.B732||Is333||TwinStand||IsConcorde||Is388)&&GUILayout.Button((RVText.Chinese?"反推 | " : "Reverse thrust | ")+RVText.T(reverseStatus)))ToggleReverse();
         if(aircraft==Airliner.B734&&fourInspection&&GUILayout.Button(RVText.T("Inspect / replace tail skid")))ServiceFourSkid();
+        if(IsConcorde&&!engine&&grounded&&vessel.srfSpeed<.12&&GUILayout.Button(RVText.T("Walk to door 1L")))
+            if(walk.WalkToEntryC(model))panel=false;
         if(!engine&&GUILayout.Button(RVText.T("One-click cold start")))ColdStart();
         if (GUILayout.Button(engine ? RVText.T("Engine cutoff") : RVText.T("Engine start"))) Engines();
         if(model&&Airframe.Find(model,out var viewed)){
@@ -671,6 +678,7 @@ public sealed partial class RVJet : ModuleCommand
         }
         Airframe.Pose(model, surfaceRoll, surfacePitch, surfaceYaw, flap, spoiler, door, gear, spool, wings, Time.deltaTime);
         if(airframe!=null){
+            if(IsConcorde)PassengerServicesC(airframe);
             int mask=IsQuad?15&~(quadCutoff|(Is388?airframe.systems388.Inhibited:0)):
                 UsesTwinJet?3&~EffectiveCutoff757:IsMax?3&~maxCutoff:3;
             if(IsQuad)airframe.UpdateJetExhaust(Time.deltaTime,engine?mask:0,reverse.Extension,

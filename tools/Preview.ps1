@@ -68,6 +68,9 @@ Copy-Item "$root\tests\LandingHost.cs" "$folder\LandingHost.cs" -Force
 Copy-Item "$root\tests\FlightHost.cs" "$folder\FlightHost.cs" -Force
 Copy-Item "$root\tests\RunwayHost.cs" "$folder\RunwayHost.cs" -Force
 Copy-Item "$root\tools\A388Studio.cs" "$folder\A388Studio.cs" -Force
+$boardingSource=[IO.File]::ReadAllText("$root\src\SupersonicEgress.cs").Replace('hatch.tag="Airlock"','hatch.tag="Untagged"')
+[IO.File]::WriteAllText("$folder\BoardingUnderTest.cs","namespace BoardingTest {`n$boardingSource`n}")
+Copy-Item "$root\tests\BoardingHost.cs" "$folder\BoardingHost.cs" -Force
 # Wrap the unmodified view source in the editor test namespace to inject
 # deterministic input and substitute only unavailable game services.
 $viewSource=[IO.File]::ReadAllText("$root\src\CabinView.cs")

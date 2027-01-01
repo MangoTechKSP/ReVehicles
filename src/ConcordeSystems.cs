@@ -109,6 +109,78 @@ internal static class ConcordeSystems
         return Math.Abs(x)<(crossing?1.05f:.235f);
     }
 
+    // All positions are in the aircraft construction frame. The mobile
+    // stair is a ground service at 1L, independent of emergency slides.
+    internal sealed class CabinAccess
+    {
+        internal const float LavZ=Datum-27.45f,DoorZ=Datum-11.65f,Top=2.60f,Going=.27f;
+        internal const int Steps=28;
+        internal const float Foot=Top+Steps*Going;
+        internal static readonly float Rise=(Floor(DoorZ)+.027f-Ground)/Steps;
+        internal bool Stairs {get;private set;}
+        internal readonly float[] Leaves=new float[2],Lid=new float[2],Water=new float[2];
+        internal readonly bool[] Open=new bool[2],Raised=new bool[2];
+        internal int Occupant {get;private set;}=-1;
+        internal bool Dirty=true;
+        internal bool Cart;
+        internal float Drawer;
+        internal bool Surprise;
+        internal float Paper;
+        internal static float Drop(float x)=>Limit((-x-Top)/Going,0,Steps)*Rise;
+        internal static bool OnSteps(float x,float z)=>x<-.93f&&Math.Abs(z-DoorZ)<.47f;
+        internal static bool AtFoot(float x,float z)=>x<=-Foot+.14f&&x>=-Foot-1.55f&&Math.Abs(z-DoorZ)<.54f;
+        internal static bool InDoor(float x,float z)=>Math.Abs(x)>.235f&&Math.Abs(x)<.56f&&Math.Abs(z-LavZ)<.40f;
+        internal void SetStairs(bool parked,float travel,bool slide)
+        {
+            Stairs=parked&&!slide&&travel>=.995f;
+        }
+        internal bool Fits(float x,float y,float z)
+        {
+            if(Clear(x,y,z))return true;
+            float h=y-Floor(z),w=Math.Abs(x),end=Math.Abs(z-LavZ);
+            if(end<.47f&&w<1.04f&&h>=1.07f&&h<1.62f){
+                int i=x<0?0:1;
+                if(w>=.555f)return w<.819f||end<.24f&&h>1.16f;
+                return Leaves[i]>=.97f&&end<.247f;
+            }
+            if(!Stairs||x>-.96f||x< -Foot-1.55f)return false;
+            float dz=Math.Abs(z-DoorZ);
+            float level=h+Drop(x);
+            return dz<(x< -Foot?.53f:x< -1.57f?.426f:.283f)&&level>=.82f&&level<=1.53f;
+        }
+        internal bool Toggle(int channel)
+        {
+            if(channel<0||channel>7)return false;
+            Dirty=true;
+            int i=channel%2;
+            if(channel<2)Open[i]=!Open[i];
+            else if(channel<4)Raised[i]=!Raised[i];
+            else if(channel<6)Water[i]=Water[i]>0?0:5;
+            else if(channel==6){Cart=!Cart;if(!Cart)Surprise=false;}
+            else if(Drawer>.98f)Surprise=!Surprise;
+            else return false;
+            return true;
+        }
+        internal void Tick(float dt,bool observer,float x,float z)
+        {
+            int previous=Occupant;
+            Occupant=observer&&Math.Abs(z-LavZ)<.54f&&Math.Abs(x)>=.55f?(x<0?0:1):-1;
+            Dirty|=previous!=Occupant;
+            if(!(dt>0))return;
+            for(int i=0;i<2;i++){
+                bool blocked=observer&&InDoor(x,z)&&(x<0?0:1)==i;
+                if(blocked)Open[i]=true;
+                Dirty|=Leaves[i]!=(Open[i]?1:0)||Lid[i]!=(Raised[i]?1:0)||Water[i]>0;
+                Leaves[i]=Step(Leaves[i],Open[i]?1:0,dt/.73f);
+                Lid[i]=Step(Lid[i],Raised[i]?1:0,dt/.59f);
+                Water[i]=Math.Max(0,Water[i]-dt);
+            }
+            Dirty|=Paper!=(Surprise?1:0)||Drawer!=(Cart?1:0);
+            Paper=Step(Paper,Surprise?1:0,dt/.51f);
+            if(Cart||Paper==0)Drawer=Step(Drawer,Cart?1:0,dt/.66f);
+        }
+    }
+
     internal static float Exit(int i)=>i==0||i==2?11.65f:i==1||i==3?49.2f:26.02f;
     internal static int Side(int i)=>i==0||i==1||i==4?-1:1;
     internal static float DoorWidth(int i)=>Side(i)<0&&i!=1?.76f:.61f;

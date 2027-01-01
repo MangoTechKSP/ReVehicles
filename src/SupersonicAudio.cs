@@ -4,7 +4,7 @@ public sealed partial class RVJet
 {
     [KSPField(isPersistant=true,guiName="Concorde sound effects",guiActive=false)]
     [UI_Toggle(enabledText="On",disabledText="Off")] public bool concordeSound=true;
-    readonly AudioClip[] concordeClips=new AudioClip[(int)ConcordeAcoustics.Layer.Impact+1];
+    readonly AudioClip[] concordeClips=new AudioClip[(int)ConcordeAcoustics.Layer.Cushion+1];
     readonly AudioSource[,] olympusSound=new AudioSource[4,3];
     AudioSource concordeAir,concordePump,concordeMechanical,concordeControls;
     AudioLowPassFilter concordeCabinFilter;
@@ -129,7 +129,9 @@ public sealed partial class RVJet
         source.PlayOneShot(ConcordeClip(layer),gain);
     }
 
-    void ClickPanel(Vector3 point)
+    void SeatSound(Vector3 point)=>CabinSound(point,ConcordeAcoustics.Layer.Cushion,.42f);
+    void ClickPanel(Vector3 point)=>CabinSound(point,ConcordeAcoustics.Layer.Switch,.24f);
+    void CabinSound(Vector3 point,ConcordeAcoustics.Layer effect,float volume)
     {
         float gain=Mathf.Clamp01(GameSettings.SHIP_VOLUME);
         if(gain<=0||IsConcorde&&!concordeSound||!walk.Active||FlightDriver.Pause)return;
@@ -141,7 +143,7 @@ public sealed partial class RVJet
         float distance=Mathf.Max(.2f,local.magnitude);
         concordeControls.transform.localPosition=point;
         concordeControls.panStereo=Mathf.Clamp(local.x/distance,-.88f,.88f);
-        PlayConcordeOneShot(concordeControls,ConcordeAcoustics.Layer.Switch,gain*.24f*Mathf.Min(1,.53f/distance));
+        PlayConcordeOneShot(concordeControls,effect,gain*volume*Mathf.Min(1,.53f/distance));
     }
 
     void ConcordeImpactSound(Vector3 point,float impact)

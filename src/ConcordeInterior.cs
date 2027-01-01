@@ -95,7 +95,7 @@ internal sealed partial class Jet
             }
         }
         for(int side=-1;side<=1;side+=2){
-            foreach(float d in new[]{11.84f,26.15f,49.37f}){
+            foreach(float d in new[]{12.18f,26.60f,49.69f}){
                 var p=C(side*.762f,ConcordeSystems.Floor(ConcordeSystems.Z(d))+.84f,d);
                 CastPanel(liner,p,V(.895f,1.67f,.096f),Quaternion.identity,.041f);
                 Legend("EXIT",p+V(0,.658f,-.052f),.042f,0x8c312c);
@@ -169,9 +169,11 @@ internal sealed partial class Jet
             for(int i=0;i<5;i++){
                 float d=station+(i-2)*.354f;
                 var front=C(.614f*side,y+.470f,d);
-                CastPanel(0xaeb1ac,front,V(.150f,.747f,.322f),Quaternion.identity,.023f);
-                Rod(0x737d81,front+V(-side*.082f,.227f,-.101f),front+V(-side*.082f,.227f,.104f),.012f,14);
-                Box(0xaf623d,front+V(-side*.084f,.281f,0),V(.012f,.052f,.083f));
+                if(rear||i!=2){
+                    CastPanel(0xaeb1ac,front,V(.150f,.747f,.322f),Quaternion.identity,.023f);
+                    Rod(0x737d81,front+V(-side*.082f,.227f,-.101f),front+V(-side*.082f,.227f,.104f),.012f,14);
+                    Box(0xaf623d,front+V(-side*.084f,.281f,0),V(.012f,.052f,.083f));
+                }
                 var high=C(.744f*side,y+1.428f,d);
                 CastPanel(i==2?0x686f74:0x8f9694,high,V(.060f,.422f,.323f),Quaternion.identity,.018f);
                 Rod(0x243139,high+V(-side*.040f,-.159f,-.092f),high+V(-side*.040f,-.159f,.091f),.009f,14);
@@ -184,19 +186,8 @@ internal sealed partial class Jet
             var floorMark=C(0,y+.002f,station+.875f);
             Box(0xc2b99d,floorMark,V(.325f,.006f,.032f));
         }
-        foreach(int side in new[]{-1,1}){
-            float station=27.45f,y=ConcordeSystems.Floor(ConcordeSystems.Z(station));
-            Begin("Concorde mid-cabin lavatory "+side,cabin,Vector3.zero);
-            var sideWall=C(side*.399f,y+.919f,station);
-            CastPanel(0xc6bdab,sideWall,V(.092f,1.834f,1.184f),Quaternion.identity,.024f);
-            Legend("LAVATORY",sideWall+V(-side*.048f,.458f,0),.032f,0x626267,0,90*side);
-            Rod(0x818783,sideWall+V(-side*.061f,.038f,-.301f),sideWall+V(-side*.061f,-.103f,-.301f),.013f,16);
-            CastPanel(0x94968e,C(.884f*side,y+.884f,station+.584f),V(.977f,1.744f,.084f),Quaternion.identity,.026f);
-            var tank=C(1.021f*side,y+.331f,station+.337f);
-            CastPanel(0xdfdad1,tank,V(.402f,.353f,.291f),Quaternion.identity,.047f);
-            Ball(0xe0dfd7,tank+V(0,.146f,-.194f),V(.207f,.045f,.231f),24);
-            CastPanel(0x68797b,C(1.104f*side,y+.927f,station-.250f),V(.398f,.070f,.449f),Quaternion.identity,.033f);
-        }
+        CartDrawerC(C(.614f,ConcordeSystems.Floor(ConcordeSystems.Z(14.78f))+.47f,14.78f));
+        WashroomsC();
     }
 
     void ChairC(Vector3 origin,float yaw,bool crew)
