@@ -153,9 +153,9 @@ internal sealed partial class Jet
         var albedo=new Color32[n*n];
         var relief=new Color32[n*n];
         var heights=new float[n*n];
-        string label=belt?"Harness twill":!pad?"Armrest leather":neo?"Crew moquette":"Crew sheepskin";
+        string label=belt?"Harness twill":!pad?"Armrest leather":neo&&!a388?"Crew moquette":"Crew sheepskin";
         int tint=belt?(neo?0x687789:0x655e57):!pad?(neo?0x34475b:0x373738):
-            neo?(ceo?0x537e9c:0x4c779a):vintage?0xb9b0a0:0xb5b6b5;
+            a388?0xddd3ba:neo?(ceo?0x537e9c:0x4c779a):vintage?0xb9b0a0:0xb5b6b5;
         var material=new Material(Paint(tint)){name=label};
         var rng=new System.Random(45371+key);
         for(int j=0;j<n;j++)for(int i=0;i<n;i++){
@@ -163,7 +163,7 @@ internal sealed partial class Jet
             float speck=(float)rng.NextDouble()*2-1;
             float coarse=Nap(u,v,8,713),grainy=Nap(u,v,32,352);
             float value,h;
-            if(pad&&!neo){
+            if(pad&&(!neo||a388)){
                 // Twisted locks with a broken nap. Vary the direction of the
                 // short fibres over each tuft to avoid regular white noise.
                 float x=u+.008f*grainy,y=v+.009f*Nap(u,v,32,913);

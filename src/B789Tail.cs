@@ -54,7 +54,7 @@ internal sealed partial class Jet
             Grid(Belly,48,25,(u,v)=>{
                 float station=MainWingStation787(19.75f+22.61f*u);
                 var skin=Skin789(side,station,-2.862f+.74f*v,-.013f);
-                float rise=Mathf.Pow(Mathf.Sin(Mathf.PI*u),1.88f)*Mathf.Sin(Mathf.PI*.86f*v);
+                float rise=SectionRise(u,1.88f)*Mathf.Sin(Mathf.PI*.86f*v);
                 return skin+V(side*1.301f*rise,.744f*rise*v,0);
             },side<0);
         }

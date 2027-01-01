@@ -29,6 +29,7 @@ public sealed partial class RVJet
         if(IsJumbo)AdvanceQuadExits(0);
         else if(Is388){
             for(int i=0;i<entryPosition388.Length;i++)entryPosition388[i]=Requested(i)?1:0;
+            RestoreServices388(jet);
             Sync388(jet);
         }
         else SyncConcorde(jet);
@@ -84,6 +85,12 @@ public sealed partial class RVJet
     void Sync388(Jet jet)
     {
         QuadSignals(jet);
+        var s=jet.systems388;
+        jet.jumboCutoff=quadCutoff|s.Inhibited;
+        s.Light[0]=strobes;s.Light[1]=redBeacon;s.Light[2]=inspection;s.Light[3]=positionLight;
+        s.Light[4]=landingLight;s.Light[5]=taxiLight;s.Light[6]=cabinLight;
+        s.Accepted=acknowledged388==alert;
+        jet.vsLimit388=director.RateLimit388;
         jet.Mach388=quadMach;jet.Reverse388=reverse.Extension;
         jet.GroundSpoilers388=contact&&loadedMains==3;
         Array.Copy(entryPosition388,jet.entryTravel388,entryPosition388.Length);
@@ -95,7 +102,7 @@ public sealed partial class RVJet
         double total=0;
         float sum=0;
         for(int i=0;i<4;i++){
-            bool running=engine&&(quadCutoff&(1<<i))==0;
+            bool running=engine&&((quadCutoff|(Is388?jet.systems388.Inhibited:0))&(1<<i))==0;
             float n=Is388?JetModel.Approach(jet.jumboN1[i],running?.205f+.795f*throttle:0,dt,7.4f):
                 JumboModel.Spool(i,jet.jumboN1[i],running,throttle,dt);
             jet.jumboN1[i]=n;

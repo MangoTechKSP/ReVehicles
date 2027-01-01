@@ -7,7 +7,7 @@ internal static class A388Seats
 {
     internal enum Service { First,Club,Premium,Economy }
     internal const int Capacity=471,UpperStart=259;
-    internal const float LowerAisle=1.33f,UpperAisle=1.301f,FrontStart=7.05f,FrontEnd=11.96f,AftStart=56.12f,AftEnd=53.59f;
+    internal const float LowerAisle=1.33f,UpperAisle=1.301f,FrontStart=8.18f,FrontEnd=11.96f,AftStart=56.12f,AftEnd=53.59f;
     internal struct Place
     {
         internal string Label;
@@ -34,7 +34,9 @@ internal static class A388Seats
                 bool rear=cabin==Service.Club&&(label=='A'||label=='E'||label=='K'||!upper&&label=='F');
                 float x=positions[arrangement.IndexOf(label)];
                 if(upper&&cabin==Service.Economy&&number>=81)x*=1-.041f*(number-80);
-                seats[i++]=new Place{X=x,Y=Airbus380.Floor(upper),Z=Airbus380.Z(station),Yaw=rear?180:0,
+                // The centre pairs start under the high end of the stair.
+                float rowStation=cabin==Service.First&&(label=='E'||label=='F')?11.92f+(number-2)*1.77f:station;
+                seats[i++]=new Place{X=x,Y=Airbus380.Floor(upper),Z=Airbus380.Z(rowStation),Yaw=rear?180:0,
                     Upper=upper,Cabin=cabin,Label=number.ToString(CultureInfo.InvariantCulture)+label};
             }
         }
@@ -67,7 +69,7 @@ internal static class A388Seats
 
     internal static float StairX(bool aft,float fraction)
     {
-        if(!aft)return -.877f;
+        if(!aft)return 0;
         float t=Math.Max(0,Math.Min(1,fraction));
         return .73f+.58f*(float)Math.Sin(Math.PI*t);
     }
@@ -98,7 +100,11 @@ internal static class A388Seats
     internal static bool Clear(float x,float y,float z)
     {
         float d=Airbus380.Station(z),a=Math.Abs(x);
-        if(d>=3.14f&&d<=6.46f&&a<.34f&&y>Airbus380.PilotFloor+.45f&&y<Airbus380.PilotFloor+1.93f)return true;
+        if(d>=3.90f&&d<=6.46f){
+            float maxX=d>5.37f?1.29f:.353f;
+            float minEye=d>5.37f?.58f:1.14f;
+            if(a<maxX&&y>Airbus380.PilotFloor+minEye&&y<Airbus380.PilotFloor+1.92f)return true;
+        }
         if(d>=6.36f&&d<=7.71f&&a<.362f){
             float floor388=Airbus380.PilotFloor+(Airbus380.MainFloor-Airbus380.PilotFloor)*((d-6.36f)/1.35f);
             if(y>floor388+.54f&&y<floor388+1.93f)return true;
@@ -114,7 +120,7 @@ internal static class A388Seats
         if(y<floor+.55f||y>floor+1.97f||d<(upper?11.55f:6.40f)||d>(upper?54.35f:56.31f))return false;
         for(int i=0;i<Airbus380.ExitCount;i++)
             if(upper==Airbus380.Upper(i)&&Math.Abs(d-Airbus380.DoorStation(i))<.59f&&a<(upper?2.81f:3.11f))return true;
-        if(upper&&(d<13.09f||d>53.54f)||!upper&&(d<7.63f||d>53.33f||Math.Abs(d-14.82f)<.55f))
+        if(upper&&(d<13.09f||d>53.54f)||!upper&&(d<FrontStart||d>53.33f||Math.Abs(d-14.82f)<.55f))
             return a<(upper?2.32f:2.73f);
         return Math.Abs(a-(upper?UpperAisle:LowerAisle))<.225f;
     }

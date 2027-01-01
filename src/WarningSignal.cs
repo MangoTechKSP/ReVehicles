@@ -6,9 +6,11 @@ internal static class WarningSignal
 {
     internal enum Cue { Silence, Shaker, Horn, Cricket, Chime, ConcordeBuzzer }
     internal const int Rate=24000;
-    internal static Cue Select(string alert,bool airbus,bool active,bool muted,bool paused,bool concorde=false)
+    internal static Cue Select(string alert,bool airbus,bool active,bool muted,bool paused,bool concorde=false,bool a380=false)
     {
         if(!active||muted||paused)return Cue.Silence;
+        if(a380&&(alert=="OVERSPEED"||alert=="CABIN ALT"||alert=="HYD PRESS"||alert=="ELEC"||
+            alert=="ENG SHUTDOWN"||alert=="DOOR"||alert=="STRUCTURAL"))return Cue.Chime;
         if(concorde&&alert=="OVERSPEED")return Cue.ConcordeBuzzer;
         if(concorde&&(alert=="CABIN ALT"||alert=="HYD PRESS"||alert=="ELEC"||alert=="ENG SHUTDOWN"||
             alert=="AIR"||alert=="STRUCTURAL"))return Cue.Chime;

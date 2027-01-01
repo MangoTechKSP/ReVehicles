@@ -120,7 +120,7 @@ internal sealed partial class Jet
     internal void CabinLighting(bool on)
     {
         lastLight=lampsOn=on;
-        if(concorde&&cabin)
+        if((concorde||a388)&&cabin)
             foreach(var lamp in cabin.GetComponentsInChildren<Light>(true))
                 if(lamp.name=="Indirect light")lamp.enabled=on;
         if((a319n||a318||original||six||cl400||cl500)&&cabin){

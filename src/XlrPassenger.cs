@@ -99,7 +99,7 @@ internal sealed partial class Jet
             };
             passengerPixels=new Color32[PageWidth*PageHeight];
             passengerGlass=new Material(Paint(XlrDisplay)){name="Active passenger glass",mainTexture=passengerPage};
-            if(jumbo)passengerGlass.color=Color.white;
+            if(jumbo||a388)passengerGlass.color=Color.white;
             if(passengerGlass.HasProperty("_EmissionMap")){
                 passengerGlass.SetTexture("_EmissionMap",passengerPage);
                 passengerGlass.EnableKeyword("_EMISSION");
@@ -140,7 +140,7 @@ internal sealed partial class Jet
         }
         Bar(0,0,PageWidth,PageHeight,PassengerMode==2?new Color32(2,3,4,255):dark);
         if(PassengerMode==1){
-            Bar(0,176,PageWidth,40,jumbo?new Color32(23,60,103,255):new Color32(91,33,54,255));
+            Bar(0,176,PageWidth,40,jumbo||a388?new Color32(23,60,103,255):new Color32(91,33,54,255));
             Bar(0,173,PageWidth,3,gold);
             Label(14,189,"FLIGHT INFORMATION",3,light);
             Label(302,189,JetModel.SeatLabel(type,viewer),3,gold);
@@ -153,7 +153,7 @@ internal sealed partial class Jet
             Bar(14,80,356,1,grey);
             Label(14,49,"HEADING",3,grey);
             Label(118,46,(Mathf.RoundToInt(Mathf.Repeat(heading,360))%360).ToString("000"),4,gold);
-            Label(220,49,dreamliner||b777||b767?JetModel.Title(type):sevenFiftySeven?(long757?"757-300":"757-200"):intercontinental?"747-8I":jumbo?"747-400":"A321XLR",3,light);
+            Label(220,49,a388||a333||dreamliner||b777||b767?JetModel.Title(type):sevenFiftySeven?(long757?"757-300":"757-200"):intercontinental?"747-8I":jumbo?"747-400":"A321XLR",3,light);
             Label(14,13,"TOUCH TO SWITCH OFF",2,grey);
         }
         passengerPage.SetPixels32(page);

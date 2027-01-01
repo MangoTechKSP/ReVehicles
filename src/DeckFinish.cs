@@ -28,8 +28,17 @@ internal sealed partial class Jet
     }
     Material InteriorCoat(int key)
     {
+        if(a388&&key==Ink388){
+            if(!deckSurfaces.TryGetValue(key,out var legend)){
+                legend=new Material(Paint(key)){name="A380 integral lettering"};
+                legend.EnableKeyword("_EMISSION");
+                legend.SetColor("_EmissionColor",Color.black);
+                deckSurfaces.Add(key,legend);
+            }
+            return legend;
+        }
         if(key==PilotPad||key==PilotStrap||key==PilotHide)return Textile(key);
-        if(key!=JWalnut&&key!=JUmber&&key!=JSand&&key!=BusBlue&&key!=BusFrame&&key!=BusTrim&&key!=Slate&&key!=Guard&&key!=Plate&&
+        if(key!=DeckCasting388&&key!=Panel388&&key!=Glare388&&key!=Key388&&key!=JWalnut&&key!=JUmber&&key!=JSand&&key!=BusBlue&&key!=BusFrame&&key!=BusTrim&&key!=Slate&&key!=Guard&&key!=Plate&&
             key!=Panel763&&key!=Console763&&key!=Brow763&&key!=0x9b8c79&&
             key!=Panel77w&&key!=Console77w&&key!=Shroud77w&&key!=0xafa393&&
             key!=DeckTrimC&&key!=DeckPanelC&&key!=DeckShadeC&&key!=LeatherC&&key!=FaceC&&

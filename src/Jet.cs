@@ -57,6 +57,7 @@ internal sealed partial class Jet
         root=new GameObject(a388||concorde||a333||b777||dreamliner?JetModel.Title(type):short767?"767-200ER":b767?"767-300ER":long757?"757-300":sevenFiftySeven?"757-200":intercontinental?"747-8 Intercontinental":jumbo?"747-400":original?"737-200 Advanced":six?"737-600":cl500?"737-500":cl400?"737-400":cl300?"737-300":classic?"A321-231":er?"737-900ER":a318?"A318-112":a319n?"A319-151N":a319?"A319-112":seven?"737-700":ceo?"A320-214":xlr?"A321XLR":acf?"A321neo":neo?"A320neo":ng?"737-800":max8?"737-8":"737-9").transform;
         root.SetParent(parent,false);
         if(a388){
+            systems388=new DeckSystems388();
             Build388Body();
             for(int side=-1;side<=1;side+=2)Build388Wing(side);
             A380Tail();Build388Gear();ExteriorFixtures();Flush();Repaint(0);
@@ -199,7 +200,7 @@ internal sealed partial class Jet
         if(!a388&&!concorde&&!neo&&!jumbo&&!sevenFiftySeven&&!b767&&!b777&&!dreamliner)DeckMotion();
         BuildDeckDoor();
         Flush();cockpitFinish=false;
-        if(!jumbo&&JumboBinCount>0)JumboFinishBins(0,upperCabin?upperCabin:cabin);
+        if(!jumbo&&!a388&&JumboBinCount>0)JumboFinishBins(0,upperCabin?upperCabin:cabin);
         CabinLighting(true);
         foreach(var child in cabin.GetComponentsInChildren<Transform>(true))child.gameObject.layer=root.gameObject.layer;
         Flush();
@@ -301,9 +302,10 @@ internal sealed partial class Jet
         mesh.RecalculateNormals();
         ApplyFlatNormals(mesh);
         if(cockpitFinish)SurfaceUV(mesh,paletteUV);
-        else if(patches.Count>0){
+        else if(patches.Count>0||a388&&(faces.ContainsKey(Carpet388)||faces.ContainsKey(Veneer388))){
             var clothUV=paletteUV??new Vector2[vertices.Count];
             var tangent=new Vector4[vertices.Count];
+            if(a388)CabinUV388(clothUV);
             DressPanels(clothUV,tangent,mesh.normals);
             mesh.uv=clothUV;mesh.tangents=tangent;
         }
@@ -322,6 +324,11 @@ internal sealed partial class Jet
         mesh.normals=normals;
         flatNormals.Clear();
     }
+    // sin(PI) is slightly negative in single precision. Cap both ends
+    // explicitly before applying a non-integral section exponent.
+    static float SectionRise(float station,float power)=>
+        station<=0||station>=1?0:Mathf.Pow(Mathf.Max(0,Mathf.Sin(station*Mathf.PI)),power);
+
     List<int> Indices(int c)
     {
         List<int> f;

@@ -7,7 +7,7 @@ internal sealed partial class Jet
     const int BusBlue=0x627d97,BusFrame=0x405b74,BusTrim=0x92a7b9,BusLight=0xb7cbdb;
     const int BusAmber=0xf1b45e,BusRed=0xa73428,BusPad=0x435e73;
     const float BusTilt=62,BusMcdZ=17.935f,BusMcdY=-.044f;
-    internal bool neoSystems=>neo&&!ceo&&!a388;
+    internal bool neoSystems=>neo&&!ceo&&!a388&&!a333;
     internal bool twinRmp=>shortBus||classic||neoSystems;
     internal bool enhancedDeck=>ceo||neoSystems;
     // Keep the map rack and speaker clear of the outboard display controls.

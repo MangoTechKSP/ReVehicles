@@ -28,7 +28,7 @@ internal sealed partial class Jet
                     Grid(0xb22639,35,13,(u,v)=>{
                         float d=Mathf.Lerp(12.12f,15.42f,u);
                         float mid=.788f-.321f*u*u;
-                        return SkinC(side,d,mid+.214f*v*Mathf.Pow(Mathf.Sin(Mathf.PI*u),.62f),-.016f);
+                        return SkinC(side,d,mid+.214f*v*SectionRise(u,.62f),-.016f);
                     },side<0);
                     Grid(0x253952,32,9,(u,v)=>{
                         float d=Mathf.Lerp(12.42f,15.66f,u);

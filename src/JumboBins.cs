@@ -280,7 +280,8 @@ internal sealed partial class Jet
         if(intercontinental)d=Intercontinental.ReferenceStation(d);
         bool upper=b.kind==JBinKind.Upper;
         float aisle=upper?0:b.kind==JBinKind.Nose?JumboSeats.FirstPath(d):d<31?1.45f:d<35.21f?1.35f:1.28f;
-        var eye=concorde?V(Mathf.Sign(b.pin.x)*.16f,.804f,b.pin.z):a333?V(Mathf.Sign(b.pin.x)*(Airbus333Seats.Aisle+(b.direction*b.pin.x<0?-.203f:.204f)),
+        var eye=a388?V(Mathf.Sign(b.pin.x)*(b.pin.y>Airbus380.UpperFloor?A388Seats.UpperAisle:A388Seats.LowerAisle),
+            Airbus380.Floor(b.pin.y>Airbus380.UpperFloor)+1.39f,b.pin.z):concorde?V(Mathf.Sign(b.pin.x)*.16f,.804f,b.pin.z):a333?V(Mathf.Sign(b.pin.x)*(Airbus333Seats.Aisle+(b.direction*b.pin.x<0?-.203f:.204f)),
             Airbus333.Floor(b.pin.z)+1.36f,b.pin.z):b.Single?V(-.11f*b.direction,.832f,b.pin.z):V(aisle*Mathf.Sign(b.pin.x),upper?3.65f:.91f,b.pin.z);
         ray=new Ray(eye,(b.Rotated(b.Grip)-eye).normalized);
         return true;
@@ -294,6 +295,7 @@ internal sealed partial class Jet
         if(jumboBins==null||!(range>0)||ray.direction.sqrMagnitude<.00001f)return false;
         var gripBounds=new Bounds(Vector3.zero,V(.057f,.091f,.231f));
         foreach(var b in jumboBins){
+            if(a388&&Mathf.Abs(ray.origin.y-b.pin.y)>1.73f)continue;
             if(jumbo&&(ray.origin.y>JumboSeats.Upper)!=(b.kind==JBinKind.Upper))continue;
             var delta=ray.origin-b.pin;
             if(Mathf.Abs(delta.z)>distance+b.half||delta.sqrMagnitude>(distance+1)*(distance+1))continue;

@@ -98,7 +98,7 @@ internal sealed partial class Jet
                 for(int j=0;j<(i==0?2:1);j++){
                     var p=Foil388(side,Mathf.Lerp(low,high,(j+1)/(i==0?3f:2)),.708f,-1);
                     Grid(0xa5afb8,32,21,(u,v)=>{
-                        float radius=Mathf.Pow(Mathf.Sin(Mathf.PI*v),.74f);
+                        float radius=SectionRise(v,.74f);
                         return p+V(.304f*radius*Mathf.Cos(Tau*u),-.181f+.392f*radius*Mathf.Sin(Tau*u),.88f-4.221f*v);
                     },side<0);
                 }

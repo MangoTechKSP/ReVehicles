@@ -6,7 +6,7 @@ internal sealed partial class Jet
     // One shared, low-frequency instrument atlas. Dimensions are independent
     // of the player's screen resolution. Its backing store is reused in flight.
     int W=1280;
-    const int H=320;
+    int H=320;
     Texture2D atlas;
     Color32[] ink;
     Material glassMat;
@@ -49,7 +49,7 @@ internal sealed partial class Jet
     {
         // One additional atlas column for the two independent CDU pages and
         // integrated standby display. No additional renderer or material.
-        if(a388)W=1600;
+        if(a388){W=1536;H=560;}
         else if(er||six||maxPanel)W=1440;
         var verts=new List<Vector3>();var uv=new List<Vector2>();var indices=new List<int>();
         void Surface(Vector3 p,float w,float h,int x,int y,int width,int height,Quaternion angle)
@@ -64,7 +64,7 @@ internal sealed partial class Jet
         }
         void Screen(Vector3 p,float w,float h,int x,int y,int width,int height,float tilt=0)=>
             Surface(p,w,h,x,y,width,height,Quaternion.Euler(tilt,0,0));
-        if(a388)Screens388(Screen);
+        if(a388)Screens388(Surface);
         else if(a333)Screens333(Screen);
         else if(dreamliner){
             Maps789(Screen);
@@ -129,6 +129,11 @@ internal sealed partial class Jet
         }
         if(atlas==null||(Application.isPlaying && Time.unscaledTime<nextInstrument))return;
         nextInstrument=Time.unscaledTime+.2f;
+        if(a388){
+            Draw388(speed,alt,vs,pitch,bank,heading,selectedSpeed,selectedAlt,selectedHeading,ap,frequency);
+            atlas.SetPixels32(ink);atlas.Apply(false,false);
+            return;
+        }
         if(dreamliner)UpdateHud789(pitch,bank);
         Fill(0,0,W,H,Cb);
         int kt=Mathf.RoundToInt(speed*1.943844f),ft=Mathf.RoundToInt(alt*3.28084f),rate=Mathf.RoundToInt(vs*196.85f);
@@ -163,7 +168,7 @@ internal sealed partial class Jet
             return;
         }
         for(int x=0;x<=(ng?0:960);x+=960){
-            int tape=(sevenFiftySeven||b767||b777||dreamliner)||six||a318||neoSystems?Mathf.Clamp(Mathf.RoundToInt(equivalentKnots),0,999):kt;
+            int tape=a333||(sevenFiftySeven||b767||b777||dreamliner)||six||a318||neoSystems?Mathf.Clamp(Mathf.RoundToInt(equivalentKnots),0,999):kt;
             Word(x+15,218,"GS "+kt,Cw,2);Word(x+111,218,ap?"CMD    HDG    ALT":"FLT DIR   MANUAL",Cg,2);
             for(int y=-65;y<=65;y++)for(int i=-73;i<=73;i++){
                 float horizon=y*cos-i*sin+pitch*2.8f;
@@ -189,7 +194,7 @@ internal sealed partial class Jet
                 }
             }
             int color=ap?Cm:0x667287;
-            Word(x+(six||a318||neoSystems?15:27),202,(six||a318||neoSystems?"GS ":"")+Mathf.RoundToInt(selectedSpeed*1.943844f).ToString("000"),color,2);
+            Word(x+(a333||six||a318||neoSystems?15:27),202,(a333||six||a318||neoSystems?"GS ":"")+Mathf.RoundToInt(selectedSpeed*1.943844f).ToString("000"),color,2);
             Word(x+243,202,Mathf.RoundToInt(selectedAlt*3.28084f).ToString("00000"),color,2);
             for(int j=-3;j<=3;j++){
                 float a=j*.174533f;
@@ -248,7 +253,6 @@ internal sealed partial class Jet
             }
             if(warningOn||cautionOn)Word(499,8,warningOn?"STALL":caution=="GEAR"?"GEAR":transit?"TRANSIT":"DOOR",warningOn?0xff3923:Ca,2);
             if(neo&&!a388)AirbusInstruments(n1,ap,vs);
-            if(a388)Ecam388();
             if(a333)Ecam333();
             if(twinRmp)A319Readouts(frequency,ft,heading,pitch,sin,cos);
         }

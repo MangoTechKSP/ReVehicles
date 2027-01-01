@@ -55,8 +55,8 @@ internal sealed partial class Jet
         float floor=face(1,.5f).y;
         Box(0x848d97,V(wall,(floor+roof-.019f)*.5f,z),V(.021f,roof-floor+.008f,2*half));
         Panel(0x9aa4ad,V(wall,roof,z-half),V(wall,roof,z+half),
-            V(side*(Mathf.Abs(face(0,.5f).x)+.025f),pin.y+(pivot?.469f:0),z+half),
-            V(side*(Mathf.Abs(face(0,.5f).x)+.025f),pin.y+(pivot?.469f:0),z-half),true);
+            V(face(0,.5f).x+side*.025f,pin.y+(pivot?.469f:0),z+half),
+            V(face(0,.5f).x+side*.025f,pin.y+(pivot?.469f:0),z-half),true);
     }
 
     static bool PickShelf(JBin b,Vector3 o,Vector3 d,ref float near)

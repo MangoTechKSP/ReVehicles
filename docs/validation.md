@@ -1,5 +1,23 @@
 # Flight readiness
 
+## 0.1.1-alpha.2 - A380 systems and interiors
+
+The Unity 2019.4.18 editor study exercised the original BA 38A layout and the production mesh and display builders. Screenshots in Pics use the same meshes and materials as the plugin. The scene supplies example flight and electrical states.
+
+| Check | Observation |
+| --- | --- |
+| Flight deck | 269 selectable controls with the keyboards stowed and 351 with both extended. The test compares switch bounds along a ray from one of three cockpit viewpoints. Physical hand reach and occlusion by decorative mesh remain untested. |
+| Passenger controls | 469 passenger display rays, 14 independent reading lamps, 358 tables checked stowed, extended and relatched, 230 moving lockers and 16 open and closed exit targets. |
+| Boarding | All 16 individual door bits open and close through the shared command function. The Unity rig deployed all 16 slides. The flight deck door was closed at startup and passed its opening and relatching checks. |
+| Movement | 469 aisle departure points, the landing between the two aisles, the flight deck steps and two staircases walked in both directions in the numerical harness. |
+| Flight and systems | 32 A380 guidance cases. Additional checks cover manual thrust handover, electrical sources, auxiliary air, pack and pump availability, crossfeed, guarded engine isolation, entry validation, navigation controls and warning suppression on mute, pause and ownership changes. |
+| Review | Corrected A330 speed tape selection, alert priority during lamp tests and checklists, silent A380 caution paths, the APU bleed indication with generator off, stopped engine labels and automatic thrust re-engagement. |
+| Geometry | The Unity fleet check constructed the exterior and cabin for all 32 types. It found no non-finite vertices or normals after the fixes to fractional powers at curve endpoints. Run `tools/Preview.ps1 -GeometryFleet` to repeat. |
+| Visibility | The A380 editor study counted 2,306,852 interior vertices with the entire cabin active. It counted 241,938 with the flight deck isolated, 1,324,488 on the main deck, 1,131,484 on the upper deck and 2,089,299 near the forward stair. These are active mesh counts before frustum culling. |
+| Installation | The reproducible archive contains 32 part configurations, one plugin and the license under a single GameData/ReVehicles directory. Clean installation, upgrade extraction and malformed package rejection passed. |
+
+The tests do not exercise KSP 1.12.5 on this machine. A live install still needs to check loaded crew and replacements, switches under the game camera, terrain and wheel interaction, save and load, FAR and ReAtmo together, sound placement, cockpit legibility, CPU time and GPU frame time. The simulation has estimated warning sounds and incomplete flight management and overhead functions.
+
 ## 0.1.1-alpha.1 - Airbus A380-841
 
 - Unity measured approximately 72.8 m length, 79.9 m span and 24.2 m height. The rig check counted four engines, 22 tires, six ailerons, 16 spoilers and 16 exit doors.

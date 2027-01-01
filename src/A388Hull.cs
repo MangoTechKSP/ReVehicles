@@ -194,6 +194,41 @@ internal sealed partial class Jet
     }
 
     internal Vector3 EntrySill388(int i)=>Skin388(Airbus380.Side(i),Airbus380.DoorStation(i),Airbus380.Sill(i));
+    internal static bool SeatLevel388(Vector3 origin,int index)
+    {
+        var seat=A388Seats.Seat(index);
+        float height=origin.y-seat.Y;
+        return height>.50f&&height<2.15f;
+    }
+
+    // A moving plug is commanded at the fixed jamb as soon as it unseats.
+    // Do not make the user point through the pressure shell at a stowed leaf.
+    internal Vector3 EntryTarget388(int i)
+    {
+        int side=Airbus380.Side(i);
+        if(entryTravel388[i]>.02f)return EntryJamb388(i);
+        return Skin388(side,Airbus380.DoorStation(i)+.222f*Airbus380.DoorWidth(i),
+            Airbus380.Sill(i)+.578f*Airbus380.DoorHeight(i)+.043f,.157f);
+    }
+    Vector3 EntryJamb388(int i)
+    {
+        return Skin388(Airbus380.Side(i),Airbus380.DoorStation(i)+.5f*Airbus380.DoorWidth(i)+.09f,
+            Airbus380.Sill(i)+1.175f,.18f);
+    }
+    internal bool PickEntry388(Ray ray,float limit,out int index,out float distance)
+    {
+        index=-1;distance=limit;
+        for(int i=0;i<Airbus380.ExitCount;i++){
+            float above=ray.origin.y-Airbus380.Floor(Airbus380.Upper(i));
+            if(above<.45f||above>2.15f||ray.direction.x*Airbus380.Side(i)<=0)continue;
+            var p=EntryTarget388(i);
+            if(Mathf.Abs(p.z-ray.origin.z)>1.35f)continue;
+            var size=entryTravel388[i]>.02f?V(.285f,.50f,.226f):V(.36f,1.26f,.575f);
+            if(new Bounds(p,size).IntersectRay(ray,out float hit)&&hit>0&&hit<distance){index=i;distance=hit;}
+        }
+        return index>=0;
+    }
+
     internal bool EntryOpen388
     {
         get{foreach(float travel in entryTravel388)if(travel>.045f)return true;return false;}
@@ -223,7 +258,7 @@ internal sealed partial class Jet
             int f=face;
             Grid(SkinPaint,104,38,(u,v)=>{
                 float d=Mathf.Lerp(14.37f,50.78f,u);
-                float fullness=Mathf.Pow(Mathf.Sin(Mathf.PI*u),1.46f),a=Mathf.PI*v*.5f;
+                float fullness=SectionRise(u,1.46f),a=Mathf.PI*v*.5f;
                 float y=-2.61f+f*.692f*fullness*Mathf.Cos(a);
                 return X388(side*(2.169f*Mathf.Sin(a)+4.12f*fullness*Mathf.Sin(a)),y,d);
             },side*f<0);

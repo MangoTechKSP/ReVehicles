@@ -977,7 +977,7 @@ internal static class JetModel
         stored<0 ? (legacyOpen?15:0) : stored&15;
     internal static int SelectEntry(int mask,int index,bool permitOpen,int count=4)
     {
-        if(index<0||index>=count||index>=10)return mask;
+        if(index<0||index>=count||index>=Airbus380.ExitCount)return mask;
         int bit=1<<index;
         if((mask&bit)!=0)return mask&~bit;
         return permitOpen?mask|bit:mask;

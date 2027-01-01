@@ -38,7 +38,7 @@ internal sealed partial class Jet
             float t=.014f+.981f*u;
             var refPt=OriginalFoil(s,1.83f,t,face);
             float x=Mathf.Abs(Skin(s,refPt.z,AtHeight(s,refPt.z,refPt.y)).x);
-            float fade=Mathf.Pow(Mathf.Sin(u*Mathf.PI),.47f);
+            float fade=SectionRise(u,.47f);
             var p=OriginalFoil(s,x-.056f+(.141f+.113f*fade)*v,t,face);
             p.y+=face*(.006f+.113f*fade*(1-v)*(1-v));
             return p;

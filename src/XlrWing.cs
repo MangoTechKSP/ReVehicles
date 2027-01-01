@@ -69,7 +69,7 @@ internal sealed partial class Jet
         void Shell(Vector3 p,bool aft){
             Vector3 Surface(float u,float v){
                 float section=aft?Mathf.Lerp(.0001f,.694f,v):Mathf.Lerp(.707f,.9999f,v);
-                float r=.155f*Mathf.Pow(Mathf.Sin(section*Mathf.PI),.68f)*(.66f+.61f*section);
+                float r=.155f*SectionRise(section,.68f)*(.66f+.61f*section);
                 float angle=Mathf.Lerp(.80f*Mathf.PI,2.20f*Mathf.PI,u);
                 return p+V(r*Mathf.Cos(angle),r*1.2f*Mathf.Sin(angle)-.031f*(1-section),
                     -1.395f+2.768f*section);

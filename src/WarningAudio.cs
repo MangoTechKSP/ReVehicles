@@ -68,9 +68,7 @@ public sealed partial class RVJet
         float gain=Mathf.Clamp01(GameSettings.SHIP_VOLUME)*(IsConcorde?(walk.Active?.54f:.047f):(walk.Active?.32f:.15f));
         bool muted=!auralWarnings||gain<=0||IsConcorde&&acknowledgedConcordeAlert==alert||Is388&&acknowledged388==alert;
         bool paused=FlightDriver.Pause||Time.timeScale<=0;
-        var cue=WarningSignal.Select(alert,airbus,allowed&&!audioUnavailable,muted,paused,IsConcorde);
-        if(Is388&&allowed&&!audioUnavailable&&!muted&&!paused&&(alert=="OVERSPEED"||alert=="ENG SHUTDOWN"))
-            cue=WarningSignal.Cue.Chime;
+        var cue=WarningSignal.Select(alert,airbus||Is388,allowed&&!audioUnavailable,muted,paused,IsConcorde,Is388);
         if(cue==WarningSignal.Cue.Silence){SilenceWarnings();return;}
         if(!warningSpeaker){
             if(IsConcorde){

@@ -24,6 +24,10 @@ internal sealed class RVGuidance
         internal float Pitch, Roll, Yaw, Throttle;
     }
     const float Deg = 57.29578f;
+    internal int RateLimit388 {get;private set;}
+    internal void LimitClimb388(int feetPerMinute){
+        RateLimit388=Active?Math.Max(0,Math.Min(1700,feetPerMinute)):0;
+    }
     internal bool Active { get; private set; }
     internal float Altitude { get; private set; }
     internal float Heading { get; private set; }
@@ -96,6 +100,7 @@ internal sealed class RVGuidance
     }
     internal void Disconnect(string reason)
     {
+        RateLimit388=0;
         Active = false;
         Status = reason;
         throttleIntegral = heightIntegral = 0;
@@ -170,7 +175,7 @@ internal sealed class RVGuidance
 
     static float Slew(float oldValue, float target, float step) =>
         oldValue + Clip(target - oldValue, -step, step);
-    internal void Step(Sample s, float dt)
+    internal void Step(Sample s, float dt,float? manualThrottle=null)
     {
         if (!Active || !Safe(s) || !(dt > 0)) return;
         if (dt > .081f) { Disconnect("Physics timestep"); return; }
@@ -201,6 +206,10 @@ internal sealed class RVGuidance
         if (Math.Abs(heightError) < 40) heightIntegral = Clip(heightIntegral + heightError * dt * .0015f, -1.2f, 1.2f);
         else heightIntegral = 0;
         float climb = Clip(heightError * .08f + heightIntegral, -9, Clip(margin + s.UpWind, -3, 9));
+        if(a388&&RateLimit388>0){
+            float limit=RateLimit388/196.8504f;
+            climb=Clip(climb,-limit,limit);
+        }
         if (s.AxialSpeed < safeAxial) climb = Math.Min(climb, Math.Max(-6, (s.AxialSpeed - safeAxial) * .8f));
         // Reduce sink demand before the hard clearance cutout. Restoring
         // level flight takes precedence over chasing an unreachable target.
@@ -215,13 +224,16 @@ internal sealed class RVGuidance
         float required = drag + s.Weight * airClimb / v;
         float baseLever = ((float)Math.Sqrt(Clip(required / thrust, 0, 1)) - .18f) / .82f;
         float throttle = baseLever + .057f * speedError + throttleIntegral;
-        if ((throttle < 1 || speedError < 0) && (throttle > 0 || speedError > 0))
+        // Track the physical lever while autothrust is off. Re-engaging
+        // starts from its last position, with no hidden integral wind-up.
+        if(manualThrottle.HasValue)throttleIntegral=0;
+        else if ((throttle < 1 || speedError < 0) && (throttle > 0 || speedError > 0))
             throttleIntegral = Clip(throttleIntegral + speedError * dt * .003f, -.28f, .28f);
         Output = new Command {
             Pitch = Slew(Output.Pitch, Clip(pitch, -.75f, .85f), 1.25f * dt),
             Roll = Slew(Output.Roll, Clip(roll, -.75f, .75f), 1.7f * dt),
             Yaw = Slew(Output.Yaw, Clip(yaw, -.35f, .35f), dt),
-            Throttle = Slew(Output.Throttle, Clip(throttle, 0, 1), .28f * dt)
+            Throttle = manualThrottle.HasValue?Clip(manualThrottle.Value,0,1):Slew(Output.Throttle, Clip(throttle, 0, 1), .28f * dt)
         };
     }
 }
@@ -281,7 +293,7 @@ public sealed partial class RVJet
             Type=aircraft, Gear = gear, Flap = IsJumbo||Is388||UsesTwinJet?flap:EffectiveFlap,
             Spoilers = spoilers || spoiler > .05f || (aircraft==Airliner.A318&&steep.InhibitsGuidance),
             Powered = (IsQuad?JumboGuidancePower:UsesTwinJet?GuidancePower757:engine) &&
-                (!IsConcorde||concordeServices.Essential&&concordeServices.Controls>.7f) && vessel.mainBody.atmosphereContainsOxygen,
+                (!Is388||canGuide388)&&(!IsConcorde||concordeServices.Essential&&concordeServices.Controls>.7f) && vessel.mainBody.atmosphereContainsOxygen,
             Ground = contact || vessel.LandedOrSplashed || part.GroundContact,
             Override = RVGuidance.OverrideInput(raw.pitch, raw.roll, raw.yaw, raw.mainThrottle)
         };
@@ -309,14 +321,14 @@ public sealed partial class RVJet
         var s = ReadGuidance(raw);
         // RVJet calls this only from OnFixedUpdate. The rendered pose uses
         // the actual actuator state, so no floating-point tick key is needed.
-        director.Step(s, TimeWarp.fixedDeltaTime);
+        director.Step(s, TimeWarp.fixedDeltaTime,Is388&&!thrust388?(float?)raw.mainThrottle:null);
         if (!AutopilotOn) return raw;
         guided.CopyFrom(raw);
         var c = director.Output;
         guided.pitch = c.Pitch;
         guided.roll = c.Roll;
         guided.yaw = c.Yaw;
-        guided.mainThrottle = c.Throttle;
+        if(!Is388||thrust388)guided.mainThrottle = c.Throttle;
         return guided;
     }
 

@@ -44,7 +44,7 @@ internal sealed partial class Jet
             float vessels=Mathf.Pow(Mathf.Abs(Mathf.Cos(17*ring)),12);
             byte wood=(byte)(220-31*vessels+9*Mathf.Sin(11*ring)+8*Mathf.Cos(3*ring)+9*fine);
             ash[y*n+x]=new Color32(wood,wood,(byte)(wood-4),255);
-            float band=Mathf.Exp(-Mathf.Abs(v-.90f)*10)*Mathf.Pow(Mathf.Sin(Mathf.PI*u),.45f);
+            float band=Mathf.Exp(-Mathf.Abs(v-.90f)*10)*SectionRise(u,.45f);
             wash[y*n+x]=new Color32((byte)(149+105*band+6*fine),(byte)(132+76*band+6*fine),
                 (byte)(120+29*band+6*fine),255);
         }

@@ -94,7 +94,7 @@ internal sealed class CabinView
             eye=new Vector3(seat<0?0:seat==0?-.674f:seat==1?.674f:.57f,ConcordeSystems.Floor(z)+(seat<0?1.37f:1.213f),z);
         }
         else if(a380)eye=seat<0?new Vector3(-A388Seats.LowerAisle,Airbus380.MainFloor+1.39f,Airbus380.Z(8.11f)):
-            new Vector3(seat==0?-.824f:.824f,Airbus380.PilotFloor+1.28f,Airbus380.Z(4.70f));
+            new Vector3(seat==0?-.824f:.824f,Airbus380.PilotFloor+1.471f,Airbus380.Z(4.58f));
         else if(wideAirbus){
             float z=seat<0?Airbus333.Z(5.93f):Airbus333Seats.PilotZ;
             eye=new Vector3(seat<0?-Airbus333Seats.Aisle:seat==0?-.727f:.727f,Airbus333.Floor(z)+(seat<0?1.45f:1.289f),z);

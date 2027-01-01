@@ -90,7 +90,7 @@ internal sealed partial class Jet
                 float d=1.023f+4.41f*u;
                 var c=Ring(Mathf.PI*.5f,d,Cowl333(d)-.059f);
                 var w=Foil333(side,Airbus333.EngineX,.099f+.515f*u,-1);
-                return Vector3.Lerp(c,w,v)+V(face*.286f*Mathf.Pow(Mathf.Sin(Mathf.PI*u),.69f)*
+                return Vector3.Lerp(c,w,v)+V(face*.286f*SectionRise(u,.69f)*
                     (1+.45f*Mathf.Sin(v*Mathf.PI)),0,0);
             },f>0);
         }

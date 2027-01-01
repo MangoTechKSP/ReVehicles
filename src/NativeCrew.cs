@@ -211,7 +211,10 @@ internal sealed class NativeCrew
         int capacity=JetModel.Capacity(aircraft);
         var eye=camera.transform.position;
         bool jumbo=JetModel.IsJumbo(aircraft);
-        var local=jumbo?camera.transform.localPosition:Vector3.zero;
+        bool doubleAirbus=aircraft==Airliner.A388;
+        var local=jumbo||doubleAirbus?camera.transform.localPosition:Vector3.zero;
+        float station388=Airbus380.Station(local.z);
+        bool stair388=doubleAirbus&&(station388<12.42f||station388>53.17f);
         float station=JumboSeats.Nose-local.z;
         if(aircraft==Airliner.B748)station=Intercontinental.ReferenceStation(station);
         // While climbing, the stair opening can expose people on either
@@ -222,6 +225,8 @@ internal sealed class NativeCrew
         for(int i=0;i<capacity;i++){
             distances[i]=float.PositiveInfinity;
             if(i==hidden||!Occupied(i))continue;
+            if(doubleAirbus&&!stair388&&i>=2&&
+                (local.y>Airbus380.UpperFloor)!=A388Seats.Seat(i).Upper)continue;
             if(jumbo&&!stairs&&upper!=(i<2||i>=(aircraft==Airliner.B748?IntercontinentalSeats.UpperStart:JumboSeats.UpperStart)))continue;
             var seat=Place(i);
             var center=root.TransformPoint(seat+Vector3.up*.31f);

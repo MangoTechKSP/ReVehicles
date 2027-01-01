@@ -1741,8 +1741,84 @@ internal static class ModelTests
         Console.WriteLine("PASS 4 warning waveforms, loop endpoints, gain, 28 inhibition cases and normal annunciations");
     }
 
+    static void Services388()
+    {
+        var s=new DeckSystems388();
+        void Check(bool ok,string name){if(!ok)throw new Exception("A380 services "+name);}
+        s.Step(1,0,true,0,true);
+        Check(s.GroundSupply&&s.Essential&&!s.FlightReady,"cold ramp");
+        for(int i=0;i<12;i++)s.Switch(i);
+        s.Step(1,0,true,0,true);
+        Check(!s.Essential&&!s.Ac,"dark deck");
+        s.Switch(12);s.Switch(13);
+        Check(!s.On[13],"APU start interlock");
+        s.Switch(3);s.Switch(13);s.Switch(15);
+        for(int i=0;i<400;i++)s.Step(.1f,0,true,0,true);
+        Check(s.Auxiliary&&s.Ac&&s.Packs,"APU bleed");
+        s.Switch(14);
+        Check(!s.Ac&&s.Packs,"pneumatic supply independent of generator");
+        s.Switch(14);
+        foreach(string name in new[]{"ELEC","ENG SHUTDOWN","HYD PRESS","CABIN ALT","OVERSPEED","DOOR","STRUCTURAL"}){
+            for(int mask=0;mask<8;mask++){
+                var cue=WarningSignal.Select(name,true,(mask&1)==0,(mask&2)!=0,(mask&4)!=0,false,true);
+                Check(cue==(mask==0?WarningSignal.Cue.Chime:WarningSignal.Cue.Silence),"A380 alert "+name);
+            }
+        }
+        int doors=0;
+        for(int i=0;i<Airbus380.ExitCount;i++){
+            int bit=1<<i;
+            Check(JetModel.SelectEntry(doors,i,false,16)==doors,"door interlock "+i);
+            doors=JetModel.SelectEntry(doors,i,true,16);
+            Check((doors&bit)!=0&&JetModel.LeafStep(0,doors,i,6)==1,"door opening "+i);
+        }
+        Check(doors==65535&&JetModel.SelectEntry(doors,16,true,32)==doors,"all exits");
+        for(int i=15;i>=0;i--){
+            doors=JetModel.SelectEntry(doors,i,false,16);
+            Check(doors==(1<<i)-1&&JetModel.LeafStep(1,doors,i,6)==0,"door closing "+i);
+        }
+        s.Switch(18);s.Step(3,0,true,0,true);
+        Check(s.Green>.99f&&s.Yellow==0,"green electric pump");
+        s.Switch(12);s.Step(18,0,false,100,true);
+        Check(!s.Ac&&!s.Air,"APU shutdown");
+        for(int i=4;i<8;i++)s.Switch(i);
+        s.Step(5,15,false,200,true);
+        Check(s.FlightReady&&s.Generators==15&&s.Bleeds==15&&!s.GroundSupply,"independent generators");
+        for(int i=0;i<4;i++){
+            s.Switch(20+i);Check(s.Inhibited==0,"standby fuel pump");
+            s.Switch(24+i);Check(s.Inhibited==1<<i,"local feed loss");
+            int next=(i+1)%4;
+            s.Switch(36+i);s.Switch(36+next);Check(s.Inhibited==0,"crossfeed");
+            s.Switch(36+i);s.Switch(36+next);s.Switch(20+i);s.Switch(24+i);
+            s.Switch(40+i);Check(s.Inhibited==0,"guard");
+            s.Switch(40+i);Check(s.Inhibited==1<<i,"fire isolation");
+            s.Switch(40+i);Check(s.Inhibited==0,"fire reset");
+        }
+        int v;
+        int K(int key,bool ap=true)=>s.Key(key,ap,out v);
+        void Type(string word,int side){
+            foreach(char c in word)K(side*128+(c>='A'?c-'A':26+c-'0'));
+        }
+        Type("BA380",0);K(38);Type("EGLL",0);K(38);Type("KLAX",0);K(38);
+        Check(s.Route[0]=="BA380"&&s.Route[1]=="EGLL"&&s.Route[2]=="KLAX","INIT fields");
+        Type("AAA",1);K(128+37);Check(s.Pilot[1].Input=="AA"&&s.Pilot[0].Input=="","independent scratchpad");
+        K(44);Type("250",0);Check(K(38,false)==0&&K(38)==2&&v==250,"FCU backup speed");
+        K(39);Type("360",0);Check(K(38)==0,"invalid bearing");
+        K(37);Check(K(38)==3&&v==36,"FCU backup heading");
+        K(39);Type("30000",0);Check(K(38)==4&&v==30000,"FCU backup altitude");
+        foreach(int digit in new[]{1,2,1,6,0,0})K(64+(digit==0?10:digit-1));
+        Check(K(75)==1&&v==121600,"VHF transfer");
+        foreach(int digit in new[]{1,1,8,0,0,1})K(64+(digit==0?10:digit-1));
+        Check(K(75)==0,"channel spacing");
+        s.Select(4);s.Step(2,15,false,201,true);s.Select(4);s.Step(2,15,false,201,true);
+        Check(s.Pilot[0].Time==2&&s.Pilot[1].Time==0,"chronometers");
+        s.Rotate(0,-1);s.Rotate(17,1);s.Rotate(14,-1);
+        Check(s.Pilot[0].Baro==1012&&s.Pilot[1].Range==3&&s.Pilot[1].Bright[2]==9,"EFIS independence");
+        Console.WriteLine("PASS A380 electrical, APU, packs, pumps, crossfeed, 4 guarded isolations, KCCU, FCU, VHF and EFIS");
+    }
+
     static void Main()
     {
+        Services388();
         JumboPhysics.Run();
         PassageTests.Run();
         CheckAudio();

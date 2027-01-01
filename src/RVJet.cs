@@ -205,7 +205,7 @@ public sealed partial class RVJet : ModuleCommand
         if (AutopilotOn)director.Disconnect("Unload");
         DisposeWarnings();
         GameEvents.onPartWillDie.Remove(WreckageOnDeath);
-        if(IsConcorde)DisposeConcordeAudio();
+        if(IsConcorde||Is388)DisposeConcordeAudio();
         if(Is388)Dispose388Sound();
         GameEvents.onGamePause.Remove(SilenceWarnings);
         atmosphere.Detach();
@@ -489,7 +489,7 @@ public sealed partial class RVJet : ModuleCommand
     {
         base.OnUpdate();
         if (!model || !HighLogic.LoadedSceneIsFlight || vessel == null) {
-            if(IsConcorde)StopConcordeAudio();
+            if(IsConcorde||Is388)StopConcordeAudio();
             if(Is388)Stop388Sound();
             ReleaseCabinControls();
             return;
@@ -573,6 +573,7 @@ public sealed partial class RVJet : ModuleCommand
         ambientWind=atmosphere.Wind(vessel.mainBody,rb.position);
         airSource=atmosphere.Status;
         var c = vessel.ctrlState;
+        if(Is388&&Airframe.Find(model,out var active388))Advance388(active388,TimeWarp.fixedDeltaTime);
         c = GuidedControls(c);
         float dt = TimeWarp.fixedDeltaTime;
         if (dt <= 0) return;
@@ -828,10 +829,13 @@ public sealed partial class RVJet : ModuleCommand
             else if(engine&&concordeServices.AirGroups==0&&!grounded)alert="AIR";
             else if(hullDamage+portDamage+starboardDamage>.48f)alert="STRUCTURAL";
         }
-        if(Is388&&alert!="STALL"&&alert!="GEAR"){
+        if(Is388&&rig!=null&&alert!="STALL"&&alert!="GEAR"){
             string limit=Airbus380.SpeedAlert(quadCas,quadMach,gear,flap);
             if(limit!=null)alert=limit;
-            else if(engine&&quadCutoff!=0)alert="ENG SHUTDOWN";
+            else if(engine&&(quadCutoff|rig.systems388.Inhibited)!=0)alert="ENG SHUTDOWN";
+            else if(!rig.systems388.Ac&&!grounded)alert="ELEC";
+            else if(!grounded&&!rig.systems388.FlightReady)alert="HYD PRESS";
+            else if(rig.systems388.CabinAltitude>3048)alert="CABIN ALT";
         }
         if(IsJumbo&&alert!="STALL"&&alert!="GEAR"){
             string limit=JumboModel.SpeedAlert(quadCas,quadMach,gear,retract,flap,loadedMains,runwaySpeed*1.94384449f,IsIntercontinental);

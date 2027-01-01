@@ -86,7 +86,7 @@ internal sealed partial class Jet
             Grid(0xb0bac3,46,26,(u,v)=>{
                 float d=Mathf.Lerp(.895f,6.89f,u);
                 var beam=Foil388(side,x,.068f+.569f*u,-1);
-                float width=.283f*Mathf.Pow(Mathf.Sin(u*Mathf.PI),.73f);
+                float width=.283f*SectionRise(u,.73f);
                 return Vector3.Lerp(Ring(Mathf.PI*.5f,d,Mathf.Max(.744f,Radius(d)-.104f)),beam,v)+
                     Vector3.right*(sign*width*(1+.39f*Mathf.Sin(v*Mathf.PI)));
             },face>0);

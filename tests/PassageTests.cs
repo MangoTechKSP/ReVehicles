@@ -319,6 +319,15 @@ internal static class PassageTests
                     var place=A388Seats.Seat(i);
                     Require(JetModel.WalkClear(type,place.Aisle,place.Y+1.37f,place.Z),type,"38A passenger aisle");
                 }
+                for(int i=0;i<=80;i++){
+                    float x=A388Seats.LowerAisle*(1-i/80f);
+                    Require(A388Seats.Clear(x,Airbus380.MainFloor+1.39f,Airbus380.Z(7.89f)),type,"forward landing to aisle");
+                }
+                for(int i=0;i<=120;i++){
+                    float flightStep=6.36f+1.35f*i/120;
+                    float level=A388Seats.WalkHeight(0,Airbus380.PilotFloor+1.39f,6.36f,flightStep);
+                    Require(A388Seats.Clear(0,level,Airbus380.Z(flightStep)),type,"flight deck steps");
+                }
                 foreach(bool rearStair in new[]{false,true}){
                     float start=rearStair?A388Seats.AftStart:A388Seats.FrontStart,end=rearStair?A388Seats.AftEnd:A388Seats.FrontEnd;
                     float y=Airbus380.MainFloor+1.39f,old=start;
@@ -329,6 +338,13 @@ internal static class PassageTests
                         old=next;
                     }
                     Require(Math.Abs(y-Airbus380.UpperFloor-1.39f)<.004f,type,"38A stair vertical clearance");
+                    for(int i=119;i>=0;i--){
+                        float next=start+(end-start)*i/120f,x=A388Seats.StairX(rearStair,i/120f);
+                        y=A388Seats.WalkHeight(x,y,old,next);
+                        Require(A388Seats.Clear(x,y,Airbus380.Z(next)),type,"38A return passage");
+                        old=next;
+                    }
+                    Require(Math.Abs(y-Airbus380.MainFloor-1.39f)<.004f,type,"38A stair descent");
                 }
                 Console.WriteLine("A380-841: 469 seat departures and two stair runs.");
                 continue;

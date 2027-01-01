@@ -8,7 +8,9 @@ internal sealed partial class Jet
     {
         if(!cabin)return;
         if(a388){
-            foreach(var deck in decks388)if(deck&&deck.gameObject.activeSelf==flightDeck)deck.gameObject.SetActive(!flightDeck);
+            foreach(var deck in decks388)Visible388(deck,!flightDeck);
+            foreach(var seats in seating388)Visible388(seats,true);
+            Visible388(flightInstruments388,true);
             return;
         }
         if(upperCabin && upperCabin.gameObject.activeSelf==flightDeck)upperCabin.gameObject.SetActive(!flightDeck);

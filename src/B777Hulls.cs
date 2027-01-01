@@ -9,7 +9,7 @@ internal sealed partial class Jet
             Grid(Belly,54,19,(u,v)=>{
                 float d=WingStation777(23.97f+25.14f*u);
                 var point=BodySkin777(side,d,-2.973f+.332f*v,-.011f);
-                float depth=Mathf.Pow(Mathf.Sin(Mathf.PI*u),1.77f)*Mathf.Sin(Mathf.PI*.79f*v);
+                float depth=SectionRise(u,1.77f)*Mathf.Sin(Mathf.PI*.79f*v);
                 return point+V(side*1.387f*depth,.886f*depth*v,0);
             },side<0);
             Grid(0x848f9a,43,3,(u,v)=>BodySkin777(side,WingStation777(25.31f+22.1f*u),-2.48f+.018f*v,-.017f),side<0);

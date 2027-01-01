@@ -20,7 +20,9 @@ Use the light panel to select exterior groups separately. On the 747, 757, 767, 
 
 ![Airbus A380-841 in Unity](Pics/A380-841-external-study.png)
 
-[Flight deck](Pics/A380-841-flight-deck-study.png) · [Main deck](Pics/A380-841-main-study.png) · [Upper deck](Pics/A380-841-upper-study.png) · [Landing gear](Pics/A380-841-landing-gear-study.png) · [Escape slides](Pics/A380-841-escape-study.png) · [Aircraft guide](docs/A380-841.md)
+[Flight deck](Pics/A380-841-flight-deck-study.png) · [Night lighting](Pics/A380-841-night.png) · [Captain](Pics/A380-841-captain.png) · [Keyboard](Pics/A380-841-keyboard.png) · [System display](Pics/A380-841-ecam.png) · [Pilot seat](Pics/A380-841-seat.png)
+
+[First](Pics/A380-841-suite.png) · [Forward staircase](Pics/A380-841-stairs.png) · [Seatback screen](Pics/A380-841-seatback.png) · [Meal table](Pics/A380-841-table.png) · [Main deck](Pics/A380-841-main-study.png) · [Upper deck](Pics/A380-841-upper-study.png) · [Landing gear](Pics/A380-841-landing-gear-study.png) · [Escape slides](Pics/A380-841-escape-study.png) · [Aircraft guide](docs/A380-841.md)
 
 ## Concorde engineering preview
 

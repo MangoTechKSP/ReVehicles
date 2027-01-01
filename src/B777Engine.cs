@@ -79,7 +79,7 @@ internal sealed partial class Jet
                 var basePoint=Ring(Mathf.PI*.5f,d,Radius77w(d)-.063f);
                 Vector3 attach=Foil77w(side,Boeing777.EngineX,.16f+.332f*u,-1);
                 Vector3 p=Vector3.Lerp(basePoint,attach,v);
-                float half=.29f*Mathf.Pow(Mathf.Sin(Mathf.PI*u),.65f)*(1+.5f*Mathf.Sin(Mathf.PI*v));
+                float half=.29f*SectionRise(u,.65f)*(1+.5f*Mathf.Sin(Mathf.PI*v));
                 return p+Vector3.right*(face*half);
             },face>0);
         Rod(Steel,lip+V(side*.015f,1.879f,-2.4f),Foil77w(side,Boeing777.EngineX,.391f,-1),.138f,24);

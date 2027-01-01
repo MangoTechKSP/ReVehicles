@@ -192,13 +192,16 @@ internal sealed partial class Jet
     static Vector3 ErPivot(float x,float z)=>V(x,.19f,z-.289f);
     static readonly Quaternion ErLean=Quaternion.Euler(-8,0,0);
     static Vector3 ErSpindle(Vector3 pivot)=>pivot+ErLean*V(0,.288f,-.020f);
-    void ErTrayMount(float x,float z)
+    void ErTrayMount(float x,float z)=>TrayMount(ErPivot(x,z));
+    void TrayMount(Vector3 p)
     {
-        var p=ErPivot(x,z);
-        Rod(Al,p-V(.193f,0,0),p+V(.193f,0,0),.011f,8);
+        if(!a388)Rod(Al,p-V(.193f,0,0),p+V(.193f,0,0),.011f,8);
         for(int j=-1;j<=1;j+=2){
             var a=p+V(.192f*j,0,0);
-            Rod(Steel,a,a+V(0,-.112f,.027f),.011f,8);
+            if(a388){
+                a+=ArmBase388;
+                Rod(Steel,a,a+V(0,0,.048f),.012f,9);
+            }else Rod(Steel,a,a+V(0,-.112f,.027f),.011f,8);
             Rod(0xddd9ce,a-V(.009f,0,0),a+V(.009f,0,0),.018f,10);
         }
         // The button, axle, bearing and fixed backing all follow the same
@@ -226,13 +229,12 @@ internal sealed partial class Jet
     int latchStart;
     bool traysMoving;
     internal int TrayCount{get;private set;}
-    bool CabinHasTray(int index)=>concorde?index>=ConcordeSystems.FlightCrew&&index<ConcordeSystems.Capacity:xlr?XlrSeats.HasTray(index):a319n?Neo19Seats.HasTray(index):a318?A318Seats.HasTray(index):original?OriginalSeats.HasTray(index):six?SixSeats.HasTray(index):cl500?FiveSeats.HasTray(index):cl400?FourSeats.HasTray(index):cl300?ClHasTray(index):classic?ClassicSeats.HasTray(index):ErSeats.HasTray(index);
+    bool CabinHasTray(int index)=>a388?HasTray388(index):concorde?index>=ConcordeSystems.FlightCrew&&index<ConcordeSystems.Capacity:xlr?XlrSeats.HasTray(index):a319n?Neo19Seats.HasTray(index):a318?A318Seats.HasTray(index):original?OriginalSeats.HasTray(index):six?SixSeats.HasTray(index):cl500?FiveSeats.HasTray(index):cl400?FourSeats.HasTray(index):cl300?ClHasTray(index):classic?ClassicSeats.HasTray(index):ErSeats.HasTray(index);
     internal float TrayPosition(int index)=>trayStates!=null&&CabinHasTray(index)?trayStates[index].value:0;
-    void BuildErTrays()
+    void TrayTemplate()
     {
-        var node=Begin(concorde?"Concorde folding tables":xlr?"A321 XLR folding tables":a319n?"A319neo folding tables":a318?"A318 folding tables":original?"737-200 folding tables":six?"737-600 folding tables":clSeries?ClName+" folding tables":classic?"A321 classic folding tables":"737-900ER folding tables",cabin,Vector3.zero);
         // Local +Y runs from the hinge to the lip. +Z is the dining face.
-        int tray=concorde?0x303b4b:a319n?0xc6cfd5:a318?0xd0d3d4:original?0xc7b394:six?0x4c4e53:cl500?0xb3b6bb:cl400?0xd4d2c9:cl300?0x534841:0xd9d5c6,print=original?0x665443:six?0xe4e2de:cl300?0xdad0bd:0x65717b,red=six?0xf5b843:cl300?0xd89774:0xa93132;
+        int tray=a388?Shell388Seat:concorde?0x303b4b:a319n?0xc6cfd5:a318?0xd0d3d4:original?0xc7b394:six?0x4c4e53:cl500?0xb3b6bb:cl400?0xd4d2c9:cl300?0x534841:0xd9d5c6,print=original?0x665443:six?0xe4e2de:cl300?0xdad0bd:0x65717b,red=six?0xf5b843:cl300?0xd89774:0xa93132;
         Upholstery(tray,V(0,.135f,0),Quaternion.identity,.371f,.267f,.018f,.023f,0);
         // Single-sided printed safety strip. The buckle, retracting table
         // and upright back symbols stay on the underside when deployed.
@@ -264,10 +266,24 @@ internal sealed partial class Jet
             .072f+(.036f+.006f*v)*Mathf.Sin(Tau*u),.0091f+.0025f*Mathf.Sin(v*Mathf.PI)),true);
         Grid(print,24,1,(u,v)=>V(.104f+(.035f+.0014f*v)*Mathf.Cos(Tau*u),
             .072f+(.035f+.0014f*v)*Mathf.Sin(Tau*u),.00955f),true);
+        if(a388){
+            Rod(Steel,V(-.195f,0,0),V(.195f,0,0),.008f,9);
+            armStart388=vertices.Count;
+            for(int j=-1;j<=1;j+=2){
+                var a=V(.192f*j,0,0);
+                Rod(0x787f87,a,a+ArmBase388,.009f,9);
+                Rod(0x777f85,a-V(.009f,0,0),a+V(.009f,0,0),.014f,9);
+            }
+        }
         latchStart=vertices.Count;
         Upholstery(print,V(0,-.02f,0),Quaternion.identity,.031f,.065f,.011f,.012f,0);
         Box(tray,V(0,-.039f,-.007f),V(.019f,.012f,.006f));
         trayRest=vertices.ToArray();
+    }
+    void BuildErTrays()
+    {
+        var node=Begin(concorde?"Concorde folding tables":xlr?"A321 XLR folding tables":a319n?"A319neo folding tables":a318?"A318 folding tables":original?"737-200 folding tables":six?"737-600 folding tables":clSeries?ClName+" folding tables":classic?"A321 classic folding tables":"737-900ER folding tables",cabin,Vector3.zero);
+        TrayTemplate();
         trayStates=new ErTray[concorde?ConcordeSystems.Capacity:xlr?XlrSeats.Capacity:a319n?Neo19Seats.Capacity:a318?A318Seats.Capacity:original?OriginalSeats.Capacity:six?SixSeats.Capacity:cl500?FiveSeats.Capacity:cl400?FourSeats.Capacity:cl300?SevenSeats.Capacity:classic?ClassicSeats.Capacity:ErSeats.Capacity];
         for(int id=2;id<trayStates.Length;id++)if(CabinHasTray(id)){
             float x,z;
@@ -313,18 +329,21 @@ internal sealed partial class Jet
         node.gameObject.AddComponent<MeshFilter>().sharedMesh=trayMesh;
         node.gameObject.AddComponent<MeshRenderer>().sharedMaterials=coats;
     }
-    void PoseErTray(int id)
+    void PoseErTray(int id)=>PoseTray(id,tablePoints,tableNormals);
+    void PoseTray(int id,Vector3[] points,Vector3[] normals)
     {
         var t=trayStates[id];
         var tilt=Quaternion.Euler(-8-82*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.2f,1,t.value)),0,0);
         var latch=ErLean*Quaternion.Euler(0,0,90*Mathf.SmoothStep(0,1,t.value*5));
         var spindle=ErSpindle(t.pivot);
         trayStates[id].tilt=tilt;
+        var arm=a388?ArmAngle388(t.value):Quaternion.identity;
+        var hinge=a388?t.pivot+ArmBase388-arm*ArmBase388:t.pivot;
         for(int i=0;i<trayRest.Length;i++){
             bool plate=i<latchStart;
-            var rotation=plate?tilt:latch;
-            tablePoints[t.start+i]=(plate?t.pivot:spindle)+rotation*trayRest[i];
-            tableNormals[t.start+i]=rotation*trayNormals[i];
+            var rotation=plate?(a388&&i>=armStart388?arm:tilt):latch;
+            points[t.start+i]=(plate?hinge:spindle)+rotation*trayRest[i];
+            normals[t.start+i]=rotation*trayNormals[i];
         }
     }
     internal void ToggleTray(int index)
@@ -335,6 +354,7 @@ internal sealed partial class Jet
     }
     internal void StepTrays(float dt)
     {
+        if(a388){if(traysMoving&&dt>0)StepTables388(dt);return;}
         if(!traysMoving||!trayMesh||!(dt>0))return;
         traysMoving=false;
         for(int id=2;id<trayStates.Length;id++){
@@ -356,7 +376,8 @@ internal sealed partial class Jet
         for(int id=2;id<trayStates.Length;id++){
             if(!CabinHasTray(id))continue;
             var t=trayStates[id];
-            var rel=localRay.origin-t.pivot;
+            if(a388&&!SeatLevel388(localRay.origin,id))continue;
+            var rel=localRay.origin-(a388?MovingHinge388(id):t.pivot);
             if(rel.sqrMagnitude>(distance+.35f)*(distance+.35f))continue;
             var inverse=Quaternion.Inverse(t.tilt);
             var ray=new Ray(inverse*rel,inverse*localRay.direction);

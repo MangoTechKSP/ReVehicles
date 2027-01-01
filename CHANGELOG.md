@@ -1,5 +1,14 @@
 # Change log
 
+## 0.1.1-alpha.2 - A380 flight deck and double-deck cabin
+
+- Rework the flight deck with independent pilot displays, two retractable keyboards, flight entry, radio controls, fifteen system pages, integral lighting, textured crew seats and separate engine masters.
+- Couple electrical power, auxiliary generation and bleed, fuel feed, hydraulic pressure, cabin altitude, warnings and thrust control. Keep active alerts visible over checklists and lamp tests.
+- Add 108 centre lockers, 358 folding tables, fittings for first-class places and 14 individually switched lamps. Enable the flight information screen at all 469 seats.
+- Open and close each of the six upper-deck doors independently. Add fixed close controls at the exit jambs and align the forward stairs with the cabin centreline.
+- Split passenger furnishings and table updates into smaller groups. Guard fractional powers at the ends of curved sections on the A380, A330, Concorde, 767, 777, 787, 737-200 and A321XLR. Add a geometry check covering all 32 types.
+- Correct flight deck switch registration on the A380 and A330 and retain the A330 airspeed indication when ground speed differs.
+
 ## 0.1.1-alpha.1 - Airbus A380-841
 
 - Add the A380-841 with four Trent 970-84 engines, reverse on the two inboard engines and spatial engine sound.

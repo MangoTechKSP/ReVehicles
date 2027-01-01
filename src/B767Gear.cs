@@ -49,7 +49,7 @@ internal sealed partial class Jet
         for(int side=-1;side<=1;side+=2){
             Grid(Belly,43,14,(u,v)=>{
                 float d=Mathf.Lerp(BodyStation763(16.64f),BodyStation763(34.38f),u);
-                float span=Mathf.Pow(Mathf.Sin(Mathf.PI*u),1.48f);
+                float span=SectionRise(u,1.48f);
                 var inner=Skin763(side,d,-2.41f+.36f*v,-.012f);
                 float x=inner.x+side*span*.974f*Mathf.Sin(v*Mathf.PI*.81f);
                 float y=inner.y+(.113f+span*.834f)*v*v;

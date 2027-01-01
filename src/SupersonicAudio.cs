@@ -131,8 +131,8 @@ public sealed partial class RVJet
 
     void ClickConcordePanel(Vector3 point)
     {
-        if(!concordeSound||!walk.Active||FlightDriver.Pause)return;
-        if(!concordeControls)concordeControls=ConcordeSpeaker("Concorde panel switches",point,1,15,false);
+        if((!Is388&&!concordeSound)||!walk.Active||FlightDriver.Pause)return;
+        if(!concordeControls)concordeControls=ConcordeSpeaker(Is388?"A380 panel switches":"Concorde panel switches",point,1,15,false);
         concordeControls.transform.localPosition=point;
         concordeControls.minDistance=.38f;
         PlayConcordeOneShot(concordeControls,ConcordeAcoustics.Layer.Switch,Mathf.Clamp01(GameSettings.SHIP_VOLUME)*.24f);

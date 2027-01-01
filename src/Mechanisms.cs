@@ -213,7 +213,7 @@ internal sealed partial class Jet
         if(cabin&&cabin.gameObject.activeInHierarchy)JumboStepBins(dt);
         if(a388){
             Pose388Doors();Pose388Gear(gear,dt);PoseWing388(pitch,roll,yaw,flap,spoiler,wings);Pose388Engines(dt);
-            if(cabin&&cabin.gameObject.activeInHierarchy)PoseDeck388(roll,pitch,gear,flap,spoiler);
+            if(cabin&&cabin.gameObject.activeInHierarchy){PoseDeck388(roll,pitch,gear,flap,spoiler,dt);StepTrays(dt);}
             return;
         }
         if(concorde){

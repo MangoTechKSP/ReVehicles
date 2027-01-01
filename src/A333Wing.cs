@@ -105,7 +105,7 @@ internal sealed partial class Jet
                     float x=Mathf.Lerp(low,high,.29f+.46f*j),c=Chord333(x);
                     var p=Foil333(side,x,.715f,-1);
                     Grid(0xb0b9c1,23,19,(u,v)=>{
-                        float r=Mathf.Pow(Mathf.Sin(v*Mathf.PI),.72f);
+                        float r=SectionRise(v,.72f);
                         return p+V(.208f*r*Mathf.Cos(Tau*u),-.191f+.292f*r*Mathf.Sin(Tau*u),c*(.129f-.663f*v));
                     },side<0);
                 }

@@ -50,7 +50,7 @@ internal sealed partial class Jet
             Vector3 Serration(float u,float v,float inset)
             {
                 float angle=Tau*(tooth+u)/16;
-                float height=Mathf.Pow(Mathf.Sin(Mathf.PI*u),1.54f)*v;
+                float height=SectionRise(u,1.54f)*v;
                 return Ring(angle,4.99f+.351f*height,1.316f-.069f*height-inset);
             }
             Grid(0x434a50,12,6,(u,v)=>Serration(u,v,0),true);
@@ -76,7 +76,7 @@ internal sealed partial class Jet
                 float d=1.023f+4.37f*u;
                 Vector3 mount=Ring(Mathf.PI*.5f,d,CowlRadius789(d)-.075f);
                 var wing=Foil789(side,EngineOffset787,.119f+.47f*u,-1);
-                return Vector3.Lerp(mount,wing,v)+V(face*.278f*Mathf.Pow(Mathf.Sin(Mathf.PI*u),.75f)*
+                return Vector3.Lerp(mount,wing,v)+V(face*.278f*SectionRise(u,.75f)*
                     (1+.47f*Mathf.Sin(Mathf.PI*v)),0,0);
             },face>0);
         }
