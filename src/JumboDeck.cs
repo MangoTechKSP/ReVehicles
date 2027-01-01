@@ -195,6 +195,7 @@ internal sealed partial class Jet
                     var pt=A(.126f+.045f*Mathf.Sin(a),.03f-.045f*Mathf.Cos(a),-.041f);
                     Rod(Bakelite,last,pt,.0185f,12);last=pt;
                 }
+                FlightGrip(jWheels[i],A(.165f,.077f,-.046f),V(.046f,.102f,.048f),s);
                 var top=A(.159f,.146f,-.049f);
                 Rod(Bakelite,last,top,.019f,16);
                 for(int k=0;k<4;k++){
@@ -233,6 +234,7 @@ internal sealed partial class Jet
             CastPanel(Bakelite,p+V(0,.171f,0),V(.025f,.227f,.04f),Quaternion.identity,.008f);
             Box(Trim,p+V(0,.157f,-.02f),V(.009f,.162f,.003f));
             var grip=p+V(0,.278f,0);
+            ThrottleGrip(jThrottle,grip,V(.043f,.056f,.055f));
             Rod(JIvory,grip-V(.02f,0,0),grip+V(.02f,0,0),.028f,20);
             Rod(JIvory,grip+V(0,0,.017f),grip+V(0,.039f,.031f),.009f,12);
             Rod(JIvory,grip+V(-.019f,.039f,.03f),grip+V(.019f,.039f,.03f),.011f,14);
@@ -281,7 +283,7 @@ internal sealed partial class Jet
         jRoll=Mathf.Clamp(roll,-1,1);jPitch=Mathf.Clamp(pitch,-1,1);jYaw=Mathf.Clamp(yaw,-1,1);
         jFlapTravel=Mathf.Clamp01(flap);jSpoilerTravel=Mathf.Clamp01(spoiler);jGearTravel=Mathf.Clamp01(gear);
         if(!jThrottle)return;
-        var rake=Quaternion.Euler(jPitch*10,0,0);
+        var rake=Quaternion.Euler(-jPitch*10,0,0);
         for(int i=0;i<2;i++){
             int s=2*i-1;
             jColumns[i].localRotation=rake;

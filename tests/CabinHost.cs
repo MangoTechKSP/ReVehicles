@@ -131,6 +131,35 @@ namespace DeckTest
                 CheckImage(camera,jet.type);
                 var rotation=camera.transform.localRotation;
                 var fov=camera.fieldOfView;
+                for(int station=0;station<=1;station++){
+                    Require(view.Show(model,station),"pilot seat");Frame();
+                    Vector3 seatEye=view.Eye;
+                    var forward=camera.transform.localRotation;
+                    foreach(var control in new[]{Jet.Command.DragThrottle,Jet.Command.DragColumn}){
+                        int last=view.Revision;
+                        view.FocusControls();
+                        Require(!view.CanPoint&&view.Revision>last&&view.Eye==seatEye,"focus handoff");
+                        Frame();
+                        bool got=false;
+                        foreach(var key in jet.switches){
+                            if(key.action!=control||control==Jet.Command.DragColumn&&key.channel!=station)continue;
+                            var point=camera.WorldToViewportPoint(model.TransformPoint(key.Center));
+                            var pixel=new Vector2(Screen.width*point.x,Screen.height*(1-point.y));
+                            if(point.z<=0||!view.WorldContains(pixel))continue;
+                            float reach=2.45f;
+                            int id=FlightDeckPointer.Pick(jet,view.LocalRay(pixel),ref reach);
+                            if(id>=0&&jet.switches[id].action==control)got=true;
+                        }
+                        Require(got&&view.CanPoint,"handle in focus "+control+" "+station);
+                        if(station==0){
+                            view.Render(null);
+                            CheckImage(camera,jet.type,control==Jet.Command.DragColumn?"Column":"Power");
+                        }
+                    }
+                    view.FocusControls();Frame();
+                    Require(Quaternion.Angle(forward,camera.transform.localRotation)<.05f,"look ahead");
+                }
+                Require(view.Show(model,0),"reset view");Frame();
                 Input.held=Input.pressed=true;
                 Frame();
                 Input.pressed=false;Input.mousePosition+=new Vector2(25,12);
@@ -175,7 +204,7 @@ namespace DeckTest
                 Debug.Log("RVTEST camera lifecycle "+jet.type+" pixels, focus, aim, walk, resize, overlay, release");
             }finally{view.Close(true);Airframe.Model=null;}
         }
-        static void CheckImage(Camera cam,Airliner type)
+        static void CheckImage(Camera cam,Airliner type,string shot="Camera")
         {
             var original=RenderTexture.active;
             var texture=new Texture2D(1280,720,TextureFormat.RGB24,false);
@@ -189,7 +218,7 @@ namespace DeckTest
                 }
                 Require(max-min>.21f,"blank render");
                 string path=Environment.GetEnvironmentVariable("RV_PREVIEW_OUTPUT");
-                if(!string.IsNullOrEmpty(path))System.IO.File.WriteAllBytes(System.IO.Path.Combine(path,"Camera-"+type+".png"),texture.EncodeToPNG());
+                if(!string.IsNullOrEmpty(path))System.IO.File.WriteAllBytes(System.IO.Path.Combine(path,shot+"-"+type+".png"),texture.EncodeToPNG());
             }finally{RenderTexture.active=original;Object.Destroy(texture);}
         }
     }

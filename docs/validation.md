@@ -1,5 +1,14 @@
 # Flight readiness
 
+## 0.1.2-alpha.5 - Cockpit steering and power
+
+Read the [flight controls guide](flight-controls.md) and [acceptance matrix](flight-acceptance.md). The KSP 1.12.5 flight run remains pending.
+
+- A Release build against the local managed assemblies passed. InputTests exercised the compiled hand controller with simulated stock input, active-vessel and camera services. Cases include held steering, release, two-axis isolation, retained throttle, station selection, automatic thrust ten interruptions, pause cancellation and hardware and stock throttle priority. GuidanceTests also verified manual takeover with opposing pilot inputs. ModelTests covered both throttle drag directions, three display heights, mechanical stops, invalid samples and MAX two-engine, single-engine and shutdown conditions.
+- The Unity fleet sweep checked 2,609 eligible control centres on 32 aircraft at three viewport settings. Both pilot seats also received travel tests using 108 steering targets and 72 thrust handles. The tests cast 624 moving-grip rays. Each pilot had to retain access to a steering grip at full forward, neutral and full aft and to at least one linked thrust handle at idle, half and full power. Each MAX received 20 additional fuel, brake and reverser picks plus a trim linkage check.
+- Six representative cabins passed a separate camera exercise with the production camera source, rendered pixels and simulated game services. The harness selected power, steering and forward views from both seats. Other checks cover focus, resize, zoom, walking, passenger seating, overlays and release.
+- Guidance, atmospheric bridge, editor model and package checks passed. Simulated input and simulated provider tests cannot establish flight handling, real frame rates, real audio mix or interoperability in a live mod stack.
+
 ## 0.1.2-alpha.4 - Pilot input and Concorde powerplant
 
 The [flight acceptance checklist](flight-acceptance.md) tracks the required live test. The current host permits Unity previews only. The camera, input and rendering results below do not establish compatibility in a running KSP session.

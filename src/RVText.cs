@@ -10,6 +10,22 @@ internal static class RVText
     internal static void Set(bool language)=>chosen=language;
     static readonly Dictionary<string,string> ChineseLabels=new Dictionary<string,string>(StringComparer.Ordinal)
     {
+        {"Thrust levers | Drag along the track or vertically","油门杆 | 左键沿滑槽或上下拖动"},
+        {"Drag to fly | Pull down to pitch up","按住左键操纵 | 下拉抬头，左右滚转"},
+        {"Throttle ","油门 "},
+        {"Pitch ","俯仰 "},
+        {"Roll ","滚转 "},
+        {"Disconnect automatic thrust first","请先断开自动油门或自动驾驶"},
+        {"Pull past 40% for manual override","操纵量超过 40% 可接手驾驶"},
+        {"Select the pilot seat for this control","请先坐到对应驾驶座"},
+        {"Pitch trim | Nose up / down","俯仰配平 | 抬头 / 低头"},
+        {"Release SAS and autopilot to trim","请先关闭 SAS 和自动驾驶再调配平"},
+        {"Engine 1 | Idle / cutoff","1 号发动机 | 慢车或断油"},
+        {"Engine 2 | Idle / cutoff","2 号发动机 | 慢车或断油"},
+        {"Throttles","看油门"},
+        {"Sidestick","看侧杆"},
+        {"Yoke","看驾驶盘"},
+        {"Look ahead","看前方"},
         {"Reverse thrust levers","反推手柄（两侧联动）"},
         {"Reduce speed before lowering the nose or visor.","请先减速，再放下机头或风挡罩。"},
         {"Autothrottle is outside its operating envelope.","当前飞行状态超出了自动油门的工作范围。"},

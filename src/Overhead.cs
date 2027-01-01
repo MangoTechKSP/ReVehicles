@@ -116,7 +116,10 @@ internal sealed partial class Jet
             Rod(Knob,p-V(0,.019f,0),p-V(0,.042f,0),.008f,12);
         }
     }
-    void Indicate(int i,bool active){
-        if(rockers[i])rockers[i].localRotation=Quaternion.Euler(active?-27:27,0,0);
+    void Indicate(int i,bool active,float dt){
+        if(!rockers[i])return;
+        var goal=Quaternion.Euler(active?-27:27,0,0);
+        rockers[i].localRotation=Application.isPlaying?
+            Quaternion.RotateTowards(rockers[i].localRotation,goal,540*dt):goal;
     }
 }

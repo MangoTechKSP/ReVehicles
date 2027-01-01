@@ -17,44 +17,44 @@ The [A330 lever close-up](../Pics/Pilot-A333-reverse.png) shows both reverse lat
 
 ### Unity coverage
 
-The table counts exposed, in-range control centres in the sampled configuration. Each centre must select its own control from at least one eligible station at all three viewport settings. Each camera link shows actual pixels from the production camera running inside the Unity test harness with synthetic inputs. Other variants received the projection check only.
+The table counts exposed, in-range control centres in the sampled configuration. Each centre must select its own control from at least one eligible station at all three viewport settings. Each camera link shows actual pixels from the production camera running inside the Unity test harness with synthetic inputs. All 32 aircraft also received the [grip motion and selection checks](flight-controls.md).
 
 | Aircraft | Matched / eligible | Camera test |
 |---|---:|---|
-| 737-200 | 32 / 32 | — |
-| 737-300 | 34 / 34 | — |
-| 737-400 | 38 / 38 | — |
-| 737-500 | 43 / 43 | — |
-| 737-600 | 36 / 36 | — |
-| 737-700 | 30 / 30 | — |
-| 737-8 | 32 / 32 | — |
-| 737-800 | 25 / 25 | — |
-| 737-9 | 32 / 32 | [1280×720](../Pics/Camera-Max9.png) |
-| 737-900ER | 35 / 35 | — |
-| 747-400 | 47 / 47 | — |
-| 747-8I | 47 / 47 | — |
-| 757-200 | 31 / 31 | — |
-| 757-300 | 31 / 31 | — |
-| 767-200ER | 31 / 31 | — |
-| 767-300ER | 31 / 31 | — |
-| 777-200ER | 291 / 291 | — |
-| 777-300ER | 291 / 291 | — |
-| 787-10 | 96 / 96 | — |
-| 787-8 | 96 / 96 | — |
-| 787-9 | 96 / 96 | [1280×720](../Pics/Camera-B789.png) |
-| A318-112 | 47 / 47 | — |
-| A319-112 | 46 / 46 | — |
-| A319neo | 49 / 49 | — |
-| A320-214 | 35 / 35 | — |
-| A320neo | 49 / 49 | [1280×720](../Pics/Camera-A320Neo.png) |
-| A321-231 | 50 / 50 | — |
-| A321XLR | 50 / 50 | — |
-| A321neo | 49 / 49 | — |
-| A330-300 | 262 / 262 | [1280×720](../Pics/Camera-A333.png) |
-| A380-841 | 269 / 269 | [1280×720](../Pics/Camera-A388.png) |
-| Concorde | 86 / 86 | [1280×720](../Pics/Camera-Concorde.png) |
+| 737-200 | 38 / 38 | — |
+| 737-300 | 40 / 40 | — |
+| 737-400 | 44 / 44 | — |
+| 737-500 | 49 / 49 | — |
+| 737-600 | 42 / 42 | — |
+| 737-700 | 36 / 36 | — |
+| 737-8 | 43 / 43 | — |
+| 737-800 | 31 / 31 | — |
+| 737-9 | 43 / 43 | [1280×720](../Pics/Camera-Max9.png) |
+| 737-900ER | 41 / 41 | — |
+| 747-400 | 55 / 55 | — |
+| 747-8I | 55 / 55 | — |
+| 757-200 | 37 / 37 | — |
+| 757-300 | 37 / 37 | — |
+| 767-200ER | 37 / 37 | — |
+| 767-300ER | 37 / 37 | — |
+| 777-200ER | 297 / 297 | — |
+| 777-300ER | 297 / 297 | — |
+| 787-10 | 102 / 102 | — |
+| 787-8 | 102 / 102 | — |
+| 787-9 | 102 / 102 | [1280×720](../Pics/Camera-B789.png) |
+| A318-112 | 51 / 51 | — |
+| A319-112 | 50 / 50 | — |
+| A319neo | 53 / 53 | — |
+| A320-214 | 39 / 39 | — |
+| A320neo | 53 / 53 | [1280×720](../Pics/Camera-A320Neo.png) |
+| A321-231 | 54 / 54 | — |
+| A321XLR | 54 / 54 | — |
+| A321neo | 53 / 53 | — |
+| A330-300 | 266 / 266 | [1280×720](../Pics/Camera-A333.png) |
+| A380-841 | 275 / 275 | [1280×720](../Pics/Camera-A388.png) |
+| Concorde | 96 / 96 | [1280×720](../Pics/Camera-Concorde.png) |
 
-The tested local ZIP contained 68 files. SHA-256 was `21f0b6b9d7d9caf3ed0f28d233e0583605ddfe5650fd15b185b50925fb6b6409`. Repacking produced identical bytes. Clean installation and upgrade checks passed, and both validators rejected 12 malformed archives. This checksum identifies the 0.1.2-alpha.4 install ZIP.
+The tested 0.1.2-alpha.5 ZIP contained 68 files. SHA-256 was `fc3b5b6d81cdbd93749d3700ac40b4c4482622f714d0260ab082be79ec662a8b`. Clean installation, upgrade, repeat packing and rejection of 12 malformed archives passed.
 
 ## Required runs
 
@@ -67,6 +67,9 @@ Begin with the 737 MAX 9 and Concorde. Repeat on the 787-9 with the HUD lowered,
 | Camera | With a pilot aboard, press C to see the captain's seat, then C again to return. Repeat on a remapped key. Check horizon, sky, terrain, HUD and stock instruments at night and in daylight. | Pending |
 | Staging | Launch with brakes set and throttle closed. Verify idle engines stay off until the assigned stage. Activate an earlier empty or unrelated stage first. Activate the correct stage and check N1 rise, fuel flow and thrust. Confirm stage lock and a remapped key work. | Pending |
 | Interlocks | Open a door and test a blocked start. Try with deployed slides. Verify the displayed reason, clear it, close the doors and retry from the engine panel. | Pending |
+| Hand flying | Check both stations. Left-drag the yoke or stick in pitch and roll and verify the surface response. Release, pause, change seats, switch vessels and test a foreign input lock while dragging. Check the unselected Airbus stick stays neutral. | Pending |
+| Thrust controls | Drag forward and back from either seat. Verify the stock throttle, lever travel and N1 separately. Release and use the keyboard and a hardware axis. Check automatic thrust inhibition. | Pending |
+| MAX | Verify individual starts, asymmetric thrust, fuel use, trim input, parking brake and both reverse handles. Test a blocked reverse request with the nose wheel alone, then deploy after touchdown and watch the sleeves stow on cancellation. | Pending |
 | Picking | Use left and right clicks on a dial and observe the resulting value. Try a button, switch, movable lever and overhead light. A drag, cancelled press, overlay or pause must not trigger a control. Compare the marker with the visible control at multiple zoom levels and UI scales. | Pending |
 | Walk | Check axes while seated. Stand and move without affecting flight or throttle. Open the initially closed cockpit door, cross both ways, operate a bin and sit. Reseat and verify camera and flight input return. | Pending |
 | Lighting and glass | Orbit close to the windshield. Confirm the interior is visible, labels do not bleed through the shell, and no opaque overlay blocks the view out. Cross the distance threshold repeatedly. | Pending |

@@ -129,13 +129,19 @@ public sealed partial class RVJet
         source.PlayOneShot(ConcordeClip(layer),gain);
     }
 
-    void ClickConcordePanel(Vector3 point)
+    void ClickPanel(Vector3 point)
     {
-        if((!Is388&&!concordeSound)||!walk.Active||FlightDriver.Pause)return;
-        if(!concordeControls)concordeControls=ConcordeSpeaker(Is388?"A380 panel switches":"Concorde panel switches",point,1,15,false);
+        float gain=Mathf.Clamp01(GameSettings.SHIP_VOLUME);
+        if(gain<=0||IsConcorde&&!concordeSound||!walk.Active||FlightDriver.Pause)return;
+        if(!concordeControls)concordeControls=ConcordeSpeaker("Flight deck switches",point,0,15,false);
+        // CabinView renders through a secondary camera. The stock listener
+        // may be dozens of metres away in chase view. Pan and attenuate this
+        // short sound against the pilot eye without creating another listener.
+        var local=Quaternion.Inverse(walk.ViewCamera.transform.localRotation)*(point-walk.Eye);
+        float distance=Mathf.Max(.2f,local.magnitude);
         concordeControls.transform.localPosition=point;
-        concordeControls.minDistance=.38f;
-        PlayConcordeOneShot(concordeControls,ConcordeAcoustics.Layer.Switch,Mathf.Clamp01(GameSettings.SHIP_VOLUME)*.24f);
+        concordeControls.panStereo=Mathf.Clamp(local.x/distance,-.88f,.88f);
+        PlayConcordeOneShot(concordeControls,ConcordeAcoustics.Layer.Switch,gain*.24f*Mathf.Min(1,.53f/distance));
     }
 
     void ConcordeImpactSound(Vector3 point,float impact)

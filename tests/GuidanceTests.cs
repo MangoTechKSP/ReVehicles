@@ -400,6 +400,11 @@ internal static class GuidanceTests
             Require(!ap.Active && ap.Status=="Manual override","immediate stick priority in crosswind");
             Require(!RVGuidance.OverrideInput(.4f,-.4f,.4f,.55f) && RVGuidance.OverrideInput(direction*.41f,0,0,.55f)
                 && RVGuidance.OverrideInput(0,0,direction*.41f,.55f),"axis thresholds");
+            Require(RVGuidance.OverrideInput(-direction*.2f,0,0,.5f,direction*.5f,0)
+                && RVGuidance.OverrideInput(0,direction*.5f,0,.5f,0,-direction*.25f)
+                && RVGuidance.OverrideInput(0,0,0,.5f,0,float.NaN)
+                && !RVGuidance.OverrideInput(.21f,0,0,.5f,.21f,0)
+                && !RVGuidance.OverrideInput(0,0,0,.5f,.4f,-.4f),"independent hand override");
         }
         ap.Engage(nominal,new RVGuidance.Command());
         ap.Step(nominal,.15f);

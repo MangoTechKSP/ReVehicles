@@ -44,6 +44,70 @@ internal static class ModelTests
         Check(!click.Held,"middle drag cannot press");
         click.Begin(0,-1,1,100,300);
         Check(!click.Held,"empty space cannot press");
+        var drag=new AircraftInput.Drag();
+        foreach(float height in new[]{720f,1080f,2160f}){
+            float x=height*.5f,y=height*.52f;
+            foreach(float direction in new[]{-1f,1f}){
+                drag.Begin(AircraftInput.Grip.Throttle,0,42,x,y,height,.1f,direction);
+                drag.Sample(0,42,x+height*.12f*direction,y+3);
+                Near(drag.Lever,.6,.0001,"advance along gate from either seat");
+                drag.Sample(0,42,x+height*.12f*direction,y+160);
+                Near(drag.Lever,.6,.0001,"axis stays latched");
+                drag.Begin(AircraftInput.Grip.Throttle,0,42,x,y,height,.1f,direction);
+                drag.Sample(0,42,x-5,y-height*.12f);
+                Near(drag.Lever,.6,.0001,"vertical fallback");
+            }
+            drag.Begin(AircraftInput.Grip.Column,-1,4,x,y,height,0);
+            Check(!drag.Held,"walking cannot steer");
+            drag.Begin(AircraftInput.Grip.Throttle,2,4,x,y,height,0);
+            Check(!drag.Held,"engineer cannot drag power");
+            drag.Begin(AircraftInput.Grip.Throttle,0,7,x,y,height,.31f);
+            Check(!drag.Sample(0,7,x+100,y-3)&&!drag.Moved,"throttle needs vertical intent");
+            Check(drag.Sample(0,7,x,y-height*.12f),"throttle capture");
+            Near(drag.Lever,.81,.00001,"incremental power");
+            Check(drag.Sample(0,7,x,y-height*.42f)&&drag.Lever==1,"forward stop");
+            drag.Sample(0,7,x,y-height*.36f);
+            Near(drag.Lever,.75,.00001,"back from stop");
+            Check(drag.Sample(0,7,x,y+height*.18f)&&drag.Lever==0,"idle stop");
+            Check(!drag.Sample(1,7,x,y)&&!drag.Held,"changed seats during drag");
+            drag.Begin(AircraftInput.Grip.Column,1,5,x,y,height,0);
+            Check(!drag.Sample(1,5,x+2,y-2),"column deadband");
+            Check(drag.Sample(1,5,x+height*.08f,y+height*.16f),"pull pitch");
+            Near(drag.Pitch,1,.00001,"up pitch");
+            Near(drag.Roll,.5,.00001,"right bank");
+            drag.Sample(1,5,x-height*.4f,y-height*.4f);
+            Check(drag.Roll==-1&&drag.Pitch==-1,"forward left travel limit");
+            Check(!drag.Sample(1,6,x,y)&&!drag.Held&&drag.Roll==0&&drag.Pitch==0,"view change release");
+            drag.Begin(AircraftInput.Grip.Throttle,0,4,x,y,height,.35f);
+            Check(!drag.Sample(0,4,x,float.NaN)&&!drag.Held,"invalid cursor");
+            drag.Begin(AircraftInput.Grip.Throttle,0,4,x,y,height,float.NaN);
+            Check(!drag.Held,"invalid power");
+        }
+        foreach(Airliner type in new[]{Airliner.Max8,Airliner.Max9}){
+            Check(JetModel.IsMax(type)&&!JetModel.IsMax(Airliner.B738),"LEAP family only");
+            int mask=JetModel.MaxCutoff(0,false,1);
+            Check(mask==1,"right-only start");
+            mask=JetModel.MaxCutoff(mask,true,0);
+            Check(mask==0,"add engine one");
+            Check(JetModel.MaxCutoff(JetModel.MaxCutoff(0,true,1),true,0)==3,"both cut off");
+            for(mask=0;mask<4;mask++){
+                float left=0,right=0,l=0,r=0;
+                for(int tick=0;tick<320;tick++){
+                    l=JetModel.MaxEngineStep(ref left,(mask&1)==0,1,1.225f,.02f,type);
+                    r=JetModel.MaxEngineStep(ref right,(mask&2)==0,1,1.225f,.02f,type);
+                }
+                float rated=JetModel.TakeoffThrust(type);
+                Near(l+r,mask==0?rated:mask==3?0:.5f*rated,.0001,"at rated thrust");
+                Near((l-r)*JetModel.MaxEngineArm,(mask==1?-.5:mask==2?.5:0)*rated*5.03,.0001,"engine-out yaw");
+                var fuel=JetModel.FuelDemand(type,l+r,.02f);
+                Near(fuel,JetModel.FuelDemand(type,l,.02f)+JetModel.FuelDemand(type,r,.02f),1e-7,"engine-out fuel");
+                float before=right;
+                r=JetModel.MaxEngineStep(ref right,false,1,1.225f,.02f,type);
+                Check(r==0&&right>=0&&right<=before&&before-right<.004f,"cutoff decays fan and stops power");
+                r=JetModel.MaxEngineStep(ref right,true,1,0,.02f,type);
+                Check(r==0,"vacuum thrust");
+            }
+        }
         Near(ConcordeSystems.BucketDegrees(0,0),21,.001,"593 static");
         Near(ConcordeSystems.BucketDegrees(.55f,0),21,.001,"593 subsonic");
         Near(ConcordeSystems.BucketDegrees(.825f,0),10.5,.001,"593 intermediate");

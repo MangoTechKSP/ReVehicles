@@ -2525,7 +2525,7 @@ public static partial class Studio
                 Shot("standby",new Vector3(-.265f,.16f,18.89f),new Vector3(-.21f,-.14f,19.21f),48);
                 jet.A319Action(Jet.Command.WxPower,118250,1);
             }
-            if(jet.neoSystems?jet.switches.Count<49:jet.twinRmp?jet.switches.Count<42:jet.switches.Count!=35)
+            if(jet.neoSystems?jet.switches.Count<49:jet.twinRmp?jet.switches.Count<42:jet.switches.Count!=39)
                 throw new System.Exception(prefix+" control count "+jet.switches.Count);
             foreach(var page in new[]{Jet.Command.EcamEng,Jet.Command.EcamDoor,Jet.Command.EcamWheel,Jet.Command.EcamStatus,Jet.Command.EcamFlight}){
                 jet.SelectCeoPage(page);

@@ -1,5 +1,14 @@
 # Change log
 
+## 0.1.2-alpha.5 - Fly from the cockpit
+
+- Add draggable wheel grips, sidesticks and linked thrust handles to 32 aircraft. Hand back steering on release, preserve the new stock throttle setting and respect the active pilot station and input locks.
+- Add a pilot-seat shortcut for the thrust levers, steering grip and forward view. Place the sound of each cockpit click relative to the pilot.
+- Pivot 737 and Concorde columns at the base, correct 747 pitch travel, separate wheel roll from pitch and keep the inactive Airbus sidestick neutral.
+- Connect the MAX 8 and MAX 9 start levers to separate fan speeds, fuel cutoff, one-engine yaw and instrumentation. Add moving parking brake, pitch trim wheels and an interlocked pair of reverse levers with translating sleeves and visible cascades.
+- Raise the 757 fuel and radio keys above the pedestal. Animate the common utility switches.
+- See the [control guide](docs/flight-controls.md) and [pending in-game checks](docs/flight-acceptance.md).
+
 ## 0.1.2-alpha.4 - Cockpit input, staging and Concorde powerplant
 
 - Use KSP's camera mode binding to enter a full-screen captain view and return to external flight. Preserve separate walk controls and add wheel zoom.

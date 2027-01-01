@@ -37,7 +37,7 @@ internal sealed partial class Jet
         SixMainL, SixMainR, SixLowerL, SixLowerR, SixCardL, SixCardR,
         OriginalReverse, OriginalBugL, OriginalBugR, OriginalTest, SteepApproach,
         Neo19TransferL, Neo19TransferR, Neo19EcamTransfer, XlrFuelPage, Hud789L, Hud789R, HudDim789, HudManual789, HudSimple789, HudDirector789, Efis789Key, Efis789Dial, NoseCPrev, NoseCNext, ReheatC1, ReheatC2, ReheatC3, ReheatC4, TrimCForward, TrimCAuto, TrimCAft, ConcordeInstrumentDim, ConcordeFlood, ConcordeService, ConcordeAfcs, ConcordeWarningReset, MasterAcknowledge388, Key388, Panel388, Rotary388, Service388, Page388, Mode388, HoldGroundSpeed, HoldHeading, HoldAltitude,
-        Key333, Dial333, Line333, Mode333, Service333, Key777, Line777, Mode777, Dial777, Service777 }
+        Key333, Dial333, Line333, Mode333, Service333, Key777, Line777, Mode777, Dial777, Service777, DragColumn, DragThrottle, MaxFuel, MaxTrim }
     internal struct Switch
     {
         internal Command action;
@@ -56,8 +56,17 @@ internal sealed partial class Jet
         switches.Add(new Switch{action=action,name=name,center=p,half=size*.5f,moving=moving,shift=DeckOffset,
             pivot=moving?moving.localPosition:Vector3.zero,channel=channel});
     }
+    void ThrottleGrip(Transform node,Vector3 center,Vector3 size)
+    {
+        Hot(Command.DragThrottle,"Thrust levers | Drag along the track or vertically",center,size,node);
+    }
+    void FlightGrip(Transform node,Vector3 center,Vector3 size,int side)
+    {
+        Hot(Command.DragColumn,"Drag to fly | Pull down to pitch up",center,size,node,side<0?0:1);
+    }
     // Columns drive pitch around the floor pin. Handwheels turn around the
     // moving hub. Both are deck children so moving switch pivots stay valid.
+    readonly Transform[] columns737=new Transform[2];
     Transform[] twinWheels;
     Transform TwinWheel(int hand,Transform deck,Vector3 grip,string name)
     {
@@ -185,6 +194,7 @@ internal sealed partial class Jet
                 }
                 for(int k=-1;k<=1;k+=2)Box(Dark,p+tilt*V(k*.092f,.117f-r*.018f,-.032f),V(.015f,.01f,.017f),tilt);
             }
+            if(maxPanel)continue;
             var wheel=V(.168f*s,.08f,17.619f);
             Rod(Rubber,wheel,wheel+V(.031f*s,0,0),.15f,40);
             Rod(Slate,wheel,wheel+V(.036f*s,0,0),.084f,28);
@@ -205,8 +215,10 @@ internal sealed partial class Jet
                 Hot(Command.Send,"CDU 6R  |  Request ATC clearance",lsk,V(.026f,.018f,.018f));
             }
         }else Hot(Command.Send,"Request ATC clearance",V(-.302f,-.024f,17.926f),V(.224f,.202f,.164f));
+        if(!maxPanel){
         Hot(Command.Brake,"Parking brake",V(-.121f,.137f,17.432f),V(.065f,.077f,.075f));
         Rod(0xb63427,V(-.12f,.111f,17.43f),V(-.12f,.161f,17.43f),.019f);
+        }
         LowerPanel();
         AddScreens(shell);
     }
@@ -241,8 +253,8 @@ internal sealed partial class Jet
         for(int i=0;i<2;i++){
             float x=i==0?-.52f:.52f;
             var hub=V(x,.129f,17.837f);
-            Begin("Control column",shell,Vector3.zero);
             var basePoint=V(x,-.48f,17.96f);
+            columns737[i]=Begin("Control column",shell,basePoint);
             Rod(Slate,basePoint,hub,.047f,24);
             var shaft=(hub-basePoint).normalized;
             for(int j=0;j<7;j++){
@@ -273,6 +285,7 @@ internal sealed partial class Jet
                 var c=hub+V(.162f*s,.185f,-.015f);
                 bool outer=s==(i==0?-1:1);
                 MaxGrip(s,hub,outer);
+                FlightGrip(yokes[i],hub+V(.16f*s,.088f,-.009f),V(.056f,.125f,.054f),i==0?-1:1);
                 if(outer){
                     Legend("A/P",c+V(0,0,-.034f),.008f);
                     Hot(Command.Disconnect,"Autopilot disconnect",c+V(.019f*s,0,-.022f),V(.087f,.086f,.081f),yokes[i]);
@@ -282,7 +295,9 @@ internal sealed partial class Jet
         }
         var pivot=V(0,.115f,17.64f);
         quadrant=Begin("Thrust levers",shell,pivot);
-        for(int s=-1;s<=1;s+=2){
+        if(maxPanel)MaxLevers(shell,pivot);
+        else for(int s=-1;s<=1;s+=2){
+            ThrottleGrip(quadrant,pivot+V(.045f*s,.156f,0),V(.081f,.055f,.056f));
             Rod(Al,pivot+V(.027f*s,0,0),pivot+V(.027f*s,.154f,0),.014f);
             Rod(Knob,pivot+V(.006f*s,.156f,0),pivot+V(.088f*s,.156f,0),.027f,24);
             Rod(Guard,pivot+V(.088f*s,.156f,0),pivot+V(.094f*s,.156f,0),.012f);
@@ -295,11 +310,17 @@ internal sealed partial class Jet
         }
         if(original)OriginalHandle(pivot);
         flapLever=Begin("Flap detent",shell,pivot+V(.117f,0,0));
+        if(maxPanel)MaxFlapGrip(pivot+V(.117f,0,0));
+        else{
         Rod(Steel,pivot+V(.117f,0,0),pivot+V(.117f,.126f,0),.011f);
         Box(Knob,pivot+V(.117f,.135f,0),V(.058f,.033f,.049f));
+        }
         brakeLever=Begin("Speedbrake",shell,pivot-V(.115f,0,0));
+        if(maxPanel)MaxBrakeGrip(pivot-V(.115f,0,0));
+        else{
         Rod(Al,pivot-V(.115f,0,0),pivot+V(-.115f,.145f,0),.008f);
         Box(Knob,pivot+V(-.115f,.145f,0),V(.044f,.049f,.028f));
+        }
         var gearAxis=ng||vintage?NGGearAxis:V(.018f,.154f,18.07f);
         if(ClEis||original)gearAxis+=V(0,0,.02f); // Keep the F/O sight line to the lower engine indications.
         gearLever=Begin("Undercarriage selector",shell,gearAxis);

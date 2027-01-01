@@ -351,6 +351,7 @@ internal sealed partial class Jet
             var stick=Begin(s<0?"Captain sidestick":"First officer sidestick",cabin,axis);
             sideControllers[s<0?0:1]=stick;
             var grip=axis+V(-.016f*s,.181f,-.009f);
+            FlightGrip(stick,axis+V(-.012f*s,.120f,0),V(.072f,.094f,.076f),s);
             // Narrow waist, forward trigger, thumb rest and palm swell.
             Grid(Bakelite,28,32,(u,v)=>{
                 float a=Tau*u,bend=Mathf.Sin(v*Mathf.PI);
@@ -385,6 +386,7 @@ internal sealed partial class Jet
         busThrust=Begin("Thrust levers",cabin,pivot);
         for(int s=-1;s<=1;s+=2){
             var h=pivot+V(.038f*s,.143f,0);
+            ThrottleGrip(busThrust,h,V(.073f,.053f,.056f));
             // Black lifting handles and pivot pins ride with each thrust
             // lever. The red disconnect cap stays on the outboard end.
             Box(Bakelite,h-V(0,.062f,0),V(.028f,.128f,.037f));

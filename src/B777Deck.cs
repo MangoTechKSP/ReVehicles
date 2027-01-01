@@ -103,6 +103,7 @@ internal sealed partial class Jet
             var grip=axis+Arm77w;
             Rod(Shroud77w,axis,grip,.052f,22);
             var wheel=TwinWheel(s,deck,grip,"777");
+            for(int hand=-1;hand<=1;hand+=2)FlightGrip(wheel,grip+V(hand*.178f,.079f,-.009f),V(.058f,.089f,.055f),s);
             Ball(0x3b4248,grip,V(.108f,.076f,.067f),21);
             for(int k=-1;k<=1;k+=2){
                 var elbow=grip+V(.164f*k,.041f,-.001f);
@@ -125,6 +126,7 @@ internal sealed partial class Jet
         throttle77w=Begin("777 thrust quadrant",deck,pivot);
         for(int s=-1;s<=1;s+=2){
             var handle=pivot+V(s*.071f,.187f,-.041f);
+            ThrottleGrip(throttle77w,handle,V(.123f,.064f,.114f));
             Rod(Al,pivot+V(s*.070f,0,0),handle,.021f,17);
             CastPanel(0xddd6be,handle,V(.123f,.064f,.114f),Quaternion.Euler(0,s*4,0),.018f);
             Rod(Steel,handle+V(0,.031f,.037f),handle+V(0,.087f,.017f),.011f,15);

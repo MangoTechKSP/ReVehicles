@@ -67,6 +67,7 @@ internal sealed partial class Jet
             CastPanel(Steel,h+V(0,.115f,-.029f),V(.049f,.164f,.036f),Quaternion.Euler(-15,0,0),.006f);
             CastPanel(0x1f2228,h+V(0,.200f,-.053f),V(.065f,.056f,.127f),Quaternion.identity,.022f);
             Rod(0x282c31,h+V(-.032f,.203f,-.092f),h+V(.032f,.203f,-.092f),.027f,24);
+            ThrottleGrip(throttles388[i],h+V(0,.201f,-.048f),V(.059f,.055f,.111f));
             if(Airbus380.Reverses(i)){
                 Rod(Al,h+V(0,.206f,-.094f),h+V(0,.255f,-.128f),.011f,18);
                 CastPanel(Bakelite,h+V(0,.251f,-.129f),V(.062f,.026f,.022f),Quaternion.identity,.008f);
@@ -103,6 +104,7 @@ internal sealed partial class Jet
             Rod(0x39474d,pivot,pivot+V(-.047f*side,.198f,.036f),.029f,22);
             CastPanel(0x303943,pivot+V(-.065f*side,.235f,.044f),V(.102f,.111f,.081f),
                 Quaternion.Euler(8,side*-15,side*11),.030f);
+            FlightGrip(stick,pivot+V(-.061f*side,.208f,.043f),V(.092f,.091f,.075f),side);
             var cap=pivot+V(-.066f*side,.251f,-.002f);
             Ball(0xaa4047,cap,V(.020f,.016f,.012f),18);
             Hot(Command.Disconnect,"Sidestick autopilot disconnect",cap,V(.052f,.043f,.042f),stick);
@@ -131,7 +133,8 @@ internal sealed partial class Jet
     void PoseDeck388(float roll,float pitch,float gear,float flap,float spoiler,float dt)
     {
         PoseTables388(dt);
-        foreach(var stick in sidestick388)if(stick)stick.localRotation=Quaternion.Euler(-18*pitch,0,18*roll);
+        for(int i=0;i<2;i++)if(sidestick388[i])sidestick388[i].localRotation=i==AirbusPilotSide?
+            Quaternion.Euler(-18*pitch,0,-18*roll):Quaternion.identity;
         for(int i=0;i<throttles388.Length;i++)if(throttles388[i])
             throttles388[i].localRotation=Quaternion.Euler(31*leverThrust-(Airbus380.Reverses(i)?25*Reverse388:0),0,0);
         for(int i=0;i<4;i++)if(masters388[i])

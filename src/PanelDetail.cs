@@ -94,6 +94,8 @@ internal sealed partial class Jet
             for(int j=0;j<2;j++)for(int k=0;k<2;k++)
                 Fastener(cdu+tilt*V(j==0?-.101f:.101f,k==0?-.149f:.146f,-.027f),.0037f,50);
         }
+        if(maxPanel)MaxGates();
+        else{
         Box(Guard,V(0,.116f,17.621f),V(.31f,.012f,.395f));
         // Quadrant slots, white travel scales, detents and stops.
         for(int s=-1;s<=1;s+=2){
@@ -119,6 +121,7 @@ internal sealed partial class Jet
         Legend("IDLE",V(0,.13f,17.49f),.009f,Letter,90);
         Legend("CUTOFF",V(0,.129f,17.438f),.008f,Letter,90);
         Hot(Command.Engine,"Engine fuel levers",V(0,.157f,17.467f),V(.135f,.085f,.066f));
+        }
         if(!ng&&!vintage){
             Box(Plate,V(0,.002f,17.979f),V(.357f,.076f,.224f),Quaternion.Euler(-14,0,0));
             for(int i=-2;i<=2;i++){

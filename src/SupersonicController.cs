@@ -94,7 +94,6 @@ public sealed partial class RVJet
         jet.AfcsC=concordeAfcs;
         jet.ConcordeCaution(ConcordeAlertIndex(alert),acknowledgedConcordeAlert==alert);
         jet.ConcordeLighting(concordeServices.Essential?concordeInstrumentLight:0,concordeFlood&&concordeServices.Essential);
-        jet.leverThrust=vessel?vessel.ctrlState.mainThrottle:0;
         jet.concordeDoors[0]=doorL1;jet.concordeDoors[1]=doorL2;
         jet.concordeDoors[2]=doorR1;jet.concordeDoors[3]=doorR2;
         jet.concordeDoors[4]=doorL3;jet.concordeDoors[5]=doorR3;

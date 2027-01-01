@@ -123,7 +123,7 @@ internal sealed partial class Jet
         // first assembly the display mesh precedes the control transforms.
         var attitude=yokes[0]?yokes[0].localEulerAngles:Vector3.zero;
         float roll=-Mathf.DeltaAngle(0,attitude.z)/76;
-        float pitch=Mathf.DeltaAngle(0,attitude.x)/10;
+        float pitch=-Mathf.DeltaAngle(0,attitude.x)/10;
         float yaw=rudder?-Mathf.Asin(Mathf.Clamp(rudder.localRotation.y/.9763f,-1,1))*Mathf.Rad2Deg/13:0;
         Word(1062,215,"FLT CONTROLS",Cw,2);
         Trace(1045,207,1193,207,Cw);

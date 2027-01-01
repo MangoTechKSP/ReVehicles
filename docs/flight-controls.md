@@ -1,0 +1,42 @@
+# Flight controls in the cockpit
+
+**KSP 1.12.5 engineering preview.** Use a separate sandbox save. The examples show the aircraft camera running in a Unity test scene with synthetic instruments.
+
+## Fly from either pilot seat
+
+1. Place the airliner first in the SPH. Assign the engine icon to a stage. On the runway, close exterior doors, stow slides and use the staging key (default **Space**) when the assigned stage is next.
+2. Press the camera mode key (default **C**) to enter the captain's seat. Select the other seat on the lower bar. Right- or middle-drag to look around. Scroll to zoom.
+3. Use **Throttles** on the lower bar to look at the pedestal. Left-drag a power handle along its track. You can also drag up to increase thrust and down to decrease it. The initial motion selects the axis. Release to keep the setting. KSP has one primary throttle input, so the power handles move together.
+4. Select **Yoke** or **Sidestick** on the same bar. Hold a wheel grip or the stick on your side with the left mouse button. Pull down for nose up, push up for nose down and move sideways to bank. Release to return control to the current flight inputs. Dragging on a pushbutton cancels a click.
+5. Select **Look ahead** or reselect your seat to recover the default view. Press **C** again to return to the external camera.
+
+The three focus positions change the viewing angle and zoom at the same pilot eye point. They are available on displays at least 800 pixels wide. At smaller widths use free look. The aircraft camera and control picking have their own lifecycle. Add-ons that require stock IVA portraits or an INTERNAL space still need separate integration.
+
+| Pilot station | Steering | Power |
+|---|---|---|
+| 737 MAX 9 | [Captain's wheel](../Pics/Column-Max9.png) | [Linked handles](../Pics/Power-Max9.png) |
+| A320neo | [Captain's sidestick](../Pics/Column-A320Neo.png) | [Centre pedestal](../Pics/Power-A320Neo.png) |
+| Concorde | [Captain's wheel](../Pics/Column-Concorde.png) | [Four handles](../Pics/Power-Concorde.png) |
+| 787-9 | [Captain's wheel](../Pics/Column-B789.png) | [Centre pedestal](../Pics/Power-B789.png) |
+| A330-300 | [Captain's sidestick](../Pics/Column-A333.png) | [Centre pedestal](../Pics/Power-A333.png) |
+| A380-800 | [Captain's sidestick](../Pics/Column-A388.png) | [Four handles](../Pics/Power-A388.png) |
+
+## Limits and handoff
+
+- Power dragging is inhibited while automatic thrust is controlling the engines. Disengage the active controller first. The stock increase, decrease, cutoff and full-power bindings take priority over a drag. A hardware throttle change can also end a drag. A mouse release never reapplies an old throttle value.
+- Pilot grip and stock steering inputs are checked independently against the autopilot override threshold (over 40% travel on either axis). Opposite inputs cannot hide a deliberate override. Pause cancels pending clicks and held grips.
+- The grip contributes pitch and roll to the active aircraft's physics tick. The stock throttle state retains the last drag setting. Hardware, keyboard and other controllers can subsequently change it.
+- Both Airbus sticks are visible. One pilot input stream is available and the inactive sidestick stays neutral. Boeing and Concorde wheels are linked.
+- Changing seats, leaving the camera, losing focus or control authority, opening the tutorial or taking another input lock cancels the drag. Walk mode continues to separate movement from flight controls.
+- Panel clicks use an original short mechanical sound. Stereo placement and loudness follow the pilot's view of the switch.
+
+## 737 MAX 8 and MAX 9
+
+[Idle](../Pics/MAX-idle.png) · [Power applied](../Pics/MAX-levers.png) · [One engine cut off](../Pics/MAX-fuel.png) · [Reverse handles](../Pics/MAX-reverse.png) · [Sleeves stowed](../Pics/MAX-stowed.png) · [Cascades exposed](../Pics/MAX-nacelle.png)
+
+- Click either black start lever for the corresponding engine. Starting from a shutdown starts only the selected engine. Cutting both engines stops the pair. The normal start command still starts both from shutdown. The panel also exposes left and right fuel controls.
+- The flight model tracks two fan speeds, combines the fuel and heat loads, and adds a yaw moment for unequal thrust. The door and reverse interlocks use the faster engine. A single-engine condition disconnects automatic guidance.
+- Click the parking brake pull handle to toggle the KSP brake action group. The handle and telltale follow brake status. Left- and right-click the rim of either trim wheel for positive and negative KSP pitch trim. Disengage SAS and automatic guidance first.
+- Click either reverse lift handle after touchdown. The simulation requires both main wheels loaded, at least 18 m/s forward speed, gear down, doors closed, both engines running, manual control and throttle at idle. The sleeves retract on cancelled demand or loss of the interlock. A recovery interval prevents a high reverse fan speed from producing an immediate forward surge.
+
+The curved tracks, handle profiles and trim bands use [a MAX pedestal photograph](https://www.pprune.org/tech-log/615709-737max-stab-trim-architecture-8.html) for visual reference. The [thrust reverser system overview](https://assets.noviams.com/novi-file-uploads/amc/Thrust_Reverser_System_Description_and_Operation.pdf) and [LEAP-1B nacelle reference](https://fr.scribd.com/document/703799731/Cfm-Doc-Leap-1b-Co-Nac-3-v2-0) inform the sleeve and cascade layout. All geometry is original. Travel, interlock speeds, mechanical sounds, the trim scale and reverse effectiveness are game approximations. The paired reverse circuit uses a 1.4 s stroke, 0.425 m sleeve travel and 42% reverse efficiency. The cockpit represents selected functions. Several keycaps and equipment panels remain decorative.

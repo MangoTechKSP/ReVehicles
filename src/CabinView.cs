@@ -12,7 +12,7 @@ internal sealed class CabinView
     string movementLock;
     bool walking;
     internal bool Hints { get; private set; }
-    int lookButton = -1, openedFrame;
+    int lookButton = -1, openedFrame, focusStep;
     bool waitForRelease, dragging;
     Vector2 lookStart;
     internal int Revision { get; private set; }
@@ -101,6 +101,7 @@ internal sealed class CabinView
         CancelLook();
         SetWalking(false);
         Seat = seat;
+        focusStep = 0;
         eye=DeckStation.Eye(aircraft,seat);
         heading=DeckStation.Heading(aircraft,seat);
         elevation=DeckStation.Pitch(aircraft,seat);
@@ -213,6 +214,36 @@ internal sealed class CabinView
             Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.Q) || Input.GetKey(KeyCode.E))) return;
         InputLockManager.RemoveControlLock(movementLock);
         movementLock = null;
+    }
+
+    // Keep the same eye point. A pilot can find and drag the handles even
+    // at a narrow field of view without any keypad or flight key binding.
+    internal void FocusControls()
+    {
+        if(!Active||Seat<0||Seat>1||!Airframe.Find(owner,out var jet))return;
+        int next=(focusStep+1)%3;
+        if(next==0){
+            heading=DeckStation.Heading(aircraft,Seat);
+            elevation=DeckStation.Pitch(aircraft,Seat);
+            camera.fieldOfView=DeckStation.Field(aircraft,Seat);
+        }else{
+            int count=0;
+            Vector3 aim=Vector3.zero;
+            foreach(var sw in jet.switches){
+                if(next==1?sw.action!=Jet.Command.DragThrottle:
+                    sw.action!=Jet.Command.DragColumn||sw.channel!=Seat)continue;
+                aim+=sw.Center;count++;
+            }
+            if(count==0)return;
+            Vector3 d=aim/count-eye;
+            heading=Mathf.Atan2(d.x,d.z)*Mathf.Rad2Deg;
+            elevation=-Mathf.Asin(Mathf.Clamp(d.normalized.y,-1,1))*Mathf.Rad2Deg;
+            camera.fieldOfView=next==1?43:56;
+        }
+        focusStep=next;
+        Revision++;
+        waitForRelease=true;openedFrame=Time.frameCount;
+        CancelLook();Position();
     }
 
     internal void Zoom(float deltaDegrees)
@@ -346,13 +377,15 @@ internal sealed class CabinView
         if (GUILayout.Button(RVText.T("Cabin"))) Show(owner, -1);
         if (GUILayout.Button(walking ? RVText.T("Flight controls") : Seat >= 0 ? RVText.T("Stand & walk") : RVText.T("Walk"))) SetWalking(!walking);
         if (GUILayout.Button(passage.Waiting?RVText.T("Step clear"):passage.Requested?RVText.T("Shut door"):RVText.T("Open door"))) passage.Toggle();
+        if(Seat>=0&&Seat<2&&rect.width>=800&&GUILayout.Button(RVText.T(
+            focusStep==0?"Throttles":focusStep==1?(airbus?"Sidestick":"Yoke"):"Look ahead")))FocusControls();
         if (GUILayout.Button(RVText.T("Zoom +"))) Zoom(-5);
         if (GUILayout.Button(RVText.T("Zoom -"))) Zoom(5);
         if (GUILayout.Button(RVText.T("Flight deck"))) jet?.Panel();
-        if (rect.width>930&&GUILayout.Button(RVText.T(Hints?"Hide controls":"Show controls")))Hints=!Hints;
-        if (rect.width>1110&&GUILayout.Button(RVText.Chinese?"EN":"中文"))RVText.Set(!RVText.Chinese);
-        if (rect.width > 1220&&GUILayout.Button(RVText.T(jet&&jet.engine?"Engine cutoff":"Engine start")))jet?.Engines();
-        if (rect.width>1320&&jet)GUILayout.Label("N1 "+jet.spool.ToString("P0"));
+        if (rect.width>1020&&GUILayout.Button(RVText.T(Hints?"Hide controls":"Show controls")))Hints=!Hints;
+        if (rect.width>1190&&GUILayout.Button(RVText.Chinese?"EN":"中文"))RVText.Set(!RVText.Chinese);
+        if (rect.width > 1340&&GUILayout.Button(RVText.T(jet&&jet.engine?"Engine cutoff":"Engine start")))jet?.Engines();
+        if (rect.width>1470&&jet)GUILayout.Label("N1 "+jet.spool.ToString("P0"));
         if (rect.width > 1660) GUILayout.Label(walking ? RVText.T("WASD  Q/E height  Shift fast  RMB / MMB look") :
             movementLock != null ? RVText.T("Release movement keys") : RVText.T("Flight controls active  /  RMB or MMB drag"));
         if (GUILayout.Button(RVText.T("Exit view"))) Close();

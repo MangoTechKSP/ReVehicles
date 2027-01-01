@@ -235,6 +235,15 @@ public sealed partial class RVJet
             case Jet.Command.Spoilers:SpeedBrakes();break;
             case Jet.Command.Brake:vessel.ActionGroups.ToggleGroup(KSPActionGroup.Brakes);break;
             case Jet.Command.Engine:Engines();break;
+            case Jet.Command.MaxFuel:MaxFuelLever(channel);break;
+            case Jet.Command.MaxTrim:
+                if(!IsMax||!CanDrag(AircraftInput.Grip.Column,channel)||FlightInputHandler.state==null)break;
+                if(AutopilotOn||vessel.ActionGroups[KSPActionGroup.SAS]){
+                    ScreenMessages.PostScreenMessage(RVText.T("Release SAS and autopilot to trim"),2);
+                    break;
+                }
+                FlightInputHandler.state.pitchTrim=Mathf.Clamp(FlightInputHandler.state.pitchTrim+sign*.0125f,-1,1);
+                break;
             case Jet.Command.Door:
                 bool before=open;Boarding();
                 if(before==open)ScreenMessages.PostScreenMessage("Park on wheels, stop engines, throttle and N1 at zero.",3);
@@ -541,7 +550,16 @@ public sealed partial class RVJet
         return distance;
     }
 
-    AircraftInput.Press pointerPress;
+    bool ThrottleManaged=>IsConcorde?concordeAfcs.Throttles!=0:AutopilotOn&&!ManualThrust;
+    void ShowGrip(Vector2 p)
+    {
+        string label=grip.Kind==AircraftInput.Grip.Throttle?
+            RVText.T("Throttle ")+Mathf.RoundToInt(grip.Lever*100)+"%":
+            RVText.T("Pitch ")+Mathf.RoundToInt(grip.Pitch*100)+"%    "+
+            RVText.T("Roll ")+Mathf.RoundToInt(grip.Roll*100)+"%";
+        GUI.Box(new Rect(Mathf.Clamp(p.x+13,0,Mathf.Max(0,Screen.width-212)),
+            Mathf.Max(0,p.y-36),210,28),label);
+    }
     readonly Vector2[] hintPixels=new Vector2[40];
     int hintCount,hintRevision;
     Vector3 hintEye;
@@ -589,9 +607,10 @@ public sealed partial class RVJet
     void CockpitGUI()
     {
         SyncToolbar();
-        if(!OwnsActiveCommand()){pointerPress.Cancel();if(tutorialVisible)CloseTutorial();return;}
+        if(!OwnsActiveCommand()){CancelPointer();if(tutorialVisible)CloseTutorial();return;}
         DrawTutorial();
         if(Event.current.type==EventType.Repaint&&walk.CanPoint&&model&&!tutorialVisible){
+            if(grip.Held){ShowGrip(Event.current.mousePosition);return;}
             ShowNearby(Event.current.mousePosition);
             PointAtCockpit(Event.current.mousePosition,-1,false);
         }
@@ -601,12 +620,14 @@ public sealed partial class RVJet
     // Read actual button edges only once, including release outside a control.
     void StepCockpitPointer()
     {
-        if(!walk.CanPoint||!model||tutorialVisible){pointerPress.Cancel();return;}
+        if(!walk.CanPoint||!model||tutorialVisible){CancelPointer();return;}
         var p=new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y);
         pointerPress.Move(walk.Revision,p.x,p.y);
-        if(!walk.WorldContains(p)||PanelContains(p)){pointerPress.Cancel();return;}
+        if(!walk.WorldContains(p)||PanelContains(p)){CancelPointer();return;}
+        if(grip.Held){DragGrip(p);return;}
         for(int button=0;button<2;button++){
             if(Input.GetMouseButtonDown(button))PointAtCockpit(p,button,true);
+            if(grip.Held)return;
             if(Input.GetMouseButtonUp(button)&&pointerPress.Button==button){
                 PointAtCockpit(p,button,false);
                 pointerPress.Cancel();
@@ -746,7 +767,25 @@ public sealed partial class RVJet
         }
         if(label==null)return;
         int channel=target>=0&&target<jet.switches.Count?jet.switches[target].channel:0;
-        bool dial=action==Jet.Command.Dial777||action==Jet.Command.Dial333||action==Jet.Command.Efis789Dial||action==Jet.Command.HudDim789||action==Jet.Command.Rotary388||action==Jet.Command.Neo19EcamTransfer||action==Jet.Command.OriginalBugL||action==Jet.Command.OriginalBugR||
+        bool throttle=action==Jet.Command.DragThrottle;
+        if(throttle||action==Jet.Command.DragColumn){
+            var kind=throttle?AircraftInput.Grip.Throttle:AircraftInput.Grip.Column;
+            if(button>=0){
+                pointerPress.Cancel();
+                if(button==0&&down&&CanDrag(kind,channel)){
+                    var right=walk.ViewCamera.transform.localRotation*Vector3.right;
+                    grip.Begin(kind,walk.Seat,walk.Revision,p.x,p.y,Screen.height,
+                        vessel.ctrlState.mainThrottle,right.z);
+                }
+                return;
+            }
+            if(walk.Seat<0||walk.Seat>1||(!throttle&&airbus&&walk.Seat!=channel))
+                label="Select the pilot seat for this control";
+            else if(throttle&&ThrottleManaged)label="Disconnect automatic thrust first";
+            else if(!CanDrag(kind,channel))label="Control inhibited in the current configuration.";
+            else if(!throttle&&AutopilotOn)label="Pull past 40% for manual override";
+        }
+        bool dial=action==Jet.Command.MaxTrim||action==Jet.Command.Dial777||action==Jet.Command.Dial333||action==Jet.Command.Efis789Dial||action==Jet.Command.HudDim789||action==Jet.Command.Rotary388||action==Jet.Command.Neo19EcamTransfer||action==Jet.Command.OriginalBugL||action==Jet.Command.OriginalBugR||
             action==Jet.Command.SixCardL||action==Jet.Command.SixCardR||
             action==Jet.Command.SixMainL||action==Jet.Command.SixMainR||
             action==Jet.Command.SixLowerL||action==Jet.Command.SixLowerR||
@@ -803,7 +842,7 @@ public sealed partial class RVJet
             else if(button==0||dial||action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
             {
                 Act(action,button==0?1:-1,channel);
-                if((IsConcorde||Is388)&&target>=0&&target<jet.switches.Count)ClickConcordePanel(jet.switches[target].Center);
+                if(target>=0&&target<jet.switches.Count)ClickPanel(jet.switches[target].Center);
             }
         }
     }

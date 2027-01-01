@@ -38,11 +38,15 @@ internal sealed class RVGuidance
     internal float PathCue {get;private set;}
     float throttleIntegral, heightIntegral,altitudeLimit;
     float floorSpeed, ceilingSpeed, safeAxial, requestedSpeed;
-    internal static bool OverrideInput(float pitch, float roll, float yaw, float lever)
+    internal static bool OverrideInput(float pitch, float roll, float yaw, float lever,
+        float handPitch=0, float handRoll=0)
     {
-        float sum = pitch + roll + yaw + lever;
+        // Check each pilot input before adding the spring-loaded grip to
+        // the stock axes. Opposing inputs must never mask an override.
+        float sum = pitch + roll + yaw + lever + handPitch + handRoll;
         return float.IsNaN(sum) || float.IsInfinity(sum) ||
-            Math.Abs(pitch) > .4f || Math.Abs(roll) > .4f || Math.Abs(yaw) > .4f;
+            Math.Abs(pitch) > .4f || Math.Abs(roll) > .4f || Math.Abs(yaw) > .4f ||
+            Math.Abs(handPitch) > .4f || Math.Abs(handRoll) > .4f;
     }
 
     // The target is a heading, not a ground track. For a coordinated
@@ -323,10 +327,12 @@ public sealed partial class RVJet
             Weight = (float)(vessel.GetTotalMass() * gravity),
             Type=aircraft, Gear = gear, Flap = IsJumbo||Is388||UsesTwinJet?flap:EffectiveFlap,
             Spoilers = spoilers || spoiler > .05f || (aircraft==Airliner.A318&&steep.InhibitsGuidance),
-            Powered = (IsQuad?JumboGuidancePower:UsesTwinJet?GuidancePower757:engine) &&
+            Powered = (IsQuad?JumboGuidancePower:UsesTwinJet?GuidancePower757:engine&&(!IsMax||maxCutoff==0)) &&
                 (!Is388||canGuide388)&&(!IsConcorde||concordeServices.Essential&&concordeServices.Controls>.7f) && vessel.mainBody.atmosphereContainsOxygen,
             Ground = contact || vessel.LandedOrSplashed || part.GroundContact,
-            Override = RVGuidance.OverrideInput(raw.pitch, raw.roll, raw.yaw, raw.mainThrottle)
+            Override = ReferenceEquals(raw,handFlight)
+                ? RVGuidance.OverrideInput(vessel.ctrlState.pitch,vessel.ctrlState.roll,raw.yaw,raw.mainThrottle,grip.Pitch,grip.Roll)
+                : RVGuidance.OverrideInput(raw.pitch, raw.roll, raw.yaw, raw.mainThrottle)
         };
     }
 
@@ -344,6 +350,8 @@ public sealed partial class RVJet
             Pitch = raw.pitch, Roll = raw.roll, Yaw = raw.yaw, Throttle = raw.mainThrottle });
     }
 
+    bool ManualThrust=>Is388&&!thrust388||Is333&&!thrust333||Is777&&!thrust777;
+
     FlightCtrlState GuidedControls(FlightCtrlState raw)
     {
         if(IsConcorde)return GuideConcorde(raw);
@@ -353,7 +361,7 @@ public sealed partial class RVJet
         var s = ReadGuidance(raw);
         // RVJet calls this only from OnFixedUpdate. The rendered pose uses
         // the actual actuator state, so no floating-point tick key is needed.
-        bool manualThrust=Is388&&!thrust388||Is333&&!thrust333||Is777&&!thrust777;
+        bool manualThrust=ManualThrust;
         director.Step(s, TimeWarp.fixedDeltaTime,manualThrust?(float?)raw.mainThrottle:null);
         if (!AutopilotOn) return raw;
         guided.CopyFrom(raw);

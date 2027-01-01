@@ -176,6 +176,7 @@ internal sealed partial class Jet
             Rod(0x464f59,ball,ball+V(.043f*side,.224f,.027f),.034f,19);
             CastPanel(0x333e45,ball+V(side*.051f,.237f,.034f),V(.078f,.124f,.071f),
                 Quaternion.Euler(13,side*15,side*8),.024f);
+            FlightGrip(sticks333[side<0?0:1],ball+V(.046f*side,.216f,.031f),V(.076f,.094f,.072f),side);
             Ball(0xa54546,ball+V(side*.047f,.281f,-.007f),V(.025f,.019f,.018f),16);
             Hot(Command.Disconnect,"Sidestick priority / disconnect",ball+V(side*.048f,.279f,-.019f),
                 V(.065f,.057f,.043f),sticks333[side<0?0:1]);
@@ -185,6 +186,7 @@ internal sealed partial class Jet
         thrust333=Begin("A330 thrust quadrant",deck,control);
         for(int i=-1;i<=1;i+=2){
             var p=control+V(i*.078f,.217f,-.028f);
+            ThrottleGrip(thrust333,p,V(.128f,.062f,.112f));
             CastPanel(0x20262a,p+V(0,-.112f,.014f),V(.037f,.236f,.059f),Quaternion.Euler(-7,0,0),.011f);
             CastPanel(0x262a2d,p,V(.138f,.059f,.122f),Quaternion.identity,.022f);
             Rod(0x393b3a,p-V(.066f,0,0),p+V(.066f,0,0),.034f,28);
@@ -433,7 +435,8 @@ internal sealed partial class Jet
     {
         for(int i=0;i<lightSwitches333.Length;i++)
             if(lightSwitches333[i])lightSwitches333[i].localRotation=Quaternion.Euler(avionics333.Lighting[i]?23:-23,0,0);
-        foreach(var stick in sticks333)if(stick)stick.localRotation=Quaternion.Euler(-19*pitch,0,18*roll);
+        for(int i=0;i<2;i++)if(sticks333[i])sticks333[i].localRotation=i==AirbusPilotSide?
+            Quaternion.Euler(-19*pitch,0,-18*roll):Quaternion.identity;
         if(thrust333){
             var rotation=Quaternion.Euler(29*leverThrust-13*Reverse333,0,0);
             thrust333.localRotation=rotation;

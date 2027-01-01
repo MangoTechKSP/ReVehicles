@@ -20,7 +20,7 @@ namespace UnityEngine
     static class Application { internal static bool isFocused=true; }
     static class GUIUtility { internal static int keyboardControl; }
 }
-enum ControlTypes { CAMERAMODES=256, STAGING=512 }
+enum ControlTypes { PITCH=1,ROLL=4,THROTTLE=16,THROTTLE_CUT_MAX=32,CAMERAMODES=256, STAGING=512 }
 static class InputLockManager
 {
     internal static readonly Dictionary<string,ControlTypes> Locks=new Dictionary<string,ControlTypes>();
@@ -29,6 +29,7 @@ static class InputLockManager
     {
         if(!Locks.Remove(id))throw new Exception("Removed unowned lock");
     }
+    internal static bool IsLocked(ControlTypes type)=>!IsUnlocked(type);
     internal static bool IsUnlocked(ControlTypes type)
     {
         foreach(var value in Locks.Values)if((type&value)!=0)return false;
@@ -59,8 +60,14 @@ sealed class Binding
 static class GameSettings
 {
     internal static Binding CAMERA_MODE=new Binding(),MODIFIER_KEY=new Binding();
+    internal static Binding THROTTLE_UP=new Binding(),THROTTLE_DOWN=new Binding(),
+        THROTTLE_CUTOFF=new Binding(),THROTTLE_FULL=new Binding();
 }
-sealed class Craft:MonoBehaviour { internal bool packed; }
+sealed class Craft:MonoBehaviour
+{
+    internal bool packed,IsControllable=true;
+    internal readonly FlightCtrlState ctrlState=new FlightCtrlState();
+}
 static class FlightGlobals { internal static Craft ActiveVessel=new Craft(); }
 public class CommandStub:MonoBehaviour
 {
@@ -100,6 +107,7 @@ static class InputTests
     }
     static void Main()
     {
+        new RVJet().CheckPilotInput();
         var jet=new RVJet();
         var key=new RVCameraKey{Owner=jet};
         var type=typeof(RVCameraKey);

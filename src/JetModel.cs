@@ -353,6 +353,17 @@ internal static class JetModel
     // thrust, before redirecting the exhaust or applying the fuel shortage.
     internal static double FuelDemand(Airliner type,float gross,float dt)=>
         gross>0&&dt>0?gross*(type==Airliner.B732?.021f:FuelKgPerKnSecond)*dt/5:0;
+    // Keep the paired MAX throttle separate from the two start levers.
+    // N1 remains normalized to match the original fleet power curve.
+    internal static bool IsMax(Airliner type)=>type==Airliner.Max9||type==Airliner.Max8;
+    internal const float MaxEngineArm=5.03f;
+    internal static float MaxEngineStep(ref float rpm,bool run,float demand,float density,float dt,Airliner type)
+    {
+        rpm=Approach(rpm,run?.18f+.82f*Math.Max(0,Math.Min(1,demand)):0,dt,6);
+        return run?.5f*TakeoffThrust(type)*rpm*rpm*Math.Max(0,Math.Min(1,density/1.225f)):0;
+    }
+    internal static int MaxCutoff(int mask,bool engine,int side)=>
+        ((engine?mask:3)^(1<<side))&3;
     internal static bool ReverseAllowed(int loadedMains,bool gearDown,bool running,bool closed,bool manual)=>
         loadedMains==3&&gearDown&&running&&closed&&manual;
 

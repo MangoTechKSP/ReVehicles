@@ -1,0 +1,54 @@
+using UnityEngine;
+
+public sealed partial class RVJet
+{
+    AircraftInput.Press pointerPress;
+    AircraftInput.Drag grip;
+    readonly FlightCtrlState handFlight=new FlightCtrlState();
+
+    bool CanDrag(AircraftInput.Grip kind,int station)
+    {
+        if(!walk.CanPoint||walk.Seat<0||walk.Seat>1||!OwnsActiveCommand()||!vessel.IsControllable||
+           vessel.packed||tutorialVisible||atmosphere.Conflict)return false;
+        if(kind==AircraftInput.Grip.Throttle)
+            return !ThrottleManaged&&FlightInputHandler.state!=null&&
+                !InputLockManager.IsLocked(ControlTypes.THROTTLE|ControlTypes.THROTTLE_CUT_MAX)&&
+                !GameSettings.THROTTLE_CUTOFF.GetKey(false)&&!GameSettings.THROTTLE_FULL.GetKey(false)&&
+                !GameSettings.THROTTLE_UP.GetKey(false)&&!GameSettings.THROTTLE_DOWN.GetKey(false);
+        return (!airbus||walk.Seat==station)&&
+            !InputLockManager.IsLocked(ControlTypes.PITCH|ControlTypes.ROLL);
+    }
+    void CancelPointer(){grip.Cancel();pointerPress.Cancel();}
+    void PauseFlightControls()
+    {
+        CancelPointer();
+        SilenceWarnings();
+        if(concordeControls)concordeControls.Stop();
+    }
+    // Never leave a pitch or roll value in the stock input buffer. The
+    // current aircraft samples the held grip only for its own physics tick.
+    FlightCtrlState PilotControls(FlightCtrlState raw)
+    {
+        if(grip.Kind!=AircraftInput.Grip.Column||!grip.Moved)return raw;
+        if(!CanDrag(grip.Kind,grip.Seat)||!Input.GetMouseButton(0)||
+            !grip.Current(walk.Seat,walk.Revision)){grip.Cancel();return raw;}
+        handFlight.CopyFrom(raw);
+        handFlight.pitch=Mathf.Clamp(raw.pitch+grip.Pitch,-1,1);
+        handFlight.roll=Mathf.Clamp(raw.roll+grip.Roll,-1,1);
+        return handFlight;
+    }
+    void DragGrip(Vector2 p)
+    {
+        // Yield before sampling, including a release coincident with a cut,
+        // full power command or a change to the physical throttle axis.
+        if(!Input.GetMouseButton(0)||Input.GetMouseButtonUp(0)||Input.GetMouseButton(1)||Input.GetMouseButton(2)||
+           !CanDrag(grip.Kind,grip.Seat)||grip.Kind==AircraftInput.Grip.Throttle&&grip.Moved&&
+           System.Math.Abs(FlightInputHandler.state.mainThrottle-grip.Lever)>.0001f){grip.Cancel();return;}
+        if(grip.Sample(walk.Seat,walk.Revision,p.x,p.y)&&grip.Kind==AircraftInput.Grip.Throttle){
+            // The stock handler seeds its next tick from this normalized
+            // state. On release, standard axis and keyboard controls resume.
+            FlightInputHandler.state.mainThrottle=grip.Lever;
+            vessel.ctrlState.mainThrottle=grip.Lever;
+        }
+    }
+}

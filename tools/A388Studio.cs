@@ -234,6 +234,8 @@ public static partial class Studio
         if(cockpit)SetupScene().transform.position=Vector3.down*7.05f;
         int invalid=0,count=0;
         var models=Enum.GetValues(typeof(Airliner)).Cast<Airliner>();
+        string focus=Environment.GetEnvironmentVariable("RV_DECK_FOCUS");
+        if(!string.IsNullOrEmpty(focus))models=new[]{(Airliner)Enum.Parse(typeof(Airliner),focus)};
         if(cockpit)models=models.OrderBy(m=>m==Airliner.B789?0:m==Airliner.B763?1:m==Airliner.B752?2:3);
         foreach(Airliner type in models){
             var parent=new GameObject("Geometry "+type);
@@ -249,7 +251,10 @@ public static partial class Studio
                     invalid++;
                 }
                 Debug.Log($"RVTEST geometry {type} {vertices}, coats {jet.DeckPaintCount}, switches {jet.switches.Count}");
-                if(cockpit)FleetCockpit(jet,type);
+                if(cockpit){
+                    try{FleetCockpit(jet,type);}
+                    catch(Exception ex){invalid++;Debug.LogError("RVTEST cockpit failure "+type+" "+ex);}
+                }
                 CheckBoeingSightlines(jet,type);
                 count++;
             }finally{
@@ -257,7 +262,7 @@ public static partial class Studio
             }
             if(count%4==0){UnityEditor.EditorUtility.UnloadUnusedAssetsImmediate();GC.Collect();}
         }
-        if(invalid>0)throw new Exception($"Invalid geometry on {invalid} aircraft");
+        if(invalid>0)throw new Exception($"Failed geometry or cockpit checks: {invalid}");
         Debug.Log($"RVTEST finite geometry across {count} airframes");
         if(Environment.GetEnvironmentVariable("RV_STUDY_787")=="1"){
             Study788();
@@ -288,9 +293,158 @@ public static partial class Studio
                 Altitude=15997,Radio=14521,Heading=244,Pitch=1.5f,SelSpeed=276,SelAlt=15997,SelHdg=244,
                 Command=true,Ambient=.83f},0,true);
         }
+        if(jet.maxPanel)CheckMaxLevers(jet,type,eye);
         CheckPilotInput(jet,type,eye);
+        CheckFlightGrips(jet,type);
         prefix="FlightDeck-";
         Shot(type.ToString(),eye,eye+new Vector3(.264f,-.338f,1),74);
+    }
+
+    static void CheckMaxLevers(Jet jet,Airliner type,Vector3 eye)
+    {
+        prefix=type==Airliner.Max9?"MAX-":"Max8-";
+        var wings=JetModel.WingResponse.Parked(type);
+        var console=new Vector3(0,.177f,17.598f);
+        var close=new Vector3(-.028f,.79f,17.36f);
+        var casing=new Vector3(-5.03f,-1.68f,3.04f+(type==Airliner.Max8?1.54f:0));
+        var fuel=jet.switches.Where(x=>x.action==Jet.Command.MaxFuel).ToArray();
+        int hits=0;
+        if(fuel.Length!=2)throw new Exception("MAX start levers");
+        void Set(float power,float reverse,int cuts,bool brake,float roll=0,float pitch=0)
+        {
+            jet.leverThrust=power;
+            jet.MaxEngines(cuts,(cuts&1)==0?.6f:0,(cuts&2)==0?.6f:0,reverse,.8f*reverse);
+            jet.PanelState(1,0,0,0,cuts!=3,true,brake,cuts==1?"ENG SHUTDOWN":"RUN");
+            jet.Pose(roll,pitch,0,0,0,0,1,.6f,wings,.02f);
+            jet.DrawInstruments(0,83,0,0,0,244,0,0,0,false,.6f,120900);
+        }
+        var trim=jet.root.GetComponentsInChildren<Transform>(true)
+            .Single(t=>t.name=="MAX stabilizer wheels");
+        var pointers=jet.root.GetComponentsInChildren<Transform>(true)
+            .Single(t=>t.name=="MAX matched trim pointers");
+        jet.maxTrim=0;
+        Set(0,0,3,true);
+        var startRotation=trim.localRotation;
+        var startIndex=pointers.localRotation;
+        jet.maxTrim=.05f;
+        Set(0,0,3,true);
+        if(Quaternion.Angle(startRotation,trim.localRotation)<105||Quaternion.Angle(startIndex,pointers.localRotation)<1.9f)
+            throw new Exception(type+" pitch trim linkage");
+        jet.maxTrim=0;
+        Set(0,0,3,true);
+        var baseFuel=fuel.Select(x=>x.Center).ToArray();
+        Shot("idle",close,console,47);
+        Shot("stowed",casing+new Vector3(-5.3f,.114f,-1.46f),casing,35);
+        jet.maxTrim=-.19f;
+        Set(.65f,0,0,false,.48f,.5f);
+        Shot("levers",close,console,47);
+        Shot("captain",eye,new Vector3(-.14f,.2f,17.748f),63);
+        Shot("controls",eye,new Vector3(-.51f,.235f,17.83f),56);
+        jet.maxTrim=0;
+        Set(0,0,1,true);
+        Shot("fuel",new Vector3(-.106f,.527f,17.255f),new Vector3(0,.168f,17.492f),34);
+        Set(0,1,0,false);
+        Shot("reverse",close,console,47);
+        Shot("nacelle",casing+new Vector3(-5.3f,.114f,-1.46f),casing,35);
+        for(int cut=0;cut<4;cut++){
+            Set(0,0,cut,true);
+            for(int i=0;i<2;i++){
+                float dz=fuel[i].Center.z-baseFuel[i].z;
+                if((cut&(1<<i))==0?dz<.03f:Mathf.Abs(dz)>.001f)throw new Exception("MAX lever state "+cut);
+            }
+        }
+        foreach(float reverse in new[]{0f,.45f,1f,0f}){
+            Set(0,reverse,0,false);
+            for(int i=0;i<jet.switches.Count;i++){
+                var key=jet.switches[i];
+                if(key.action!=Jet.Command.MaxFuel&&key.action!=Jet.Command.OriginalReverse&&key.action!=Jet.Command.Brake)continue;
+                bool ok=false;
+                for(int n=0;n<2;n++){
+                    var from=DeckStation.Eye(type,n);
+                    float limit=2.45f;
+                    if(FlightDeckPointer.Pick(jet,new Ray(from,key.Center-from),ref limit)==i)ok=true;
+                }
+                if(!ok)throw new Exception(type+" "+key.name+" blocked at "+reverse);
+                hits++;
+            }
+        }
+        Debug.Log($"RVTEST {type} independent start levers, parking brake and reverse lift {hits} selections");
+        Set(0,0,0,false);
+        jet.PanelState(0,0,0,0,true,true,false,"RUN");
+        jet.MaxEngines(0,.74f,.73f,0,0);
+        jet.DrawInstruments(142,4876,.2f,1.5f,0,244,142,4876,244,true,.74f,120900);
+    }
+
+    // Exercise both physical travel and the moving hit boxes. Apply the same
+    // gestures used by the cabin pointer instead of directly setting angles.
+    static void CheckFlightGrips(Jet jet,Airliner type)
+    {
+        var wings=JetModel.WingResponse.Parked(type);
+        bool bus=JetModel.IsAirbus(type);
+        int count=0,probes=0;
+        var levers=jet.switches.Where(k=>k.action==Jet.Command.DragThrottle).ToArray();
+        bool quad=jet.a388||jet.jumbo||jet.concorde;
+        if(levers.Length!=(quad?4:2))throw new Exception("Throttle count "+type);
+        var drag=new AircraftInput.Drag();
+        void Move(float pitch,float roll,float throttle){
+            jet.leverThrust=throttle;
+            jet.Pose(roll,pitch,0,0,0,0,1,0,wings,.02f);
+        }
+        int CheckAim(Jet.Switch grip,int seat)
+        {
+            Vector3 from=DeckStation.Eye(type,seat);
+            float reach=2.45f;
+            var ray=new Ray(from,(grip.Center-from).normalized);
+            if(jet.PickDeckDoor(ray,reach,out float leaf))reach=leaf;
+            int hit=FlightDeckPointer.Pick(jet,ray,ref reach);
+            probes++;
+            return hit;
+        }
+        for(int seat=0;seat<2;seat++){
+            jet.AirbusPilotSide=seat;
+            Move(0,0,0);
+            var handles=jet.switches.Where(k=>k.action==Jet.Command.DragColumn&&k.channel==seat).ToArray();
+            if(handles.Length!=(bus?1:2))throw new Exception("Grip count "+type);
+            var rest=handles[0].Center;
+            var other=jet.switches.First(k=>k.action==Jet.Command.DragColumn&&k.channel!=seat);
+            var far=other.Center;
+            drag.Begin(AircraftInput.Grip.Column,seat,3,600,400,1000,0);
+            foreach(float value in new[]{-1f,0,1f}){
+                drag.Sample(seat,3,600,400+value*160);
+                Move(drag.Pitch,drag.Roll,0);
+                if(value!=0&&(rest.z-handles[0].Center.z)*value<.019f)
+                    throw new Exception(type+" reversed or frozen column "+seat);
+                if(bus&&(other.Center-far).sqrMagnitude>1e-7f)
+                    throw new Exception(type+" inactive sidestick moved "+seat);
+                if(!handles.Any(g=>{int hit=CheckAim(g,seat);return hit>=0&&jet.switches[hit].action==Jet.Command.DragColumn&&jet.switches[hit].channel==seat;}))
+                    throw new Exception(type+" inaccessible column "+seat+" pitch "+value);
+            }
+            drag.Sample(seat,3,760,400);
+            Move(drag.Pitch,drag.Roll,0);
+            if(bus?handles[0].Center.x-rest.x<.02f:Vector3.Dot(handles[0].moving.localRotation*Vector3.up,Vector3.right)<.8f)
+                throw new Exception(type+" incorrect right roll "+seat);
+            drag.Cancel();Move(0,0,0);
+            if((handles[0].Center-rest).sqrMagnitude>1e-7f)throw new Exception(type+" column reset "+seat);
+            var start=levers.Select(k=>k.Center).ToArray();
+            drag.Begin(AircraftInput.Grip.Throttle,seat,3,700,400,1000,0);
+            foreach(float value in new[]{0f,.5f,1f}){
+                drag.Sample(seat,3,700,400-value*240);
+                Move(0,0,drag.Lever);
+                bool reachable=false;
+                for(int i=0;i<levers.Length;i++){
+                    if(value>0&&levers[i].Center.z-start[i].z<.037f*value)
+                        throw new Exception(type+" reversed or frozen lever "+i);
+                    int hit=CheckAim(levers[i],seat);
+                    if(hit>=0&&jet.switches[hit].action==Jet.Command.DragThrottle)reachable=true;
+                }
+                if(!reachable)throw new Exception(type+" inaccessible thrust group "+seat+" travel "+value);
+            }
+            drag.Cancel();
+            count+=handles.Length;
+        }
+        jet.AirbusPilotSide=0;
+        Move(0,0,0);
+        Debug.Log($"RVTEST flight grips {type} {count} steering grips / {levers.Length} power levers / {probes} rays");
     }
 
     static void CheckPilotInput(Jet jet,Airliner type,Vector3 eye)

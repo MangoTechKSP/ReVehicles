@@ -6,6 +6,58 @@ internal static class AircraftInput
         running?StartResult.Running:slides?StartResult.Slides:doors?StartResult.Doors:
         conflict?StartResult.Conflict:StartResult.Start;
 
+    // Coordinates are in GUI pixels. A held grip keeps capture when its
+    // geometry moves. A new seat, overlay or foreign lock revokes capture.
+    internal enum Grip { None, Column, Throttle }
+    internal struct Drag
+    {
+        internal Grip Kind { get; private set; }
+        internal bool Held=>Kind!=Grip.None;
+        internal bool Moved { get; private set; }
+        internal float Pitch { get; private set; }
+        internal float Roll { get; private set; }
+        internal float Lever { get; private set; }
+        internal int Seat { get; private set; }
+        int revision;
+        float x,y,scale,along;
+        bool horizontal;
+        static float Limit(float value,float min)=>System.Math.Max(min,System.Math.Min(1f,value));
+        static bool Finite(float n)=>!float.IsNaN(n)&&!float.IsInfinity(n);
+        internal void Begin(Grip kind,int seat,int view,float px,float py,float height,float throttle,float projectedForward=0)
+        {
+            Cancel();
+            if(seat<0||seat>1||height<1||!Finite(px+py+height+throttle))return;
+            Kind=kind;Seat=seat;revision=view;x=px;y=py;
+            scale=1f/System.Math.Max(72f,height*(kind==Grip.Throttle?.24f:.16f));
+            // On a side view forward is left for the captain and right
+            // for the first officer. Lock the intended axis until release.
+            if(System.Math.Abs(projectedForward)>.52f)along=projectedForward>0?1:-1;
+            Lever=Limit(throttle,0);
+        }
+        internal bool Current(int seat,int view)=>Held&&seat==Seat&&view==revision;
+        internal bool Sample(int seat,int view,float px,float py)
+        {
+            if(!Current(seat,view)||!Finite(px+py)){Cancel();return false;}
+            float dx=px-x,dy=py-y;
+            if(!Moved){
+                horizontal=along!=0&&System.Math.Abs(dx)>System.Math.Abs(dy);
+                if((Kind==Grip.Throttle?(horizontal?dx*dx:dy*dy):dx*dx+dy*dy)<16)return false;
+                Moved=true;
+            }
+            if(Kind==Grip.Throttle){
+                // Accumulate relative motion, so the first pixel back from
+                // either mechanical stop moves the lever immediately.
+                float delta=horizontal?dx*along:-dy;
+                if(delta==0)return false;
+                Lever=Limit(Lever+delta*scale,0);x=px;y=py;
+            }else{
+                Pitch=Limit(dy*scale,-1);Roll=Limit(dx*scale,-1);
+            }
+            return true;
+        }
+        internal void Cancel(){this=default(Drag);}
+    }
+
     internal struct Press
     {
         int button,target,revision;

@@ -365,8 +365,8 @@ internal sealed partial class Jet
         }
         if(a318||a319n)A318TailLights();
         if(!cabin||!cabin.gameObject.activeInHierarchy)return;
-        Indicate(0,landingOn);Indicate(1,lampsOn);Indicate(2,taxiOn);
-        Indicate(3,indicatedDoor>.001f);Indicate(4,beaconOn);
-        Indicate(5,enginesOn);Indicate(6,navigationOn);
+        Indicate(0,landingOn,dt);Indicate(1,lampsOn,dt);Indicate(2,taxiOn,dt);
+        Indicate(3,indicatedDoor>.001f,dt);Indicate(4,beaconOn,dt);
+        Indicate(5,enginesOn,dt);Indicate(6,navigationOn,dt);
     }
 }

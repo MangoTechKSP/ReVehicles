@@ -269,12 +269,18 @@ internal sealed partial class Jet
         if(neo&&cabin&&cabin.gameObject.activeInHierarchy)AirbusMotion(roll,pitch,leverThrust,a318&&(steepLever||steepActive)?1:spoiler,FlapSelector<0?flap:FlapSelector/4f,gear,dt);
         else if(yokes[0]&&yokes[0].gameObject.activeInHierarchy){
         if(er)ErShadeMotion(dt);
-        foreach(var yoke in yokes)yoke.localRotation=Quaternion.Euler(pitch*10,0,-roll*76);
+        var rake=Quaternion.Euler(-10*pitch,0,0);
+        for(int i=0;i<2;i++){
+            columns737[i].localRotation=rake;
+            yokes[i].localPosition=columns737[i].localPosition+rake*V(0,.609f,-.123f);
+            yokes[i].localRotation=rake*Quaternion.Euler(0,0,-roll*76);
+        }
         gearLever.localRotation=Quaternion.Euler(Mathf.Lerp(42,-42,gear),0,0);
         flapLever.localRotation=Quaternion.Euler(32-68*(FlapSelector<0?JetModel.FlapPosition(flap,false):FlapSelector/8f),0,0);
         brakeLever.localRotation=Quaternion.Euler(29-68*spoiler,0,0);
-        float lever=original?(originalReverseRequested||originalReverseRecovering||originalReverseExtension>.001f?0:leverThrust):spool;
+        float lever=original&&(originalReverseRequested||originalReverseRecovering||originalReverseExtension>.001f)?0:leverThrust;
         quadrant.localRotation=Quaternion.Euler(-31+63*lever,0,0);
+        if(maxPanel)MaxQuadrantPose(dt);
         }
         for(int i=0;i<flex.Count;i++)
             flex[i].Turn((flex[i].sign<0?wings.left:wings.right)*(neo?BendProfile.airbus:original?BendProfile.early:clSeries?BendProfile.cl:plainNg?BendProfile.plain:BendProfile.slope)[i%7]);
@@ -323,7 +329,12 @@ internal sealed partial class Jet
                 JetModel.Spoiler(spoiler,roll,panel.sign);
             panel.Turn(48*demand);
         }
-        foreach(var a in fans)a.pivot.Rotate(Vector3.forward,spool*dt*1630);
+        if(maxPanel)foreach(var joint in maxSleeves)if(joint!=null)
+            joint.pivot.localPosition=joint.origin-Vector3.forward*(maxReverse*.425f);
+        foreach(var a in fans){
+            float rpm=maxPanel?MaxN1(a.sign<0?0:1,spool):spool;
+            a.pivot.Rotate(Vector3.forward,rpm*dt*1630);
+        }
         float doorsOpen=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.32f,gear));
         float forwardOpen=doorsOpen*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.79f,1,gear)));
         for(int i=0;i<2;i++){

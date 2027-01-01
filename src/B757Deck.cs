@@ -71,9 +71,19 @@ internal sealed partial class Jet
                 var p=V(x,.143f,20.689f)+q*V((k-2)*.031f,row*.018f,-.038f);
                 Box(0x818581,p,V(.025f,.011f,.026f),q);
             }
-            Push757(V(s*.096f,.243f,20.981f),V(.058f,.051f,.073f),0x986449,s<0?"FUEL L":"FUEL R",
-                s<0?Command.Fuel757L:Command.Fuel757R);
-            Push757(V(x,.185f,20.966f),V(.084f,.053f,.043f),0x534d43,s<0?"COM":"ATC",s<0?Command.RadioUp:Command.Send);
+            // Seat the four push caps on the inclined top of the pedestal.
+            // The previous buttons were recessed inside the solid pedestal.
+            var slope=Quaternion.Euler(10,0,0);
+            for(int i=0;i<2;i++){
+                float station=i==0?-.116f:-.221f;
+                var p=V(0,.208f,21.067f)+slope*V(.104f*s,.084f,station);
+                string name=i==0?(s<0?"FUEL L":"FUEL R"):(s<0?"COM":"ATC");
+                var key=i==0?(s<0?Command.Fuel757L:Command.Fuel757R):(s<0?Command.RadioUp:Command.Send);
+                CastPanel(Guard,p,V(.092f,.026f,.057f),slope,.007f);
+                CastPanel(i==0?0x986449:0x534d43,p+slope*V(0,.013f,0),V(.081f,.014f,.048f),slope,.004f);
+                Legend(name,p+slope*V(0,.0203f,0),.012f,Letter,100);
+                Hot(key,name,p+slope*V(0,.015f,0),V(.084f,.025f,.049f));
+            }
         }
         Push757(pedestal+V(-.082f,.056f,-.287f),V(.102f,.053f,.074f),0x955240,"ENG",Command.Engine);
         Push757(pedestal+V(.083f,.057f,-.294f),V(.102f,.053f,.074f),0x7e7261,"BRK",Command.Brake);
@@ -128,6 +138,7 @@ internal sealed partial class Jet
             var center=shaft+Arm757;
             Rod(0x34373a,shaft,center,.041f,20);
             var wheel=TwinWheel(s,flight,center,"757");
+            for(int hand=-1;hand<=1;hand+=2)FlightGrip(wheel,center+V(hand*.141f,.051f,.005f),V(.058f,.089f,.055f),s);
             Ball(0x35353b,center,V(.09f,.083f,.060f),20);
             for(int k=-1;k<=1;k+=2){
                 Vector3 hook=center+V(k*.128f,.005f,0),tip=hook+V(.028f*k,.104f,.012f);
@@ -155,6 +166,7 @@ internal sealed partial class Jet
         for(int s=-1;s<=1;s+=2){
             var p=V(.067f*s,.299f,21.146f);
             var a=p+V(0,.126f,-.065f);
+            ThrottleGrip(lever757,a,V(.095f,.055f,.086f));
             Rod(Al,p,a,.015f,13);
             CastPanel(0x30363d,a,V(.091f,.049f,.086f),Quaternion.identity,.017f);
             Rod(Steel,a+V(0,.025f,.037f),a+V(0,.059f,.016f),.008f,10);

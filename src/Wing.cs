@@ -132,7 +132,7 @@ internal sealed partial class Jet
     }
     void Engine(Transform w,Vector3 pivot,int s)
     {
-        Vector3 c=V(5.03f*s,-1.68f,3.24f);
+        Vector3 c=V(JetModel.MaxEngineArm*s,-1.68f,3.24f);
         Begin("LEAP-1B",w,c,pivot);
         // Tapered pylon, with the lower fairing running over the fan case.
         float[] stations={-3.32f,-2.89f,-2.12f,-1.32f,-.52f,.18f,.64f,.8f};
@@ -177,11 +177,35 @@ internal sealed partial class Jet
         Ring(Steel,-2.13f,.51f,0,-1.69f,.58f,0);
         Ring(Dark,-1.69f,.58f,0,-.73f,.645f,0);
         Ring(Rubber,-.73f,.645f,0,-.71f,.945f,0);
+        // The cascade is fixed to the fan case. Park it under the tapered
+        // sleeve, clear of both the mobile inner liner and outer fairing.
+        Ring(Guard,-.992f,.965f,.022f,-.551f,.965f,.022f);
+        for(int n=0;n<44;n++){
+            float a=Tau*n/44;
+            if(Mathf.Abs(Mathf.Cos(a))<.18f)continue; // pylon and keel
+            Vector3 P(float angle,float r,float z)=>c+CowlPoint(angle,r,z,.039f);
+            var rail=P(a,.983f,-.988f);
+            Rod(Steel,rail,rail+V(0,0,.441f),.009f,7);
+            for(int k=0;k<9;k++){
+                float z=-.571f-.046f*k;
+                Panel(k%2==0?0x626974:0x4a535b,
+                    P(a,.966f,z-.024f),P(a+Tau/44,.966f,z-.024f),
+                    P(a+Tau/44,.985f,z),P(a,.985f,z),true);
+            }
+        }
+        var nacelle=current;
+        var sleeve=Begin("LEAP translating sleeve "+s,w,c,pivot);
+        maxSleeves[s<0?0:1]=new Joint(sleeve,Vector3.forward,s);
         Ring(Dark,-.71f,.945f,0,-1.255f,.912f,.019f,0,.204f);
         Ring(Al,-1.255f,.912f,.019f,-1.255f,.929f,.019f,.204f,.204f);
         Ring(Cowl,-1.255f,.929f,.019f,-.918f,1.019f,.055f,.204f);
         Ring(Cowl,-.918f,1.019f,.055f,-.563f,1.072f,.087f);
         Ring(Steel,-.563f,1.072f,.087f,-.551f,1.073f,.087f);
+        Ring(Trim,-.551f,1.073f,.087f,-.551f,.946f,.026f);
+        Ring(Guard,-.551f,.946f,.026f,-.71f,.945f,0);
+        // Continue on the fixed parent. The fan and pylon stay stationary.
+        Begin("LEAP fan inlet "+s,nacelle,c,c);
+        Ring(Guard,-.551f,.966f,.022f,-.551f,1.073f,.087f);
         Ring(Cowl,-.551f,1.073f,.087f,.23f,1.129f,.116f);
         Ring(Dark,.23f,1.129f,.116f,.24f,1.129f,.116f);
         Ring(Cowl,.24f,1.129f,.116f,.95f,1.135f,.119f);
@@ -218,7 +242,7 @@ internal sealed partial class Jet
             var normal=V(Mathf.Cos(a),Mathf.Sin(a),.15f);
             Rod(Steel,p-normal*.003f,p+normal*.003f,.005f,5);
         }
-        fans.Add(new Joint(Begin("Fan",w,c,pivot),Vector3.forward,1));
+        fans.Add(new Joint(Begin("Fan",w,c,pivot),Vector3.forward,s));
         for(int i=0;i<18;i++){
             float a=i*Tau/18;
             Grid(0x303842,7,23,(u,v)=>c+BladePoint(a,u,v),true);

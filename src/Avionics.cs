@@ -156,7 +156,7 @@ internal sealed partial class Jet
         string hdg=Mathf.RoundToInt(heading).ToString("000");
         int digits=seven||clSeries||twinRmp?Ca:Cw;
         bool transit=indicatedGear>.001f && indicatedGear<.999f;
-        bool cautionOn=caution=="GEAR" || indicatedDoor>.01f || transit || skidLamp;
+        bool cautionOn=maxPanel&&caution=="ENG SHUTDOWN" || caution=="GEAR" || indicatedDoor>.01f || transit || skidLamp;
         bool warningOn=caution=="STALL";
         if(!a333)CommonIndicators(hdg,selectedSpeed,bug,selectedAlt,digits,ap,frequency,transit,cautionOn,warningOn,rate);
         float sin=Mathf.Sin(bank*Mathf.Deg2Rad),cos=Mathf.Cos(bank*Mathf.Deg2Rad);
@@ -239,7 +239,7 @@ internal sealed partial class Jet
             Word(507,191,short777?"EPR    EPR":"N1      N1",Cw,2);
             for(int i=0;i<2;i++){
                 int x=524+i*67;Arc(x,149,27,-2.6f,2.6f,Cw);
-                float fan=(sevenFiftySeven||b767||b777||dreamliner)?N1757[i]:n1;
+                float fan=(sevenFiftySeven||b767||b777||dreamliner)?N1757[i]:maxPanel?MaxN1(i,n1):n1;
                 float a=(.82f-fan*1.45f)*Mathf.PI;
                 Trace(x,149,x+25*Mathf.Cos(a),149+25*Mathf.Sin(a),Cg);
                 Word(x-13,103,short777?Boeing772.Epr(fan).ToString("0.00",System.Globalization.CultureInfo.InvariantCulture):
@@ -247,6 +247,9 @@ internal sealed partial class Jet
                 if(sevenFiftySeven||b767||b777||dreamliner)Word(x-17,178,((Power757Cutoff&(1<<i))!=0?"CUT":Mathf.RoundToInt(FuelFlow757[i]).ToString("0000")),Cg,1);
             }
             if(sevenFiftySeven||b767||b777||dreamliner)Word(499,86,enginesOn?"FUEL KG/H":"ENG OFF",enginesOn?Cg:Ca,2);
+            else if(maxPanel&&maxFuelMask>0&&maxFuelMask<3)
+                Word(499,86,maxFuelMask==1?"1 CUT 2 RUN":"1 RUN 2 CUT",Ca,2);
+            else if(maxPanel&&maxReverse>.01f)Word(499,86,maxReverse<1?"REV TRANS":"REV",maxReverse<1?Ca:Cg,2);
             else Word(499,86,enginesOn?"ENG RUN":"FUEL CUTOFF",enginesOn?Cg:Ca,2);
             Word(499,65,"FLAPS "+((sevenFiftySeven||b767||b777||dreamliner)?(dreamliner?Boeing789.Flaps[Mathf.Clamp(Mathf.RoundToInt(indicatedFlaps*9),0,9)]:
                 (b777?Boeing777.Flaps:b767?Boeing767.Flaps:Boeing757.Flaps)[Mathf.Clamp(Mathf.RoundToInt(indicatedFlaps*6),0,6)]):
@@ -262,7 +265,7 @@ internal sealed partial class Jet
                 if(!string.IsNullOrEmpty(caution)&&caution!="NORMAL")
                     Word(335,43,caution.Substring(0,Mathf.Min(caution.Length,16)).ToUpperInvariant(),warningOn?0xff3923:Ca,2);
             }
-            if(warningOn||cautionOn)Word(499,8,warningOn?"STALL":caution=="GEAR"?"GEAR":transit?"TRANSIT":"DOOR",warningOn?0xff3923:Ca,2);
+            if(warningOn||cautionOn)Word(499,8,warningOn?"STALL":caution=="GEAR"?"GEAR":transit?"TRANSIT":maxPanel&&caution=="ENG SHUTDOWN"?"ENG OUT":"DOOR",warningOn?0xff3923:Ca,2);
             if(neo&&!a388)AirbusInstruments(n1,ap,vs);
             if(twinRmp)A319Readouts(frequency,ft,heading,pitch,sin,cos);
         }

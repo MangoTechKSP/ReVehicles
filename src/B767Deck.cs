@@ -101,6 +101,7 @@ internal sealed partial class Jet
             var grip=pivot+Arm763;
             Rod(0x394047,pivot,grip,.045f,19);
             var wheel=TwinWheel(s,deck,grip,"767");
+            for(int hand=-1;hand<=1;hand+=2)FlightGrip(wheel,grip+V(hand*.150f,.062f,-.016f),V(.058f,.089f,.055f),s);
             Ball(0x272d31,grip,V(.071f,.063f,.06f),20);
             for(int k=-1;k<=1;k+=2){
                 var b=grip+V(.141f*k,.028f,0);
@@ -145,6 +146,7 @@ internal sealed partial class Jet
         throttle763=Begin("767 twin thrust levers",deck,quadrant);
         for(int s=-1;s<=1;s+=2){
             var center=quadrant+V(s*.063f,.142f,-.058f);
+            ThrottleGrip(throttle763,center,V(.096f,.056f,.103f));
             Rod(Al,quadrant+V(s*.063f,0,0),center,.015f,16);
             CastPanel(0x33363a,center,V(.098f,.05f,.102f),Quaternion.Euler(5,0,0),.016f);
             Rod(Steel,center+V(0,.022f,.044f),center+V(0,.062f,.018f),.009f,12);

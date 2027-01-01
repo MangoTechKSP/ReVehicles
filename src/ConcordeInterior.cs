@@ -6,7 +6,7 @@ internal sealed partial class Jet
     const int ClothC=0x263a52,LeatherC=0x171818,FaceC=0x10110f,DeckTrimC=0x22231f,DeckPanelC=0x171815,DeckShadeC=0x10110e;
     const int DeckFloorC=0x24221e,SatinC=0x2d2c26,DialEdgeC=0x303029;
     const int ScaleC=0x9d9d0b9,NeedleC=0x9dad6c9,LimitC=0x9bc5840;
-    readonly Transform[] yokeC=new Transform[2],throttleC=new Transform[4];
+    readonly Transform[] columnsC=new Transform[2],throttleC=new Transform[4];
     readonly Transform[] analogC=new Transform[32],feC=new Transform[18],tapeC=new Transform[4];
     internal ConcordeServices ServicesC;
     internal ConcordeAfcs AfcsC;
@@ -350,8 +350,10 @@ internal sealed partial class Jet
                     pedal+V(.050f,-.053f+.026f*k,-.023f),.0033f,8);
             }
             var columnPivot=V(side*.671f,f+.738f,z+.487f);
-            yokeC[side<0?0:1]=Begin("Concorde control column "+side,deck,columnPivot);
-            Rod(0x747c74,columnPivot,columnPivot+V(0,-.491f,-.104f),.037f,20);
+            var pin=columnPivot-ColumnArmC;
+            columnsC[side<0?0:1]=Begin("Concorde control column "+side,deck,pin);
+            Rod(0x747c74,columnPivot,pin,.037f,20);
+            var wheel=TwinWheel(side,deck,columnPivot,"Concorde");
             Rod(0x333d37,columnPivot-V(.167f,0,0),columnPivot+V(.167f,0,0),.028f,19);
             for(int hand=-1;hand<=1;hand+=2){
                 Vector3 Grip(float u)=>columnPivot+V(hand*(.149f+.037f*Mathf.Sin(u*1.95f)),.139f*u-.023f,-.027f*u);
@@ -361,8 +363,10 @@ internal sealed partial class Jet
                     float angle=Tau*u,radius=(.026f-.004f*v)*Mathf.Sqrt(1-Mathf.Pow(v,16));
                     return Grip(v)+(across*Mathf.Cos(angle)+Vector3.Cross(axis,across)*Mathf.Sin(angle))*radius;
                 });
+                FlightGrip(wheel,Grip(.43f),V(.048f,.101f,.055f),side);
                 if(hand==side){
                     var switchPosition=Grip(.95f)+V(hand*.004f,.004f,-.021f);
+                    Hot(Command.Disconnect,"Autopilot disconnect",switchPosition,V(.034f,.032f,.028f),wheel);
                     CastPanel(0x782c25,switchPosition,V(.024f,.018f,.010f),Quaternion.identity,.006f);
                 }
             }
@@ -394,6 +398,7 @@ internal sealed partial class Jet
             float x=(i-1.5f)*.091f;
             var tack=V(x,f+.553f,z+.121f);
             throttleC[i]=Begin("Olympus throttle "+(i+1),deck,tack);
+            ThrottleGrip(throttleC[i],tack+V(0,.154f,-.050f),V(.068f,.04f,.054f));
             Rod(0xa8a79d,tack,tack+V(0,.158f,-.048f),.011f,20);
             CastPanel(0x979487,tack+V(0,.154f,-.050f),V(.068f,.035f,.051f),Quaternion.Euler(-15,0,0),.015f);
             Legend((i+1).ToString(),tack+V(0,.153f,-.078f),.018f,0x24231e);
@@ -630,10 +635,11 @@ internal sealed partial class Jet
         RefreshConcordeServices();
     }
 
+    static readonly Vector3 ColumnArmC=V(0,.491f,.104f);
     void ConcordeDeckPose(float pitch,float roll)
     {
-        foreach(var yoke in yokeC)yoke.localRotation=Quaternion.Euler(pitch*13,0,-roll*68);
-        foreach(var throttle in throttleC)throttle.localRotation=Quaternion.Euler(Mathf.Lerp(28,-42,leverThrust),0,0);
+        TwinColumnPose(columnsC,ColumnArmC,-13*pitch,-68*roll);
+        foreach(var throttle in throttleC)throttle.localRotation=Quaternion.Euler(Mathf.Lerp(-18,43,leverThrust),0,0);
         droopSelectorC.localRotation=Quaternion.Euler(0,0,-19*NoseSelectC);
     }
 }
