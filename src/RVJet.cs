@@ -289,7 +289,7 @@ public sealed partial class RVJet : ModuleCommand
     void OnApplicationFocus(bool focused) { if (!focused) ReleaseCabinControls(); }
     void OnDisable() => ReleaseCabinControls();
     Transform model, placementBounds;
-    bool panel, contact, grounded, wheelContactReported;
+    bool panel, contact;
 
     Rect window = new Rect(32, 80, 290, 310);
     readonly RaycastHit[] hits = new RaycastHit[24];
@@ -486,6 +486,7 @@ public sealed partial class RVJet : ModuleCommand
         if(HighLogic.LoadedSceneIsFlight&&vessel==FlightGlobals.ActiveVessel)RefreshLabels();
         walk.Draw();
         CockpitGUI();
+        DrawStartProgress();
         if (panel && HighLogic.LoadedSceneIsFlight && vessel == FlightGlobals.ActiveVessel)
             window = GUILayout.Window(GetInstanceID(), window, Draw, "ReVehicles | "+JetModel.Title(aircraft));
     }
@@ -513,6 +514,10 @@ public sealed partial class RVJet : ModuleCommand
         GUILayout.Label(RVText.T(alert)+"   "+engineState+"   N1 "+spool.ToString("P0")+"   "+netThrust.ToString("F1")+" kN");
         GUILayout.Label(RVText.T("Gear load")+" "+wheelWeight.ToString("F2")+" g   "+RVText.T("Brakes")+
             RVText.T(vessel.ActionGroups[KSPActionGroup.Brakes]?" ON":" OFF"));
+        if(IsConcorde&&engine&&vessel.srfSpeed<15){
+            GUILayout.Label(RollMessage());
+            if(GUILayout.Button(RVText.T(TaxiCommand)))TaxiConcorde();
+        }
         if((IsMax||aircraft==Airliner.B732||Is333||TwinStand||IsConcorde||Is388)&&GUILayout.Button((RVText.Chinese?"反推 | " : "Reverse thrust | ")+RVText.T(reverseStatus)))ToggleReverse();
         if(aircraft==Airliner.B734&&fourInspection&&GUILayout.Button(RVText.T("Inspect / replace tail skid")))ServiceFourSkid();
         if(!engine&&GUILayout.Button(RVText.T("One-click cold start")))ColdStart();
@@ -782,7 +787,8 @@ public sealed partial class RVJet : ModuleCommand
         if (!vessel.mainBody.atmosphereContainsOxygen || rho < .02f) engine = false;
         float throttle=c.mainThrottle;
         if(IsMax||aircraft==Airliner.B732||Is333||TwinStand||IsConcorde||Is388){
-            throttle=reverse.Step(ReversePermitted,reverseWheelSpeed,throttle,ReverseSpool,dt);
+            throttle=reverse.Step(ReversePermitted,reverseWheelSpeed,throttle,ReverseSpool,dt,
+                Is388?Airbus380.Idle:IsConcorde?ConcordeSystems.Idle:.18f);
             reverseWasActive=reverse.Active;
         }
         float thrust;
@@ -939,28 +945,6 @@ public sealed partial class RVJet : ModuleCommand
             var overspeed=JetModel.XlrSpeedAlert(xlrCalibrated,xlrMach,
                 gear,retract,flap,cleanOne,xlrTakeoffMix,loadedMains,runwaySpeed*1.94384449f);
             if(overspeed!=null)alert=overspeed;
-        }
-    }
-
-    // Follow the stock wheel contract without forcing the vessel situation.
-    // Preserve collision-owned ground state during a belly landing.
-    void ReportGroundContact()
-    {
-        if (vessel.GroundContacts == null) return;
-        if (grounded && (!wheelContactReported || !part.GroundContact || !vessel.GroundContacts.Contains(part)))
-        {
-            wheelContactReported = true;
-            part.GroundContact = true;
-            if (!vessel.GroundContacts.Contains(part)) vessel.GroundContacts.Add(part);
-            vessel.checkLanded();
-        }
-        else if (!grounded && wheelContactReported)
-        {
-            wheelContactReported = false;
-            if (part.PermanentGroundContact || (part.currentCollisions != null && part.currentCollisions.Count > 0)) return;
-            part.GroundContact = false;
-            vessel.GroundContacts.Remove(part);
-            vessel.checkLanded();
         }
     }
 

@@ -6,6 +6,9 @@ internal static class ConcordeSystems
 {
     internal const float Length=62.10f,Span=25.56f,Height=11.40f,Datum=Length*.5f,Area=358.25f;
     internal const float Dry=78.7f,Takeoff=185.070f,Landing=111.130f,Ground=-5.46f;
+    // Ray travel is measured from full extension. The mesh measures
+    // axle travel from its design stance, 240 mm higher.
+    internal const float Droop=.24f,Compression=.235f;
     internal const float Nose=12.19f,Main=Nose+18.19f,Track=7.72f,Share=.082f;
     internal const float NoseZ=Datum-Nose,MainZ=Datum-Main,Center=MainZ+Share*(NoseZ-MainZ);
     internal const float Mmo=2.04f,MaxAltitude=18290,MaxLift=1.36f,Stall=.319f;
@@ -128,6 +131,26 @@ internal static class ConcordeSystems
     }
     internal static bool Reheat(bool armed,float command,float rpm,float mach)=>armed&&command>.86f&&rpm>.82f
         &&(mach<.56f||mach>=.95f&&mach<1.70f);
+    // Normalized Olympus speed for the simulator. The compressed start
+    // interval is independent of 747 spool timing. Dry idle has a small
+    // rolling margin at the default fuel load with the parking brake off.
+    internal const float Idle=.215f;
+    internal static float Rotor(int i,float current,bool running,float lever,float dt)
+    {
+        float n=Unit(current);
+        if(!(dt>0))return n;
+        bool outer=i==0||i==3;
+        if(running&&n<Idle){
+            float slope=Idle/(outer?5.2f:5f);
+            float time=(Idle-n)/slope;
+            if(dt<time)return n+dt*slope;
+            n=Idle;dt-=time;
+        }
+        float target=running?Idle+(1-Idle)*Unit(lever):0;
+        float tau=(!running?4.3f:target>n?2.05f:1.62f)*(outer?1.04f:1);
+        float next=target+(n-target)*(float)Math.Exp(-dt/tau);
+        return Math.Abs(target-next)<.0001f?target:next;
+    }
     internal static float Thrust(float rpm,float rho,float mach,bool reheat)
     {
         if(!(rpm>0)||!(rho>0))return 0;

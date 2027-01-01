@@ -104,6 +104,70 @@ namespace DeckTest
         {
             if(!value)throw new Exception(Airframe.Model.type+" cabin host "+text);
         }
+        // Independent two-pass oracle for the batched target picker.
+        static int ReferencePick(Jet jet,Ray ray,ref float limit)
+        {
+            // Several knobs have overlapping pick volumes. Find the first panel
+            // surface before using screen distance to break ties on that panel.
+            // A deeper panel or an intervening wall can never win on aim alone.
+            float front=limit;
+            for(int i=0;i<jet.switches.Count;i++){
+                var sw=jet.switches[i];
+                if(jet.a388&&!jet.Exposed388(sw))continue;
+                if(new Bounds(sw.Center,sw.half*2).IntersectRay(ray,out float d)&&d>=0&&d<front)
+                    front=d;
+            }
+            if(front>=limit)return -1;
+            int result=-1;
+            float score=float.PositiveInfinity,hit=limit;
+            for(int i=0;i<jet.switches.Count;i++){
+                var sw=jet.switches[i];
+                if(jet.a388&&!jet.Exposed388(sw))continue;
+                Vector3 center=sw.Center;
+                if(!new Bounds(center,sw.half*2).IntersectRay(ray,out float d)
+                    ||d<0||d>=limit||d>front+.105f)continue;
+                Vector3 v=center-ray.origin;
+                float z=Vector3.Dot(v,ray.direction);
+                if(z<=0)continue;
+                float error=Vector3.Cross(v,ray.direction).sqrMagnitude/(z*z);
+                if(error>score||(error==score&&d>=hit))continue;
+                score=error;hit=d;result=i;
+            }
+            limit=hit;
+            return result;
+        }
+        static void CheckHints(CabinView view,Jet jet,Vector2 center,int station)
+        {
+            var pixels=new Vector2[40];
+            int shown=view.Nearby(jet,center,1,pixels);
+            Require(shown>0&&view.HintRays<=CabinView.HintBudget,"gear hint budget");
+            bool marker=false;
+            for(int k=0;k<shown;k++)if((pixels[k]-center).sqrMagnitude<.04f)marker=true;
+            Require(marker,"no gear marker at grip");
+            var corners=new[]{new Vector2(5,5),new Vector2(Screen.width-6,Screen.height-42),center};
+            int total=0;
+            foreach(var p in corners){
+                shown=view.Nearby(jet,p,1.01f,pixels);
+                Require(view.HintRays<=CabinView.HintBudget,"motion budget");
+                for(int i=0;i<shown;i++)Require((pixels[i]-p).sqrMagnitude<=180*180,"stale pointer hints");
+                total+=shown;
+            }
+            int oldWidth=Screen.width;
+            Screen.width+=80;
+            shown=view.Nearby(jet,center+Vector2.right*40,1.02f,pixels);
+            marker=false;
+            for(int k=0;k<shown;k++)if((pixels[k]-center-Vector2.right*40).sqrMagnitude<.04f)marker=true;
+            Require(marker,"resize left stale marker");
+            Screen.width=oldWidth;
+            var seeded=new System.Random(135+station);
+            for(int i=0;i<48;i++){
+                var p=center+new Vector2((float)seeded.NextDouble()-.5f,(float)seeded.NextDouble()-.5f)*300;
+                var ray=view.LocalRay(p);
+                float reach=view.SightLimit(ray),copy=reach;
+                Require(FlightDeckPointer.Pick(jet,ray,ref reach)==ReferencePick(jet,ray,ref copy)&&copy==reach,"pick mismatch");
+            }
+            Debug.Log($"RVTEST hint {jet.type} {station} markers {total} rays 48");
+        }
         internal static void Run(Jet jet,Camera external,bool gearOnly=false)
         {
             var view=new CabinView();
@@ -157,6 +221,7 @@ namespace DeckTest
                             int id=FlightDeckPointer.Pick(jet,gearRay,ref reach);
                             Require(projected.z>0&&view.WorldContains(pixel)&&id>=0&&jet.switches[id].action==Jet.Command.Gear,
                                 $"gear ray seat {station} focus {focus} travel {travel} at {pixel} got {id} {(id<0?"miss":jet.switches[id].name)}");
+                            if(focus==1&&n==4)CheckHints(view,jet,pixel,station);
                             shots++;
                             if(jet.maxPanel&&focus==1&&station==0&&(n==0||n==4)){
                                 jet.PanelState(travel,0,0,0,true,true,false,"NORMAL");
@@ -167,6 +232,14 @@ namespace DeckTest
                     }
                     jet.GearSelection=-1;
                     Debug.Log($"RVTEST gear camera {jet.type} seat {station} rays {shots}");
+                    view.FocusControls();Frame();
+                    Require(view.Eye==DeckStation.Eye(jet.type,station),"throttle inherited gear viewpoint");
+                    var fromGear=camera.transform.localRotation;
+                    float fromGearFov=camera.fieldOfView;
+                    Require(view.Show(model,station),"restore pilot view");Frame();
+                    view.FocusControls();Frame();
+                    Require(Quaternion.Angle(camera.transform.localRotation,fromGear)<.05f&&camera.fieldOfView==fromGearFov,
+                        "throttle aim depends on preset history");
                     if(gearOnly)continue;
                     Require(view.Show(model,station),"gear reset");Frame();
                     Vector3 seatEye=view.Eye;

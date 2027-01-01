@@ -1,5 +1,14 @@
 # Change log
 
+## 0.1.2-alpha.15 - Concorde departure and runway controls
+
+- Give Concorde a separate starter curve, idle thrust and four-engine progress display. Add a pilot-operated brake release with 15% taxi power and a bilingual first-departure guide.
+- Check available fuel and air before ignition. Explain recovery after a refused stage. Keep stock brake and throttle settings when staging.
+- Prevent KSP from anchoring a parked airliner on its own wheel contacts. Retry ground-state handoff after an overlapping collision clears. Preserve actual belly and deck contact.
+- Keep captured lever drags alive over the toolbar. Restore the seat before switching from gear view to power controls. Give a physical throttle priority from the first sample.
+- Limit cockpit hint work to 12 sight checks per repaint and reuse switch bounds. Keep controls available outside the tutorial window.
+- Account for pitch inertia in Concorde nose damping. Match reverse recovery to engine idle. Keep the two outboard A380 engines at idle with reverse selected.
+
 ## 0.1.2-alpha.14 - Landing gear controls
 
 - Capture the wheel-shaped grip on press and track it until release. Support a tap, a directional pull, cancellation and interrupted input. Add a dedicated view from either pilot seat and make the MAX grip visible above the bottom bar in the default test view.

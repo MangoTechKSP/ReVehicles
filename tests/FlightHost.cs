@@ -25,7 +25,8 @@ public static partial class RunwayHost
                     total+=JetModel.MaxEngineStep(ref n[k],start,lever,rho,dt,t);
                     continue;
                 }
-                float rpm=n[k]=super?JetModel.Approach(n[k],start?.205f+.795f*lever:0,dt,7.4f):
+                float rpm=n[k]=olympus?ConcordeSystems.Rotor(k,n[k],start,lever,dt):
+                    super?JetModel.Approach(n[k],start?Airbus380.Target(k,lever,false):0,dt,7.4f):
                     JumboModel.Spool(twin?k+1:k,n[k],start,lever,dt);
                 if(!start)continue;
                 bool wet=olympus&&ConcordeSystems.Reheat(reheat,lever,rpm,mach);

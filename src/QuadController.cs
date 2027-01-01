@@ -122,7 +122,7 @@ public sealed partial class RVJet
         float sum=0;
         for(int i=0;i<4;i++){
             bool running=engine&&((quadCutoff|(Is388?jet.systems388.Inhibited:0))&(1<<i))==0;
-            float n=Is388?JetModel.Approach(jet.jumboN1[i],running?.205f+.795f*throttle:0,dt,7.4f):
+            float n=Is388?JetModel.Approach(jet.jumboN1[i],running?Airbus380.Target(i,throttle,reverse.Active):0,dt,7.4f):
                 JumboModel.Spool(i,jet.jumboN1[i],running,throttle,dt);
             jet.jumboN1[i]=n;
             sum+=n;

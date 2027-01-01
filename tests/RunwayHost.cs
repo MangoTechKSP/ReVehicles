@@ -25,6 +25,11 @@ public static partial class RunwayHost
     public static void Run()=>Run(false);
     public static void Hulls()=>Run(true);
     public static void Keyboard()=>Run(true,true);
+    public static void Departures()
+    {
+        Keyboard();
+        Landings();
+    }
     static void Run(bool hulls,bool keyboard=false)
     {
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
@@ -41,6 +46,11 @@ public static partial class RunwayHost
             FleetAction((type,mass,fuel)=>{
                 try{
                     Test(type,mass+fuel,.020f,0,true,hulls,keyboard);
+                    if(keyboard&&type==Airliner.Concorde){
+                        Test(type,mass+fuel,.020f,0,false,true,false,1);
+                        Test(type,mass+fuel,.020f,0,false,true,false,2);
+                        Test(type,mass+fuel,.040f,0,false,true,false,3);
+                    }
                     if(hulls){trials++;return;}
                     Test(type,mass,.020f,-.18f,false);
                     Test(type,mass+fuel,.040f,.22f,false);
@@ -58,7 +68,7 @@ public static partial class RunwayHost
             Physics.autoSimulation=was;
         }
     }
-    static void Test(Airliner type,float mass,float dt,float offset,bool depart,bool hulls=false,bool keyboard=false)
+    static void Test(Airliner type,float mass,float dt,float offset,bool depart,bool hulls=false,bool keyboard=false,int taxi=0)
     {
         var frame=new GameObject("Body").AddComponent<Rigidbody>();
         Jet visual=null;
@@ -108,7 +118,9 @@ public static partial class RunwayHost
             float throttle=0,control=0,thrust=0,gear=1;
             var power=new Powerplant();
             float groundDistance=0,speedOff=0,liftTime=0,peakPitch=0;
-            float release=keyboard?5:18f;
+            float release=keyboard||taxi==1?5:taxi==2?12:18;
+            float firstMetre=-1;
+            float distanceAtRelease=0;
             float key=0,nextPress=0;
             bool bigTwin=JetModel.Is777(type)||JetModel.Is757(type)||JetModel.Is767(type);
             bool lifted=false,contact=false;
@@ -127,7 +139,7 @@ public static partial class RunwayHost
                     Require(RunwayDynamics.EnsureInertia(frame,model,type),"inertia recovery");
                 }
                 RunwayDynamics.EnsureInertia(frame,model,type);
-                bool brake=!keyboard&&(clock<release||!depart);
+                bool brake=!keyboard&&(clock<release||!depart&&taxi==0);
                 var v=frame.velocity;
                 var f=model.forward;
                 float forward=Vector3.Dot(v,f);
@@ -157,6 +169,7 @@ public static partial class RunwayHost
                 contact=wheels>0;
                 // Use idle through the starter interval, then test a powered brake hold.
                 throttle=keyboard?(clock<5?0:1):clock<16?0:clock<release?.5f:depart?1:0;
+                if(taxi!=0)throttle=taxi==2&&clock>=release?.15f:0;
                 thrust=power.Step(type,1.225f,speed/340,throttle,dt,clock>=5,false);
                 if(lifted){
                     bool twin=bigTwin||JetModel.Is787(type)||type==Airliner.A333;
@@ -198,7 +211,9 @@ public static partial class RunwayHost
                         if(gap<clearance){clearance=gap;closest=c.name;}
                     }
                 }
-                if(clock<release||!depart){
+                if(taxi!=0&&clock>=release&&firstMetre<0&&body.position.z-distanceAtRelease>=1)firstMetre=clock-release;
+                if(clock<release||!depart&&taxi==0){
+                    distanceAtRelease=body.position.z;
                     angle=Mathf.Max(angle,Mathf.Abs(pitchAngle),Mathf.Abs(model.right.y)*57.3f);
                     peak=Mathf.Max(peak,body.position.y-height-Mathf.Max(0,offset));
                     if(clock>4)staticSpeed=Mathf.Max(staticSpeed,Mathf.Abs(frame.velocity.y));
@@ -215,6 +230,11 @@ public static partial class RunwayHost
                     Require(frame.position.y>height&&wheels==0,"runway recontact");
                     if(clock-liftTime>=30)break;
                 }else if(forward>145||body.position.z>3000)break;
+            }
+            if(taxi!=0){
+                Debug.Log($"RVTEST taxi {type} case {taxi} brake travel {travel:F3} m first metre {firstMetre:F2} s distance {frame.position.z:F2} m speed {frame.velocity.z:F2} m/s force {thrust:F2} kN");
+                Require(firstMetre>=0&&firstMetre<(taxi==1?10:5)&&frame.velocity.z>.3f&&frame.velocity.z<5,"taxi thrust");
+                Require(contact&&travel<.15f&&clearance>.02f&&power.burnt>0,"taxi continuity");
             }
             Debug.Log($"RVTEST roll {type} dt {dt} offset {offset} static {staticSpeed:F4} m/s pitch {angle:F2} travel {travel:F3} rise {peak:F3} stroke {strokeMax:F3} runway {groundDistance:F0} speed {speedOff:F1} climb {climb:F2} peak pitch {peakPitch:F2} height {frame.position.y-height:F1} end speed {frame.velocity.z:F1}");
             if(hulls){

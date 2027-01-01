@@ -91,7 +91,7 @@ internal sealed partial class Jet
     {
         foreach(var leg in legsC){
             leg.Steer=0;
-            for(int j=0;j<2;j++)leg.Travel[j]=Mathf.MoveTowards(leg.Travel[j],-.166f,dt*1.9f);
+            for(int j=0;j<2;j++)leg.Travel[j]=Mathf.MoveTowards(leg.Travel[j],-ConcordeSystems.Droop,dt*1.9f);
         }
         bumperStrokeC=Mathf.MoveTowards(bumperStrokeC,0,dt*.62f);
         bumperSpeedC=Mathf.MoveTowards(bumperSpeedC,0,dt*5f);
@@ -104,7 +104,7 @@ internal sealed partial class Jet
             return;
         }
         var leg=legsC[x<0?0:x>0?2:1];
-        leg.Travel[wheel]=Mathf.Clamp(stroke,-.167f,.235f);
+        leg.Travel[wheel]=Mathf.Clamp(stroke,-ConcordeSystems.Droop,ConcordeSystems.Compression);
         leg.Speed[wheel]=speed;
         if(x==0)leg.Steer=steer;
     }

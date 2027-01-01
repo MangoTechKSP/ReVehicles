@@ -47,7 +47,7 @@ public sealed partial class RVJet
     }
     string SpeedBrakeSetting=>SpeedBrakeGate==0?"DOWN":SpeedBrakeGate==1?"ARM":SpeedBrakeGate==2?"FLT":"UP";
     bool CanUseStand=>GatedStand&&walk.CanPoint&&walk.Seat>=0&&walk.Seat<2&&OwnsActiveCommand()&&
-        vessel.IsControllable&&!vessel.packed&&!atmosphere.Conflict&&!tutorialVisible;
+        vessel.IsControllable&&!vessel.packed&&!atmosphere.Conflict&&!GuideCapturesInput;
     void BeginStandHandle(Jet jet,Jet.Switch key,Vector2 p)
     {
         if(!CanUseStand||!jet.SelectorEnds(key,out var a,out var b))return;

@@ -61,7 +61,7 @@ public static partial class RunwayHost
             float touch=-1,stopped=-1,peakSpeed=0,peakStroke=0,peakLoad=0,strokeNose=0;
             float minPitch=45,maxPitch=-45,freeTime=0,peakFree=0;
             var power=new Powerplant();
-            for(int i=0;i<4;i++)power.n[i]=type==Airliner.A388?.205f:.18f;
+            for(int i=0;i<4;i++)power.n[i]=concorde?ConcordeSystems.Idle:type==Airliner.A388?Airbus380.Idle:.18f;
             bool contact=false;
             float tilt=Boeing78X.TakeoffTilt;
             float thrust=0,spoiler=0,pitch=.95f/.56f*(radians+Mathf.Atan(sink/speed));
@@ -131,6 +131,8 @@ public static partial class RunwayHost
                 if(stopped>=0&&clock-stopped>=2)break;
             }
             Debug.Log($"RVTEST arrival {type} {dt} final {speed:F1} touchdown {peakSpeed:F2} g {peakLoad:F2} rebound {peakFree:F2} pitch {minPitch:F2} to {maxPitch:F2} stroke {peakStroke:F3} nose {strokeNose:F3} stop {body.position.z:F1} v {body.velocity.z:F3}");
+            if(concorde)Require(Mathf.Max(peakStroke,strokeNose)<=ConcordeSystems.Droop+ConcordeSystems.Compression,
+                "oleo beyond travel "+strokeNose);
             Require(peakSpeed<3.65f&&peakLoad<3.9f&&peakFree<.4f&&minPitch>-3&&touch>=0&&stopped>0&&
                 Mathf.Abs(body.velocity.z)<.14f&&body.position.z<2500,"landing limits");
         }finally{UnityEngine.Object.DestroyImmediate(body.gameObject);}

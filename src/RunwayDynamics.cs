@@ -127,7 +127,7 @@ internal sealed class RunwayDynamics
     {
         float baseline=Is388?Airbus380.Ground+2.65f:group>=0?-3.98f:IsConcorde?(axle77w==2?Jet.TailBottomC+.523f:ConcordeSystems.Ground+2.40f):Is333?Airbus333.Ground+2.213f:Is787?(Is788?Boeing788.Ground:Boeing789.Ground)+2.11f:
             Is777?Boeing777.Ground+2.33f:Is767?Boeing767.Ground+1.94f:IsTwinBoeing?Boeing757.Ground+1.78f:airbus?-2.30f:-1.7f;
-        float rayLength = Is388?2.78f:IsConcorde?(axle77w==2?.523f:2.64f):Is333?2.337f:Is787?2.222f:Is777?2.465f:Is767?2.06f:IsTwinBoeing?1.89f:1.7f;
+        float rayLength = Is388?2.78f:IsConcorde?(axle77w==2?.523f:2.40f+ConcordeSystems.Droop):Is333?2.337f:Is787?2.222f:Is777?2.465f:Is767?2.06f:IsTwinBoeing?1.89f:1.7f;
         if(x!=0)MainShare+=share;
         points[Count++]=new Strut{x=x,z=y,share=share,steering=steering,baseline=baseline+height,
             length=rayLength,group=group,axle=axle77w,skid=IsConcorde&&axle77w==2};
@@ -185,6 +185,18 @@ internal sealed class RunwayDynamics
         float spring=JetModel.NormalForce(1,stroke,0,type);
         float tangent=(spring-JetModel.NormalForce(1,Mathf.Max(0,stroke-.003f),0,type))/Mathf.Min(stroke,.003f);
         float damping=Mathf.Min(1.78f*Mathf.Sqrt(mass*Mathf.Max(0,tangent)),1.12f*mass/dt);
+        // The long nose gear supports only 8.2% of static weight but
+        // absorbs the pitch energy of much more than that at touchdown.
+        // Convert the pitch inertia at the nose contact to point mass
+        // before applying critical damping to the compressed oleo.
+        if(type==Airliner.Concorde&&share==ConcordeSystems.Share&&vertical<0){
+            const float arm=ConcordeSystems.NoseZ-ConcordeSystems.Center;
+            const float radius=12f;
+            const float effective=1/(1+arm*arm/(radius*radius));
+            float ratio=effective/share;
+            float extra=Mathf.Min(damping*Mathf.Sqrt(ratio),mass*ratio*.83f/dt);
+            damping=Mathf.Lerp(damping,extra,Mathf.SmoothStep(0,1,(speed-3)/6));
+        }
         float normal=Mathf.Max(0,spring-damping*vertical);
         float sink=Mathf.Max(0,-vertical);
         // Braking transfers weight to the nose. A cap too close to the

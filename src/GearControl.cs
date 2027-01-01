@@ -9,6 +9,42 @@ public sealed partial class RVJet
     string gearNotice;
     bool gearGroupReady,gearGroupUp;
 
+    bool grounded,wheelContactReported;
+
+    // KSP exempts ModuleWheelBase from the idle vessel anchor. These
+    // wheels run inside RVJet, so reset the timer only on this vessel.
+    void ReportGroundContact()
+    {
+        if(grounded)vessel.ResetRBAnchor();
+        var contacts=vessel.GroundContacts;
+        if(contacts==null)return;
+        if(grounded){
+            if(wheelContactReported&&part.GroundContact&&contacts.Contains(part))return;
+            wheelContactReported=true;
+            part.GroundContact=true;
+            if(!contacts.Contains(part))contacts.Add(part);
+            vessel.checkLanded();
+        }else if(wheelContactReported){
+            // Keep ownership pending until the last independent contact
+            // clears. A collision between two parts of this craft is not
+            // runway support, even if both colliders remain overlapped.
+            if(part.PermanentGroundContact)return;
+            var hits=part.currentCollisions;
+            if(hits!=null)for(int i=0;i<hits.Count;i++){
+                var hit=hits.KeyAt(i);
+                if(!hit||hit.isTrigger)continue;
+                if(hit.gameObject.layer==15)return;
+                var other=hit.attachedRigidbody?hit.attachedRigidbody.GetComponentInParent<Part>():null;
+                if(!other||other.vessel!=vessel)return;
+            }
+            wheelContactReported=false;
+            part.GroundContact=false;
+            contacts.Remove(part);
+            vessel.ResetRBAnchor();
+            vessel.UpdateLandedSplashed();
+        }
+    }
+
     string GearBlocked()
     {
         if(SlidesOut)return "Gear locked down | Slides deployed";
@@ -73,7 +109,7 @@ public sealed partial class RVJet
     string GearInputBlock()
     {
         if(!walk.CanPoint||walk.Seat<0||walk.Seat>1)return "Select a pilot seat for landing gear";
-        if(!OwnsActiveCommand()||vessel.packed||!vessel.IsControllable||tutorialVisible||
+        if(!OwnsActiveCommand()||vessel.packed||!vessel.IsControllable||GuideCapturesInput||
             InputLockManager.IsLocked(ControlTypes.GROUP_GEARS))return "Landing gear input unavailable";
         return null;
     }

@@ -516,6 +516,33 @@ internal static class ModelTests
             buckets.Cancel();
             Near(ConcordeSystems.YawMoment(rated,buckets),0,.001,"Olympus no residual torque on stow");
         }
+        foreach(bool airbus in new[]{false,true}){
+            var reverseCycle=new JetModel.OriginalReverse();
+            float idle=airbus?Airbus380.Idle:ConcordeSystems.Idle;
+            float[] n={idle,idle,idle,idle};
+            Check(reverseCycle.Toggle(true,52,0),"four-engine reverse selected");
+            float thrust=0;
+            bool waited=false;
+            for(int tick=0;tick<1200;tick++){
+                float demand=reverseCycle.Step(true,52,tick<350?0:1,Math.Max(Math.Max(n[0],n[1]),Math.Max(n[2],n[3])),.02f,idle);
+                thrust=0;
+                for(int k=0;k<4;k++){
+                    n[k]=airbus?JetModel.Approach(n[k],Airbus380.Target(k,demand,reverseCycle.Active),.02f,7.4f):
+                        ConcordeSystems.Rotor(k,n[k],true,demand,.02f);
+                    float gross=airbus?Airbus380.Thrust(n[k],1.225f,0):ConcordeSystems.Thrust(n[k],1.225f,0,false);
+                    thrust+=airbus&&!Airbus380.Reverses(k)?gross:reverseCycle.Axial(gross);
+                }
+                if(tick==349){
+                    Check(thrust< -60,"net braking from four-engine installation");
+                    if(airbus)Check(n[0]==idle&&n[3]==idle&&n[1]>.7f&&n[2]>.7f,"outer engines at idle");
+                }
+                if(reverseCycle.Recovering){
+                    waited=true;
+                    Check(demand==0&&thrust<40,"no power surge during reverse stow");
+                }
+            }
+            Check(waited&&!reverseCycle.Active&&thrust>400,"four-engine return to forward thrust");
+        }
         CheckConcordeSound();
         CheckAirframeImpact();
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");

@@ -70,7 +70,7 @@ public sealed partial class RVJet
     bool CanDrag(AircraftInput.Grip kind,int station)
     {
         if(!walk.CanPoint||walk.Seat<0||walk.Seat>1||!OwnsActiveCommand()||!vessel.IsControllable||
-           vessel.packed||tutorialVisible||atmosphere.Conflict)return false;
+           vessel.packed||GuideCapturesInput||atmosphere.Conflict)return false;
         if(kind==AircraftInput.Grip.Throttle)return !ThrottleManaged&&CanSetHandThrottle();
         return (!airbus||walk.Seat==station)&&
             !InputLockManager.IsLocked(ControlTypes.PITCH|ControlTypes.ROLL);
@@ -98,6 +98,42 @@ public sealed partial class RVJet
         handFlight.roll=Mathf.Clamp(raw.roll+grip.Roll,-1,1);
         return handFlight;
     }
+    // A held instrument must survive unrelated IMGUI layout/repaint passes.
+    // Read actual button edges only once, including release outside a control.
+    void StepCockpitPointer()
+    {
+        if(!walk.CanPoint||!model||GuideCapturesInput){CancelPointer();return;}
+        var p=new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y);
+        pointerPress.Move(walk.Revision,p.x,p.y);
+        if(gearHand.Held){
+            if(DragGear(p))ClickPanel(gearNode.Center);
+            return;
+        }
+        if(grip.Held){DragGrip(p);return;}
+        if(selector.Held&&DragStandHandle(p))return;
+        // Clip new presses, not an existing grab. A release over the
+        // toolbar must reach the captured lever before any new target.
+        if(!walk.WorldContains(p)||PanelContains(p)){CancelPointer();return;}
+        if(pointerPress.Due(Time.unscaledTime)&&Input.GetMouseButton(pointerPress.Button)){
+            PointAtCockpit(p,pointerPress.Button,false,true);
+            return;
+        }
+        for(int button=0;button<2;button++){
+            if(Input.GetMouseButtonDown(button))PointAtCockpit(p,button,true);
+            // A slow frame can report both press and release. Do not
+            // strand the captured lever until another unrelated click.
+            if(gearHand.Held){
+                if(Input.GetMouseButtonUp(0)&&DragGear(p))ClickPanel(gearNode.Center);
+                return;
+            }
+            if(grip.Held){if(Input.GetMouseButtonUp(0))DragGrip(p);return;}
+            if(selector.Held&&(!Input.GetMouseButtonUp(0)||DragStandHandle(p)))return;
+            if(Input.GetMouseButtonUp(button)&&pointerPress.Button==button){
+                PointAtCockpit(p,button,false);
+                pointerPress.Cancel();
+            }
+        }
+    }
     void DragGrip(Vector2 p)
     {
         // Yield before sampling, including a release coincident with a cut,
@@ -107,7 +143,7 @@ public sealed partial class RVJet
         bool release=Input.GetMouseButtonUp(0);
         bool quick=release&&!grip.Moved&&grip.Kind==AircraftInput.Grip.Throttle;
         if((!quick&&(!Input.GetMouseButton(0)||release))||Input.GetMouseButton(1)||Input.GetMouseButton(2)||
-           !CanDrag(grip.Kind,grip.Seat)||grip.Kind==AircraftInput.Grip.Throttle&&(grip.Moved||quick)&&
+           !CanDrag(grip.Kind,grip.Seat)||grip.Kind==AircraftInput.Grip.Throttle&&
            System.Math.Abs(FlightInputHandler.state.mainThrottle-grip.Lever)>.0001f){grip.Cancel();return;}
         if(grip.Sample(walk.Seat,walk.Revision,p.x,p.y)&&grip.Kind==AircraftInput.Grip.Throttle){
             // The stock handler seeds its next tick from this normalized

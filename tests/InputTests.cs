@@ -20,7 +20,7 @@ namespace UnityEngine
     static class Application { internal static bool isFocused=true; }
     static class GUIUtility { internal static int keyboardControl; }
 }
-enum ControlTypes { PITCH=1,ROLL=4,THROTTLE=16,THROTTLE_CUT_MAX=32,CAMERAMODES=256, STAGING=512,GROUP_GEARS=1024 }
+enum ControlTypes { PITCH=1,ROLL=4,THROTTLE=16,THROTTLE_CUT_MAX=32,CAMERAMODES=256, STAGING=512,GROUP_GEARS=1024,GROUP_BRAKES=2048 }
 static class InputLockManager
 {
     internal static readonly Dictionary<string,ControlTypes> Locks=new Dictionary<string,ControlTypes>();
@@ -66,9 +66,20 @@ static class GameSettings
 sealed class Craft:MonoBehaviour
 {
     internal bool Landed,Splashed,packed,IsControllable=true;
+    internal double srfSpeed;
+    internal int situation=Vessel.Situations.PRELAUNCH;
+    internal readonly Body mainBody=new Body();
+    internal double atmDensity=1.22;
+    internal sealed class Body {public bool atmosphereContainsOxygen=true;}
+    internal readonly List<Part> GroundContacts=new List<Part>();
+    internal int resets,updates;
+    internal void ResetRBAnchor()=>resets++;
+    internal void checkLanded()=>Landed=GroundContacts.Count>0;
+    internal void UpdateLandedSplashed(){updates++;checkLanded();}
     internal readonly GroupState ActionGroups=new GroupState();
     internal readonly FlightCtrlState ctrlState=new FlightCtrlState();
 }
+sealed class Vessel {internal static class Situations {public const int PRELAUNCH=0;}}
 static class FlightGlobals { internal static Craft ActiveVessel=new Craft(); }
 public class CommandStub:MonoBehaviour
 {
@@ -89,9 +100,12 @@ public sealed partial class RVJet:CommandStub
     internal void Refresh()=>RefreshLabels();
     internal class Provider { internal bool Conflict; }
     internal Provider atmosphere=new Provider();
-    internal bool model=true,part=true,InCabin,owned=true,allow=true,tutorialVisible,engine,SlidesOut,open;
+    internal Part part=new Part();
+    internal bool model=true,InCabin,owned=true,allow=true,tutorialVisible,engine,SlidesOut,open;
     internal float door;
     internal Craft vessel=FlightGlobals.ActiveVessel;
+    internal bool GuideCapturesInput=>tutorialVisible&&guideHover;
+    internal bool guideHover=true;
     bool OwnsActiveCommand()=>owned;
     internal bool SetCabinView(bool on)
     {
@@ -110,6 +124,7 @@ static class InputTests
     {
         new RVJet().CheckGearInput();
         new RVJet().CheckPilotInput();
+        new RVJet().CheckTaxi();
         var jet=new RVJet();
         var key=new RVCameraKey{Owner=jet};
         var handle=new AircraftInput.Lever();
@@ -153,7 +168,7 @@ static class InputTests
         Check(!jet.InCabin&&Free(),"no unsolicited entry");
         GameSettings.CAMERA_MODE.Edge=true;
         foreach(var block in new Action<bool>[]{
-            v=>jet.owned=!v,v=>jet.vessel.packed=v,v=>jet.tutorialVisible=v,v=>FlightDriver.Pause=v,
+            v=>jet.owned=!v,v=>jet.vessel.packed=v,v=>FlightDriver.Pause=v,
             v=>HighLogic.LoadedSceneIsFlight=!v,v=>Application.isFocused=!v,v=>ReVehiclesBridge.OtherUIBusy=v,
             v=>GameSettings.MODIFIER_KEY.Edge=v,v=>GUIUtility.keyboardControl=v?12:0,v=>jet.allow=!v,v=>jet.model=!v}){
             block(true);Invoke("Update");
@@ -168,6 +183,11 @@ static class InputTests
         Check(jet.InCabin&&!Free()&&InputLockManager.IsUnlocked(ControlTypes.STAGING),"enter and preserve staging");
         Invoke("LateUpdate");
         Check(Free(),"no next-frame lock");
+        jet.tutorialVisible=true;Invoke("Update");Invoke("LateUpdate");
+        Check(!jet.InCabin&&Free(),"C while reading tutorial");
+        Invoke("Update");Invoke("LateUpdate");
+        Check(jet.InCabin&&Free(),"return with tutorial open");
+        jet.tutorialVisible=false;
         GameSettings.CAMERA_MODE=new Binding();
         Invoke("Update");
         Check(jet.InCabin&&Free(),"held or rebound key");
@@ -185,7 +205,7 @@ static class InputTests
         }
         Check(command.IsStageable(),"stage icon eligibility");
         foreach(var block in new Action<bool>[]{
-            v=>jet.part=!v,v=>HighLogic.LoadedSceneIsFlight=!v,v=>jet.stagingEnabled=!v,
+            v=>jet.part=v?null:new Part(),v=>HighLogic.LoadedSceneIsFlight=!v,v=>jet.stagingEnabled=!v,
             v=>jet.SlidesOut=v,v=>jet.open=v,v=>jet.door=v?.01f:0,v=>jet.atmosphere.Conflict=v}){
             block(true);command.OnActive();
             Check(!jet.engine,"interlock");
@@ -196,6 +216,22 @@ static class InputTests
         ScreenMessages.Last=null;
         command.OnActive();
         Check(jet.engine&&ScreenMessages.Last==null&&jet.activations==9,"repeat stage must not cut fuel");
+        var blocked=new RVJet();
+        bool stageReady=true;
+        void StageOnce(){if(stageReady){stageReady=false;blocked.OnActive();}}
+        blocked.door=.9f;StageOnce();blocked.door=0;StageOnce();
+        Check(!blocked.engine&&blocked.activations==1&&ScreenMessages.Last.Contains("Stage used"),"blocked one-shot stage");
+        blocked.ManualStart();Check(blocked.engine&&blocked.activations==1,"manual retry");
+        blocked.engine=false;
+        blocked.part.fuel=0;blocked.ManualStart();
+        Check(!blocked.engine&&ScreenMessages.Last=="No LiquidFuel","empty feed");
+        blocked.part.fuel=10;
+        blocked.vessel.mainBody.atmosphereContainsOxygen=false;blocked.ManualStart();
+        Check(!blocked.engine&&ScreenMessages.Last.Contains("oxygen"),"no oxygen");
+        blocked.vessel.mainBody.atmosphereContainsOxygen=true;
+        blocked.vessel.atmDensity=.01;blocked.ManualStart();
+        Check(!blocked.engine&&ScreenMessages.Last.Contains("density"),"thin air");
+        blocked.vessel.atmDensity=1.22;
         jet.Refresh();
         Check(jet.Events[0].guiName=="Flight deck"&&jet.guideLanguageChosen&&!jet.guideChinese,"default English");
         jet.ToggleAirstairs();

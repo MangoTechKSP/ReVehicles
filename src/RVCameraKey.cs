@@ -32,7 +32,7 @@ public sealed partial class RVJet
 {
     internal bool CameraKeyAvailable=>HighLogic.LoadedSceneIsFlight&&model&&vessel&&
         !vessel.packed&&OwnsActiveCommand()&&Application.isFocused&&!FlightDriver.Pause&&
-        !ReVehiclesBridge.OtherUIBusy&&!tutorialVisible&&GUIUtility.keyboardControl==0;
+        !ReVehiclesBridge.OtherUIBusy&&GUIUtility.keyboardControl==0;
 
     // Only KSP activates this module. Never read the physical space bar here.
     public override bool IsStageable()=>true;
@@ -40,20 +40,35 @@ public sealed partial class RVJet
     {
         base.OnActive();
         if(HighLogic.LoadedSceneIsFlight&&part&&vessel&&stagingEnabled&&!engine)
-            RequestStart();
+            RequestStart(true);
     }
-    void RequestStart()
+
+    bool HasStartFuel()
+    {
+        var fuel=PartResourceLibrary.Instance.GetDefinition("LiquidFuel");
+        if(fuel==null)return false;
+        part.GetConnectedResourceTotals(fuel.id,out double amount,out double capacity,true);
+        return amount>0;
+    }
+
+    void RequestStart(bool staged=false)
     {
         var result=AircraftInput.Start(engine,SlidesOut,open||door>.001f,atmosphere.Conflict);
         if(result==AircraftInput.StartResult.Running)return;
-        if(result==AircraftInput.StartResult.Start){
+        string reason=result==AircraftInput.StartResult.Slides?"Service the evacuation slides first":
+            result==AircraftInput.StartResult.Doors?"Close all exterior doors first":
+            result!=AircraftInput.StartResult.Start?"Engine start blocked by conflicting aerodynamic providers":
+            !vessel.mainBody.atmosphereContainsOxygen||!(vessel.atmDensity>=.02)?"Insufficient oxygen or air density":
+            !HasStartFuel()?"No LiquidFuel":null;
+        if(reason==null){
             engine=true;
+            StartIndication(staged);
             if(vessel==FlightGlobals.ActiveVessel)ScreenMessages.PostScreenMessage(RVText.T("Engine start commanded"),2);
-            return;
+        }else if(vessel==FlightGlobals.ActiveVessel){
+            // KSP already advanced the stage before OnActive. Do not
+            // rewind it or fire other modules on a subsequent key press.
+            string hint=staged?"\n"+RVText.T("Stage used. Correct the fault, then right-click the aircraft to start engines."):"";
+            ScreenMessages.PostScreenMessage(RVText.T(reason)+hint,staged?7:4);
         }
-        if(vessel==FlightGlobals.ActiveVessel)
-            ScreenMessages.PostScreenMessage(RVText.T(result==AircraftInput.StartResult.Slides?
-                "Service the evacuation slides first":result==AircraftInput.StartResult.Doors?
-                "Close all exterior doors first":"Engine start blocked by conflicting aerodynamic providers"),4);
     }
 }

@@ -1,5 +1,15 @@
 # Flight readiness
 
+## 0.1.2-alpha.15 - Concorde departure and runway controls
+
+**Offline checks only.** This build targets KSP 1.12.5. The Unity scene runs the aircraft math and wheel contact model in a local, flat runway frame with scripted commands. It cannot exercise stock stage dispatch, resource flow, UI ordering, live mods, actual flight controls or save migration inside KSP. See the [game acceptance checks](flight-acceptance.md).
+
+- Unity 2019.4, `tools/Preview.ps1 -GearChecks` passed all 32 aircraft from both seats, with 340 control projections. Changing from gear view to throttle view matched a direct change from either seat. The new picker agreed with an independent two-pass implementation for 3,072 additional rays. Pointer jumps and a width change refreshed the markers. The hint budget is 12 new visibility rays per repaint. This is a work limit, not a measured frame rate.
+- `-RunwayChecks` passed 32 departures plus 96 additional ground cases. `-FlightChecks` passed 64 guided flight cases. `-DepartureChecks` uses attached hulls and discrete pitch commands to test full-power departures, then runs the arrival suite. The pilot model begins commanding Concorde pitch at 101 m/s. This is a simulation test input, not a certified speed.
+- Default-fuel Concorde in still sea-level air took 6.94 s from cold starter engagement with brakes off and throttle at idle to travel one metre. From warm idle with a 15% power command, the first metre after brake release took 3.04 s. The powered hold test also checks brake drift. These times are specific to the test scene.
+- The .NET input host links the actual staging, contact, gear, throttle and taxi control code against substitute game services. It checks an occupied stage, failed-start recovery, fuel and air guards, a 1,000-step parking hold, collision handoff and a single taxi power command. Model tests exercise Concorde and A380 reverse selection, powered braking, cancellation and full forward recovery. The guidance, compatibility, editor and ZIP checks also pass.
+- The compound test passed all 32 full-hull departures and 64 arrivals. The scripted pilot cleared one metre at 1,632 m on MAX 9 and 2,088 m on Concorde. Both kept climbing over the next 30 s. Across the two Concorde landing cases, peak nose travel from full extension changed from 0.541 and 0.519 m to 0.470 and 0.450 m with the revised damper and a 0.475 m mesh limit. The observed remaining margin is small. The automated guard applies to these two conditions only.
+
 ## 0.1.2-alpha.14 - Landing gear controls
 
 **Verified offline.** Live KSP 1.12.5 input, third-party overlays and actual runway operation remain [pending](flight-acceptance.md). See the [illustrated guide](flight-controls.md#landing-gear).

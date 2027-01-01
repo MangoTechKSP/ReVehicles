@@ -32,6 +32,11 @@ internal static class Airbus380
     internal static float Sill(int i)=>Floor(Upper(i))+.036f;
     internal static float DoorHeight(int i)=>Upper(i)?1.92f:1.90f;
     internal static float DoorWidth(int i)=>1.07f;
+    internal const float Idle=.205f;
+    // Only the inboard engines have translating sleeves. The outboards
+    // must not follow the common reverse power demand into forward thrust.
+    internal static float Target(int i,float lever,bool reverse)=>
+        Idle+(1-Idle)*(reverse&&!Reverses(i)?0:lever);
     internal static bool Reverses(int i)=>i==1||i==2;
     internal static float EngineX(int i)=>i==0||i==3?OuterEngine:InnerEngine;
     internal static float EngineStation(int i)=>i==0||i==3?29.94f:22.23f;

@@ -4,6 +4,25 @@ These instructions describe ReVehicles for KSP 1.12.5. All thresholds are simula
 
 ![Concorde automatic flight panel](../Pics/Olympus-afcs.png)
 
+## First departure
+
+Use the game defaults below or the equivalent bindings in your own profile. Move the tutorial by its title bar. Its **Throttles** button takes you straight to the four linked grips. The camera key and cockpit controls outside the window remain available.
+
+1. Stop on the runway with gear down, slides stowed and exterior doors shut. Put the engine icon in the next stage. Press **Space** once. On a stationary launch with the nose selector at UP, the aircraft requests 5°. A manually selected position is preserved. The four starter indications rise for about five seconds. Check that each reaches roughly 21.5% at idle. **Space preserves the pilot's brake and throttle settings.**
+2. Check the stock brake indicator and the power lever. For a slow start, use **X** for idle, let the engines settle and right-click the aircraft for **Release brakes and set 15% taxi thrust**. This sets the throttle once. You control it after that. Use **X** to return to idle and hold **B** to brake. At idle, with the brakes off, the aircraft can roll slowly.
+3. For the manual route, release the stock brake indicator and hold **Left Shift** to add power. Select **Z** for full power when lined up. Check the 5° nose and four open HP valves. Concorde has no flaps. With the default fuel load in the still-air sea-level simulation, start tapping **S** around 101 m/s surface speed. Ease off as the nose rises. Select **G** after establishing a climb.
+4. If the stage was consumed while a door was open, correct the reported problem and use the part menu. **One-click cold start** sets the brakes and idle power, then selects the 5° nose. Follow step 2. A stage cannot be fired a second time by the aircraft.
+
+| Observation | What to check |
+|---|---|
+| No start message and no increase in N1 | Check the selected stage, staging lock, controllability and active vessel. Try the part-menu start. |
+| A message reports a fault | Check slides, doors, accessible LiquidFuel, an oxygenated atmosphere and aerodynamic provider conflicts. |
+| Only some engines have reached idle | Check the overhead HP valves. The taxi shortcut requires all four engines. |
+| Engines running, no roll | Check the brake indicator. Leave Walk mode. Look at net thrust and gear load in the part menu. Press X before requesting taxi power if the previous throttle was high. |
+| Taxi command unavailable | The shortcut requires all four engines near idle, a speed at or below 3 m/s, ground support, steering and brake pressure, normal forward power and manual control. Release other input locks. |
+
+![Concorde throttle view from the Unity cockpit check](../Pics/Power-Concorde.png)
+
 ## Starting from the pilot seat
 
 1. Place Concorde first in the SPH. Assign its engine icon to the intended stage. Press the camera-mode binding (default **C**) in flight to enter the pilot seat. Hold the right or middle button to look up. Scroll to zoom.

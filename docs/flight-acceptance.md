@@ -2,6 +2,14 @@
 
 **Pending. No in-game sign-off.** Use a clean sandbox with a licensed KSP 1.12.5 installation on a host where game execution is permitted. Use this engineering preview only in a separate test save. Record the exact commit and ZIP checksum with each test result.
 
+## Alpha 15 departure and touchdown
+
+1. On a fresh Concorde in the SPH assign the engine icon to the first activated stage. Repeat with a saved craft. Wait for gravity to settle and park for at least a minute. Start once at idle and once with power set. Verify four N1 values, rising thrust and slow roll when the brakes are clear. Check that the original pilot commands survive staging.
+2. Repeat with the brakes on. Confirm the aircraft stays put. Recover from a door-blocked stage via the part menu. Try the taxi button before and after all four engines reach idle, then cut power with X. No spurious second ignition or repeated forced throttle input should occur.
+3. Drag the guide aside, follow it into the cockpit and move the power levers while the guide remains open. Move the cursor across panels with hints enabled. Check both seats on the MAX 9. Try a gear drag across the toolbar and across a floating panel, a physical throttle move before the first mouse sample, and a direct gear-to-throttle view change.
+4. After liftoff, check the runway contact, gear load, G and the nose/main indications. Try a payload touching the same aircraft, a stationary external deck and a belly landing. Verify that ground contact clears only after support ends.
+5. Land Concorde, observe nose compression, engage reverse, stow and allow power to return. On the A380, check that only the two inboard engines accelerate in reverse. Check power, lever and sleeve recovery after cancellation and after automatic stow.
+
 For the four [widebody control panels](widebody-controls.md), check both outboard throttle buttons under active guidance. Verify continued flight hold, manual power and a smooth handoff. Check a single fuel cutoff at altitude. Walk and release automatic thrust, return to flight controls, then repeat with a vessel change. Verify that the other vessel receives no throttle input. Test map transitions, a physical throttle and a second input lock.
 
 On both [777 control stands](777-stand.md), lean from each pilot seat, try all seven flap gates and toggle each fuel switch. Check the guarded trim cutouts together and separately. Arm the speed brake, land at idle, save and reload. Verify automatic stow under power. Select reverse and try full throttle during sleeve travel. Verify no forward surge.

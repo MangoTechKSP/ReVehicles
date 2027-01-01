@@ -9,7 +9,6 @@ public sealed partial class RVJet
     {
         if(!HighLogic.LoadedSceneIsFlight||!vessel||!part||!model||!OwnsActiveCommand()||
             vessel.packed||FlightDriver.Pause||!Airframe.Find(model,out var jet))return;
-        var resource=part.Resources["LiquidFuel"];
         bool parked=gear>.99f&&!retract&&(grounded||vessel.situation==Vessel.Situations.PRELAUNCH||
             vessel.LandedOrSplashed||part.GroundContact)&&vessel.srfSpeed<.75;
         bool fire=Is388&&jet.systems388.FireMask!=0||
@@ -18,7 +17,7 @@ public sealed partial class RVJet
             doorL3>.001f||doorL4>.001f||doorR3>.001f||doorR4>.001f||
             Is388&&jet.EntryOpen388||IsConcorde&&jet.ConcordeOpen||IsJumbo&&jet.JumboOpen;
         string failure=AircraftInput.ColdStartBlock(engine,SlidesOut,doors,atmosphere.Conflict,parked,
-            resource!=null&&resource.amount>0,vessel.mainBody.atmosphereContainsOxygen&&vessel.atmDensity>=.02,fire);
+            HasStartFuel(),vessel.mainBody.atmosphereContainsOxygen&&vessel.atmDensity>=.02,fire);
         if(failure!=null){ScreenMessages.PostScreenMessage(RVText.T(failure),4);return;}
         vessel.ActionGroups.SetGroup(KSPActionGroup.Brakes,true);
         ClearPowerTransfer();

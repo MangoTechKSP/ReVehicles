@@ -23,6 +23,7 @@ public sealed partial class RVJet
         }
         if (guideRect.width < 1) guideRect = new Rect(Screen.width - 582, 56, 560, 450);
         FitGuide();
+        CancelPointer();
         tutorialVisible = true;
     }
 
@@ -58,7 +59,7 @@ public sealed partial class RVJet
     }
 
     static readonly string[,] ConcordePages={
-        {"停机与滑行","关闭外舱门、收好滑梯并设置停车刹车。用默认空格键激活飞机所在分级，可以整组启动。也可在冷机时逐个拨动顶板 HP VALVE 启动，再确认四个指示窗均为 OPEN。","Before taxi","Close the exterior doors, stow slides and set the parking brake. Activate the aircraft stage with Space for group start, or open each overhead HP VALVE individually from cold. Check all four flags for OPEN."},
+        {"从冷机到起飞","1  在跑道停稳，关好外舱门并收好滑梯。按默认空格激活发动机图标所在级。等约 5 秒，左上角四台发动机的 N1 都应达到约 21.5% 或更高。分级保留刹车和油门设置。\n\n2  飞机没动？看刹车。按 X 收油门，等转速降至慢车，右键机身选“松刹车并设 15% 滑行油门”。也可以点原版刹车图标解除刹车，按住左 Shift 加油门。按住 B 刹车。\n\n3  对正跑道，确认机鼻 5°、四个燃油阀 OPEN。协和式没有襟翼。按 Z 全油门，在默认载油、无风、海平面的测试条件下，地速约 101 米/秒时开始轻按 S 抬头。确认爬升后按 G 收轮。\n\n4  没有转速？检查分级图标、飞行控制权和燃料。分级已用过时，排除提示的故障后右键机身选“一键冷启动”。它会设刹车并收油门，再按第 2 步滑行。\n\n按 C 进入或退出驾驶舱。点下方的“看油门”可以直接定位四根油门杆。拖动教程标题栏可让出操作位置。键位均为游戏默认值。","First departure","1  Stop on the runway. Close the exterior doors and stow the slides. Activate the engine icon’s stage with Space. Allow about 5 seconds. Check all four N1 readings at the upper left for roughly 21.5% or higher. Staging preserves throttle and brake settings.\n\n2  Still parked? Check the brakes. Press X for idle. Once N1 settles, right-click the aircraft and choose Release brakes and set 15% taxi thrust. Alternatively, release the stock brake indicator and hold Left Shift to add power. Hold B to brake.\n\n3  Line up and check 5° nose and four OPEN fuel valves. Concorde has no flaps. Select full power with Z. At default fuel on a still, sea-level runway, begin tapping S around 101 m/s surface speed. Press G once climbing.\n\n4  No N1? Check the assigned stage, flight control and fuel. If the stage was already used, correct the reported fault and right-click for One-click cold start. This sets the brakes and idle. Continue at step 2.\n\nC enters or leaves the cockpit. Choose Throttles below to see the four grips. Drag this window aside to use them. Keys shown are KSP defaults."},
         {"油门与配平","按 C 进入驾驶舱，点看油门。左键沿滑槽拖动蓝灰色握把，四杆联动。两端白色按钮只断开自动油门。关闭自动驾驶和 SAS 后可左右键微调左侧三个配平轮。","Thrust and trim","Press C and select Throttles. Left-drag a blue handle to move all four. Press a white end button to disconnect automatic thrust alone. Disengage autopilot and SAS before adjusting pitch, roll and yaw trim with the two mouse buttons."},
         {"机头与起落架","选择 5 度机头并确认风挡罩收起。点轮形手柄收放起落架。点 N 使机构停在当前位置，再点 N 或手柄继续。绿箭头表示放下，红灯表示移动或指令不一致。TEST 测试灯具。","Nose and gear","Select 5 degrees and check visor travel. Click the wheel handle to command the gear. N pauses travel in neutral. Click N or the handle again to resume. Green arrows show down. Red indicates travel or a mismatch. Press TEST to check the lamps."},
         {"着陆灯与反推","顶板 EXT L 和 EXT R 独立收放灯体，LAND L 和 LAND R 分别通电。着陆后关自动驾驶和自动油门，收至慢车。两侧主轮承重且前进至少 18 米每秒时点小反推手柄。再次点击收起。","Landing lights and reverse","Use EXT L/R to deploy the lights and LAND L/R for power. After touchdown disengage AP and AT and select idle. With both main gear loaded and moving forward at least 18 m/s, click a small reverse handle. Click again to stow."},
@@ -87,7 +88,7 @@ public sealed partial class RVJet
             return;
         }
         FitGuide();
-        LockGuideMouse(TutorialUnderPointer);
+        LockGuideMouse(GuideCapturesInput);
         int id = GetInstanceID() ^ 0x3A51C73;
         guideRect = GUI.Window(id, guideRect, GuideWindow, "ReVehicles   /   "+JetModel.Title(aircraft));
         FitGuide();
@@ -328,22 +329,28 @@ public sealed partial class RVJet
         if(max8 && guideIndex==0)body.text=(guideChinese
             ? "选择标准型 737 MAX 8。驾驶舱有两个座位，客舱前 3 排每排 4 座，后 25 排每排 6 座，共 162 个客座。模组空重 48 吨，满油另加 20 吨。\n\n"
             : "Select the standard 737 MAX 8. There are two pilot seats and 162 passenger seats, with three rows of four and 25 rows of six. This model weighs 48 t empty and carries up to 20 t of fuel.\n\n")+body.text;
-        if(guideIndex==0)body.text=(guideChinese?
+        if(!IsConcorde&&guideIndex==0)body.text=(guideChinese?
             "按游戏的切换视角键（默认 C）进入机长座位，再按一次返回。用右键或中键拖动环视，滚轮缩放。左键操作开关，旋钮可右键反向调节。选择行走后用 WASD 移动，Q/E 升降。返回座位后恢复飞行操纵。\n\n点击底栏的“看油门”，可依次查看油门、驾驶盘或侧杆，737 MAX 还可查看自动驾驶面板，再转回前方。按住鼠标左键拖动驾驶盘握把或本座侧杆。向下拉抬头，左右移动滚转，松手交还操纵。沿滑槽拖动油门杆，或向上加油，向下收油，松手保持。自动油门接管时请先断开。\n\n在编辑器把发动机图标拖到需要的分级。收好滑梯，关好外舱门，在该级按分级键（默认空格）启动发动机。\n\n":
             "Use the stock camera mode key (default C) to enter or leave the captain seat. Drag with right or middle mouse to look, scroll to zoom and click to operate a control. Right-click a dial to decrease it. Choose Walk for WASD movement and Q/E height. Reseat to restore flight controls.\n\nUse Throttles on the lower bar to cycle through thrust levers, flight controls, the MAX mode panel if fitted and the forward view. Left-drag a wheel grip or your sidestick. Pull down for nose up, move sideways to bank and release to hand back control. Drag along the throttle track or up and down for all engines. Power stays set after release. Disconnect automatic thrust before moving the levers.\n\nDrag the engine icon to the desired stage in the editor. Repack slides, close the exterior doors and activate that stage with the stock staging key (default Space).\n\n")+body.text;
-        if(guideIndex==0){
+        if(!IsConcorde&&guideIndex==0){
             string start=guideChinese?
                 "快速起飞（KSP）\n1  关好外舱门，收好滑梯，放下起落架停稳。右键机身选择“一键冷启动”。它会设刹车、收油门并启动发动机。也可直接按空格激活发动机分级。\n2  右键看 N1、净推力和起落架承重。冷启动会保持刹车。检查发动机转速和推力后点击原版刹车图标解除，推油门加速。起飞前确认减速板收回。\n3  按 C 进入驾驶舱，点机长复位。坐好后用默认 S 键或下拉驾驶盘、侧杆抬头。确认离地爬升后按 G 收轮，或在“起落架近景”单击黑色轮形握把。上拖收轮，下拖放轮，松手确认。机轮承重时手柄会回弹。\n\n":
                 "Quick takeoff in KSP\n1  Stop with gear down, exterior doors closed and slides stowed. Right-click the aircraft and choose One-click cold start. It sets the brakes, closes the throttle and starts the engines. Space on the engine stage is a separate option.\n2  Check fan speed, net thrust and gear load. Cold start leaves brakes set. Confirm engine power, click the stock brake indicator to release and advance the levers. Stow the speed brake.\n3  Press C for the flight deck and select Captain to reset the view. When seated, pull the grip down or use pitch up (default S) to rotate. Once climbing, press G or choose Gear view and click the wheel-shaped handle. Drag up to retract or down to extend. Release to confirm. On the ground the handle springs back.\n\n";
-            if(IsConcorde)start+=guideChinese?"冷启动会选 5 度机鼻。等待遮罩降下和液压建立。起飞需要加力时另行武装四台发动机。\n\n":
-                "Cold start selects the 5 degree nose. Wait for the visor to lower and pressure to build. Arm the four reheats separately for a reheat departure.\n\n";
             body.text=start+body.text;
         }
+        bool concordeIntro=IsConcorde&&guideIndex==0;
+        if(concordeIntro&&engine)body.text=RollMessage()+"\n\n"+body.text;
         float fullHeight = guideBody.CalcHeight(body, innerWidth) + 10;
-        guideScroll = GUI.BeginScrollView(new Rect(14,59,w-28,Mathf.Max(1,h-131)), guideScroll,
+        guideScroll = GUI.BeginScrollView(new Rect(14,59,w-28,Mathf.Max(1,h-(concordeIntro?164:131))), guideScroll,
             new Rect(0,0,innerWidth,fullHeight));
         GUI.Label(new Rect(0,0,innerWidth,fullHeight),body,guideBody);
         GUI.EndScrollView();
+        if(concordeIntro&&GUI.Button(new Rect(14,h-100,w-28,28),RVText.T("Throttles"))){
+            int seat=walk.Active&&walk.Seat==1?1:0;
+            panel=false;
+            CancelPointer();
+            if(walk.Show(model,seat))walk.FocusControls();
+        }
         GUI.Label(new Rect(14,h-69,w-28,24),guideChinese
             ? "仅供 KSP 模组体验。尚未通过游戏试飞，禁止用于真实飞行。"
             : "KSP preview only. No in-game flight qualification. Never use for real flight.");

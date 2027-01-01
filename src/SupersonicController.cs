@@ -42,6 +42,7 @@ public sealed partial class RVJet
         Fields[nameof(noseStatusC)].guiActive=true;
         Fields[nameof(concordeSound)].guiActive=true;
         Events[nameof(CycleConcordeNose)].guiActive=true;
+        Events[nameof(TaxiConcorde)].guiActive=true;
         UpdateNoseStatusC();
     }
     void UpdateNoseStatusC()=>
@@ -242,7 +243,7 @@ public sealed partial class RVJet
         reheatActiveC=0;
         for(int i=0;i<4;i++){
             bool running=engine&&(quadCutoff&(1<<i))==0;
-            float rpm=JumboModel.Spool(i,jet.jumboN1[i],running,throttle,dt);
+            float rpm=ConcordeSystems.Rotor(i,jet.jumboN1[i],running,throttle,dt);
             jet.jumboN1[i]=rpm;
             bool reheat=running&&!reverse.Active&&ConcordeSystems.Reheat((reheatArmedC&(1<<i))!=0,throttle,rpm,quadMach);
             if(reheat)reheatActiveC|=1<<i;

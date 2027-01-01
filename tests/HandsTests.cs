@@ -12,9 +12,12 @@ namespace UnityEngine
     {
         internal static float Clamp(float f,float min,float max)=>Math.Max(min,Math.Min(max,f));
     }
+    static class Screen { internal const int height=900; }
     static class Input
     {
-        internal static bool L,R,M,Release;
+        internal static bool L,R,M,Release,Press;
+        internal static Vector2 mousePosition;
+        internal static bool GetMouseButtonDown(int n)=>n==0&&Press;
         internal static bool GetMouseButton(int n)=>n==0?L:n==1?R:M;
         internal static bool GetMouseButtonUp(int n)=>n==0&&Release;
     }
@@ -39,6 +42,7 @@ public sealed partial class RVJet
         internal int Seat=0,Revision=0;
         internal bool Active=>true;
         internal bool HoldsMovement;
+        internal bool WorldContains(Vector2 p)=>p.y>=0&&p.y<Screen.height-32;
         internal bool CanPoint=>Application.isFocused&&!FlightDriver.Pause&&!ReVehiclesBridge.OtherUIBusy;
     }
     bool airbus,ThrottleManaged;
@@ -115,7 +119,7 @@ public sealed partial class RVJet
         var stick=AircraftInput.Grip.Column;
         void Check(bool value,string test){if(!value)throw new Exception(test);}
         var raw=vessel.ctrlState;
-        raw.mainThrottle=.2f;raw.yaw=-.1f;
+        FlightInputHandler.state.mainThrottle=raw.mainThrottle=.2f;raw.yaw=-.1f;
         Input.L=true;
         void Hold(AircraftInput.Grip kind)
         {
@@ -158,6 +162,10 @@ public sealed partial class RVJet
         Check(!grip.Held&&raw.mainThrottle==.2f,"look conflict");
         Hold(throttle);Input.M=true;DragGrip(new Vector2(400,100));Input.M=false;
         Check(!grip.Held&&raw.mainThrottle==.2f,"pan conflict");
+        Hold(throttle);FlightInputHandler.state.mainThrottle=.73f;
+        DragGrip(new Vector2(400,376));
+        Check(!grip.Held&&raw.mainThrottle==.2f&&FlightInputHandler.state.mainThrottle==.73f,"axis moved before first sample");
+        FlightInputHandler.state.mainThrottle=raw.mainThrottle;
         Hold(throttle);DragGrip(new Vector2(400,280));
         Check(Math.Abs(raw.mainThrottle-.7f)<1e-5&&FlightInputHandler.state.mainThrottle==raw.mainThrottle,"stock throttle path");
         Input.L=false;Input.Release=true;

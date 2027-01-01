@@ -14,7 +14,7 @@ From either pilot seat, left-click the wheel grip to toggle or hold the left mou
 
 The handle moves to the selected detent before the wheels complete their travel. On the MAX 9 the green lamps confirm extension. With weight on the wheels, a pull gives a short movement and springs back. Wait for positive climb, close the exterior doors and keep the slides stowed before retracting. A rejected pull does not queue a future retraction.
 
-The stock **Gear** binding (default **G**), cockpit lever and part menu use the same selection. A repeated explicit UP or DOWN command does not reverse travel. A custom action group toggles the gear. If the input is unavailable, check the pilot seat, active vessel, control authority, game pause, tutorial and any input locks. The two images above are Unity previews.
+The stock **Gear** binding (default **G**), cockpit lever and part menu use the same selection. A repeated explicit UP or DOWN command does not reverse travel. A custom action group toggles the gear. If the input is unavailable, check the pilot seat, active vessel, control authority, game pause, cursor position relative to the tutorial and any input locks. The two images above are Unity previews.
 
 ## Start from cold
 
@@ -30,9 +30,9 @@ New aircraft in the SPH start with a takeoff flap position. Loading an existing 
 | 747 | 10 |
 | 757, 767, 777, 787 | 15 |
 | Airbus | CONF 2, with takeoff scheduling on the A321XLR |
-| Concorde | No flaps. Select the 5° nose position separately when staging. |
+| Concorde | No flaps. With the nose selector at UP, a stationary runway start requests 5°. Check the visor and [follow the departure guide](concorde-controls.md#first-departure). |
 
-Check **Fan speed**, **Net thrust** and **Gear load** in the part menu. Select takeoff flaps as appropriate. Release the stock brake indicator and advance thrust. Stay seated to use flight controls. Pull back or press **S** for nose up. On a new, default-fuel MAX 9 at sea level, try flaps 5 and begin rotating at about 81 m/s surface speed. Ease the input as the nose rises. The pitch response softens near the ground envelope and returns progressively after liftoff. This setting belongs to the simulation and varies with mass, wind and aircraft. Retract the gear with **G** after establishing a climb. The default engine stage is an alternative start. It does not run the ground setup.
+Check **Fan speed**, **Net thrust** and **Gear load** in the part menu. Select takeoff flaps as appropriate. Release the stock brake indicator and advance thrust. Stay seated to use flight controls. Pull back or press **S** for nose up. On a new, default-fuel MAX 9 at sea level, try flaps 5 and begin rotating at about 81 m/s surface speed. Ease the input as the nose rises. The pitch response softens near the ground envelope and returns progressively after liftoff. This setting belongs to the simulation and varies with mass, wind and aircraft. Retract the gear with **G** after establishing a climb. The default engine stage preserves the brake and throttle commands. The cold start procedure sets both.
 
 ## Fly from either pilot seat
 

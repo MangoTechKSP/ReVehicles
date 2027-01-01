@@ -60,7 +60,7 @@ public sealed partial class RVJet
             return m&&m.OwnsActiveCommand()?m:null;
         }
     }
-    internal bool GuideCapturesInput=>tutorialVisible;
+    internal bool GuideCapturesInput=>TutorialUnderPointer&&!gearHand.Held&&!grip.Held&&!selector.Held;
     internal bool PanelContains(Vector2 p)=>panel&&window.Contains(p);
     internal bool InCabin=>walk.Active;
     internal bool SetCabinView(bool active)
@@ -69,7 +69,6 @@ public sealed partial class RVJet
         if(active){
             if(!model || !vessel || vessel.packed || !Application.isFocused ||
                FlightDriver.Pause || ReVehiclesBridge.PositionOpen)return false;
-            CloseTutorial();
             panel=false;
             walk.Show(model,0,true);
         }else walk.Close();
@@ -392,10 +391,6 @@ public sealed partial class RVJet
             Mathf.Max(0,p.y-36),210,28),label);
     }
     readonly Vector2[] hintPixels=new Vector2[40];
-    int hintCount,hintRevision;
-    Vector3 hintEye;
-    Quaternion hintRotation;
-    float hintFov,hintTime;
     static void DrawMark(Vector2 pixel,Color tint,int size)
     {
         var old=GUI.color;
@@ -412,26 +407,7 @@ public sealed partial class RVJet
     {
         if(!walk.Hints||!walk.WorldContains(pointer)||PanelContains(pointer)||
            !Airframe.Find(model,out var jet)||!FlightDeckPointer.OnDeck(jet,walk.Eye))return;
-        var cam=walk.ViewCamera;
-        var rot=cam.transform.localRotation;
-        if(hintRevision!=walk.Revision||hintEye!=walk.Eye||rot!=hintRotation||hintFov!=cam.fieldOfView||
-           Time.unscaledTime>=hintTime){
-            hintRevision=walk.Revision;hintEye=walk.Eye;hintRotation=rot;hintFov=cam.fieldOfView;
-            hintCount=0;hintTime=Time.unscaledTime+.18f;
-            var inverse=Quaternion.Inverse(rot);
-            var view=walk.ViewRect;
-            float focal=.5f*view.height/Mathf.Tan(.5f*hintFov*Mathf.Deg2Rad);
-            for(int i=0;i<jet.switches.Count&&hintCount<hintPixels.Length;i++){
-                var control=jet.switches[i];
-                if(jet.a388&&!jet.Exposed388(control))continue;
-                if(!FlightDeckPointer.Project(hintEye,inverse,focal,view.center,control.Center,out var pixel)||
-                    !walk.WorldContains(pixel)||(pixel-pointer).sqrMagnitude>180*180)continue;
-                var ray=walk.LocalRay(pixel);
-                float limit=walk.SightLimit(ray);
-                if(jet.PickDeckDoor(ray,limit,out float leaf))limit=leaf;
-                if(FlightDeckPointer.Pick(jet,ray,ref limit)==i)hintPixels[hintCount++]=pixel;
-            }
-        }
+        int hintCount=walk.Nearby(jet,pointer,Time.unscaledTime,hintPixels);
         for(int i=0;i<hintCount;i++)if(!PanelContains(hintPixels[i]))
             DrawMark(hintPixels[i],new Color(.37f,.84f,1,.88f),4);
     }
@@ -440,7 +416,7 @@ public sealed partial class RVJet
         SyncToolbar();
         if(!OwnsActiveCommand()){CancelPointer();if(tutorialVisible)CloseTutorial();return;}
         DrawTutorial();
-        if(Event.current.type==EventType.Repaint&&walk.CanPoint&&model&&!tutorialVisible){
+        if(Event.current.type==EventType.Repaint&&walk.CanPoint&&model&&!GuideCapturesInput){
             if(Time.unscaledTime<gearNoticeUntil&&!string.IsNullOrEmpty(gearNotice)){
                 float width=Mathf.Min(Screen.width-16,Mathf.Max(230,GUI.skin.box.CalcSize(new GUIContent(gearNotice)).x+32));
                 GUI.Box(new Rect((Screen.width-width)*.5f,Screen.height-83,width,32),gearNotice);
@@ -461,43 +437,9 @@ public sealed partial class RVJet
     }
 
     Jet.Switch gearNode;
-    // A held instrument must survive unrelated IMGUI layout/repaint passes.
-    // Read actual button edges only once, including release outside a control.
-    void StepCockpitPointer()
-    {
-        if(!walk.CanPoint||!model||tutorialVisible){CancelPointer();return;}
-        var p=new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y);
-        pointerPress.Move(walk.Revision,p.x,p.y);
-        if(!walk.WorldContains(p)||PanelContains(p)){CancelPointer();return;}
-        if(gearHand.Held){
-            if(DragGear(p))ClickPanel(gearNode.Center);
-            return;
-        }
-        if(grip.Held){DragGrip(p);return;}
-        if(selector.Held&&DragStandHandle(p))return;
-        if(pointerPress.Due(Time.unscaledTime)&&Input.GetMouseButton(pointerPress.Button)){
-            PointAtCockpit(p,pointerPress.Button,false,true);
-            return;
-        }
-        for(int button=0;button<2;button++){
-            if(Input.GetMouseButtonDown(button))PointAtCockpit(p,button,true);
-            // A slow frame can report both press and release. Do not
-            // strand the captured lever until another unrelated click.
-            if(gearHand.Held){
-                if(Input.GetMouseButtonUp(0)&&DragGear(p))ClickPanel(gearNode.Center);
-                return;
-            }
-            if(grip.Held){if(Input.GetMouseButtonUp(0))DragGrip(p);return;}
-            if(selector.Held&&(!Input.GetMouseButtonUp(0)||DragStandHandle(p)))return;
-            if(Input.GetMouseButtonUp(button)&&pointerPress.Button==button){
-                PointAtCockpit(p,button,false);
-                pointerPress.Cancel();
-            }
-        }
-    }
     void PointAtCockpit(Vector2 p,int button,bool down,bool repeat=false)
     {
-        if(tutorialVisible||PanelContains(p)||!walk.WorldContains(p)||!Airframe.Find(model,out var jet))return;
+        if(GuideCapturesInput||PanelContains(p)||!walk.WorldContains(p)||!Airframe.Find(model,out var jet))return;
         Ray ray=walk.LocalRay(p);
         float best=walk.SightLimit(ray);
         bool Hit(Vector3 center,Vector3 size)
@@ -648,7 +590,7 @@ public sealed partial class RVJet
                 if(button==0&&down&&CanDrag(kind,channel)){
                     var right=walk.ViewCamera.transform.localRotation*Vector3.right;
                     grip.Begin(kind,walk.Seat,walk.Revision,p.x,p.y,Screen.height,
-                        vessel.ctrlState.mainThrottle,right.z);
+                        throttle?FlightInputHandler.state.mainThrottle:vessel.ctrlState.mainThrottle,right.z);
                 }
                 return;
             }

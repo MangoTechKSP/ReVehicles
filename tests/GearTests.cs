@@ -6,7 +6,7 @@ namespace UnityEngine
     static class Time { public static float unscaledTime; }
 }
 
-[Flags] public enum KSPActionGroup { None=0, Gear=1, Custom01=2 }
+[Flags] public enum KSPActionGroup { None=0, Gear=1, Custom01=2,Brakes=4 }
 public enum KSPActionType { Activate, Deactivate, Toggle }
 public struct KSPActionParam {public KSPActionGroup group;public KSPActionType type;}
 class KSPEvent : Attribute { public bool guiActive;public string guiName; }
@@ -17,15 +17,95 @@ sealed class ActionList : System.Collections.Generic.List<BaseAction>
 }
 sealed class GroupState
 {
-    internal bool Down;
+    internal bool Down,Brakes;
+    internal void SetGroup(KSPActionGroup group,bool value){
+        if(group!=KSPActionGroup.Brakes)throw new Exception("unexpected group");Brakes=value;
+    }
     internal bool this[KSPActionGroup group]{
-        get=>Down;
+        get=>group==KSPActionGroup.Brakes?Brakes:Down;
         set{if(group!=KSPActionGroup.Gear)throw new Exception("unexpected action");Down=value;}
     }
 }
 
+sealed class PartResourceLibrary
+{
+    public static readonly PartResourceLibrary Instance=new PartResourceLibrary();
+    public PartResourceLibrary GetDefinition(string n)=>n=="LiquidFuel"?this:null;
+    public int id=>42;
+}
+sealed class Part:MonoBehaviour
+{
+    internal Craft vessel=FlightGlobals.ActiveVessel;
+    internal bool GroundContact,PermanentGroundContact;
+    internal double fuel=100;
+    internal void GetConnectedResourceTotals(int id,out double amount,out double capacity,bool pulling){
+        capacity=100;amount=id==42&&pulling?fuel:0;
+    }
+    internal readonly Hits currentCollisions=new Hits();
+    internal sealed class Hits:System.Collections.Generic.List<Hit>{internal Hit KeyAt(int i)=>this[i];}
+    internal sealed class Hit:MonoBehaviour
+    {
+        internal bool isTrigger;
+        internal int layer=15;
+        internal Hit gameObject=>this;
+        internal Hit attachedRigidbody=>this;
+        internal Part owner;
+        internal T GetComponentInParent<T>()where T:class=>owner as T;
+    }
+}
 public sealed partial class RVJet
 {
+    internal void ManualStart()=>RequestStart();
+    bool PanelContains(Vector2 p)=>p.x>=700;
+    bool DragStandHandle(Vector2 p)=>false;
+    readonly GearNode gearNode=new GearNode();
+    sealed class GearNode { internal int Center=>0; }
+    int clicks;
+    void ClickPanel(int n)=>clicks++;
+    void PointAtCockpit(Vector2 p,int button,bool down,bool repeat=false){
+        if(button==0&&down)GrabGear(p,60);
+    }
+    void CheckRetention()
+    {
+        void Require(bool ok,string what){if(!ok)throw new Exception("retention "+what);}
+        grounded=true;
+        for(int i=0;i<1000;i++)ReportGroundContact();
+        Require(vessel.GroundContacts.Count==1&&part.GroundContact&&vessel.Landed&&vessel.resets==1000,"idle anchor");
+        grounded=false;
+        var ground=new Part.Hit();
+        var external=new Part.Hit{layer=0,owner=new Part{vessel=new Craft()}};
+        part.currentCollisions.Add(ground);
+        part.currentCollisions.Add(external);
+        ReportGroundContact();Gear();
+        Require(!retract&&vessel.Landed,"belly load");
+        part.currentCollisions.Remove(ground);
+        ReportGroundContact();
+        Require(vessel.Landed&&wheelContactReported,"external deck");
+        part.PermanentGroundContact=true;
+        external.owner.vessel=vessel;
+        ReportGroundContact();
+        Require(vessel.Landed&&wheelContactReported,"permanent ground");
+        part.PermanentGroundContact=false;
+        part.currentCollisions.Add(null);
+        part.currentCollisions.Add(new Part.Hit{isTrigger=true});
+        ReportGroundContact();ReportGroundContact();
+        Require(!part.GroundContact&&!vessel.Landed&&vessel.updates==1&&vessel.resets==1001,"clear with unrelated collisions");
+        part.currentCollisions.Clear();
+        Gear();Require(retract,"release weight lock");
+        void Frame(int x,int y,bool down){
+            Input.mousePosition=new Vector2(x,Screen.height-y);
+            Input.Press=Input.L=down;Input.Release=!down;
+            StepCockpitPointer();Input.Press=Input.Release=false;
+        }
+        Frame(500,889,true);Require(!gearHand.Held,"toolbar owns initial press");
+        Frame(500,800,true);Frame(500,889,false);
+        Require(!retract&&clicks==1,"release across toolbar");
+        Frame(710,490,true);Require(!gearHand.Held,"panel owns initial press");
+        Frame(690,500,true);Frame(740,404,false);
+        Require(retract&&clicks==2,"release across window");
+        Gear();
+        Console.WriteLine("PASS idle anchor, contact handoff, gear drag across panel and toolbar");
+    }
     bool contact,retract,gearNeutralC,IsConcorde;
     float gear=1;
     bool OwnsFlightCommand()=>owned;
@@ -41,6 +121,7 @@ public sealed partial class RVJet
             GearAction(new KSPActionParam{group=KSPActionGroup.Gear,type=down?KSPActionType.Activate:KSPActionType.Deactivate});
         }
         walk.Seat=0;walk.Revision=12;
+        CheckRetention();
         SyncGearGroup();
         Require(vessel.ActionGroups.Down,"initial stock indication");
         Time.unscaledTime=2;
@@ -84,6 +165,11 @@ public sealed partial class RVJet
             Require(!Release(500,280)&&!retract&&!gearHand.Held,"interruption");
             deny(false);
         }
+        tutorialVisible=true;guideHover=false;
+        Grab();Require(Release(500,292)&&retract,"tutorial outside window");
+        guideHover=true;
+        Grab();Require(!gearHand.Held,"tutorial inside window");
+        tutorialVisible=false;Gear();
         Grab();CancelPointer();Require(!Release(500,290)&&!retract,"cancel");
         Grab();Stock(false);Require(!Release(500,370)&&retract,"stock preemption");Gear();
         Grab();Edge(false);Input.L=false;Require(!DragGear(new Vector2(500,300))&&!gearHand.Held&&!retract,"lost edge");

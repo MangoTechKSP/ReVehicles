@@ -47,6 +47,77 @@ internal sealed class CabinView
     internal Ray LocalRay(Vector2 pixel)=>FlightDeckPointer.LocalRay(camera.transform.localPosition,
         camera.transform.localRotation,camera.fieldOfView,ViewRect,pixel);
 
+    // Cache projections separately from cursor selection. A fast pointer
+    // move must discard old markers immediately. Recheck occlusion in
+    // small batches, nearest first, even over a dense overhead panel.
+    internal const int HintBudget=12;
+    internal int HintRays { get; private set; }
+    struct HelpPoint
+    {
+        internal Vector2 pixel;
+        internal int index;
+        internal sbyte visibility;
+        internal float distance;
+    }
+    readonly FlightDeckPointer.Targets hintTargets=new FlightDeckPointer.Targets();
+    HelpPoint[] projected=System.Array.Empty<HelpPoint>();
+    readonly int[] nearest=new int[HintBudget];
+    Rect hintView;
+    int hintRevision=-1,projectedCount;
+    Vector3 hintEye;
+    Quaternion hintRotation;
+    float hintFov,hintTime;
+    internal int Nearby(Jet jet,Vector2 pointer,float now,Vector2[] pixels)
+    {
+        var rot=camera.transform.localRotation;
+        var view=ViewRect;
+        if(hintRevision!=Revision||hintEye!=eye||rot!=hintRotation||hintView!=view||
+           hintFov!=camera.fieldOfView||now>=hintTime){
+            hintRevision=Revision;hintEye=eye;hintRotation=rot;hintView=view;
+            hintFov=camera.fieldOfView;hintTime=now+.18f;
+            var inverse=Quaternion.Inverse(rot);
+            float focal=.5f*view.height/Mathf.Tan(.5f*hintFov*Mathf.Deg2Rad);
+            projectedCount=0;
+            hintTargets.Read(jet);
+            if(projected.Length<hintTargets.Count)projected=new HelpPoint[hintTargets.Count];
+            for(int i=0;i<hintTargets.Count;i++){
+                var t=hintTargets.controls[i];
+                if(FlightDeckPointer.Project(eye,inverse,focal,view.center,t.box.center,out var p)&&
+                    view.Contains(p)&&p.y<view.yMax-BarHeight)
+                    projected[projectedCount++]=new HelpPoint{pixel=p,index=t.index};
+            }
+        }
+        int shown=0,pending=0;
+        HintRays=0;
+        for(int i=0;i<projectedCount&&shown<pixels.Length;i++){
+            var point=projected[i];
+            if(point.visibility<0)continue;
+            float distance=(point.pixel-pointer).sqrMagnitude;
+            if(distance>180*180)continue;
+            if(point.visibility>0){pixels[shown++]=point.pixel;continue;}
+            int k=pending;
+            if(k==HintBudget&&distance>=projected[nearest[k-1]].distance)continue;
+            projected[i].distance=distance;
+            if(k==HintBudget)k--;else pending++;
+            while(k>0&&distance<projected[nearest[k-1]].distance){
+                nearest[k]=nearest[k-1];k--;
+            }
+            nearest[k]=i;
+        }
+        for(int k=0;k<pending&&shown<pixels.Length;k++){
+            int i=nearest[k];
+            var point=projected[i];
+            Ray ray=FlightDeckPointer.LocalRay(eye,rot,hintFov,view,point.pixel);
+            float limit=SightLimit(ray);
+            if(jet.PickDeckDoor(ray,limit,out float leaf))limit=leaf;
+            bool visible=hintTargets.Pick(ray,ref limit)==point.index;
+            HintRays++;
+            projected[i].visibility=(sbyte)(visible?1:-1);
+            if(visible)pixels[shown++]=point.pixel;
+        }
+        return shown;
+    }
+
     internal float SightLimit(Ray ray)
     {
         float distance=2.45f;
@@ -549,6 +620,7 @@ internal sealed class CabinView
                 aim+=sw.Center;count++;
             }
             if(count==0)return;
+            eye=DeckStation.Eye(aircraft,Seat);
             Vector3 d=aim/count-eye;
             heading=Mathf.Atan2(d.x,d.z)*Mathf.Rad2Deg;
             elevation=-Mathf.Asin(Mathf.Clamp(d.normalized.y,-1,1))*Mathf.Rad2Deg;

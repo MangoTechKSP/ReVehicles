@@ -459,12 +459,12 @@ internal static class JetModel
             Requested=true;
             return true;
         }
-        internal float Step(bool permitted,float speed,float throttle,float spool,float dt)
+        internal float Step(bool permitted,float speed,float throttle,float spool,float dt,float idle=.18f)
         {
             if(Requested&&(!permitted||!(speed>12&&speed<float.PositiveInfinity&&throttle>=0&&throttle<=.03f)))Cancel();
             bool deploy=Requested&&(Extension>0||spool<=.30f);
             Extension=Approach(Extension,deploy?1:0,dt,1.4f);
-            if(Recovering&&Extension==0&&spool<=.20f)Recovering=false;
+            if(Recovering&&Extension==0&&spool<=idle+.02f)Recovering=false;
             Power=Requested&&Extension>=1?.80f*Math.Min(1,(speed-12)/19):0;
             return Active?Power:throttle;
         }

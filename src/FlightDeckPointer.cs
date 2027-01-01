@@ -22,35 +22,72 @@ internal static class FlightDeckPointer
         (!jet.jumbo||eye.y>2.26f)&&eye.z>jet.passage.Wall;
     internal static int Pick(Jet jet,Ray ray,ref float limit)
     {
-        // Several knobs have overlapping pick volumes. Find the first panel
-        // surface before using screen distance to break ties on that panel.
-        // A deeper panel or an intervening wall can never win on aim alone.
-        float front=limit;
-        for(int i=0;i<jet.switches.Count;i++){
-            var sw=jet.switches[i];
-            if(jet.a388&&!jet.Exposed388(sw))continue;
-            if(new Bounds(sw.Center,sw.half*2).IntersectRay(ray,out float d)&&d>=0&&d<front)
-                front=d;
-        }
-        if(front>=limit)return -1;
-        int result=-1;
-        float score=float.PositiveInfinity,hit=limit;
-        for(int i=0;i<jet.switches.Count;i++){
-            var sw=jet.switches[i];
-            if(jet.a388&&!jet.Exposed388(sw))continue;
-            Vector3 center=sw.Center;
-            if(!new Bounds(center,sw.half*2).IntersectRay(ray,out float d)
-                ||d<0||d>=limit||d>front+.105f)continue;
-            Vector3 v=center-ray.origin;
-            float z=Vector3.Dot(v,ray.direction);
-            if(z<=0)continue;
-            float error=Vector3.Cross(v,ray.direction).sqrMagnitude/(z*z);
-            if(error>score||(error==score&&d>=hit))continue;
-            score=error;hit=d;result=i;
-        }
-        limit=hit;
-        return result;
+        // Clicks always see the current transforms, even between repaints.
+        jet.pointerTargets.Read(jet);
+        return jet.pointerTargets.Pick(ray,ref limit);
     }
+
+    // Snapshot the moving control volumes once per set of visibility rays.
+    // Only the handful of intersected boxes need a second pass for ties.
+    internal sealed class Targets
+    {
+        internal struct Target
+        {
+            internal Bounds box;
+            internal int index;
+        }
+        struct Hit
+        {
+            internal int index;
+            internal float depth;
+            internal Vector3 center;
+        }
+        internal Target[] controls=System.Array.Empty<Target>();
+        Hit[] hits=System.Array.Empty<Hit>();
+        internal int Count { get; private set; }
+
+        internal void Read(Jet jet)
+        {
+            int n=jet.switches.Count;
+            if(controls.Length<n){controls=new Target[n];hits=new Hit[n];}
+            Count=0;
+            for(int i=0;i<n;i++){
+                var sw=jet.switches[i];
+                if(jet.a388&&!jet.Exposed388(sw))continue;
+                controls[Count++]=new Target{index=i,box=new Bounds(sw.Center,sw.half*2)};
+            }
+        }
+        internal int Pick(Ray ray,ref float limit)
+        {
+            float front=limit;
+            int count=0;
+            for(int i=0;i<Count;i++){
+                var t=controls[i];
+                if(!t.box.IntersectRay(ray,out float d)||d<0||d>=limit||d>front+.105f)continue;
+                if(d<front)front=d;
+                hits[count++]=new Hit{index=t.index,depth=d,center=t.box.center};
+            }
+            int result=-1;
+            float score=float.PositiveInfinity,hit=limit;
+            for(int i=0;i<count;i++){
+                var t=hits[i];
+                if(t.depth>front+.105f)continue;
+                Vector3 v=t.center-ray.origin;
+                float z=Vector3.Dot(v,ray.direction);
+                if(z<=0)continue;
+                float error=Vector3.Cross(v,ray.direction).sqrMagnitude/(z*z);
+                if(error>score||(error==score&&t.depth>=hit))continue;
+                score=error;hit=t.depth;result=t.index;
+            }
+            limit=hit;
+            return result;
+        }
+    }
+}
+
+internal sealed partial class Jet
+{
+    internal readonly FlightDeckPointer.Targets pointerTargets=new FlightDeckPointer.Targets();
 }
 
 // Studio and the flight controller use the same eye point and default sight line.
