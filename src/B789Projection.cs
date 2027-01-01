@@ -357,7 +357,7 @@ internal sealed partial class Jet
     }
 
     Projector789[] optics789;
-    internal bool DirectorRequested789=>optics789!=null&&(optics789[0].Director||optics789[1].Director);
+    internal bool DirectorRequested789=>b777?station777!=null&&(station777.Fd[0]||station777.Fd[1]):optics789!=null&&(optics789[0].Director||optics789[1].Director);
     internal Vector2 Marker789(int seat)=>optics789[seat].Marker;
     internal bool Limit789(int seat)=>optics789[seat].Limited;
     internal bool Visible789(int seat)=>optics789[seat].Visible;
@@ -387,6 +387,11 @@ internal sealed partial class Jet
     }
     internal void ShowHud789(Vector3 position,HudSample sample,float dt,bool force=false)
     {
+        if(b777){
+            if(station777!=null&&sample.Command&&!telemetry789.Command)station777.Fd[0]=station777.Fd[1]=true;
+            telemetry789=sample;
+            return;
+        }
         if(optics789==null)return;
         if(sample.Command&&!telemetry789.Command)
             optics789[0].Director=optics789[1].Director=true;

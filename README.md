@@ -4,6 +4,8 @@
 
 **[Download an install ZIP from Releases](https://github.com/MangoTechKSP/ReVehicles/releases)**. Choose the attached `ReVehicles-*.zip`. Extract it beside `KSP_x64.exe` to merge `GameData`. If you are already in `GameData`, copy only the `ReVehicles` folder. GitHub's automatic source archives do not contain the built plugin.
 
+**Editor hotfix for all 32 aircraft**  Select an airliner under Pods and place it first. Right-click the aircraft and select **Toggle cargo loading view** to expose two stack nodes. Snap a payload's bottom node to a pad, then right-click a pad or the small centre block to restore the aircraft. Check clearance, gross mass and centre of mass. The temporary pads have no flight role. Gate placement still requires a single-part craft.
+
 Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W, Airbus A320-214, Boeing 737-700, Airbus A319-112, Boeing 737-900ERW, Airbus A321-231, Boeing 737-300, Boeing 737-400, Boeing 737-500, Boeing 737-600, Boeing 737-200 Advanced, Airbus A318-112, Airbus A319neo (A319-151N), Airbus A321XLR (A321-253NY), Boeing 747-400, Boeing 747-8 Intercontinental, Boeing 757-200, Boeing 757-300, Boeing 767-300ER, Boeing 767-200ER, Boeing 777-300ER, Boeing 777-200ER, Boeing 787-9, Boeing 787-8, Boeing 787-10, Airbus A330-300, Concorde and Airbus A380-841.
 
 **Engineering preview.** No in-game qualification yet. Do not rely on these builds for a career save. See [flight readiness](docs/validation.md) and the [fleet plan](docs/fleet.md).
@@ -72,7 +74,7 @@ All three Dreamliners have independent head-up displays with moving combiners, p
 
 ![Boeing 777-200ER in Unity](Pics/777-200ER-apron.png)
 
-[Flight deck](Pics/777-200ER-deck.png) · [Polaris](Pics/777-200ER-business.png) · [Premium Plus](Pics/777-200ER-premium.png) · [Economy cabin](Pics/777-200ER-economy.png) · [PW4090 intake](Pics/777-200ER-pw4090.png) · [Aircraft guide](docs/777-200ER.md)
+[Flight deck](Pics/777-200ER-deck.png) · [Cockpit controls](docs/777-flight-deck.md) · [Polaris](Pics/777-200ER-business.png) · [Premium Plus](Pics/777-200ER-premium.png) · [Economy cabin](Pics/777-200ER-economy.png) · [PW4090 intake](Pics/777-200ER-pw4090.png) · [Aircraft guide](docs/777-200ER.md)
 
 The 777-200ER has a 60.93 m wing, PW4090 engines and 276 passenger places in the Polaris retrofit. Eight exterior doors have independent slide servicing. The cockpit displays engine pressure ratio for the two Pratt & Whitney engines.
 
@@ -80,7 +82,7 @@ The 777-200ER has a 60.93 m wing, PW4090 engines and 276 passenger places in the
 
 ![Boeing 777-300ER in Unity](Pics/777-300ER-apron.png)
 
-[Flight deck](Pics/777-300ER-deck.png) · [Business suites](Pics/777-300ER-business.png) · [Economy cabin](Pics/777-300ER-economy.png) · [GE90 intake](Pics/777-300ER-ge90.png) · [Main gear](Pics/777-300ER-truck.png) · [Aircraft guide](docs/777-300ER.md)
+[Flight deck](Pics/777-300ER-deck.png) · [Cockpit controls](docs/777-flight-deck.md) · [Business suites](Pics/777-300ER-business.png) · [Economy cabin](Pics/777-300ER-economy.png) · [GE90 intake](Pics/777-300ER-ge90.png) · [Main gear](Pics/777-300ER-truck.png) · [Aircraft guide](docs/777-300ER.md)
 
 The 777-300ER uses GE90-115B engines, raked wingtips and six-wheel main trucks with steerable aft axles. The 212-seat cabin has a pair of aisles, sliding privacy panels, and ten exits with independently serviced slides.
 
@@ -320,7 +322,7 @@ Choose **737 MAX 8** in the SPH for the standard short-body model with two overw
 
 [Profile](Pics/A320neo-profile.png) | [Flight deck](Pics/A320neo-deck.png) | [Captain](Pics/A320neo-captain.png) | [Sidestick](Pics/A320neo-sidestick.png) | [Nose gear](Pics/A320neo-gear.png) | [Main gear](Pics/A320neo-main-gear.png) | [FCU](Pics/A320neo-fcu.png) | [Overhead](Pics/A320neo-overhead.png) | [Pedestal](Pics/A320neo-pedestal.png) | [Cabin](Pics/A320neo-cabin.png) | [LEAP-1A](Pics/A320neo-engine.png)
 
-The A320-251N has a separate part, a dedicated nose and flight deck, two independent sidesticks, a six-display layout, 29 rows of six seats and two crew positions. The optional adapters, view controls, native crew appearance path and 12 paint choices are shared. Select **A320neo** in the SPH, place it alone as the root and assign a pilot. Use the aircraft tutorial from the toolbar for the selected type.
+The A320-251N has a separate part, a dedicated nose and flight deck, two independent sidesticks, a six-display layout, 29 rows of six seats and two crew positions. The optional adapters, view controls, native crew appearance path and 12 paint choices are shared. Select **A320neo** in the SPH, place it as the root and assign a pilot. Use the aircraft tutorial from the toolbar for the selected type.
 
 - **Flight deck.** Select Captain or First officer to see that pilot's stick respond. AP1 selects the common hold controller. The red takeover button or DISC disconnects it. The controller is a simplified KSP simulation. It does not implement certified Airbus flight laws, managed FMS routing or autoland.
 - **Cabin.** The camera follows the floor through the forward galley. Use Q/E to fine-tune the view. Use 1L, 4L, 1R and 4R to operate the service doors. The overwing exits and lower cargo doors are visual details.
@@ -384,7 +386,7 @@ GameData/
             ReVehicles.dll
 ```
 
-Extract it into the **KSP installation root** beside KSP_x64.exe and merge the GameData directories. If you already opened your GameData directory, copy only the ReVehicles folder from inside the archive's GameData directory. Verify `GameData/ReVehicles/Plugins/ReVehicles.dll`. GitHub's automatic source archives are for developers. The part references a stock structural model during loading. The controller replaces its visuals and colliders at startup. The editor icon may show the stock model. Place one aircraft alone as the root in the SPH. Assign a qualified pilot. Zero minimum crew allows placement, but an uncrewed command source may lack CommNet control. Verify runway placement and command authority before engine start. Open **Flight deck** in the part menu. Use the panel for engines, high lift, speed brakes, doors and COM1. Gear is mapped to G. A tower provider can implement IRVTower.Transmit and call RVJet.Receive on the game thread.
+Extract it into the **KSP installation root** beside KSP_x64.exe and merge the GameData directories. If you already opened your GameData directory, copy only the ReVehicles folder from inside the archive's GameData directory. Verify `GameData/ReVehicles/Plugins/ReVehicles.dll`. GitHub's automatic source archives are for developers. The part loads its own airliner mesh before the controller installs the detailed aircraft. Place the aircraft first in the SPH. Assign a qualified pilot. Zero minimum crew allows placement, but an uncrewed command source may lack CommNet control. Verify runway placement and command authority before engine start. Open **Flight deck** in the part menu. Use the panel for engines, high lift, speed brakes, doors and COM1. Gear is mapped to G. A tower provider can implement IRVTower.Transmit and call RVJet.Receive on the game thread.
 
 ### Aircraft controls
 

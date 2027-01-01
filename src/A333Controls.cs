@@ -3,7 +3,7 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
-    internal sealed class Controls333 : AirbusFlightEntry
+    internal sealed class Controls333 : FlightEntry
     {
         internal readonly bool[] Terrain=new bool[2],Metric=new bool[2],Track=new bool[2];
         internal int Ap=1,Rate,Extra,Accepted,Active;
@@ -144,7 +144,7 @@ internal sealed partial class Jet
             void Key(float x,float y,float w,string label,int id,float height=.019f)=>
                 Keycap388(P(x,y,.025f),w,height,label,Command.Key333,n+id,KeyTilt333);
             for(int k=0;k<5;k++)
-                Key(-.078f+k*.039f,.023f,.035f,AirbusFlightEntry.Shortcuts[k],40+k);
+                Key(-.078f+k*.039f,.023f,.035f,FlightEntry.Shortcuts[k],40+k);
             for(int i=0;i<26;i++)
                 Key(.0005f+(i%5)*.0215f,-.005f-(i/5)*.027f,.0175f,((char)('A'+i)).ToString(),i);
             for(int i=0;i<12;i++){
@@ -324,7 +324,7 @@ internal sealed partial class Jet
             Navigation333(seat,x,heading,selected,ap,speed);
             string[] active={gs.ToString(),selected.ToString("000"),target.ToString()};
             int b=seat*344,c=705+seat*242;
-            Word(b+103,520,AirbusFlightEntry.Shortcuts[cfg.Page],Cw,3);
+            Word(b+103,520,FlightEntry.Shortcuts[cfg.Page],Cw,3);
             for(int k=0;k<3;k++){
                 int h=497-k*37;
                 bool edit=cfg.Page==0||cfg.Page==4;
@@ -337,7 +337,7 @@ internal sealed partial class Jet
                     value=(k==0?speed:k==1?rate:altitude).ToString();
                 }else{
                     label=k==0?"TRUE HDG":k==1?"BARO":"RANGE NM";
-                    value=k==0?(Mathf.RoundToInt(heading)%360).ToString("000"):k==1?pressure:AirbusFlightEntry.Ranges[cfg.Range].ToString();
+                    value=k==0?(Mathf.RoundToInt(heading)%360).ToString("000"):k==1?pressure:FlightEntry.Ranges[cfg.Range].ToString();
                 }
                 Word(b+14,h-7,(edit&&k==cfg.Field?"- ":"  ")+label,Cw,2);
                 Word(b+171,h-10,value==""?"----":value,edit?Cc:Cg,3);
@@ -393,7 +393,7 @@ internal sealed partial class Jet
         var p=box.Pilot[seat];
         bool arc=p.Mode==1,plan=p.Mode==2;
         float up=plan?0:box.Track[seat]&&box.ValidTrack?box.Course:heading;
-        float range=AirbusFlightEntry.Ranges[p.Range],radius=arc?149:85;
+        float range=FlightEntry.Ranges[p.Range],radius=arc?149:85;
         int cx=x+160,cy=arc?43:114;
         Fill(x,0,320,240,Cb);
         Vector2 At(float direction,float r){

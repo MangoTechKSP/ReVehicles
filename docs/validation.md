@@ -1,5 +1,29 @@
 # Flight readiness
 
+## 0.1.2-alpha.3 - Editor hotfix and Boeing 777 flight decks
+
+The Unity 2019 catalogue export records the [parked bounds](editor-dimensions.csv) of all 32 aircraft in metres. Span, length and height include small visible fittings. The proxy columns describe the raw distant shells before alignment. The exporter maps aircraft coordinates to part coordinates as (x, z minus the centre station, -y). One Unity unit represents one metre. Each catalogue mesh uses one renderer, one material and a launch-time placeholder collider. The controller switches to the detailed model and compound hull at startup.
+
+Run `python tests/EditorModels.py` to check the binary models, palette references, attachment flags, forward and aft node offsets and agreement with the measured geometry. To regenerate, set RV_EXPORT_EDITOR_MODELS=1 and RV_PREVIEW_OUTPUT to a temporary folder, then run tools/Preview.ps1 -GeometryFleet. Copy the generated .mu files and RVPalette.png to GameData/ReVehicles/Models and measurements.csv to docs/editor-dimensions.csv.
+
+Open checks in KSP 1.12.5 include picking the icon in an empty SPH, root placement, opening the loading view, snapping a payload to each pad, restoring the aircraft, saving, reloading and launching with a shifted centre of mass. Check VAB rotation and surface placement too. The nodes are gameplay mounting points. The loading view temporarily hides the aircraft and its collision boxes. No moving freight doors or payload shielding are implied. Keep loads within the fuselage, as overlap is allowed. The gate adapter still requires a single part. Verify clearance, FAR and ReAtmo in a separate test save.
+
+
+The 777-300ER and 777-200ER were built and rendered separately in Unity 2019.4.18. The studio supplies telemetry and uses the runtime meshes and display code. No local KSP session was started.
+
+| Check | 777-300ER | 777-200ER |
+| --- | ---: | ---: |
+| Cockpit entries reachable by test rays | 291 | 291 |
+| Upper display sight lines from the two pilot seats | 18 | 18 |
+| Passenger screens | 212 | 276 |
+| Opening bins | 118 | 112 |
+| Exit slides | 10 | 8 |
+
+- Tested flight ID entry, isolated scratchpads, an MCP transfer and a VHF entry. Checked the strobe lever between detents. Examined normal power and an isolated right bus. The hit test compares input boxes. The separate sight line test checks opaque triangles at selected points on the PFD, navigation and engine displays.
+- Model tests cover the battery, external supply, partial APU startup, loss of fuel, generator transfer, open bus ties, local station availability, feed pump redundancy, crossfeed, anti-ice load, cabin pressure and the lamp test timer.
+- The aircraft studies check cabin bounds, wing and gear poses, cabin access, cockpit door travel and slides. The geometry sweep covers 32 aircraft. The 787 shares display and flight director logic with the 777 and was checked separately for HUD regression.
+- This is an offline preview. The cockpit textures refresh at 5 Hz during normal use, with immediate redraw requests for control changes. Frame rate, load time, in-game click behaviour and live add-on interoperability still need KSP flight testing.
+
 ## 0.1.2-alpha.2 - A330-300 cockpit
 
 Unity 2019.4.18 built the production meshes and displays using injected flight data. The A330 study exercised the following paths.

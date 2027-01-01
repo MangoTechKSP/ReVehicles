@@ -89,6 +89,16 @@ out=root/('ReVehicles-'+version+'.zip')
 # plugin, while development docs and the changelog stay on the release page.
 files={f.relative_to(root).as_posix():f for f in [part for part,_,_ in parts]+[dll]}
 files['GameData/ReVehicles/LICENSE']=root/'LICENSE'
+models=cfg.parent.parent/'Models'
+catalogue={models/'RVPalette.png'}
+for part,_,_ in parts:
+    config=part.read_text()
+    name=re.findall(r'^\s*model = ReVehicles/Models/(\w+)\s*$',config,re.M)
+    assert len(name)==1 and 'attachRules = 1,1,1,1,1,1,1,1' in config,part
+    assert all(config.count(node+' = ')==1 for node in ('node_stack_cargoFwd','node_stack_cargoAft','node_attach')),part
+    catalogue.add(models/(name[0]+'.mu'))
+assert len(catalogue)==len(parts)+1 and set(models.iterdir())==catalogue
+files.update({p.relative_to(root).as_posix():p for p in catalogue})
 
 def validate_archive(archive):
     with zipfile.ZipFile(archive) as z:

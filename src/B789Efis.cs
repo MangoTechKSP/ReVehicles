@@ -152,7 +152,8 @@ internal sealed partial class Jet
     {
         for(int seat=0;seat<2;seat++){
             int x=seat==0?640:1280,y=seat*960;
-            var cfg=controls789[seat];var hud=optics789[seat];
+            var cfg=controls789[seat];var hud=dreamliner?optics789[seat]:null;
+            bool fd=dreamliner?hud.Director:station777.Fd[seat];
             Fill(x,0,320,240,Cb);
             Fill(x,214,320,25,0x233041);
             for(int k=0;k<3;k++){
@@ -165,7 +166,7 @@ internal sealed partial class Jet
             Fill(lamp,254,42,8,0x111915);
             Fill(lamp+(cfg.Page==0?22:1),255,19,6,0x56f547);
             Fill(1280+seat*110,254,108,25,0x182326);
-            Word(1291+seat*110,260,hud.Director?ap||telemetry789.ManualCue?"FD ON":"FD ARM":"FD OFF",hud.Director?Cg:Cw,2);
+            Word(1291+seat*110,260,fd?ap||telemetry789.ManualCue?"FD ON":"FD ARM":"FD OFF",fd?Cg:Cw,2);
             string pressure=cfg.Std?"STD":cfg.Inches?(cfg.Pressure*.02952998f).ToString("0.00",System.Globalization.CultureInfo.InvariantCulture)+" IN":cfg.Pressure+" HPA";
             Word(y+237,59,pressure,Cg,1);
             int corrected=Mathf.RoundToInt(Baro789(seat,ft));
@@ -182,7 +183,7 @@ internal sealed partial class Jet
                 switch(cfg.Page){
                     case 1:
                         Row("GEAR",indicatedGear>.99f?"DOWN":indicatedGear<.01f?"UP":"TRANSIT");
-                        Row("FLAPS",Boeing789.Flaps[Mathf.Clamp(Mathf.RoundToInt(indicatedFlaps*9),0,9)].ToString());
+                        Row("FLAPS",b777?Boeing777.Flaps[Mathf.Clamp(Mathf.RoundToInt(indicatedFlaps*6),0,6)].ToString():Boeing789.Flaps[Mathf.Clamp(Mathf.RoundToInt(indicatedFlaps*9),0,9)].ToString());
                         Row("SPEED BRAKE",indicatedSpoilers>.01f?"EXTENDED":"STOWED");
                         Row("AUTOPILOT",ap?"CMD":"OFF");Row("CABIN",lampsOn?"LIGHTS ON":"DARK");break;
                     case 2:
@@ -193,7 +194,12 @@ internal sealed partial class Jet
                         Row("VHF",(frequency/1000f).ToString("0.000",System.Globalization.CultureInfo.InvariantCulture));
                         Row("ATC","PEDESTAL TX",Cc);break;
                     case 4:
-                        Row("AIRCRAFT",JetModel.Title(type));Row("ENGINE","GENX-1B");Row("HUD",hud.Up?"STOWED":"DOWN");
+                        Row("AIRCRAFT",JetModel.Title(type));
+                        if(b777){
+                            Row("ENGINE",short777?"PW4090":"GE90-115B");
+                            Row("FLIGHT",station777.Route[0]);Row("FROM",station777.Route[1]);Row("TO",station777.Route[2]);break;
+                        }
+                        Row("ENGINE","GENX-1B");Row("HUD",hud.Up?"STOWED":"DOWN");
                         Row("BRIGHTNESS",(hud.Manual?"MAN ":"AUTO ")+hud.Bright);
                         Row("FORMAT",hud.Declutter?"DECLUTTER":"FULL");break;
                     case 5:
@@ -212,7 +218,9 @@ internal sealed partial class Jet
                         Row("LEFT",Mathf.RoundToInt(FuelFlow757[0]).ToString());
                         Row("RIGHT",Mathf.RoundToInt(FuelFlow757[1]).ToString());
                         Row("TOTAL",Mathf.RoundToInt(FuelFlow757[0]+FuelFlow757[1]).ToString());break;
-                    case 7:Row("ENTRY DOORS",EntryOpen789?"OPEN":"CLOSED",EntryOpen789?Ca:Cg);break;
+                    case 7:
+                        bool open=b777?EntryOpen77w:EntryOpen789;
+                        Row("ENTRY DOORS",open?"OPEN":"CLOSED",open?Ca:Cg);break;
                     case 8:
                         Row("AFDS",ap?"CMD":"OFF");
                         if(ap){
@@ -247,7 +255,7 @@ internal sealed partial class Jet
             Vector(Point(axis+2.62f,8),Point(axis-2.62f,8),Cw);
             if(cfg.Tracks)
                 Vector(Point(axis,0),Point(axis+drift*Mathf.Deg2Rad,radius*Mathf.Min(1,kt/30f/ranges789[cfg.Range])),Cg);
-            if(ap||telemetry789.ManualCue&&hud.Director){
+            if(ap||telemetry789.ManualCue&&fd){
                 float target=Mathf.DeltaAngle(refHdg,telemetry789.SelHdg)*Mathf.Deg2Rad;
                 if(full||Mathf.Abs(target)<1.22f)Vector(Point(target,12),Point(target,radius),Cm);
             }

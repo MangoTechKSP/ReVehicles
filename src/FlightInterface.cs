@@ -80,7 +80,7 @@ public sealed partial class RVJet
     {
         if(!walk.Active)return;
         var camera=walk.ViewCamera.transform;
-        if(j.dreamliner){
+        if(j.dreamliner||j.b777){
             Vector3 velocity=vessel.srf_velocity;
             Vector3 localUp=vessel.upAxis;
             var forward=Vector3.ProjectOnPlane(model.forward,localUp);
@@ -138,6 +138,7 @@ public sealed partial class RVJet
     public void ToggleBeacon()=>redBeacon=!redBeacon;
     void Act(Jet.Command action,int sign,int channel=0)
     {
+        if(Is777&&Airframe.Find(model,out var triple)&&Act777(triple,action,sign,channel))return;
         if(Is333&&Airframe.Find(model,out var wide)&&Act333(wide,action,sign,channel))return;
         if(Is388&&Airframe.Find(model,out var superjumbo)&&Act388(superjumbo,action,sign,channel))return;
         switch(action){
@@ -198,7 +199,7 @@ public sealed partial class RVJet
             case Jet.Command.Panel:Panel();break;
             case Jet.Command.Gear:Gear();break;
             case Jet.Command.Efis789Key:case Jet.Command.Efis789Dial:
-                if(Is787&&Airframe.Find(model,out var efisJet))efisJet.Select789(channel,sign);
+                if((Is787||Is777)&&Airframe.Find(model,out var efisJet))efisJet.Select789(channel,sign);
                 break;
             case Jet.Command.HudDim789:case Jet.Command.HudManual789:case Jet.Command.HudSimple789:case Jet.Command.HudDirector789:
                 if(Is787&&Airframe.Find(model,out var hudJet))hudJet.AdjustHud789(action,channel,sign);
@@ -687,7 +688,7 @@ public sealed partial class RVJet
         }
         if(label==null){pressedButton=-1;return;}
         int channel=target>=0&&target<jet.switches.Count?jet.switches[target].channel:0;
-        bool dial=action==Jet.Command.Dial333||action==Jet.Command.Efis789Dial||action==Jet.Command.HudDim789||action==Jet.Command.Rotary388||action==Jet.Command.Neo19EcamTransfer||action==Jet.Command.OriginalBugL||action==Jet.Command.OriginalBugR||
+        bool dial=action==Jet.Command.Dial777||action==Jet.Command.Dial333||action==Jet.Command.Efis789Dial||action==Jet.Command.HudDim789||action==Jet.Command.Rotary388||action==Jet.Command.Neo19EcamTransfer||action==Jet.Command.OriginalBugL||action==Jet.Command.OriginalBugR||
             action==Jet.Command.SixCardL||action==Jet.Command.SixCardR||
             action==Jet.Command.SixMainL||action==Jet.Command.SixMainR||
             action==Jet.Command.SixLowerL||action==Jet.Command.SixLowerR||
@@ -706,7 +707,7 @@ public sealed partial class RVJet
             if(seat>=2)label+="  /  "+JetModel.SeatLabel(aircraft,seat);
             else if(dial)label+="   L +   R -";
             else if(action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
-                label+=AutopilotOn||ManualCue789?"   L +   R -":Is787?"   Engage A/P or F/D":"   Engage CMD first";
+                label+=AutopilotOn||ManualCue789?"   L +   R -":Is787||Is777?"   Engage A/P or F/D":"   Engage CMD first";
             GUI.Box(new Rect(Mathf.Clamp(p.x+15,0,Mathf.Max(0,Screen.width-283)),Mathf.Max(0,p.y-33),280,28),label);
         }else if(e.button==0||e.button==1){
             // RMB drag looks around. Only a matching press/release adjusts a dial.

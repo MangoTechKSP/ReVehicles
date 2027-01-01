@@ -4,6 +4,50 @@ using UnityEngine;
 
 public static partial class Studio
 {
+    static void CheckDeck777(Jet jet,Vector3 shift,string name)
+    {
+        var controls=jet.station777;
+        int Key(int k,int seat=0){
+            int code=controls.Key(k+seat*128,true,out int val);
+            return code*1000000+val;
+        }
+        int[] route={17,21,33,33,33};
+        foreach(int key in route)Key(key);
+        if(controls.Pilot[1].Input!="")throw new Exception(name+" CDU cross-talk");
+        Key(controls.Line(0));
+        if(controls.Route[0]!="RV777")throw new Exception(name+" CDU flight");
+        controls.Line(22);
+        Key(28,1);Key(31,1);Key(26,1);
+        if(Key(38,1)!=2000250)throw new Exception(name+" MCP entry");
+        foreach(int k in new[]{0,1,10,8,10,10})Key(64+k);
+        if(Key(75)!=1120900)throw new Exception(name+" radio transfer");
+        var eyes=new[]{new Vector3(-.704f,1.033f,Boeing777Seats.PilotZ)+shift,
+            new Vector3(.704f,1.033f,Boeing777Seats.PilotZ)+shift,
+            new Vector3(0,1.05f,32.310f)+shift,new Vector3(0,1.05f,32.990f)+shift};
+        int found=0;
+        foreach(var item in jet.switches){
+            bool success=false;
+            foreach(var eye in eyes){
+                if(success)break;
+                for(int x=-1;x<=1&&!success;x++)
+                for(int y=-1;y<=1&&!success;y++)
+                for(int z=-1;z<=1&&!success;z++){
+                    var p=item.Center+Vector3.Scale(item.half,new Vector3(x,y,z))*.79f;
+                    var ray=new Ray(eye,p-eye);float best=2.4f;
+                    foreach(var test in jet.switches){
+                        if(new Bounds(test.Center,test.half*2).IntersectRay(ray,out float d)&&d>=0&&d<best){
+                            best=d;success=item.Center==test.Center&&item.channel==test.channel&&item.action==test.action;
+                        }
+                    }
+                }
+            }
+            if(!success)throw new Exception(name+" unreachable "+item.name+" "+item.channel+" "+item.Center);
+            found++;
+        }
+        if(found<190)throw new Exception(name+" missing controls");
+        Debug.Log("RVTEST "+name+" "+found+" reachable targets, route, MCP and VHF");
+    }
+
     public static void Study77w()=>Study777(false);
     public static void Study772()=>Study777(true);
 
@@ -74,11 +118,47 @@ public static partial class Studio
         jet.EnsureCabin();
         jet.ShowCabin(true);
         jet.equivalentKnots=248;
-        jet.PanelState(1,0,0,0,true,true,true,"",false);
+        jet.PanelState(0,0,0,0,true,true,false,"",false);
+        CheckDeck777(jet,shift,name);
+        jet.Select789(32+9,1);
+        jet.station777.Pilot[1].ChangePage(2);
+        jet.ShowHud789(Vector3.zero,new Jet.HudSample{Altitude=32808,Speed=248,GroundSpeed=280,
+            Heading=264,Drift=4,Pitch=2.7f,Bank=-4,SelSpeed=280,SelHdg=270,SelAlt=32808,Command=true},0);
+        jet.supply777.Step(820,3,false,true,32808);
+        jet.station777.Fuel=43100;
+        jet.supply777.Light[1]=jet.supply777.Light[2]=jet.supply777.Light[7]=true;
+        jet.Pose(0,0,0,0,0,0,1,0,flex,.02f);
+        var strobe=jet.root.GetComponentsInChildren<Transform>().Single(t=>t.name=="777 overhead selector 11");
+        var strobeBefore=strobe.localRotation;
+        jet.supply777.Light[7]=false;
+        jet.Pose(0,0,0,0,0,0,1,0,flex,.02f);
+        if(Mathf.Abs(Quaternion.Angle(strobe.localRotation,strobeBefore)-46)>.05f)throw new Exception("777 strobe travel");
+        jet.supply777.Light[7]=true;
+        jet.Pose(0,0,0,0,0,0,1,0,flex,.02f);
+        jet.FuelFlow757[0]=2468;jet.FuelFlow757[1]=2453;
         jet.N1757[0]=.53f;jet.N1757[1]=.51f;
         jet.DrawInstruments(144,10000,1.6f,2.7f,-4,264,144,10000,270,true,.52f,121500);
         Shot("deck",new Vector3(-.11f,1.24f,32.20f)+shift,new Vector3(-.40f,.684f,33.905f)+shift,80);
-        Shot("pilot",new Vector3(-.704f,.821f,33.187f)+shift,new Vector3(-.426f,.588f,33.97f)+shift,78);
+        Shot("pilot",new Vector3(-.704f,1.033f,33.212f)+shift,new Vector3(-.521f,.776f,33.967f)+shift,82);
+        Shot("mcp",new Vector3(-.078f,.950f,33.019f)+shift,new Vector3(-.066f,.817f,33.75f)+shift,57);
+        Shot("cdu",new Vector3(-.261f,.809f,33.289f)+shift,new Vector3(-.232f,.345f,33.522f)+shift,52);
+        Shot("pedestal",new Vector3(.011f,1.29f,32.712f)+shift,new Vector3(0,.245f,33.188f)+shift,62);
+        Shot("overhead",new Vector3(.016f,.624f,32.482f)+shift,new Vector3(0,1.68f,33.22f)+shift,68);
+        Shot("footwell",new Vector3(-.704f,.045f,33.570f)+shift,new Vector3(-.704f,-.305f,33.944f)+shift,79);
+        Shot("compass",new Vector3(-.130f,1.139f,33.540f)+shift,new Vector3(0,1.220f,34.109f)+shift,47);
+        jet.station777.SystemPage=1;
+        jet.DrawInstruments(144,10000,1.6f,2.7f,-4,264,144,10000,270,true,.52f,121500);
+        Shot("electrical",new Vector3(.015f,.781f,33.167f)+shift,new Vector3(.003f,.327f,33.571f)+shift,48);
+        jet.supply777.Toggle(TwinServices777.RightGen);
+        jet.supply777.Toggle(TwinServices777.TieR);
+        jet.supply777.Step(.1f,3,false,true,32808);
+        jet.DrawInstruments(144,10000,1.6f,2.7f,-4,264,144,10000,270,false,.52f,121500);
+        Shot("isolated",new Vector3(-.04f,1.032f,32.575f)+shift,new Vector3(0,.531f,33.86f)+shift,79);
+        jet.supply777.Toggle(TwinServices777.RightGen);
+        jet.supply777.Toggle(TwinServices777.TieR);
+        jet.supply777.Step(.1f,3,false,true,32808);
+        jet.station777.SystemPage=0;
+        jet.DrawInstruments(144,10000,1.6f,2.7f,-4,264,144,10000,270,true,.52f,121500);
         void CabinShot(string label,float s,float target,float x,float aim,float fov)
         {
             Shot(label,new Vector3(x,.978f,jet.Z777(s)),new Vector3(aim,.598f,jet.Z777(target)),fov);

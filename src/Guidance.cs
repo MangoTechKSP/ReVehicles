@@ -210,7 +210,7 @@ internal sealed class RVGuidance
         if (Math.Abs(heightError) < 40) heightIntegral = Clip(heightIntegral + heightError * dt * .0015f, -1.2f, 1.2f);
         else heightIntegral = 0;
         float climb = Clip(heightError * .08f + heightIntegral, -9, Clip(margin + s.UpWind, -3, 9));
-        if((a388||a333)&&RateLimit388>0){
+        if((a388||a333||b777)&&RateLimit388>0){
             float limit=RateLimit388/196.8504f;
             climb=Clip(climb,-limit,limit);
         }
@@ -248,10 +248,10 @@ internal sealed class RVGuidance
 public sealed partial class RVJet
 {
     readonly RVGuidance director = new RVGuidance();
-    // A separate guidance computer can drive the 787 flight director without
+    // A separate guidance computer can drive the 777 and 787 flight directors without
     // writing a single control axis. Its outputs are never copied to guided.
     RVGuidance manualDirector789;
-    bool ManualCue789=>Is787&&!AutopilotOn&&manualDirector789!=null&&manualDirector789.Active;
+    bool ManualCue789=>(Is787||Is777)&&!AutopilotOn&&manualDirector789!=null&&manualDirector789.Active;
     RVGuidance Selections=>ManualCue789?manualDirector789:director;
     void Cue789(FlightCtrlState raw)
     {
@@ -347,13 +347,13 @@ public sealed partial class RVJet
     FlightCtrlState GuidedControls(FlightCtrlState raw)
     {
         if(IsConcorde)return GuideConcorde(raw);
-        if(Is787)Cue789(raw);
+        if(Is787||Is777)Cue789(raw);
         if (!AutopilotOn) return raw;
         if (!GuidanceAvailable()) { director.Disconnect("Unavailable"); return raw; }
         var s = ReadGuidance(raw);
         // RVJet calls this only from OnFixedUpdate. The rendered pose uses
         // the actual actuator state, so no floating-point tick key is needed.
-        bool manualThrust=Is388&&!thrust388||Is333&&!thrust333;
+        bool manualThrust=Is388&&!thrust388||Is333&&!thrust333||Is777&&!thrust777;
         director.Step(s, TimeWarp.fixedDeltaTime,manualThrust?(float?)raw.mainThrottle:null);
         if (!AutopilotOn) return raw;
         guided.CopyFrom(raw);

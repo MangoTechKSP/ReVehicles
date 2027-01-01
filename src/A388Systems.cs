@@ -3,7 +3,7 @@ using System.Globalization;
 
 // Independent entry and display settings for the two pilots. This has no
 // hydraulic, electrical, airframe or engine assumptions.
-internal abstract class AirbusFlightEntry
+internal abstract class FlightEntry
 {
     internal static readonly string[] Shortcuts={"INIT","F-PLN","PERF","POS","FCU"};
     internal static readonly string[] Rows={"QWERTYUIOP","ASDFGHJKL","ZXCVBNM"};
@@ -72,7 +72,7 @@ internal abstract class AirbusFlightEntry
 
 // Reduced-order flight-deck services. No Unity objects, keyboard polling or
 // system clock. The flight controller owns one instance for the entire part.
-internal sealed class DeckSystems388 : AirbusFlightEntry
+internal sealed class DeckSystems388 : FlightEntry
 {
     internal static readonly string[] PageNames={"ENG","BLEED","PRESS","ELEC AC","ELEC DC","HYD","FUEL","AIR","DOOR","WHEEL","F/CTL","STS","CRUISE","APU","COND"};
     internal int Page=10,Ap=1;

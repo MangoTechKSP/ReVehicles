@@ -22,6 +22,8 @@ def check_rejection(mode):
     with io.BytesIO() as archive:
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
             for name, content in good.items():
+                if mode == "missing-model" and name.endswith("/Concorde.mu"):
+                    continue
                 if mode == "missing" and name.endswith(".cfg"):
                     continue
                 if mode == "wrong-root":
@@ -56,5 +58,5 @@ def check_rejection(mode):
         print("Rejected by both install checks", mode)
 
 
-for case in ("double", "nested-mod", "wrong-case", "second-mod", "extra", "missing", "wrong-root", "traversal", "wrong-dll", "duplicate"):
+for case in ("double", "nested-mod", "wrong-case", "second-mod", "extra", "missing", "missing-model", "wrong-root", "traversal", "wrong-dll", "duplicate"):
     check_rejection(case)

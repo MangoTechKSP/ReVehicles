@@ -16,7 +16,7 @@ internal sealed partial class Jet
         "75557","26227","71747","71717","55711","74717","74757","71111","75757","75717",
         "25755","65656","74447","65556","74647","74644","74557","55755","72227","11152",
         "55655","44447","57755","57775","75557","75744","75573","75655","74717","72222",
-        "55557","55552","55775","55255","55222","71247","00700","00002","11244","00000","02720"};
+        "55557","55552","55775","55255","55222","71247","00700","00002","11244","00000","02720","51245"};
     void Fill(int x,int y,int w,int h,int rgb)
     {
         Color32 c=new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
@@ -27,7 +27,7 @@ internal sealed partial class Jet
     void Word(int x,int y,string t,int color,int size=1)
     {
         foreach(char c in t){
-            int k=c>='0'&&c<='9'?c-'0':c>='A'&&c<='Z'?c-'A'+10:c=='-'?36:c=='.'?37:c=='/'?38:c=='+'?40:39;
+            int k=c>='0'&&c<='9'?c-'0':c>='A'&&c<='Z'?c-'A'+10:c=='-'?36:c=='.'?37:c=='/'?38:c=='+'?40:c=='%'?41:39;
             for(int j=0;j<5;j++)for(int i=0;i<3;i++)
                 if(((alphabet[k][j]-'0')&(4>>i))!=0)Fill(x+i*size,y+(4-j)*size,size,size,color);
             x+=4*size;
@@ -50,7 +50,7 @@ internal sealed partial class Jet
         // One additional atlas column for the two independent CDU pages and
         // integrated standby display. No additional renderer or material.
         if(a388){W=1536;H=560;}
-        else if(a333){W=1600;H=544;}
+        else if(a333||b777){W=1600;H=544;}
         else if(dreamliner)W=1600;
         else if(b767||sevenFiftySeven)H=492;
         else if(er||six||maxPanel)W=1440;
@@ -167,7 +167,7 @@ internal sealed partial class Jet
             return;
         }
         for(int x=0;x<=(ng?0:960);x+=960){
-            int baro=dreamliner?Mathf.RoundToInt(Baro789(x/960,ft)):ft;
+            int baro=dreamliner||b777?Mathf.RoundToInt(Baro789(x/960,ft)):ft;
             if(a333){
                 var station=avionics333.Pilot[x/960];
                 if(!station.Standard)baro+=(station.Baro-1013)*27;
@@ -266,7 +266,8 @@ internal sealed partial class Jet
             if(neo&&!a388)AirbusInstruments(n1,ap,vs);
             if(twinRmp)A319Readouts(frequency,ft,heading,pitch,sin,cos);
         }
-        if(dreamliner)Displays789(heading,kt,ft,frequency,ap);
+        if(dreamliner||b777)Displays789(heading,kt,ft,frequency,ap);
+        if(b777)Displays777(kt,ft,frequency,ap,Mathf.RoundToInt(selectedSpeed*1.943844f),bug,Mathf.RoundToInt(selectedAlt*3.28084f));
         if(maxPanel)MaxVhfReadouts(frequency);
         if(er||six)ErReadouts(ft,pitch,sin,cos,frequency);
         atlas.SetPixels32(ink);atlas.Apply(false,false);

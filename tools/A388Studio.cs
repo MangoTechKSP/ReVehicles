@@ -150,8 +150,8 @@ public static partial class Studio
     // a free sight line through a frame from a screen hidden by an overhang.
     static void CheckBoeingSightlines(Jet jet,Airliner type)
     {
-        if(!(jet.sevenFiftySeven||jet.b767||jet.dreamliner))return;
-        string family=jet.dreamliner?"787":jet.b767?"767":"757";
+        if(!(jet.sevenFiftySeven||jet.b767||jet.b777||jet.dreamliner))return;
+        string family=jet.dreamliner?"787":jet.b777?"777":jet.b767?"767":"757";
         var deck=jet.root.Find("Cabin/"+family+" flight deck");
         if(!deck)throw new Exception(type+" missing deck");
         var traces=new System.Collections.Generic.List<Ray>();
@@ -168,6 +168,13 @@ public static partial class Studio
                     Inspect(Jet.Eye789(s),new Vector3(s*(.832f+j*.011f),.803f,28.5304f));
                 for(int k=0;k<2;k++)
                     Inspect(Jet.Eye789(s),jet.PostSocket789(s,k));
+            }else if(jet.b777){
+                var eye=new Vector3(s*.704f,1.033f,jet.short777?Boeing772.PilotZ:Boeing777Seats.PilotZ);
+                for(int k=-1;k<=1;k++){
+                    Inspect(eye,new Vector3(s*1.087f+k*.147f,.628f,33.858f));
+                    Inspect(eye,new Vector3(s*.581f+k*.145f,.628f,33.858f));
+                    Inspect(eye,new Vector3(k*.155f,.628f,33.858f));
+                }
             }else{
                 var eye=jet.b767?new Vector3(s*.618f,.94f,type==Airliner.B762?Boeing767Short.PilotZ:Boeing767Seats.PilotZ):
                     new Vector3(s*.535f,.914f,Boeing757Seats.PilotZ+(type==Airliner.B753?Boeing757Long.NoseShift:0));
@@ -216,6 +223,11 @@ public static partial class Studio
 
     public static void GeometryFleet()
     {
+        if(Environment.GetEnvironmentVariable("RV_EXPORT_EDITOR_MODELS")=="1"){ExportEditorModels();return;}
+        if(Environment.GetEnvironmentVariable("RV_STUDY_777")=="1"){
+            Study77w();
+            Study772();
+        }
         if(Environment.GetEnvironmentVariable("RV_STUDY_787")=="1")Study789();
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
         bool cockpit=Environment.GetEnvironmentVariable("RV_DECK_STUDY")=="1";
@@ -257,6 +269,11 @@ public static partial class Studio
     {
         jet.ConfigureView(true);
         jet.equivalentKnots=227;
+        if(jet.b777){
+            jet.supply777.Step(400,3,false,true,16000);
+            jet.station777.Fuel=30150;
+            jet.ShowHud789(Vector3.zero,new Jet.HudSample{Heading=244,SelHdg=244,SelSpeed=276,SelAlt=15997,Command=true},0);
+        }
         if(jet.a333)jet.services333.Step(3,3,false,true,16000);
         if(jet.a333||jet.sevenFiftySeven||jet.b767||jet.b777||jet.dreamliner){
             jet.N1757[0]=.74f;jet.N1757[1]=.73f;

@@ -1816,6 +1816,54 @@ internal static class ModelTests
         Console.WriteLine("PASS A380 electrical, APU, packs, pumps, crossfeed, 4 guarded isolations, KCCU, FCU, VHF and EFIS");
     }
 
+    static void ServiceChecks777()
+    {
+        var s=new TwinServices777();
+        void Check(bool ok,string label){if(!ok)throw new Exception("777 services "+label);}
+        s.Step(1,0,true,true,0);
+        Check(s.Bus==3&&s.Hydraulic==2&&s.Air==0,"external power");
+        s.Toggle(TwinServices777.Ext);
+        s.Step(1,0,true,true,0);
+        Check(s.Bus==0&&s.Essential&&!s.Guide,"battery");
+        s.Toggle(TwinServices777.Bat);
+        s.Toggle(TwinServices777.Apu);
+        Check(!s.Essential&&!s.On(TwinServices777.Apu),"unpowered start");
+        s.Toggle(TwinServices777.Bat);
+        s.Toggle(TwinServices777.Apu);
+        s.Step(10,0,true,true,0);
+        Check(s.Aux>0&&!s.Ready&&s.Bus==0,"APU transient");
+        s.Step(40,0,true,true,0);
+        Check(s.Ready&&s.Bus==3&&!s.PackAir,"APU bus");
+        s.Toggle(TwinServices777.ApuAir);s.Step(3,0,true,true,0);
+        Check(s.PackAir,"auxiliary air");
+        s.Step(1,0,true,false,0);
+        Check(!s.Ready&&s.Bus==0,"dry");
+        s.Step(1000,3,false,true,35000);
+        Check(s.Bus==3&&s.Hydraulic==7&&s.Guide&&s.Air==3&&Math.Abs(s.Cabin-7350)<1,"cruise");
+        s.Toggle(TwinServices777.LeftGen);s.Step(1,3,false,true,35000);
+        Check(s.Bus==3&&s.Generators==2,"bus tie");
+        s.Toggle(TwinServices777.TieL);s.Step(1,3,false,true,35000);
+        Check(s.Bus==2&&!s.Guide&&!s.StationPower(0)&&s.StationPower(1),"isolate bus");
+        s.Toggle(TwinServices777.TieL);s.Toggle(TwinServices777.LeftGen);
+        s.Toggle(TwinServices777.RightFwd);s.Step(1,3,false,true,35000);
+        Check(s.Cutoff==0,"pump backup");
+        s.Toggle(TwinServices777.RightAft);s.Step(1,3,false,true,35000);
+        Check(s.Cutoff==2&&s.Generators==1&&!s.Guide,"isolate right");
+        s.Toggle(TwinServices777.CrossAft);s.Step(1,3,false,true,35000);
+        Check(s.Guide&&s.Cutoff==0&&s.BleedCost(0)==0,"crossfeed");
+        s.Toggle(TwinServices777.LeftHeat);
+        Check(s.BleedCost(0)>0&&s.BleedCost(1)==0,"engine bleed load");
+        s.Toggle(TwinServices777.BleedL);s.Step(1,3,false,true,35000);
+        Check(s.BleedCost(0)==0,"left bleed off");
+        s.Toggle(TwinServices777.Test);
+        var restored=new TwinServices777();
+        restored.Restore(s.Save,s.Aux,s.Cabin);
+        Check(!restored.On(TwinServices777.Test)&&restored.Cabin==s.Cabin,"restoration");
+        s.Step(3,3,false,true,35000);
+        Check(!s.On(TwinServices777.Test),"test timeout");
+        Console.WriteLine("777 services passed");
+    }
+
     static void ServiceChecks333()
     {
         var a=new Airbus333Services();
@@ -1873,6 +1921,7 @@ internal static class ModelTests
     static void Main()
     {
         ServiceChecks333();
+        ServiceChecks777();
         Services388();
         JumboPhysics.Run();
         PassageTests.Run();

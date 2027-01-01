@@ -1,5 +1,17 @@
 # Change log
 
+## 0.1.2-alpha.3 - Editor hotfix and Boeing 777 pilot stations
+
+- Allow all 32 airliners as first parts. Enable stack and surface placement and allow part overlap.
+- Ship one correctly scaled catalogue mesh per airliner, using one shared paint palette. Remove the stock fuselage placeholder.
+- Add a forward and aft payload node per aircraft and an editor-only **Toggle cargo loading view** in the part menu.
+
+- Raise the glareshield and separate the left and right navigation displays. Add a control panel, pressure and minimums knobs, individual display selectors, cue bars, a standby compass and an upper engine display specific to each powerplant.
+- Equip both stations with working CDU entries and radio transfer controls. Move the throttle quadrant aft and add the lower systems display.
+- Connect two electrical buses, the auxiliary unit, hydraulic supplies, engine feeds, crossfeed, bleed, cabin altitude, exterior lighting and annunciator testing. Retain one part and one controller per aircraft.
+- Fill the gaps between the roof lining and the overhead. Add moving selectors, recessed fasteners, alert acknowledgement and a separate standby display surround.
+- Add the percent glyph to the instrument font and correct the display of APU and hydraulic values. See the [777 guide](docs/777-flight-deck.md) for supported functions.
+
 ## 0.1.2-alpha.2 - A330-300 pilot stations and overhead
 
 - Build a new FCU with target capture, a climb limit, two AP selectors and independent manual throttle selection.

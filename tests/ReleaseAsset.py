@@ -31,6 +31,9 @@ def download(url):
 def verify(root, payload):
     mod = Path("GameData/ReVehicles")
     expected = {p.relative_to(root).as_posix(): p for p in (root / mod / "Parts").glob("*.cfg")}
+    models = root / mod / "Models"
+    expected.update({p.relative_to(root).as_posix(): p for p in models.glob("*.mu")})
+    expected[(mod / "Models/RVPalette.png").as_posix()] = models / "RVPalette.png"
     expected[(mod / "Plugins/ReVehicles.dll").as_posix()] = root / mod / "Plugins/ReVehicles.dll"
     expected[(mod / "LICENSE").as_posix()] = root / "LICENSE"
     with ZipFile(BytesIO(payload)) as archive, TemporaryDirectory() as tmp:

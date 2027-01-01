@@ -213,6 +213,7 @@ public sealed partial class RVJet : ModuleCommand
         GameEvents.onVesselChange.Remove(ReleaseCabinOnVesselChange);
         CloseTutorial();
         walk.Close(true);
+        CloseCargoView();
         Airframe.Remove(model);
         base.OnDestroy();
     }
@@ -295,6 +296,7 @@ public sealed partial class RVJet : ModuleCommand
         acf=aircraft==Airliner.A321Acf||aircraft==Airliner.A321Xlr;
         LoadXlr();
         StartFuel333();
+        if(Is777)services777.Restore(switchState777,aux777,cabinFeet777);
         LoadConcorde();
         max8=aircraft==Airliner.Max8;
         detent=IsConcorde?0:Is787?Mathf.Clamp(detent,0,Boeing789.LastFlap):IsJumbo||IsTwinBoeing?Mathf.Clamp(detent,0,6):airbus?Mathf.Clamp(detent,0,4):JetModel.RestoreFlaps(detent,namedFlaps);
@@ -340,6 +342,7 @@ public sealed partial class RVJet : ModuleCommand
             initial.xlrFuel=xlrFuel;
             initial.a333FuelDisplay=a333Fuel;
             if(Is333)initial.services333=aux333;
+            if(Is777)initial.supply777=services777;
             initial.xlrTakeoffMix=xlrTakeoffMix;
             initial.AirstairsSelected=UseAirstairs;
             RestoreSlides(initial);
@@ -581,7 +584,12 @@ public sealed partial class RVJet : ModuleCommand
         var c = vessel.ctrlState;
         if(Is388&&Airframe.Find(model,out var active388))Advance388(active388,TimeWarp.fixedDeltaTime);
         if(Is333)Advance333(TimeWarp.fixedDeltaTime);
+        if(Is777)Systems777(TimeWarp.fixedDeltaTime);
         c = GuidedControls(c);
+        if(Is777&&Airframe.Find(model,out var deck777)&&deck777.station777!=null){
+            deck777.station777.Rate=director.RateLimit388;
+            deck777.station777.Fuel=(float)(part.Resources["LiquidFuel"]?.amount??0)*5;
+        }
         if(Is333&&Airframe.Find(model,out var active333))Tick333(active333,TimeWarp.fixedDeltaTime);
         float dt = TimeWarp.fixedDeltaTime;
         if (dt <= 0) return;
