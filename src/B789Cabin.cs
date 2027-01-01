@@ -60,6 +60,7 @@ internal sealed partial class Jet
             },side<0);
         }
 
+        BuildLav9();
         Begin("787 lavatories, galleys and bulkheads",cabin,Vector3.zero);
         if(stretch787)ServiceCabin78X();else if(short787)ServiceCabin788();else ServiceCabin789();
 
@@ -119,7 +120,6 @@ internal sealed partial class Jet
     void ServiceCabin789()
     {
         const int trim=0xd8d3cb;
-        Lav77w(-1.94f,5.69f,-90,false);
         Lav77w(1.96f,7.21f,90,false);
         Lav77w(-1.94f,17.19f,-90,false);
         Lav77w(-1.92f,34.05f,-90,true);
@@ -134,7 +134,7 @@ internal sealed partial class Jet
         Galley77w(1.94f,50.71f,4,90);
         Galley77w(0,52.71f,4,180);
         for(int side=-1;side<=1;side+=2){
-            CeoJumpseat(side*2.163f,Boeing789.Z(6.94f),side>0);
+            CeoJumpseat(side*2.163f,Boeing789.Z(7.019f),true);
             CeoJumpseat(side*2.133f,Boeing789.Z(50.33f),side>0);
             foreach(float d in new[]{24.66f,27.97f,37.83f}){
                 var p=V(side*2.228f,.509f,Boeing789.Z(d));
@@ -148,7 +148,6 @@ internal sealed partial class Jet
     void ServiceCabin78X()
     {
         const int trim=0xd8d3cb;
-        Lav77w(-1.94f,5.69f,-90,false);
         Lav77w(1.96f,5.68f,90,false);
         Lav77w(-1.95f,22.21f,-90,false);
         Lav77w(1.95f,22.21f,90,false);
@@ -163,7 +162,7 @@ internal sealed partial class Jet
         Galley77w(1.86f,56.85f,4,90);
         Galley77w(0,58.11f,4,180);
         for(int side=-1;side<=1;side+=2){
-            CeoJumpseat(side*2.163f,Boeing789.Z(6.94f),side>0);
+            CeoJumpseat(side*2.163f,Boeing789.Z(7.019f),true);
             CeoJumpseat(side*2.107f,Boeing789.Z(55.48f),side>0);
             foreach(float d in new[]{22.81f,27.01f,41.09f}){
                 var p=V(side*2.206f,.509f,Boeing789.Z(d));
@@ -176,7 +175,6 @@ internal sealed partial class Jet
     void ServiceCabin788()
     {
         const int trim=0xd8d3cb;
-        Lav77w(-1.94f,5.68f,-90,false);
         Lav77w(1.98f,7.02f,90,false);
         Lav77w(.055f,31.33f,180,true);
         Lav77w(1.95f,31.54f,90,false);
@@ -190,7 +188,7 @@ internal sealed partial class Jet
         Galley77w(-1.89f,46.08f,3,-90);
         Galley77w(0,46.85f,4,180);
         for(int side=-1;side<=1;side+=2){
-            CeoJumpseat(side*2.15f,Boeing789.Z(6.87f),side>0);
+            CeoJumpseat(side*2.15f,Boeing789.Z(7.019f),true);
             CeoJumpseat(side*2.10f,Boeing789.Z(44.24f),side>0);
             foreach(float d in new[]{18.82f,21.91f,33.04f}){
                 var p=V(side*2.213f,.509f,Boeing789.Z(d));

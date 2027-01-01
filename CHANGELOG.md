@@ -1,5 +1,11 @@
 # Change log
 
+## 0.1.2-alpha.24 - 787 boarding and forward lavatory
+
+- Add walkable covered stairs at 1L on the 787-8, 787-9 and 787-10. Fit 24 steps, a translucent canopy and apron controls. Keep the door open while the walker is outside.
+- Fit the forward port lavatory with an interactive folding door, mirror and fixtures. Clear the path between the room and the crew seat. Extend the in-game tutorial in English and Chinese.
+- Replace sideways 787 door links with two fixed-length arms. Track the pin on the moving door and test all eight doors on each model.
+
 ## 0.1.2-alpha.23 - MAX 9 lavatory and fleet seating
 
 - Fit a working forward lavatory between 1L and the flight deck on the 737 MAX 9. Keep the starboard galley and all 178 passenger seats. Add a folding door, a clearance guard, an occupancy sign and instructions in Chinese and English.

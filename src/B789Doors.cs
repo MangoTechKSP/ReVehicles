@@ -20,6 +20,9 @@ internal sealed partial class Jet
     internal Vector3 EntrySill789(int i)=>Skin789(Boeing789.Side(i),EntryStation787(i),Boeing789.Sill(i));
     internal Vector3 DoorPanel789(int index)=>doors789[index].Leaf.localPosition;
 
+    // Local centres of the carriage pin and the frame-side elbow.
+    internal static Vector3 Carrier789(int side)=>V(-.096f*side,.072f,-.062f);
+    const float Arm789=.559f;
     void Entry789(int index)
     {
         int side=Boeing789.Side(index);
@@ -65,15 +68,27 @@ internal sealed partial class Jet
         float pack=DualSlide789(index)?.867f:.731f;
         CastPanel(0xd4d4cc,cover,V(.242f,.435f,pack),Quaternion.identity,.058f);
         Box(0x996b44,cover+V(-side*.126f,.089f,0),V(.011f,.048f,.241f));
+        var socket=pivot+Carrier789(side);
+        CastPanel(0x737c7e,socket+V(side*.038f,0,0),V(.076f,.237f,.129f),Quaternion.identity,.023f);
+        Rod(Al,socket-Vector3.up*.082f,socket+Vector3.up*.082f,.035f,18);
         var handle=P(-.196f,1.045f,.133f);
         var lever=Begin("787 entry lever "+name,leaf,handle,pivot);
         Rod(0x8f9698,handle,handle-V(.091f*side,.018f,0),.024f,14);
         CastPanel(0x9d4e3a,handle-V(.091f*side,.012f,0),V(.038f,.053f,.173f),Quaternion.identity,.017f);
-        var anchor=P(-.467f,.984f,.104f);
-        var arm=Begin("787 door crank "+name,root,anchor);
-        Rod(Al,anchor,anchor+Vector3.right,.045f,21);
-        var brace=Begin("787 door link "+name,root,anchor);
-        Rod(0x8a969e,anchor,anchor+Vector3.right,.032f,18);
+        var anchor=P(-.367f,.984f,.026f);
+        Transform Link(string title,int colour,float radius){
+            var member=Begin(title+name,root,anchor);
+            var end=anchor+Vector3.forward*Arm789;
+            Rod(colour,anchor,end,radius,22);
+            for(int j=0;j<2;j++){
+                var tip=j==0?anchor:end;
+                Rod(Steel,tip-Vector3.up*.047f,tip+Vector3.up*.047f,.046f,18);
+                Rod(Al,tip-Vector3.up*.052f,tip+Vector3.up*.052f,.026f,16);
+            }
+            return member;
+        }
+        var arm=Link("787 door crank ",Al,.037f);
+        var brace=Link("787 door link ",0x8a969e,.029f);
         Flush();
         arm.gameObject.SetActive(false);
         brace.gameObject.SetActive(false);
@@ -96,10 +111,15 @@ internal sealed partial class Jet
             .117f*rise,.268f*swing+.966f*translate);
         door.Leaf.localRotation=Quaternion.Euler(0,-side*(12*swing-6*translate),0);
         door.Handle.localRotation=Quaternion.Euler(72*rise*side,0,0);
-        Vector3 joint=door.Anchor+V(side*.278f*swing,.089f*rise,.515f*translate);
-        var eye=door.Leaf.localPosition+V(-.051f*side,.072f,.350f);
-        JumboAim(door.Arm,door.Anchor,joint,true);
-        JumboAim(door.Brace,joint,eye,true);
+        var eye=door.Leaf.localPosition+door.Leaf.localRotation*Carrier789(side);
+        // Intersect two equal-length arms, selecting the outboard branch
+        // on the open door. The pin follows the translating and yawing leaf.
+        var span=eye-door.Anchor;
+        var across=Vector3.Cross(Vector3.up,span).normalized*side;
+        float reach=Mathf.Sqrt(Mathf.Max(0,Arm789*Arm789-span.sqrMagnitude*.25f));
+        Vector3 joint=door.Anchor+span*.5f+across*reach;
+        JumboAim(door.Arm,door.Anchor,joint,false);
+        JumboAim(door.Brace,joint,eye,false);
         door.Arm.gameObject.SetActive(travel>.16f);door.Brace.gameObject.SetActive(travel>.16f);
         door.Travel=travel;
         doors789[index]=door;

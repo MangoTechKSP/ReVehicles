@@ -527,6 +527,7 @@ internal sealed partial class Jet
         if(vanityCamera9)vanityCamera9.targetTexture=null;
         if(mirrorImage9){mirrorImage9.Release();ReleaseAsset(mirrorImage9);}
         if(mirrorPaint9)ReleaseAsset(mirrorPaint9);
+        if(canopyGlass)ReleaseAsset(canopyGlass);
         if(hudGlass789)ReleaseAsset(hudGlass789);
         if(optics789!=null)foreach(var projector in optics789)
             if(projector!=null&&projector.Phosphor)ReleaseAsset(projector.Phosphor);

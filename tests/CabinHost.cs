@@ -426,11 +426,12 @@ namespace DeckTest
                 if(jet.stair!=null){
                     var route=jet.stair;
                     if(jet.concorde)jet.concordeDoors[0]=1;
+                    else if(jet.dreamliner)jet.PoseEntry789(0,1);
                     else jet.SetEntries(1,0,0,0);
                     jet.Pose(0,0,0,0,0,0,1,0,JetModel.WingResponse.Parked(jet.type),0);
                     jet.SetMobileStairsC(true,false);
                     Require(view.WalkToEntryC(model),"walk shortcut");
-                    int frames=Mathf.RoundToInt((route.Foot+.51f)/.029f);
+                    int frames=Mathf.RoundToInt((route.Foot+route.StartX+.51f)/.029f);
                     Input.moving=true;
                     for(int n=0;n<frames;n++)Frame();
                     Require(route.AtFoot(view.Eye.x,view.Eye.z)&&
@@ -438,14 +439,14 @@ namespace DeckTest
                     Input.moving=false;Input.back=true;
                     for(int n=0;n<frames;n++)Frame();
                     Input.back=false;
-                    Require(Mathf.Abs(view.Eye.x)<.05f&&view.Eye.y>.66f,"walk back inside "+view.Eye);
+                    Require(Mathf.Abs(view.Eye.x-route.StartX)<.05f&&view.Eye.y>.66f,"walk back inside "+view.Eye);
                     jet.SetMobileStairsC(false,false);
                     Input.moving=true;
                     for(int n=0;n<100;n++)Frame();
                     Input.moving=false;
                     Require(view.Eye.x>=-route.Inside,"no steps means no walk outside");
                     view.ReturnToAisleC();
-                    if(jet.type==Airliner.Max9){
+                    if(jet.HasForwardLav){
                         void Travel(int count){
                             for(int n=0;n<count;n++){
                                 Frame();jet.UpdateLav9(.02f,true,view.Eye);
@@ -456,29 +457,30 @@ namespace DeckTest
                             Require(jet.PickLav9(ray,view.SightLimit(ray),out int channel,out _,out _)&&
                                 channel==control&&jet.ToggleLav9(control),"walking ray "+control+" at "+view.Eye+" hit "+channel);
                         }
-                        Input.right=true;Travel(30);Input.right=false;
-                        Require(Mathf.Abs(view.Eye.z-Jet.LavZ9)<.05f,"approach lavatory from 1L");
+                        Input.right=true;Travel(jet.dreamliner?25:30);Input.right=false;
+                        Require(Mathf.Abs(view.Eye.z-jet.LavCentre9.z)<.05f,"approach lavatory from 1L");
                         Input.moving=true;Travel(19);Input.moving=false;
-                        Require(view.Eye.x>=-.31f&&!jet.lavOpen9,"closed lavatory blocks path");
+                        Require(view.Eye.x>=jet.LavCentre9.x-.31f&&!jet.lavOpen9,"closed lavatory blocks path");
                         Input.back=true;Travel(9);Input.back=false;
-                        var latch=new Vector3(-.379f,.545f,Jet.LavZ9+.28f);
-                        Use(0,new Vector3(-.379f,.545f,Jet.LavZ9-.093f));Travel(43);
+                        var latch=jet.Lav9(.379f,.545f,.28f);
+                        Use(0,jet.Lav9(.379f,.545f,-.093f));Travel(43);
                         Input.moving=true;Travel(28);Input.moving=false;
                         Require(jet.lavOccupied9,"walked inside "+view.Eye);
                         Use(0,latch);Travel(43);
                         Require(!jet.lavOpen9,"privacy inside");
-                        Use(2,new Vector3(-.775f,.556f,Jet.LavZ9+.204f));
-                        Use(1,new Vector3(-1.315f,0,Jet.LavZ9));Travel(30);
-                        Use(3,new Vector3(-1.293f,.308f,Jet.LavZ9-.22f));Travel(220);
-                        Use(0,new Vector3(-.379f,.545f,Jet.LavZ9-.093f));Travel(43);
+                        Use(2,jet.Lav9(.775f,.556f,.204f));
+                        Use(1,jet.Lav9(1.315f,0,0));Travel(jet.dreamliner?25:30);
+                        Use(3,jet.Lav9(1.293f,.308f,-.22f));Travel(220);
+                        Use(0,jet.Lav9(.379f,.545f,-.093f));Travel(43);
                         Input.back=true;Travel(28);Input.back=false;
-                        Require(!jet.lavOccupied9&&Mathf.Abs(view.Eye.x)<.1f,"back to vestibule");
+                        Require(!jet.lavOccupied9&&Mathf.Abs(view.Eye.x-jet.LavCentre9.x)<.1f,"back to vestibule");
                         Use(0,latch);Travel(43);
-                        Debug.Log("RVTEST walking MAX 9 lavatory D W S, sight, privacy and fixtures");
+                        Debug.Log("RVTEST walking "+jet.type+" lavatory D W S, sight, privacy and fixtures");
                         view.ReturnToAisleC();
                     }
                     Walk(false);
                     if(jet.concorde)jet.concordeDoors[0]=0;
+                    else if(jet.dreamliner)jet.PoseEntry789(0,0);
                     else jet.SetEntries(0,0,0,0);
                     jet.Pose(0,0,0,0,0,0,1,0,JetModel.WingResponse.Parked(jet.type),0);
                     Debug.Log("RVTEST walk 1L "+jet.type+" "+frames+" frames each way and no stairs");
@@ -536,8 +538,8 @@ public static partial class Studio
     public static void CabinChecks()=>TestCabin(false);
     static void CheckLav9(Jet jet)
     {
-        float z=Jet.LavZ9;
-        Vector3 P(float x,float y,float d=0)=>new Vector3(-x,y,z+d);
+        float z=jet.LavCentre9.z;
+        Vector3 P(float x,float y,float d=0)=>jet.Lav9(x,y,d);
         var aisle=P(.012f,.83f);
         var room=P(.815f,.835f,-.06f);
         void Press(int code,Vector3 from,Vector3 to)
@@ -545,17 +547,17 @@ public static partial class Studio
             if(!jet.PickLav9(new Ray(from,(to-from).normalized),1.45f,out int which,out _,out _)||
                which!=code||!jet.ToggleLav9(which))throw new Exception("lavatory press "+code+" got "+which);
         }
-        if(jet.FitsLav9(-.485f,.785f,z))throw new Exception("closed washroom");
+        if(jet.FitsLav9(P(.485f,0).x,P(0,.785f).y,z))throw new Exception("closed washroom");
         Shot("lavatory",P(-.08f,.792f,-.908f),P(.54f,.526f,.011f),86);
         Press(0,aisle,P(.39f,.572f,-.131f));
         for(int n=0;n<51;n++){
             jet.UpdateLav9(.02f,true,aisle);
-            if(jet.FitsLav9(-.39f,.841f,z)!=(jet.lavTravel9>=.98f))
+            if(jet.FitsLav9(P(.39f,0).x,P(0,.841f).y,z)!=(jet.lavTravel9>=.98f))
                 throw new Exception("pass during fold "+n);
         }
         Shot("washroom",P(-.14f,.76f,-.02f),P(1.2f,.417f,.015f),83);
         for(float x=.32f;x<1.04f;x+=.02f)
-            if(!jet.FitsLav9(-x,.84f,z))throw new Exception("room path "+x);
+            if(!jet.FitsLav9(P(x,0).x,P(0,.84f).y,z))throw new Exception("room path "+x);
         jet.ToggleLav9(0);jet.UpdateLav9(1,true,P(.46f,.841f));
         if(!jet.lavOpen9)throw new Exception("door crush");
         Press(0,room,P(.379f,.485f,.28f));
@@ -601,38 +603,99 @@ public static partial class Studio
         jet.UpdateLav9(1,true,room);
         Press(0,aisle,P(.379f,.539f,.29f));jet.UpdateLav9(1,true,aisle);
         if(jet.lavOccupied9||jet.lavTravel9!=0)throw new Exception("washroom reset");
-        Debug.Log("RVTEST MAX 9 washroom entry, fold, pinch, occupancy, lid, tap, soap, towel, bin, vacuum and exit");
+        Debug.Log("RVTEST "+jet.type+" washroom entry, fold, pinch, occupancy, lid, tap, soap, towel, bin, vacuum and exit");
     }
-    static void CheckMaxStairs(Jet jet)
+    static void CheckCarrier789(Jet jet)
+    {
+        var room=new Bounds(jet.Lav9(1,.428f),new Vector3(1.26f,1.77f,.677f));
+        for(int i=0;i<8;i++){
+            string name=Boeing789.Doors[i];
+            var crank=jet.root.Find("787 door crank "+name);
+            var link=jet.root.Find("787 door link "+name);
+            var door=jet.root.Find("787 translating door "+name);
+            Vector3[] Ends(Transform arm){
+                var pts=arm.GetComponent<MeshFilter>().sharedMesh.vertices;
+                return new[]{pts[0],pts[1]};
+            }
+            var a=Ends(crank);var b=Ends(link);
+            var origin=crank.localPosition;
+            var previous=Vector3.zero;
+            for(int k=1;k<=100;k++){
+                jet.PoseEntry789(i,k*.01f);
+                if(k<=16)continue;
+                Vector3 Body(Transform arm,Vector3 point)=>jet.root.InverseTransformPoint(arm.TransformPoint(point));
+                var elbow=Body(crank,a[1]);
+                var pin=Body(door,Jet.Carrier789(Boeing789.Side(i)));
+                if(Vector3.Distance(Body(crank,a[0]),origin)>.0002f||
+                   Vector3.Distance(elbow,Body(link,b[0]))>.0002f||
+                   Vector3.Distance(pin,Body(link,b[1]))>.0002f||
+                   k>17&&Vector3.Distance(previous,elbow)>.13f)
+                    throw new Exception("disconnected door link "+name+" "+k+" "+elbow);
+                if(i==0)for(int n=0;n<=30;n++){
+                    if(room.SqrDistance(Vector3.Lerp(origin,elbow,n/30f))<.047f*.047f||
+                       room.SqrDistance(Vector3.Lerp(elbow,pin,n/30f))<.047f*.047f)
+                        throw new Exception("door enters room "+k+" "+elbow.ToString("F4"));
+                }
+                previous=elbow;
+            }
+            if(i!=0)jet.PoseEntry789(i,0);
+        }
+        Debug.Log("RVTEST 1L "+jet.type+" 8 carriers x 84 samples and forward room");
+    }
+    static void CheckBoarding(Jet jet)
     {
         var route=jet.stair;
         var port=jet.EntrySill(0);
+        Debug.Log("RVTEST boarding "+jet.type+" sill "+port.ToString("F3"));
         if(Mathf.Abs(port.x+route.Edge)>.025f||Mathf.Abs(port.z-route.DoorZ)>.001f||
-           Mathf.Abs(port.y-route.Sill)>.012f)throw new Exception("MAX 9 boarding sill "+port.ToString("F3"));
+           Mathf.Abs(port.y-route.Sill)>.012f)throw new Exception(jet.type+" boarding sill "+port.ToString("F3"));
         for(int k=0;k<=100;k++){
-            jet.SetEntries(k/100f,0,0,0);
+            if(jet.dreamliner)jet.PoseEntry789(0,k/100f);else jet.SetEntries(k/100f,0,0,0);
             jet.Pose(0,0,0,0,0,0,1,0,JetModel.WingResponse.Parked(jet.type),.02f);
             jet.SetMobileStairsC(true,false);
             if(route.Deployed!=(k==100))throw new Exception("early stair "+k);
         }
         var mesh=jet.root.Find(JetModel.Title(jet.type)+" mobile passenger stairs").GetComponent<MeshFilter>();
-        if(Mathf.Abs(mesh.sharedMesh.bounds.min.y-route.Ground)>.005f)throw new Exception("stairs ground");
+        if(Mathf.Abs(mesh.sharedMesh.bounds.min.y-route.Ground)>.005f)throw new Exception("stairs ground "+mesh.sharedMesh.bounds.min.y+" vs "+route.Ground);
         jet.Range(71,false);
         if(mesh.gameObject.activeSelf||!route.Deployed)throw new Exception("far stair visibility");
         jet.Range(211,false);
         if(!mesh.gameObject.activeSelf)throw new Exception("near stair visibility");
-        prefix="737-9-";
+        prefix=jet.dreamliner?JetModel.Title(jet.type)+"-":"737-9-";
         float z=route.DoorZ;
         jet.ShowCabin(true);
-        Shot("steps",new Vector3(-10.8f,-.86f,21.8f),new Vector3(-3.9f,-1.08f,z),44);
-        jet.ConfigureView(false);
-        Shot("exit",new Vector3(-.66f,.812f,z),new Vector3(-3.8f,.202f,z),73);
-        Shot("landing",new Vector3(-2.65f,.85f,z),new Vector3(-6.4f,-1.77f,z),67);
+        if(jet.dreamliner){
+            var cover=mesh.transform.Find("Passenger stair canopy");
+            if(!cover||!cover.GetComponent<MeshRenderer>().sharedMaterial)throw new Exception("missing canopy");
+            CheckCarrier789(jet);
+            var portal=new Bounds(new Vector3(-1.887f,.674f,z),new Vector3(2.55f,1.59f,.612f));
+            int checkedVertices=0;
+            foreach(var panel in jet.root.GetComponentsInChildren<MeshFilter>()){
+                if(!panel.sharedMesh||!panel.sharedMesh.isReadable||panel==mesh)continue;
+                var tr=jet.root.worldToLocalMatrix*panel.transform.localToWorldMatrix;
+                foreach(var v in panel.sharedMesh.vertices){
+                    checkedVertices++;
+                    var point=tr.MultiplyPoint3x4(v);
+                    if(portal.Contains(point))throw new Exception("1L obstruction "+panel.name+" "+point.ToString("F3"));
+                }
+            }
+            if(checkedVertices<10000)throw new Exception("portal sampling");
+            Debug.Log("RVTEST 1L clear "+jet.type+" "+checkedVertices);
+            Shot("steps",new Vector3(-15.7f,-.45f,z+10.3f),new Vector3(-5.3f,-1.65f,z),45);
+            jet.ConfigureView(false);
+            Shot("exit",new Vector3(-1.42f,1.047f,z),new Vector3(-5.4f,.545f,z),74);
+            Shot("landing",new Vector3(-3.828f,1.11f,z),new Vector3(-7.79f,-1.22f,z),75);
+        }else{
+            Shot("steps",new Vector3(-10.8f,-.86f,21.8f),new Vector3(-3.9f,-1.08f,z),44);
+            jet.ConfigureView(false);
+            Shot("exit",new Vector3(-.66f,.812f,z),new Vector3(-3.8f,.202f,z),73);
+            Shot("landing",new Vector3(-2.65f,.85f,z),new Vector3(-6.4f,-1.77f,z),67);
+        }
         CheckLav9(jet);
         BoardingTest.RVJet.Check(jet);
         jet.SetMobileStairsC(true,true);
         if(route.Deployed||mesh.gameObject.activeSelf)throw new Exception("stairs and slides");
-        jet.SetEntries(0,0,0,0);
+        if(jet.dreamliner)jet.PoseEntry789(0,0);else jet.SetEntries(0,0,0,0);
         jet.Pose(0,0,0,0,0,0,1,0,JetModel.WingResponse.Parked(jet.type),.02f);
     }
     public static void GearChecks()=>TestCabin(true);
@@ -668,7 +731,7 @@ public static partial class Studio
             new[]{Airliner.Max9,Airliner.A320Neo,Airliner.Concorde,Airliner.B789,Airliner.B788,Airliner.B78X,Airliner.A333,Airliner.A388,Airliner.B772,Airliner.B77W};
         foreach(var type in fleet){
             if(Environment.GetEnvironmentVariable("RV_STAIRS_ONLY")=="1"&&!PassengerStair.Supported(type))continue;
-            if(gearOnly&&!string.IsNullOrEmpty(subset)&&Array.IndexOf(subset.Split(','),type.ToString())<0)continue;
+            if(!string.IsNullOrEmpty(subset)&&Array.IndexOf(subset.Split(','),type.ToString())<0)continue;
             if(runway&&type!=Airliner.Max9&&type!=Airliner.A320Neo&&type!=Airliner.Concorde&&type!=Airliner.B789&&type!=Airliner.A388)continue;
             var parent=new GameObject("Cabin host "+type);
             var jet=new Jet(parent.transform,type);
@@ -685,9 +748,9 @@ public static partial class Studio
                     jet.PanelState(1,0,0,0,true,true,true,"NORMAL");
                     jet.DrawInstruments(0,69,0,0,0,90,80,1600,90,false,.18f,118000);
                 }else if(!gearOnly)FleetCockpit(jet,type);
-                if(!gearOnly&&!runway&&type==Airliner.Max9){
+                if(!gearOnly&&!runway&&(type==Airliner.Max9||jet.dreamliner)){
                     ground.transform.position=Vector3.up*(jet.stair.Ground-.012f);
-                    CheckMaxStairs(jet);
+                    CheckBoarding(jet);
                     ground.transform.position=Vector3.down*7.05f;
                 }
                 DeckTest.Check.Run(jet,cam,gearOnly,seatsOnly);tested++;

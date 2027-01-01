@@ -1,5 +1,15 @@
 # Flight readiness
 
+## 0.1.2-alpha.24 - 787 boarding and forward lavatory
+
+**Offline preview.** Unity 2019.4 rendered the three 787 variants with the Microsoft Basic Render Driver. Tests used simulated keys, pointer rays and a stand-in for KSP crew services. Live EVA, reboarding, user controls, third-party suits, audio playback and performance remain unverified.
+
+- Each 787 reached the apron from 1L and returned in 355 simulated frames per direction at 20 ms. Removing the steps blocked the next attempt. Each variant passed 24 refusal conditions, a failed transfer, a repeat request, a simulated hand-off and restoration of the previous port.
+- The initial 787-9 render exposed a door crank crossing the vanity. A ray through the washbasin traced this to a rod built perpendicular to its animation axis. For each of the 24 doors the corrected links tracked the hinge, elbow and rotating door pin within 0.2 mm at 84 visible positions. The 1L check also sampled clearance along each rod against the forward room.
+- The open portal check scanned active mesh vertices in the straight 0.612 m wide test corridor. It sampled 924,058 vertices on the -9, 892,938 on the -8 and 953,342 on the -10. This check covers vertices and the camera route. It does not prove whole-triangle or Kerbal collider clearance.
+- On each 787 the forward room passed a walk from the exit, opening, entry, closing, tap, lid, flush and exit. A separate fixture check exercised the threshold guard, soap, towels, waste, mirror and timing. The MAX 9 and Concorde stair walks were rerun.
+- The release DLL built against local KSP assemblies. Input, model, guidance, link, editor and package checks passed.
+
 ## 0.1.2-alpha.23 - MAX 9 lavatory and fleet seating
 
 **Offline preview.** Unity ran the actual model, view code and fixture hit tests with simulated player input. Gameplay in KSP 1.12.5, custom shaders, actual crew occupancy, spatial audio playback and frame time remain unverified.

@@ -573,7 +573,7 @@ public sealed partial class RVJet
             target=10000+service;label=caption;action=Jet.Command.Panel;best=serviceHit;
             seat=shade=tray=bin=suiteDoor=electronic=readingLamp=-1;
         }
-        if(aircraft==Airliner.Max9&&jet.PickLav9(ray,best,out int fixture,out float fixtureHit,out string description)){
+        if(jet.HasForwardLav&&jet.PickLav9(ray,best,out int fixture,out float fixtureHit,out string description)){
             target=10100+fixture;label=description;action=Jet.Command.Panel;best=fixtureHit;
             seat=shade=tray=bin=suiteDoor=electronic=readingLamp=-1;
         }
@@ -673,7 +673,7 @@ public sealed partial class RVJet
                 return;
             }
             if(!pointerPress.End(button,target,walk.Revision,p.x,p.y))return;
-            if(aircraft==Airliner.Max9&&target>=10100){
+            if(jet.HasForwardLav&&target>=10100){
                 if(button==0&&jet.ToggleLav9(target-10100)){
                     if(target==10103)CabinSound(ray.GetPoint(best),ConcordeAcoustics.Layer.Vacuum,.51f);
                     else ClickPanel(ray.GetPoint(best));

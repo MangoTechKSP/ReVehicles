@@ -9,7 +9,7 @@ internal sealed class PassengerStair
     internal readonly int Steps;
     internal bool Deployed {get;private set;}
 
-    internal static bool Supported(Airliner type)=>type==Airliner.Concorde||type==Airliner.Max9;
+    internal static bool Supported(Airliner type)=>type==Airliner.Concorde||type==Airliner.Max9||JetModel.Is787(type);
     internal static PassengerStair Create(Airliner type)
     {
         switch(type){
@@ -19,6 +19,10 @@ internal sealed class PassengerStair
                 return new PassengerStair(z,floor,floor+.027f,ConcordeSystems.Ground,1.05f,1.294f,2.60f,28);
             case Airliner.Max9:
                 return new PassengerStair(15,-.48f,-.48f,-3.20f,1.34f,1.827f,3.16f,15);
+            case Airliner.B788:case Airliner.B789:case Airliner.B78X:
+                return new PassengerStair(Boeing789.Z(Boeing789.Entry(0)),Boeing789.Floor,
+                    Boeing789.Sill(0),type==Airliner.B788?Boeing788.Ground:Boeing789.Ground,
+                    2.323f,2.821f,4.238f,24);
             default:return null;
         }
     }
@@ -28,6 +32,7 @@ internal sealed class PassengerStair
         Foot=top+steps*Going;
         Rise=(sill-ground)/steps;
     }
+    internal float StartX=>Inside>2f?-.92f:0;
     internal void Deploy(bool parked,float travel,bool slide)
     {
         Deployed=parked&&!slide&&travel>=.995f;

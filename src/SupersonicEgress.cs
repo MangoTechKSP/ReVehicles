@@ -49,7 +49,7 @@ public sealed partial class RVJet
         if(jet.concorde){
             jet.cabinC.Tick(Time.deltaTime,walking,eye.x,eye.z);
             if(walk.Active)jet.UpdateRoomPoseC();
-        }else jet.UpdateLav9(Time.deltaTime,walking,eye);
+        }else if(jet.HasForwardLav)jet.UpdateLav9(Time.deltaTime,walking,eye);
         jet.SetMobileStairsC((entryMask&1)!=0&&ReadyForStairsC,SlidesOut);
         if(route1L.Deployed)AttachPortC();
         else{
@@ -86,7 +86,7 @@ public sealed partial class RVJet
                 }
             }
             if(GUI.Button(new Rect(x+w*.59f,y+32,w*.39f,30),RVText.T("Return to cabin")))walk.ReturnToAisleC();
-        }else if(p.x>-.94f&&p.x<.32f){
+        }else if(p.x>route1L.StartX-.94f&&p.x<.32f){
             float w=Mathf.Min(470,Screen.width-12);
             string hint=engine?"Shut down, set idle and wait for N1 to stop.":
                 !vessel.ActionGroups[KSPActionGroup.Brakes]?"Set brakes for passenger stairs.":
@@ -112,7 +112,7 @@ public sealed partial class RVJet
     {
         if(p.y<Screen.height-108||p.y>=Screen.height-32||Mathf.Abs(p.x-Screen.width*.5f)>=248||!FlightEgressC)return false;
         var eye=walk.Eye;
-        return route1L.AtFoot(eye.x,eye.z)||Mathf.Abs(eye.z-route1L.DoorZ)<=.51f&&eye.x>-.94f&&eye.x<.32f;
+        return route1L.AtFoot(eye.x,eye.z)||Mathf.Abs(eye.z-route1L.DoorZ)<=.54f&&eye.x>route1L.StartX-.94f&&eye.x<.32f;
     }
     void RequestEvaC()
     {

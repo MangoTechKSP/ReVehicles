@@ -2,9 +2,12 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
-    // MAX 9 forward lavatory, between 1L and the flight deck. The front
-    // face is a folding pair. Keep their combined length fixed in motion.
-    internal const float LavZ9=15.865f;
+    // The folding pair and its fixtures use the same room-local frame.
+    // Fixing the origin to each airframe keeps the handle, sight lines,
+    // folding clearance and mirror together in a different vestibule.
+    internal bool HasForwardLav=>type==Airliner.Max9||dreamliner;
+    internal Vector3 LavCentre9=>dreamliner?V(-.92f,Boeing789.Floor+.48f,Boeing789.Z(5.555f)):V(0,0,15.865f);
+    string LavName=>dreamliner?"787":"MAX 9";
     const float LavHinge9=-.379f,LavWidth9=.267f;
     readonly Transform[] lavLeaf9=new Transform[2];
     Transform lavCover9,lavFlow9,lavHandle9,lavFlag9,lavCycle9,lavFlush9;
@@ -14,19 +17,22 @@ internal sealed partial class Jet
     internal float soapTime9,wasteTime9,towelTime9;
     internal bool hasTowel9;
     bool disposing9;
-    static Vector3 Lav9(float x,float y,float z=0)=>new Vector3(-x,y,LavZ9+z);
-    static bool LavThreshold9(float x,float z)=>x<-.235f&&x>-.72f&&Mathf.Abs(z-LavZ9)<.34f;
+    internal Vector3 Lav9(float x,float y,float z=0)=>LavCentre9+V(-x,y,z);
+    bool LavThreshold9(float x,float z)=>x<LavCentre9.x-.235f&&x>LavCentre9.x-.72f&&Mathf.Abs(z-LavCentre9.z)<.34f;
+    internal bool InForwardRoom(float x,float z)=>x<LavCentre9.x-.239f&&Mathf.Abs(z-LavCentre9.z)<.421f;
 
     internal bool FitsLav9(float x,float y,float z)
     {
-        if(type!=Airliner.Max9||x>=-.24f||x< -1.073f||y<.609f||y>1.018f)return false;
-        float dz=z-LavZ9;
+        var c=LavCentre9;
+        x-=c.x;y-=c.y;
+        if(!HasForwardLav||x>=-.24f||x< -1.073f||y<.609f||y>1.018f)return false;
+        float dz=z-c.z;
         if(x<=-.72f)return dz>-.228f&&dz<.118f;
         return lavTravel9>=.98f&&dz>-.155f&&dz<.138f;
     }
     internal bool ToggleLav9(int channel)
     {
-        if(type!=Airliner.Max9||!lavLeaf9[0])return false;
+        if(!HasForwardLav||!lavLeaf9[0])return false;
         switch(channel){
             case 0:lavOpen9=!lavOpen9;break;
             case 1:
@@ -53,7 +59,7 @@ internal sealed partial class Jet
     internal void UpdateLav9(float dt,bool walking,Vector3 eye,bool force=false)
     {
         if(!lavLeaf9[0])return;
-        bool busy=walking&&eye.x<=-.72f&&Mathf.Abs(eye.z-LavZ9)<.339f;
+        bool busy=walking&&eye.x<=LavCentre9.x-.72f&&Mathf.Abs(eye.z-LavCentre9.z)<.339f;
         if(walking&&lavTravel9>0&&LavThreshold9(eye.x,eye.z))lavOpen9=true;
         if(!busy&&mirror9&&mirror9.enabled)mirror9.enabled=false;
         if(!force&&lavOccupied9==busy&&tapTime9<=0&&flushTime9<=0&&soapTime9<=0&&wasteTime9<=0&&towelTime9<=0&&
@@ -99,12 +105,13 @@ internal sealed partial class Jet
 
     void BuildLav9()
     {
-        const int shell=0xd9d5c9,trim=0x929794,china=0xf0ece0,floor=0x353a41,edge=0x626a70;
+        int shell=dreamliner?0xe3e4e5:0xd9d5c9,trim=dreamliner?0x828f9b:0x929794;
+        const int china=0xf0ece0,floor=0x353a41,edge=0x626a70;
         var p=Lav9(0,0);
         void Case(int rgb,float x,float y,float z,float w,float h,float d,float corner=.008f)
             =>CastPanel(rgb,Lav9(x,y,z),V(w,h,d),Quaternion.identity,
                 Mathf.Min(corner,.47f*Mathf.Min(w,Mathf.Min(h,d))));
-        Begin("MAX 9 forward lavatory",cabin,Vector3.zero);
+        Begin(LavName+" forward lavatory",cabin,Vector3.zero);
         Case(floor,.994f,-.463f,0,1.26f,.017f,.66f);
         for(int k=-1;k<=1;k+=2){
             float z=.327f*k;
@@ -135,6 +142,22 @@ internal sealed partial class Jet
         // the fixed jamb, also accessible with the two leaves nested.
         Case(0x324153,.725f,.887f,-.344f,.388f,.119f,.013f);
         Legend("LAVATORY",Lav9(.725f,.89f,-.352f),.045f,0xf3f6f5);
+        if(dreamliner){
+            // A curved return above the compact room meets the higher cabin liner.
+            Case(shell,.887f,1.518f,0,1.024f,.344f,.667f,.065f);
+            Case(trim,.364f,1.389f,0,.037f,.039f,.639f);
+            Case(Diffuser,.365f,1.417f,0,.021f,.013f,.593f);
+            Case(0x31556e,.834f,1.238f,-.343f,.912f,.023f,.008f);
+            Case(0x1b5273,.834f,1.189f,-.343f,.912f,.063f,.007f);
+            // Door-side grab handle, top and bottom brackets, and floor kick plate.
+            Rod(Al,Lav9(1.151f,.253f,-.382f),Lav9(1.151f,1.052f,-.382f),.015f,16);
+            for(int k=0;k<2;k++){
+                var a=Lav9(1.151f,.253f+k*.799f,-.382f);
+                Rod(Al,a,a+V(0,0,.05f),.015f,16);
+                Rod(trim,a+V(0,0,.035f),a+V(0,0,.048f),.035f,16);
+            }
+            Case(trim,.994f,-.372f,-.343f,1.24f,.148f,.011f);
+        }
         Case(edge,.373f,.491f,.298f,.082f,.316f,.028f);
         for(int s=-1;s<=1;s+=2){
             var pull=Lav9(.373f+s*.047f,.491f,.293f);
@@ -172,10 +195,10 @@ internal sealed partial class Jet
             float k=Mathf.Pow(Mathf.Pow(Mathf.Abs(a),exponent)+Mathf.Pow(Mathf.Abs(b),exponent),-1f/exponent);
             return sink+V(rx*a*k,h,rz*b*k);
         }
-        Grid(trim,64,4,(u,v)=>Round(u,.224f+.012f*Mathf.Sin(Mathf.PI*v*.86f),
+        Grid(dreamliner?0x343639:trim,64,4,(u,v)=>Round(u,.224f+.012f*Mathf.Sin(Mathf.PI*v*.86f),
             .112f+.008f*Mathf.Sin(Mathf.PI*v*.86f),-.059f+.059f*v,5),true);
-        Grid(china,64,2,(u,v)=>Vector3.Lerp(Round(u,.2291f,.1154f,0,5),Round(u,.185f,.091f,.003f),v),true);
-        Grid(0xdadad1,64,12,(u,v)=>Round(u,.026f+.159f*Mathf.Cos(v*1.5708f),
+        Grid(dreamliner?0x222527:china,64,2,(u,v)=>Vector3.Lerp(Round(u,.2291f,.1154f,0,5),Round(u,.185f,.091f,.003f),v),true);
+        Grid(dreamliner?0x24272a:0xdadad1,64,12,(u,v)=>Round(u,.026f+.159f*Mathf.Cos(v*1.5708f),
             .023f+.068f*Mathf.Cos(v*1.5708f),.003f-.082f*Mathf.Sin(v*1.5708f)),true);
         var drain=Lav9(.779f,.299f,.194f);
         Rod(Al,drain,drain+V(0,.003f,0),.029f,28);
@@ -183,6 +206,36 @@ internal sealed partial class Jet
             float t=k*Tau/9;
             var hole=drain+V(.018f*Mathf.Cos(t),.003f,.018f*Mathf.Sin(t));
             Rod(0x44484a,hole,hole+V(0,.001f,0),.0035f,8);
+        }
+        if(dreamliner){
+            // Dark wraparound counter, rear guard and recessed amenity tray.
+            const int stone=0x222527;
+            Case(stone,.892f,.413f,.298f,.751f,.069f,.032f);
+            Case(stone,1.152f,.362f,.203f,.298f,.039f,.211f,.012f);
+            Case(shell,1.152f,.177f,.257f,.301f,.338f,.108f,.025f);
+            Case(stone,1.456f,.384f,0,.279f,.046f,.595f);
+            Case(china,1.153f,.398f,.249f,.239f,.016f,.105f);
+            Case(china,1.153f,.42f,.198f,.239f,.049f,.011f);
+            for(int k=0;k<3;k++){
+                var bottle=Lav9(1.08f+k*.075f,.406f,.246f);
+                int blue=k==1?0x352722:0x163a89;
+                int cap=k==1?0x242427:china;
+                float h=k==0?.085f:k==1?.107f:.135f;
+                Rod(blue,bottle,bottle+V(0,h,0),.027f,22);
+                Ball(blue,bottle+V(0,h,0),V(.027f,.013f,.027f),16);
+                Rod(cap,bottle+V(0,h+.006f,0),bottle+V(0,h+.024f,0),.017f,20);
+                Rod(cap,bottle+V(0,h+.02f,0),bottle+V(0,h+.046f,0),.006f,12);
+                Rod(cap,bottle+V(0,h+.045f,0),bottle+V(.017f,h+.046f,-.026f),.006f,12);
+                Legend(k==0?"GEL":k==1?"BALM":"MIST",bottle+V(0,.059f,-.027f),.008f,china);
+            }
+            for(int j=-1;j<=1;j+=2){
+                Case(trim,.805f+j*.245f,.863f,.267f,.032f,.727f,.024f);
+                Case(Diffuser,.805f+j*.245f,.863f,.252f,.024f,.718f,.009f);
+            }
+            // Blue and red index dots are fixed to the mixer body.
+            Case(Al,.776f,.563f,.204f,.073f,.029f,.046f);
+            for(int j=-1;j<=1;j+=2)
+                Rod(j<0?0x1058b2:0xcc3432,Lav9(.776f+j*.021f,.566f,.184f),Lav9(.776f+j*.021f,.566f,.179f),.0054f,16);
         }
         Case(trim,.807f,.848f,.297f,.496f,.79f,.036f,.017f);
         Case(0x8da3b1,.805f,.849f,.276f,.459f,.739f,.011f,.004f);
@@ -192,37 +245,37 @@ internal sealed partial class Jet
         Rod(edge,Lav9(.776f,.535f,.164f),Lav9(.776f,.528f,.164f),.014f,16);
         Case(trim,.963f,.415f,.272f,.061f,.078f,.064f);
         Rod(Al,Lav9(.951f,.417f,.225f),Lav9(.951f,.438f,.225f),.035f,24);
-        Rod(0xb0d3d8,Lav9(.951f,.387f,.225f),Lav9(.951f,.517f,.225f),.031f,28);
-        Rod(0xcfe9ef,Lav9(.951f,.438f,.225f),Lav9(.951f,.483f,.225f),.032f,28);
+        Rod(dreamliner?0x234383:0xb0d3d8,Lav9(.951f,.387f,.225f),Lav9(.951f,.517f,.225f),.031f,28);
+        Rod(dreamliner?0xd6deee:0xcfe9ef,Lav9(.951f,.438f,.225f),Lav9(.951f,.483f,.225f),.032f,28);
         Legend("SOAP",Lav9(.951f,.461f,.192f),.009f,0x154451);
         Rod(Al,Lav9(.951f,.51f,.225f),Lav9(.951f,.522f,.225f),.029f,24);
-        pump9=Begin("MAX 9 soap pump",cabin,Lav9(.951f,.522f,.225f));
+        pump9=Begin(LavName+" soap pump",cabin,Lav9(.951f,.522f,.225f));
         Rod(china,Lav9(.951f,.514f,.225f),Lav9(.951f,.554f,.225f),.013f,14);
         Rod(china,Lav9(.951f,.556f,.225f),Lav9(.951f,.556f,.176f),.008f,10);
         Rod(china,Lav9(.951f,.556f,.177f),Lav9(.951f,.543f,.177f),.007f,12);
-        soap9=Begin("MAX 9 soap drop",cabin,Lav9(.951f,.529f,.177f));
+        soap9=Begin(LavName+" soap drop",cabin,Lav9(.951f,.529f,.177f));
         Ball(0x77b2c7,Lav9(.951f,.529f,.177f),V(.004f,.008f,.004f),12);
-        Begin("MAX 9 hand towel dispenser",cabin,p);
+        Begin(LavName+" hand towel dispenser",cabin,p);
         Case(trim,.748f,.961f,-.293f,.308f,.253f,.039f,.017f);
         Case(china,.748f,.958f,-.271f,.28f,.225f,.009f);
         Case(0x292e30,.748f,.912f,-.264f,.206f,.027f,.012f);
         Legend("TOWELS",Lav9(.748f,1,-.260f),.026f,0x424744,0,180);
         for(int s=-1;s<=1;s+=2)
             Rod(Al,Lav9(.748f+s*.125f,1.051f,-.265f),Lav9(.748f+s*.125f,1.051f,-.26f),.006f,12);
-        towel9=Begin("MAX 9 folded towel",cabin,Lav9(.748f,.907f,-.25f));
+        towel9=Begin(LavName+" folded towel",cabin,Lav9(.748f,.907f,-.25f));
         Case(0xf8f6ed,.748f,.882f,-.25f,.163f,.057f,.004f,.001f);
         Case(0xe1ded9,.747f,.877f,-.247f,.16f,.049f,.003f,.001f);
-        Begin("MAX 9 waste opening",cabin,p);
+        Begin(LavName+" waste opening",cabin,p);
         Case(0x1d282c,.812f,.245f,.149f,.22f,.082f,.026f);
-        waste9=Begin("MAX 9 waste flap",cabin,Lav9(.812f,.281f,.134f));
+        waste9=Begin(LavName+" waste flap",cabin,Lav9(.812f,.281f,.134f));
         Case(0x747b7d,.812f,.245f,.134f,.194f,.072f,.009f);
         Legend("WASTE",Lav9(.812f,.245f,.128f),.022f,0xeef0ec);
-        discard9=Begin("MAX 9 used towel",cabin,p);
+        discard9=Begin(LavName+" used towel",cabin,p);
         Ball(0xf5f1ec,p,V(.047f,.024f,.024f),12);
         Ball(0xdddcd2,p+V(.013f,.008f,0),V(.027f,.021f,.022f),9);
         for(int i=0;i<2;i++){
             var anchor=Lav9(-LavHinge9,0,(i-1)*LavWidth9);
-            lavLeaf9[i]=Begin("MAX 9 lavatory folding leaf "+i,cabin,anchor);
+            lavLeaf9[i]=Begin(LavName+" lavatory folding leaf "+i,cabin,anchor);
             var centre=anchor+V(0,.388f,LavWidth9*.5f);
             CastPanel(shell,centre,V(.034f,1.647f,LavWidth9-.004f),Quaternion.identity,.009f);
             for(int j=0;j<6;j++)Box(trim,centre+V(0,-.648f+.023f*j,0),V(.037f,.009f,.198f));
@@ -239,7 +292,7 @@ internal sealed partial class Jet
                 Rod(trim,pin,pin+V(0,.128f,0),.014f,14);
             }
         }
-        lavCover9=Begin("MAX 9 toilet lid",cabin,Lav9(1.507f,.01f,-.012f));
+        lavCover9=Begin(LavName+" toilet lid",cabin,Lav9(1.507f,.01f,-.012f));
         var hinge=Lav9(1.507f,.01f,-.012f);
         Vector3 Lid(float u,float scale,float height){
             float a=Mathf.Cos(u*Tau),b=Mathf.Sin(u*Tau);
@@ -257,19 +310,19 @@ internal sealed partial class Jet
             Case(0xc1bfb3,1.497f,.015f,k*.114f-.012f,.051f,.038f,.043f);
             Ball(trim,hinge+V(.317f,-.022f,k*.105f),V(.019f,.006f,.013f));
         }
-        lavFlow9=Begin("MAX 9 tap stream",cabin,p);
+        lavFlow9=Begin(LavName+" tap stream",cabin,p);
         Rod(0x95dcf4,Lav9(.776f,.528f,.165f),Lav9(.776f,.303f,.184f),.0055f,12);
-        lavHandle9=Begin("MAX 9 tap control",cabin,Lav9(.77f,.582f,.222f));
+        lavHandle9=Begin(LavName+" tap control",cabin,Lav9(.77f,.582f,.222f));
         Case(Al,.727f,.587f,.222f,.112f,.016f,.034f);
-        lavFlag9=Begin("MAX 9 occupied",cabin,p);
+        lavFlag9=Begin(LavName+" occupied",cabin,p);
         Case(0x902817,.311f,1.245f,0,.009f,.04f,.148f);
         Legend("OCCUPIED",Lav9(.305f,1.245f),.018f,0xffe4cb,0,-90);
-        lavFlush9=Begin("MAX 9 flush switch",cabin,Lav9(1.318f,.308f,-.222f));
+        lavFlush9=Begin(LavName+" flush switch",cabin,Lav9(1.318f,.308f,-.222f));
         Case(0x132857,1.311f,.308f,-.222f,.025f,.067f,.14f);
         Case(0xeebe61,1.297f,.308f,-.222f,.006f,.056f,.124f,.002f);
         Case(0x243d7e,1.292f,.308f,-.222f,.006f,.049f,.115f,.002f);
         Legend("FLUSH",Lav9(1.288f,.308f,-.222f),.019f,0xf6eee0,0,-90);
-        lavCycle9=Begin("MAX 9 flush cycle",cabin,p);
+        lavCycle9=Begin(LavName+" flush cycle",cabin,p);
         Rod(Diffuser,Lav9(1.297f,.308f,-.148f),Lav9(1.285f,.308f,-.148f),.009f,16);
         Flush();
         UpdateLav9(0,false,Vector3.zero,true);
@@ -301,11 +354,11 @@ internal sealed partial class Jet
             mirrorImage9=new RenderTexture(256,416,16,RenderTextureFormat.ARGB32){name="Forward lavatory mirror"};
             if(!mirrorImage9.Create()){noMirror9=true;return;}
             mirrorPaint9=new Material(shader){mainTexture=mirrorImage9};
-            var obj=new GameObject("MAX 9 vanity glass");
+            var obj=new GameObject(LavName+" vanity glass");
             obj.layer=cabin.gameObject.layer;
             obj.transform.SetParent(cabin,false);
             obj.transform.localPosition=centre;
-            var glass=new Mesh{name="MAX 9 mirror quad",vertices=new[]{V(-w,-h,0),V(-w,h,0),V(w,h,0),V(w,-h,0)},
+            var glass=new Mesh{name=LavName+" mirror quad",vertices=new[]{V(-w,-h,0),V(-w,h,0),V(w,h,0),V(w,-h,0)},
                 uv=new[]{new Vector2(1,0),new Vector2(1,1),new Vector2(0,1),new Vector2(0,0)},
                 triangles=new[]{0,1,2,0,2,3}};
             glass.RecalculateNormals();glass.RecalculateBounds();
@@ -314,7 +367,7 @@ internal sealed partial class Jet
             mirror9.sharedMaterial=mirrorPaint9;
             mirror9.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             mirror9.receiveShadows=false;
-            var rig=new GameObject("MAX 9 mirror eye");
+            var rig=new GameObject(LavName+" mirror eye");
             rig.transform.SetParent(cabin,false);
             rig.transform.localRotation=Quaternion.Euler(0,180,0);
             vanityCamera9=rig.AddComponent<Camera>();
@@ -340,8 +393,8 @@ internal sealed partial class Jet
     internal bool PickLav9(Ray ray,float limit,out int channel,out float hit,out string label)
     {
         channel=-1;hit=limit;label=null;
-        if(type!=Airliner.Max9||!lavLeaf9[0]||!lavLeaf9[0].gameObject.activeInHierarchy||
-            Mathf.Abs(ray.origin.z-LavZ9)>.97f||ray.origin.x>.34f)return false;
+        if(!HasForwardLav||!lavLeaf9[0]||!lavLeaf9[0].gameObject.activeInHierarchy||
+            Mathf.Abs(ray.origin.z-LavCentre9.z)>.97f||ray.origin.x>LavCentre9.x+.78f)return false;
         int choice=-1;
         float best=Mathf.Min(limit,1.35f);
         void Check(int index,Ray local,Vector3 centre,Vector3 size)
@@ -357,7 +410,7 @@ internal sealed partial class Jet
             Check(0,Local(panel),V(0,.388f,LavWidth9*.5f),V(.079f,1.65f,LavWidth9));
         // A fixed strip stays reachable when the two leaves are folded flat.
         Check(0,ray,Lav9(.379f,.481f,.282f),V(.114f,1.3f,.073f));
-        if(ray.origin.x<=-.72f&&Mathf.Abs(ray.origin.z-LavZ9)<.325f){
+        if(ray.origin.x<=LavCentre9.x-.72f&&Mathf.Abs(ray.origin.z-LavCentre9.z)<.325f){
             Check(1,Local(lavCover9),V(.216f,0,0),V(.469f,.088f,.358f));
             Check(2,ray,Lav9(.765f,.557f,.193f),V(.212f,.172f,.164f));
             Check(3,ray,Lav9(1.3f,.308f,-.222f),V(.104f,.124f,.161f));

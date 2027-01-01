@@ -2,6 +2,13 @@
 
 **Pending. No in-game sign-off.** Use a clean sandbox with a licensed KSP 1.12.5 installation on a host where game execution is permitted. Use this engineering preview only in a separate test save. Record the exact commit and ZIP checksum with each test result.
 
+## Alpha 24 787 forward vestibule
+
+1. Try all three variants with and without a crew member available for EVA. Leave at least 13 m clear of the centreline to port. Shut down, set idle with X, wait for N1 to stop, brake and open 1L. Look at the door mechanism from outside and inside. Close it and repeat.
+2. Walk down and back. Verify the boarding controls at the foot, a blocked EVA, then a real EVA and reboarding. Check the other exits and the slide interlock.
+3. Walk to the forward room. Look for door or handle clipping with the entry open. Check the closed-door stop, threshold, tap, soap, mirror, towel, flap and flush. Repeat with 1L closed, and with the passenger windows dark.
+4. Verify there is no stair or temporary airlock in flight and that the seat sound still plays on each new seating action.
+
 ## Alpha 23 MAX 9 forward lavatory and seating
 
 1. From the vestibule walk toward the flight deck. Open the left folding door, stand in its travel path and try to close it. Expect it to remain open. Step fully inside and close it using the jamb. Confirm the door opens from inside.

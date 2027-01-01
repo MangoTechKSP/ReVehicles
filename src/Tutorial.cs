@@ -317,10 +317,10 @@ public sealed partial class RVJet
         if(aircraft==Airliner.B738 && guideIndex==0)body.text=(guideChinese
             ? "选择带融合式翼梢小翼的 737-800W。驾驶舱 2 席，头等舱 12 席，经济舱 148 席。第 13 排只设 B、C、D、E 座。飞机基准运营空重 41.412 吨，满油另加 20.897 吨。两台 CFM56-7B26 合计额定起飞推力 233.98 千牛。\n\n"
             : "Select the 737-800W with blended winglets. There are two pilot seats, 12 first-class seats and 148 economy seats. Row 13 has only B, C, D and E. Operating empty mass is 41.412 t, with up to 20.897 t of fuel. The two CFM56-7B26 engines have a combined takeoff rating of 233.98 kN.\n\n")+body.text;
-        if(aircraft==Airliner.Max9&&guideIndex==3)body.text+=guideChinese
+        if((aircraft==Airliner.Max9&&guideIndex==3)||(Is787&&guideIndex==1))body.text+=guideChinese
             ? "\n\n左前门与驾驶舱之间有洗手间。面向机头，点击左侧双折门，等门完全折起再进入。转身点击门扇或门边拉手关门。可使用水龙头、洗手液、纸巾、马桶盖和蓝色冲水键。取纸后点击洗手盆下方的废纸口丢弃。"
             : "\n\nLook forward from 1L. Click the folding lavatory door on the left before the flight deck. Wait for it to fold, then enter. Turn around and click the door or jamb handle to close it. Try the tap, soap pump, towels, lid and blue FLUSH switch. Drop a used towel into WASTE below the basin.";
-        if((aircraft==Airliner.Max9&&guideIndex==3)||(IsConcorde&&guideIndex==7))body.text+=guideChinese
+        if((aircraft==Airliner.Max9&&guideIndex==3)||(IsConcorde&&guideIndex==7)||(Is787&&guideIndex==1))body.text+=guideChinese
             ? "\n\n下机时在平地停稳，关车，轻按 X 收油门，等 N1 停转。在飞行面板选「步行至左前门 1L」，设好停车刹车并打开 1L。客梯就位后面向门外按 W 下梯，按 S 可退回。到梯脚后可选择乘员出舱。滑梯展开时不能使用客梯。"
             : "\n\nTo disembark, park on level ground, shut down, tap X and wait for N1 to stop. Select Walk to door 1L on the Flight panel. Set the parking brake and open 1L. Face outside and hold W to descend or S to back up. Choose a crew member and Go EVA at the foot. Stow slides first.";
         if((aircraft==Airliner.Max9||aircraft==Airliner.Max8)&&guideIndex==4)body.text+=guideChinese
