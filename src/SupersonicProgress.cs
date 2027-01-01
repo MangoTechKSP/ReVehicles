@@ -9,7 +9,8 @@ public sealed partial class RVJet
             !vessel||!part||!model||vessel.packed||vessel.ctrlState==null||(!runActive&&vessel.srfSpeed>15)||
             panel||tutorialVisible||FlightDriver.Pause||!OwnsActiveCommand()||ReVehiclesBridge.OtherUIBusy)return;
         if(!rollHelpShown&&!engine&&vessel.srfSpeed<.75&&SupportedForStart)ShowRollHelp();
-        if(!runActive&&(Time.unscaledTime>=rollHintUntil||!SupportedForStart))return;
+        if(!runActive&&(!SupportedForStart||
+            Time.unscaledTime>=rollHintUntil&&!(engine&&ConcordeSystems.AwaitTrim(trimFuelC))))return;
         GUI.Box(new Rect(10,108,Mathf.Min(450,Screen.width-20),72),StartReadout());
     }
 
@@ -28,9 +29,7 @@ public sealed partial class RVJet
         }
         bool enabled=GUI.enabled;
         float start=Mathf.Min(152,(w-40)*.29f);
-        GUI.enabled=enabled&&!engine&&SupportedForStart&&vessel.srfSpeed<.75&&
-            vessel.IsControllable&&!walk.HoldsMovement&&!FlightDriver.Pause&&!ReVehiclesBridge.OtherUIBusy&&
-            !InputLockManager.IsLocked(ControlTypes.GROUP_BRAKES)&&CanSetHandThrottle();
+        GUI.enabled=enabled&&!engine&&SupportedForStart&&vessel.srfSpeed<.75&&ColdControlBlock()==null;
         if(GUI.Button(new Rect(20+focus,h-100,start,28),RVText.T(narrow?"Cold start":"One-click cold start")))ColdStart();
         GUI.enabled=enabled&&engine&&TaxiBlock()==null;
         if(GUI.Button(new Rect(26+focus+start,h-100,w-40-focus-start,28),

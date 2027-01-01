@@ -174,11 +174,33 @@ internal static class ConcordeSystems
 
     // Total resource mass stays in LiquidFuel. The trim amount is the part
     // of that same fuel carried aft instead of in the forward collection.
+    internal const float ForwardPump=73;
+    internal static int TrimSeconds(float aftKg)=>(int)Math.Ceiling(Math.Max(0,aftKg-1)/ForwardPump);
     internal static float TrimFuel(float aft,float fuelKg,float mach,int mode,float dt)
     {
         float available=Limit(fuelKg-4200,0,19800);
         float wanted=mode==1?0:mode==2?available:available*Smooth((mach-.81f)/.92f);
-        return Limit(Step(aft,wanted,(wanted>aft?61:73)*Math.Max(0,dt)),0,available);
+        return Limit(Step(aft,wanted,(wanted>aft?61:ForwardPump)*Math.Max(0,dt)),0,available);
     }
+    // On the runway a saved AFT selection must not keep pumping
+    // into the tail. The existing pump rate still governs the return.
+    // Legacy saves could put the CG behind even the last bogie axle.
+    // Only on loading a parked craft, reconcile that nonphysical tank
+    // distribution with a minimum half of the nominal static nose share.
+    // The aircraft still owns exactly the same total KSP LiquidFuel.
+    internal static float RestoreTrim(float savedKg,float fuelKg,bool parked)
+    {
+        float supported=Limit(savedKg,0,Math.Min(19800,Math.Max(0,fuelKg-4200)));
+        if(!parked)return supported;
+        float maxArm=.5f*Share*(NoseZ-MainZ);
+        float momentLimit=maxArm*(Dry*1000+fuelKg)/13.6f;
+        return Math.Min(supported,momentLimit);
+    }
+
+    internal static int TrimMode(int requested,bool onGround)=>requested==2&&onGround?0:requested;
+    internal static bool AwaitTrim(float aftKg)=>aftKg>1f;
+    internal const float ConfirmClimb=.60f;
+    internal static float ClimbTime(float elapsed,bool clear,float vertical,float dt)=>
+        clear&&vertical>1?elapsed+dt:0;
     internal static float TrimOffset(float fuelAft,float massTonnes)=>-13.6f*fuelAft/Math.Max(1,massTonnes*1000);
 }

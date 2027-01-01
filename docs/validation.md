@@ -1,5 +1,23 @@
 # Flight readiness
 
+## 0.1.2-alpha.18 - Concorde cold start and takeoff checks
+
+**Offline preview.** No KSP process was launched. Game events, loaded craft, resource routing, third-party input locks, live weather and old saves still require [in-game checks](flight-acceptance.md).
+
+- The first test of a deliberately extreme 102.7 t parked state with 19.8 t of aft trim put the effective mass centre 2.62 m aft of its nominal position. The aircraft pitched beyond 5° within 1.64 s, even with the pumps returning fuel. On parked loads the revised distribution retains at least half the nominal static nose share in the simple two-support model. Total LiquidFuel is unchanged. The ground protection uses AUTO and the ordinary 73 kg/s return rate. ModelTests checks 386 fuel quantities for valid, repeatable restoration and verifies that airborne trim remains unchanged.
+- Unity `tools/Preview.ps1 -PilotChecks` passed eight full-hull cases at 20 and 40 ms steps. The host models cold engine acceleration, electrical and hydraulic availability, the visor and nose drive, a brake hold, four seconds at 15% power, full throttle with reheat, a pilot reaction delay, easing off at 10° and waiting for 0.6 s of continuous positive climb before requesting gear up. The host then maintains a climb for 30 s. The recovered mass centre begins approximately 0.746 m aft and advances to nominal at the pump rate. The host supplies pilot commands directly. It does not run KSP's scene, toolbar, action groups or stage manager.
+- A separate controller host links the production cold-start method, setup and taxi event, stage callback and departure display. It covers recovery after a refused stage without a second stage callback, 17 rejected starts, the two twin-engine fuel selection branches, partial power with four reheats armed but unlit, a missing reheat, trim transfer, disabled controls and a 170-second jump in wall time. Aircraft services external to the handlers are simulated.
+- A focused rerun of `-DepartureChecks` passed both the MAX 9 and Concorde, including the three Concorde taxi cases and four touchdown runs. The release build, model, input, guidance, integration and package checks use the local KSP 1.12.5 reference assemblies and test substitutes where required.
+
+| Modeled load | Taxi travel at 20 ms | Distance to 1 m, 20 ms | Distance to 1 m, 40 ms |
+|---|---:|---:|---:|
+| 102.70 t, restored trim | 2.68 m | 761 m | 757 m |
+| 155.70 t, default | 1.76 m | 1,486 m | 1,488 m |
+| 174.38 t, full tanks | 1.57 m | 1,811 m | 1,822 m |
+| 185.07 t, upper reference | 1.48 m | 2,014 m | 2,012 m |
+
+Distances include the initial taxi segment. The scene uses still sea-level air, a flat strip, a constant aircraft mass and a scripted pilot. These test figures are specific to the simulation.
+
 ## 0.1.2-alpha.17 - Concorde takeoff controls and rotation
 
 **Offline preview.** The takeoff cue is a game approximation. It does not predict remaining runway, weather or safe speeds. No live KSP flight, installed mod combination, stock stage dispatch, physical keyboard timing, fonts or save upgrade was tested.

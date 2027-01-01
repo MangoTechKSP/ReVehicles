@@ -2,6 +2,12 @@
 
 **Pending. No in-game sign-off.** Use a clean sandbox with a licensed KSP 1.12.5 installation on a host where game execution is permitted. Use this engineering preview only in a separate test save. Record the exact commit and ZIP checksum with each test result.
 
+## Alpha 18 Concorde ground recovery
+
+1. Stage once with an open exterior door. Close it, let the aircraft settle and try the tutorial, part menu and action group on separate runs. Check cold start after a rejected stage, while holding a throttle key, with an input lock and after releasing the lock. Verify successful start cancels an active lever drag.
+2. On a copy of a parked save with aft trim, record the total LiquidFuel before and after loading. Watch the nose gear, transfer countdown and AUTO mode. Try the AFT switch on the ground. Repeat with an airborne save and verify that the aircraft retains its trim state.
+3. Check the takeoff readout at 80% and full power. Test all four reheats armed, one unlit and all lit. Pause for three minutes during acceleration. Resume and verify that the cue remains. Check the gear cue with and without a gear lock during climb.
+
 ## Alpha 17 Concorde takeoff aids
 
 1. Open the first tutorial page. Run cold start from idle with brakes set and try staging independently. Verify the four N1 readings and the **5° nose + arm four reheats** setup button at idle. Check the visor, nose, four actual cockpit paddles and absence of a brake or power change. Test an unavailable engine and a throttle key held down.

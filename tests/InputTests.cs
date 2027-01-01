@@ -127,6 +127,7 @@ static class InputTests
         new RVJet().CheckGearInput();
         new RVJet().CheckPilotInput();
         new RVJet().CheckTaxi();
+        new RVJet().CheckTwinColdStarts();
         var jet=new RVJet();
         var key=new RVCameraKey{Owner=jet};
         var handle=new AircraftInput.Lever();

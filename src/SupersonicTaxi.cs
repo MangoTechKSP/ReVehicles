@@ -38,6 +38,8 @@ public sealed partial class RVJet
         if(!AllOlympusReady)return RVText.T("Starting four engines. Allow about 5 seconds.");
         if(netThrust<=0)return RVText.T("No thrust");
         if(reverse.Active)return RVText.T("Stow reverse before taxi.");
+        if(ConcordeSystems.AwaitTrim(trimFuelC))
+            return RVText.T("Wait for forward trim transfer.")+"  "+ConcordeSystems.TrimSeconds(trimFuelC)+" s";
         if(vessel.srfSpeed<=3){
             if(!grounded||!contact||!concordeServices.Brakes||!concordeServices.Steer)
                 return RVText.T("Check ground contact, speed and hydraulics");
@@ -89,6 +91,7 @@ public sealed partial class RVJet
             !concordeServices.Brakes||!concordeServices.Steer)return "Check ground contact, speed and hydraulics";
         if(open||door>.001f||SlidesOut||reverse.Active||!AllOlympusReady||netThrust<=0)
             return "Close exits and wait for four engines at idle";
+        if(ConcordeSystems.AwaitTrim(trimFuelC))return "Wait for forward trim transfer.";
         if(quadN1A>.36f||quadN1B>.36f||quadN1C>.36f||quadN1D>.36f||
             vessel.ctrlState.mainThrottle>TaxiPower+.001f||FlightInputHandler.state.mainThrottle>TaxiPower+.001f)
             return "Reduce power to idle first";

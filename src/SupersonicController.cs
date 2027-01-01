@@ -35,6 +35,19 @@ public sealed partial class RVJet
         noseDriveC.Visor=safe(visorTravelC,1);
         noseDriveC.Degrees=noseDriveC.Visor<.999f?0:safe(noseDegreesC,12.5f);
         trimFuelC=safe(trimFuelC,19800);
+        if(HighLogic.LoadedSceneIsFlight&&vessel&&part&&
+            (vessel.situation==Vessel.Situations.PRELAUNCH||vessel.Landed||part.GroundContact)){
+            float fuelKg=(float)(5*(part.Resources["LiquidFuel"]?.amount??0d));
+            float restored=ConcordeSystems.RestoreTrim(trimFuelC,fuelKg,true);
+            if(restored<trimFuelC){
+                trimFuelC=restored;
+                var offset=part.CoMOffset;
+                offset.y=ConcordeSystems.TrimOffset(restored,ConcordeSystems.Dry+.001f*fuelKg);
+                part.CoMOffset=offset;
+                if(vessel==FlightGlobals.ActiveVessel)
+                    ScreenMessages.PostScreenMessage(RVText.T("Parked trim load corrected. Total fuel unchanged."),6);
+            }
+        }
         concordeInstrumentLight=float.IsNaN(concordeInstrumentLight)?.67f:Mathf.Clamp01(concordeInstrumentLight);
         concordeServices.Load(concordeServiceConfig,concordeBattery,concordeCabinPressure,concordeCabinTarget,concordeRat);
         reheatArmedC&=15;
@@ -262,6 +275,16 @@ public sealed partial class RVJet
         if(!engine)reverse.Cancel();
         body.AddTorque(model.up*(fraction*ConcordeSystems.YawMoment(quadForce,reverse)));
         float fuel=(float)(5*(part.Resources["LiquidFuel"]?.amount??0d));
+        // Ground support cannot safely carry an arbitrary aft trim
+        // selection from an old save. Resume automatic management and
+        // preserve the actual fuel mass and transfer speed.
+        int mode=ConcordeSystems.TrimMode(transferC,grounded||vessel.Landed||part.GroundContact||
+            vessel.situation==Vessel.Situations.PRELAUNCH);
+        if(mode!=transferC){
+            transferC=mode;
+            if(vessel==FlightGlobals.ActiveVessel)
+                ScreenMessages.PostScreenMessage(RVText.T("Ground trim protection. Returning fuel forward in AUTO."),5);
+        }
         trimFuelC=ConcordeSystems.TrimFuel(trimFuelC,fuel,quadMach,transferC,dt);
         var offset=part.CoMOffset;
         offset.y=ConcordeSystems.TrimOffset(trimFuelC,body.mass);

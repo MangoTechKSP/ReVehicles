@@ -782,6 +782,19 @@ internal static class ModelTests
         Near(ConcordeSystems.TrimOffset(trim,140),-1.92343,.001,"aft CG change");
         for(int i=0;i<410;i++)trim=ConcordeSystems.TrimFuel(trim,18000,.45f,0,1);
         Near(trim,0,.001,"forward transfer");
+        Check(ConcordeSystems.TrimMode(2,true)==0&&ConcordeSystems.TrimMode(1,true)==1&&
+            ConcordeSystems.TrimMode(2,false)==2,"ground transfer interlock");
+        Near(ConcordeSystems.RestoreTrim(19800,24000,false),19800,.01,"airborne trim unchanged");
+        Near(ConcordeSystems.RestoreTrim(1000,24000,true),1000,.01,"normal parked trim unchanged");
+        for(int kg=0;kg<96500;kg+=250){
+            float aft=ConcordeSystems.RestoreTrim(19800,kg,true);
+            float moment=ConcordeSystems.TrimOffset(aft,ConcordeSystems.Dry+.001f*kg);
+            Check(aft>=0&&aft<=kg&&moment>=-.746f&&moment<=0,"recover parked distribution");
+            Near(ConcordeSystems.RestoreTrim(aft,kg,true),aft,.001,"repeat load stable");
+        }
+        float parkedTrim=ConcordeSystems.RestoreTrim(19800,24000,true);
+        Near(ConcordeSystems.TrimFuel(parkedTrim,24000,0,0,1),parkedTrim-73,.001,"ground pump rate");
+        Check(ConcordeSystems.TrimSeconds(parkedTrim)==78&&ConcordeSystems.AwaitTrim(parkedTrim)&&!ConcordeSystems.AwaitTrim(0),"trim readiness");
         Check(ConcordeSystems.Label(3)=="1A"&&ConcordeSystems.Label(42)=="10D"&&ConcordeSystems.Label(102)=="26D"&&ConcordeSystems.Label(51)=="14A","Concorde seat stations");
         Console.WriteLine("PASS Concorde four-step nose and visor, Olympus reheat gates, fuel trim and 100 passenger positions");
     }

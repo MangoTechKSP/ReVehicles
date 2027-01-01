@@ -30,7 +30,15 @@ public static partial class RunwayHost
         Keyboard();
         Landings();
     }
+    public static void PilotChecks()
+    {
+        RunConcorde(true);
+    }
     public static void ConcordeChecks()
+    {
+        RunConcorde(false);
+    }
+    static void RunConcorde(bool guided)
     {
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
         bool was=Physics.autoSimulation;
@@ -44,6 +52,17 @@ public static partial class RunwayHost
             Physics.SyncTransforms();
             const float dry=ConcordeSystems.Dry;
             float tank=(float)(ConcordeSystems.FuelKg*.001);
+            if(guided){
+                foreach(float dt in new[]{.02f,.04f})
+                foreach(float mass in new[]{102.7f,dry+77,dry+tank,ConcordeSystems.Takeoff}){
+                    try{Test(Airliner.Concorde,mass,dt,0,true,true,true,0,true,true,false,true);}
+                    catch(Exception e){bad++;Debug.LogError("RVFAIL pilot "+mass+" dt "+dt+" "+e.Message);}
+                    total++;
+                }
+                Debug.Log($"RVTEST pilot cases {total} failed {bad}");
+                Require(bad==0,"Concorde guided departure checks");
+                return;
+            }
             foreach(float dt in new[]{.02f,.04f})
             foreach(float mass in new[]{dry+.1f*tank,dry+.25f*tank,dry+.5f*tank,dry+77,
                 ConcordeSystems.DryRunLimit,dry+tank,ConcordeSystems.Takeoff}){
@@ -104,7 +123,7 @@ public static partial class RunwayHost
             Physics.autoSimulation=was;
         }
     }
-    static void Test(Airliner type,float mass,float dt,float offset,bool depart,bool hulls=false,bool keyboard=false,int taxi=0,bool weightTest=false,bool wet=false,bool taps=false)
+    static void Test(Airliner type,float mass,float dt,float offset,bool depart,bool hulls=false,bool keyboard=false,int taxi=0,bool weightTest=false,bool wet=false,bool taps=false,bool briefed=false)
     {
         var frame=new GameObject("Body").AddComponent<Rigidbody>();
         Jet visual=null;
@@ -156,6 +175,16 @@ public static partial class RunwayHost
             float groundDistance=0,speedOff=0,liftTime=0,peakPitch=0;
             float release=keyboard||taxi==1?5:taxi==2?12:18;
             float firstMetre=-1,tailCompression=0;
+            // Old-save trial starts with an extreme aft trim load. Let the
+            // measured CG migrate under pump control while the brakes hold.
+            bool recovery=briefed&&mass<110;
+            float aft=recovery?ConcordeSystems.RestoreTrim(19800,(mass-ConcordeSystems.Dry)*1000,true):0;
+            int transfer=recovery?2:0;
+            float positive=0,gearDelay=-1,lowPowerDistance=0,initialTrim=0;
+            bool gearSelected=false;
+            var services=new ConcordeServices();
+            var nose=new ConcordeSystems.NoseDrive();
+            if(briefed)release=recovery?90:16;
             float distanceAtRelease=0;
             float key=0,nextPress=0,cueAt=-1;
             bool bigTwin=JetModel.Is777(type)||JetModel.Is757(type)||JetModel.Is767(type);
@@ -164,7 +193,7 @@ public static partial class RunwayHost
             int detent=JetModel.InitialFlaps(type,-1,false,true);
             float flap=JetModel.FlapCommand(type,detent,false);
             float takeoffMix=type==Airliner.A321Xlr?1:0;
-            for(int step=0;step<(depart?111:22)/dt;step++){
+            for(int step=0;step<(depart?111+(recovery?90:0):22)/dt;step++){
                 float clock=step*dt;
                 var body=frame.transform;
                 // Challenge the callback with an undersized, rotated inertia
@@ -175,7 +204,14 @@ public static partial class RunwayHost
                     Require(RunwayDynamics.EnsureInertia(frame,model,type),"inertia recovery");
                 }
                 RunwayDynamics.EnsureInertia(frame,model,type);
-                bool brake=!keyboard&&(clock<release||!depart&&taxi==0);
+                if(briefed){
+                    transfer=ConcordeSystems.TrimMode(transfer,!lifted);
+                    aft=ConcordeSystems.TrimFuel(aft,(mass-ConcordeSystems.Dry)*1000,0,transfer,dt);
+                    float shift=ConcordeSystems.TrimOffset(aft,mass);
+                    if(step==0)initialTrim=shift;
+                    if(aft>0||frame.centerOfMass.y!=0)frame.centerOfMass=Vector3.up*shift;
+                }
+                bool brake=briefed?clock<release:!keyboard&&(clock<release||!depart&&taxi==0);
                 var v=frame.velocity;
                 var f=model.forward;
                 float forward=Vector3.Dot(v,f);
@@ -193,7 +229,7 @@ public static partial class RunwayHost
                     if(!Physics.Raycast(from,-model.up,out RaycastHit hit,p.length,1<<15,QueryTriggerInteraction.Ignore))continue;
                     float stroke=p.length-hit.distance;
                     strokeMax=Mathf.Max(strokeMax,stroke);
-                    if(p.skid)tailCompression=Mathf.Max(tailCompression,stroke);
+                    if(p.skid&&clock>=release)tailCompression=Mathf.Max(tailCompression,stroke);
                     var local=frame.GetPointVelocity(hit.point);
                     float load=RunwayDynamics.Support(type,p.share,stroke,local.y,mass,speed,dt);
                     if(load<=0)continue;
@@ -207,10 +243,25 @@ public static partial class RunwayHost
                 // Use idle through the starter interval, then test a powered brake hold.
                 throttle=keyboard?(clock<5?0:1):clock<16?0:clock<release?.5f:depart?1:0;
                 if(taxi!=0)throttle=taxi==2&&clock>=release?.15f:0;
-                thrust=power.Step(type,1.225f,speed/340,throttle,dt,clock>=5,wet);
+                if(briefed){
+                    throttle=clock<release?0:clock<release+4?.15f:1;
+                    if(clock<release+4)lowPowerDistance=body.position.z;
+                    services.Step(dt,brake,false,forward*1.9438445f,101.325f,throttle,clock<5?15:0,
+                        power.n[0],power.n[1],power.n[2],power.n[3]);
+                    if(clock>=5&&services.Essential&&services.Nose(true))nose.Advance(2,dt);
+                    if(clock>=release&&clock<release+dt){
+                        Require(!ConcordeSystems.AwaitTrim(aft)&&services.Brakes&&services.Steer&&
+                            nose.Degrees>4.99f&&nose.Visor==1&&power.n[0]>=ConcordeSystems.Idle,"taxi configuration");
+                    }
+                    positive=ConcordeSystems.ClimbTime(positive,!contact,frame.velocity.y,dt);
+                    if(!gearSelected&&positive>=ConcordeSystems.ConfirmClimb){
+                        gearSelected=true;gearDelay=positive;
+                    }
+                }
+                thrust=power.Step(type,1.225f,speed/340,throttle,dt,clock>=5,wet&&(!briefed||clock>=11));
                 if(lifted){
                     bool twin=bigTwin||JetModel.Is787(type)||type==Airliner.A333;
-                    gear=JetModel.GearTravel(type,gear,true,dt);
+                    if(!briefed||gearSelected&&services.Gear(true))gear=JetModel.GearTravel(type,gear,true,dt);
                     if(clock>liftTime+6){
                         flap=JetModel.Approach(flap,0,dt,JetModel.IsJumbo(type)?36:twin?30:24);
                         takeoffMix=JetModel.Approach(takeoffMix,0,dt,3);
@@ -224,7 +275,12 @@ public static partial class RunwayHost
                     // Approximate discrete pilot decisions every 180 ms.
                     if(clock>=nextPress){
                         nextPress=clock+.18f;
-                        if(taps&&!lifted){
+                        if(briefed&&!gearSelected){
+                            // Read the cue on the next decision and allow
+                            // a reaction. Release S at ten degrees.
+                            if(forward>=cruise&&cueAt<0)cueAt=clock;
+                            key=cueAt>=0&&clock-cueAt>=.3f&&pitchAngle<ConcordeSystems.ReleasePitch?1:0;
+                        }else if(taps&&!lifted){
                             // Allow a pilot reaction and release every other
                             // sample until the pitch cue, then establish climb.
                             if(forward>=cruise&&cueAt<0)cueAt=clock;
@@ -288,6 +344,10 @@ public static partial class RunwayHost
             Require(travel<.15f,"parking drift "+travel);
             Require(!depart||lifted,"no rotation before "+frame.position.z+" at "+frame.velocity.z);
             if(weightTest)Debug.Log($"RVTEST weight {mass:F2} dt {dt} wet {wet} taps {taps} target {cruise} pitch {peakPitch:F2} runway {groundDistance:F1} speed {speedOff:F1} hull {clearance:F3} tail {tailCompression:F3} climb {climb:F2} stroke {strokeMax:F3}");
+            if(briefed){
+                Debug.Log($"RVTEST pilot {mass:F2} dt {dt} start CG {initialTrim:F3} taxi {lowPowerDistance:F2} pitch {peakPitch:F2} positive {gearDelay:F2} runway {groundDistance:F1} hull {clearance:F3}");
+                Require(lowPowerDistance>.5f&&gearSelected&&gearDelay>=ConcordeSystems.ConfirmClimb,"pilot sequence");
+            }
             if(weightTest)Require(tailCompression<.001f,"tail roller compressed "+tailCompression);
             if(keyboard)Require(groundDistance<2450,"runway length "+groundDistance);
             if(depart)Require(gear==0&&flap<.01f&&frame.position.y-height>100&&frame.velocity.y>2,

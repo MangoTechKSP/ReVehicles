@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Record the production IMGUI rectangles. ColdStart and the camera are
-// boundaries in this harness. TaxiConcorde is the actual flight handler.
+// Record the production IMGUI rectangles. The camera and game services
+// are test doubles. Both startup and taxi dispatch into the plugin code.
 namespace UnityEngine
 {
     enum EventType {Repaint,Layout}
@@ -34,8 +34,8 @@ public sealed partial class RVJet
 {
     bool panel;
     float wheelWeight=1;
-    int starts;
-    void ColdStart()=>starts++;
+    void TrackDeparture(float forward,float pitch,float dt)=>
+        TrackDeparture(forward,pitch,dt,vessel.ctrlState.mainThrottle);
     void CheckRunwayGuide()
     {
         void Check(bool ok,string step){if(!ok)throw new Exception("runway advice "+step);}
@@ -45,6 +45,11 @@ public sealed partial class RVJet
         }
         // Start with engines running, brakes applied and no power.
         Check(vessel.ActionGroups.Brakes&&AllOlympusReady,"test setup");
+        trimFuelC=4500;
+        Time.unscaledTime+=75;
+        GUI.Reset();DrawStartProgress();
+        Check(GUI.box!=null&&GUI.box.Contains("62 s")&&TaxiBlock()!=null,"trim countdown");
+        trimFuelC=0;
         TrackDeparture(0,0,.02f);
         Check(RotateSpeed==94&&PrepareBlock()==null,"default setup "+PrepareBlock());
         vessel.tonnes=191;
@@ -73,6 +78,22 @@ public sealed partial class RVJet
         reheatActiveC=15;noseDegreesC=5;visorTravelC=1;
         Cue("Accelerating. Keep the nose down.");
         vessel.tonnes=150;Time.unscaledTime+=1;
+        Time.unscaledTime+=170;
+        TrackDeparture(80,0,.02f);
+        Check(runActive,"wall time must not abort takeoff");
+        reheatActiveC=0;
+        TrackDeparture(100,0,.02f,.8f);
+        Cue("Takeoff power low. Check throttle.");
+        TrackDeparture(100,0,.02f,1);
+        Cue("Check actual reheat. Expect RH 4/4.");
+        reheatActiveC=7;
+        Cue("Check actual reheat. Expect RH 4/4.");
+        reheatArmedC=0;reheatActiveC=0;
+        Cue("Heavy. Check reheat and runway length.");
+        reheatActiveC=reheatArmedC=15;
+        trimFuelC=200;
+        Cue("Wait for forward trim transfer.");
+        trimFuelC=0;
         TrackDeparture(95,0,.02f);
         Check(RotateSpeed==99&&CountReheat(reheatActiveC)==4,"mass latch and reheat");
         Cue("Approaching rotation. Check speed.");
@@ -81,6 +102,7 @@ public sealed partial class RVJet
         TrackDeparture(109,10,.02f);
         Cue("Ease off S. Hold a shallow climb.");
         grounded=contact=false;
+        vessel.Landed=false;
         vessel.verticalSpeed=1.7;
         TrackDeparture(112,9,.02f);
         Cue("Check for positive climb.");
@@ -113,8 +135,8 @@ public sealed partial class RVJet
                 Check(right<=w-12&&rect.y+rect.h<=325-70,"window bounds");
             }
             Check(GUI.buttons.Count==4&&GUI.enabled&&GUI.box!=null,"button count");
-            Check(starts==(ready?0:1),"start enable");
-            starts=0;
+            Check(engine,"start button");
+            if(!ready)engine=false;
             Check(brakes==vessel.ActionGroups.Brakes&&power==vessel.ctrlState.mainThrottle,"no taxi on start");
         }
         GUI.Reset(0);DepartureActions(560,450);

@@ -1,5 +1,11 @@
 # Change log
 
+## 0.1.2-alpha.18 - Concorde cold start and takeoff checks
+
+- Check delivered throttle and actual reheat before prompting for rotation. Prevent a long pause from expiring the takeoff display. Recheck landing-gear locks before suggesting retraction.
+- Share cold-start input checks across the part menu, tutorial and action group. Cancel any captured cockpit lever drag when the cold start succeeds.
+- Recover excessive aft trim in a parked Concorde save. Keep the same total LiquidFuel, limit the initial aft allocation and pump the remaining trim forward in AUTO. Show the remaining transfer time. Airborne loads retain their trim selection.
+
 ## 0.1.2-alpha.17 - Concorde takeoff controls and rotation
 
 - Restore Concorde pitch response during the takeoff roll. Short repeated pitch inputs previously failed to unload the nose on heavier departures. Ease the elevons earlier near the tail roller limit.

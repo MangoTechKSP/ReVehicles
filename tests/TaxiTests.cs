@@ -14,7 +14,7 @@ public sealed partial class RVJet
 {
     float quadN1A,quadN1B,quadN1C,quadN1D,netThrust;
     int quadCutoff,noseSelectorC,reheatArmedC,reheatActiveC;
-    float noseDegreesC,visorTravelC;
+    float noseDegreesC,visorTravelC,trimFuelC;
     readonly ConcordeServices concordeServices=new ConcordeServices();
     JetModel.OriginalReverse reverse;
     void SelectNoseC(int position)=>noseSelectorC=position;
@@ -39,7 +39,7 @@ public sealed partial class RVJet
         Hint("Close all exterior doors first");
         open=false;Hint("Stage used. Right-click for One-click cold start.");
         part.fuel=0;Hint("No LiquidFuel");part.fuel=100;
-        OnActive();
+        CheckRecovery();
         Hint("Starting four engines. Allow about 5 seconds.");
         Require(engine&&noseSelectorC==2&&vessel.ActionGroups.Brakes&&rollHintUntil>0&&
             nextRollHint==0&&rollHint==null&&vessel.ctrlState.mainThrottle==0,"stage with brakes");
@@ -65,7 +65,7 @@ public sealed partial class RVJet
             b=>owned=!b,b=>contact=!b,b=>grounded=!b,b=>vessel.srfSpeed=b?5:0,b=>FlightDriver.Pause=b,
             b=>vessel.packed=b,b=>vessel.Splashed=b,b=>ThrottleManaged=b,b=>walk.HoldsMovement=b,
             b=>quadCutoff=b?4:0,b=>open=b,b=>SlidesOut=b,b=>reverse.Active=b,b=>atmosphere.Conflict=b,
-            b=>retract=b,b=>Application.isFocused=!b,b=>GameSettings.THROTTLE_CUTOFF.Edge=b,
+            b=>retract=b,b=>trimFuelC=b?800:0,b=>Application.isFocused=!b,b=>GameSettings.THROTTLE_CUTOFF.Edge=b,
             b=>FlightInputHandler.state.mainThrottle=b?.46f:0,b=>quadN1D=b?.43f:ConcordeSystems.Idle
         }){
             change(true);TaxiConcorde();

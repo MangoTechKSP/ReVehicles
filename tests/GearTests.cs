@@ -10,7 +10,7 @@ namespace UnityEngine
 public enum KSPActionType { Activate, Deactivate, Toggle }
 public struct KSPActionParam {public KSPActionGroup group;public KSPActionType type;}
 class KSPEvent : Attribute { public bool guiActive;public string guiName; }
-class KSPAction : Attribute { public KSPAction(string name,KSPActionGroup group){} }
+class KSPAction : Attribute { public KSPAction(string name,KSPActionGroup group=KSPActionGroup.None){} }
 sealed class ActionList : System.Collections.Generic.List<BaseAction>
 {
     public BaseAction this[string name]=>name=="GearAction"?this[0]:null;

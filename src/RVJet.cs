@@ -868,7 +868,7 @@ public sealed partial class RVJet : ModuleCommand
         float alpha = Mathf.Atan2(-Vector3.Dot(v, u), Mathf.Max(.1f, forward));
         float beta = Mathf.Asin(Mathf.Clamp(Vector3.Dot(v, r) / Mathf.Max(.1f, speed), -1, 1));
         if(IsConcorde)TrackDeparture(JetModel.EquivalentKnots(forward,rho)/1.9438445f,
-            JetModel.PitchDegrees(Vector3.Dot(f,vessel.upAxis)),dt);
+            JetModel.PitchDegrees(Vector3.Dot(f,vessel.upAxis)),dt,throttle);
         float qS = JetModel.DynamicLoad(rho, speed,aircraft);
         float axialLoad = JetModel.DynamicLoad(rho, Mathf.Max(0, forward),aircraft);
         float controlAuthority=IsConcorde?concordeServices.Controls:1;

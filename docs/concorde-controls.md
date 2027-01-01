@@ -17,6 +17,16 @@ These instructions describe ReVehicles for KSP 1.12.5. All thresholds are simula
 
 The first page needs a window at least 360 × 325 pixels for the entire control row. The part menu and flight panel offer the same operations. Click **Throttles** to jump to the four linked grips. Drag the tutorial by the title bar to uncover the instrument panel.
 
+### Parked trim and old saves
+
+If the display shows a trim countdown, leave the brakes on and wait for AUTO to return fuel forward. On the ground the system cancels manual aft transfer. Loading a parked aircraft with excessive aft trim redistributes the fuel so that the calculated static nose load stays at or above half its nominal value. The total LiquidFuel stays the same. The remaining transfer runs at a modeled 73 kg/s. Airborne loads keep their trim settings.
+
+[Heritage Concorde's fuel system notes](https://www.heritageconcorde.com/concorde-refueling) describe tank distribution and loading limits. The mod approximates the effect on balance with one LiquidFuel supply and a simulated aft allocation.
+
+### Missing rotation prompt
+
+Check that delivered power reaches at least 98%. Above 160 t, arm all four reheats. If any reheat is armed, the roll display waits for all four to light. The ground display indicates the switch positions. The takeoff display counts actual reheat. Check the visor and nose position as well as the speed target. Pausing stops the two-minute takeoff timer.
+
 ### Understanding the speed cue
 
 The simulation scales its reference with the square root of takeoff mass, sampled at the start of the roll. It uses [BEA section 6.6, page 23](https://bea.aero/fileadmin/documents/docspa/2000/f-sc000725pa/pdf/f-sc000725pa.pdf#page=23) for the reference case at 185.07 tonnes. The manual calculation in that example gives a rotation speed of 199 kt. ReVehicles treats this as a sea-level approximation for the model. It uses the forward airspeed component, including enabled weather wind, scaled for density. The stock surface-speed display can differ. [Mike Bannister's description](https://boomsupersonic.com/flyby/step-aboard-concorde-with-brooklands-museum-and-captain-mike-bannister) informed the heavy-weight reheat guidance.
