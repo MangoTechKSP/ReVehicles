@@ -338,7 +338,7 @@ public sealed partial class RVJet
         }else Selections.Spd(metresPerSecond);
     }
 
-    bool PanelPower=>IsMax||Is388||Is333||Is777;
+    bool PanelPower=>IsMax||Is388||Is333||Is777||Is787;
     // Keep a running hold during map use only on the same active craft.
     bool KeepPanelGuidance=>PanelPower&&AutopilotOn&&MapView.MapIsEnabled&&OwnsFlightCommand();
     bool GuidanceAvailable() => Application.isFocused && (OwnsActiveCommand()||KeepPanelGuidance) &&
@@ -397,7 +397,8 @@ public sealed partial class RVJet
             Pitch = raw.pitch, Roll = raw.roll, Yaw = raw.yaw, Throttle = raw.mainThrottle });
     }
 
-    bool ManualThrust=>IsMax&&!maxMcp.Arm||Is388&&!thrust388||Is333&&!thrust333||Is777&&!thrust777;
+    bool thrust789=true;
+    bool ManualThrust=>Is787&&!thrust789||IsMax&&!maxMcp.Arm||Is388&&!thrust388||Is333&&!thrust333||Is777&&!thrust777;
 
     FlightCtrlState GuidedControls(FlightCtrlState raw)
     {

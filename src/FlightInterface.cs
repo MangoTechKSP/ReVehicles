@@ -94,7 +94,7 @@ public sealed partial class RVJet
                 Climb=vs*196.85f,Heading=Mathf.Repeat(Vector3.SignedAngle(vessel.north,
                     Vector3.ProjectOnPlane(model.forward,vessel.upAxis),vessel.upAxis),360),Pitch=pitch,Bank=bank,
                 SelSpeed=SelectedSpeed*1.943844f,SelAlt=SelectedAltitude*3.28084f,SelHdg=SelectedHeading,
-                Command=AutopilotOn,ManualCue=ManualCue789,TargetBank=Selections.BankCue,TargetPath=Selections.PathCue,Ground=grounded&&contact,
+                ManualPower=ManualThrust,Command=AutopilotOn,ManualCue=ManualCue789,TargetBank=Selections.BankCue,TargetPath=Selections.PathCue,Ground=grounded&&contact,
                 Ambient=ambient,Throttle=vessel.ctrlState.mainThrottle,
                 Mach=vessel.speedOfSound>0?(velocity-ambientWind).magnitude/(float)vessel.speedOfSound:0,
                 Approach=gear>.97f&&flap>.35f&&vs<0,Alert=alert=="STALL"||alert=="GEAR"||alert=="TAIL SKID"?alert:null
@@ -145,7 +145,8 @@ public sealed partial class RVJet
     {
         if(GatedStand&&!CanUseStand&&(action==Jet.Command.FlapDown||action==Jet.Command.FlapUp||
             action==Jet.Command.Spoilers||action==Jet.Command.Gear||action==Jet.Command.Brake))return;
-        if(Is777&&Airframe.Find(model,out var triple)&&Act777(triple,action,sign,channel))return;
+        if((Is777||Is787&&(action==Jet.Command.Line777||action==Jet.Command.Key777||
+            action==Jet.Command.Speed||action==Jet.Command.Altitude||action==Jet.Command.Heading))&&Airframe.Find(model,out var triple)&&Act777(triple,action,sign,channel))return;
         if(Is333&&Airframe.Find(model,out var wide)&&Act333(wide,action,sign,channel))return;
         if(Is388&&Airframe.Find(model,out var superjumbo)&&Act388(superjumbo,action,sign,channel))return;
         switch(action){
@@ -256,7 +257,7 @@ public sealed partial class RVJet
             case Jet.Command.TrimCForward:if(IsConcorde)transferC=1;break;
             case Jet.Command.TrimCAuto:if(IsConcorde)transferC=0;break;
             case Jet.Command.TrimCAft:if(IsConcorde)transferC=2;break;
-            case Jet.Command.FlapDown:if(Is777&&sign<0)RetractFlaps();else Extend();break;
+            case Jet.Command.FlapDown:if(TwinStand&&sign<0)RetractFlaps();else Extend();break;
             case Jet.Command.FlapUp:RetractFlaps();break;
             case Jet.Command.Spoilers:SpeedBrakes();break;
             case Jet.Command.Brake:vessel.ActionGroups.ToggleGroup(KSPActionGroup.Brakes);break;
@@ -292,8 +293,12 @@ public sealed partial class RVJet
                 else if(channel==1)trim.rollTrim=Mathf.Clamp(trim.rollTrim+delta,-1,1);
                 else trim.yawTrim=Mathf.Clamp(trim.yawTrim+delta,-1,1);
                 break;
+            case Jet.Command.Thrust789:
+                if(Is787&&CanUseStand)
+                    thrust789=SelectAutoThrust(thrust789,channel==12);
+                break;
             case Jet.Command.Stab777:
-                if(Is777&&CanUseStand)stab777=Boeing777.SetStab(stab777,channel,sign>0);
+                if(TwinStand&&CanUseStand)stab777=Boeing777.SetStab(stab777,channel,sign>0);
                 break;
             case Jet.Command.YokeTrim:
                 SwitchPitchTrim(channel,sign);
@@ -330,6 +335,8 @@ public sealed partial class RVJet
             case Jet.Command.ClMapL:case Jet.Command.ClMapR:
                 if(JetModel.ClSeries(aircraft)&&Airframe.Find(model,out var clDeck))clDeck.ClAction(action,sign);
                 break;
+            case Jet.Command.Turnoff789:turnoffs=!turnoffs;break;
+            case Jet.Command.Logo789:tailLogo=!tailLogo;break;
             case Jet.Command.Strobe757:strobes=!strobes;break;
             case Jet.Command.Inspect757:inspection=!inspection;break;
             case Jet.Command.Fuel757L:case Jet.Command.Fuel757R:
@@ -350,6 +357,12 @@ public sealed partial class RVJet
                     frequency=ngDeck.NGAction(action,frequency);
                     ngStandby=ngDeck.NGStandbyKHz;
                 }
+                break;
+            case Jet.Command.Tune789:
+                if(Is787&&CanUseStand)frequency=Boeing789.Tune(frequency,channel,sign);
+                break;
+            case Jet.Command.Memory789:
+                if(Is787&&CanUseStand)Memory789(channel,sign);
                 break;
             case Jet.Command.RadioDown:frequency=Math.Max(118000,frequency-25);break;
             case Jet.Command.RadioUp:frequency=Math.Min(136975,frequency+25);break;
@@ -867,7 +880,7 @@ public sealed partial class RVJet
             else if(!CanDrag(kind,channel))label="Control inhibited in the current configuration.";
             else if(!throttle&&AutopilotOn)label="Pull past 40% for manual override";
         }
-        bool dial=action==Jet.Command.YokeTrim||action==Jet.Command.MaxMode&&MaxModes.Dial((MaxKey)channel)||
+        bool dial=action==Jet.Command.Tune789||action==Jet.Command.YokeTrim||action==Jet.Command.MaxMode&&MaxModes.Dial((MaxKey)channel)||
             action==Jet.Command.ConcordeTrim||action==Jet.Command.MaxTrim||action==Jet.Command.Dial777||action==Jet.Command.Dial333||action==Jet.Command.Efis789Dial||action==Jet.Command.HudDim789||action==Jet.Command.Rotary388||action==Jet.Command.Neo19EcamTransfer||action==Jet.Command.OriginalBugL||action==Jet.Command.OriginalBugR||
             action==Jet.Command.SixCardL||action==Jet.Command.SixCardR||
             action==Jet.Command.SixMainL||action==Jet.Command.SixMainR||
@@ -886,12 +899,13 @@ public sealed partial class RVJet
         if(button<0){
             label=RVText.T(label);
             if(GatedStand&&(action==Jet.Command.FlapUp||action==Jet.Command.FlapDown))
-                label+=RVText.T(" | Drag to set ")+GateFlapName+(Is777?RVText.T("   L +   R -"):"");
+                label+=RVText.T(" | Drag to set ")+GateFlapName+(TwinStand?RVText.T("   L +   R -"):"");
             else if(GatedStand&&action==Jet.Command.Spoilers)label+=RVText.T(" | Drag to set ")+SpeedBrakeSetting;
-            else if(Is777&&action==Jet.Command.Stab777){
+            else if(TwinStand&&action==Jet.Command.Stab777){
                 bool open=(stab777&(1<<channel))!=0,cut=(stab777&(4<<channel))!=0;
                 label+=RVText.T(cut?" | R NORM":open?" | L CUTOUT   R close guard":" | L lift guard");
             }
+            else if(action==Jet.Command.Memory789)label+=Stored789(channel);
             if(seat>=2)label+="  /  "+JetModel.SeatLabel(aircraft,seat);
             else if(dial)label+=RVText.T("   L +   R -");
             else if(action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
@@ -933,7 +947,7 @@ public sealed partial class RVJet
             else if(shade>=0){if(button==0)jet.ToggleShade(shade);}
             else if(tray>=0){if(button==0)jet.ToggleTray(tray);}
             else if(seat>=2){if(button==0&&!jet.SuiteClosed77w(seat))walk.Sit(model,seat);}
-            else if(button==0||dial||Is777&&(action==Jet.Command.FlapDown||action==Jet.Command.Stab777)||action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
+            else if(button==0||dial||action==Jet.Command.Memory789||TwinStand&&(action==Jet.Command.FlapDown||action==Jet.Command.Stab777)||action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
             {
                 Act(action,button==0?1:-1,channel);
                 jet.TurnConsole(target,button==0?1:-1);

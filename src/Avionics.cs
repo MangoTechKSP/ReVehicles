@@ -26,6 +26,7 @@ internal sealed partial class Jet
     }
     void Word(int x,int y,string t,int color,int size=1)
     {
+        if(dreamliner&&size>1&&size<=4){Text789(x,y,t,color,size);return;}
         foreach(char c in t){
             int k=c>='0'&&c<='9'?c-'0':c>='A'&&c<='Z'?c-'A'+10:c=='-'?36:c=='.'?37:c=='/'?38:c=='+'?40:c=='%'?41:39;
             for(int j=0;j<5;j++)for(int i=0;i<3;i++)
@@ -51,7 +52,7 @@ internal sealed partial class Jet
         // integrated standby display. No additional renderer or material.
         if(a388){W=1536;H=560;}
         else if(a333||b777){W=1600;H=544;}
-        else if(dreamliner)W=1600;
+        else if(dreamliner)W=2048;
         else if(b767||sevenFiftySeven)H=492;
         else if(er||six||maxPanel)W=1440;
         var verts=new List<Vector3>();var uv=new List<Vector2>();var indices=new List<int>();
@@ -257,7 +258,8 @@ internal sealed partial class Jet
                     Mathf.RoundToInt(fan*100).ToString("00"),Cg,2);
                 if(sevenFiftySeven||b767||b777||dreamliner)Word(x-17,178,((Power757Cutoff&(1<<i))!=0?"CUT":Mathf.RoundToInt(FuelFlow757[i]).ToString("0000")),Cg,1);
             }
-            if(sevenFiftySeven||b767||b777||dreamliner)Word(499,86,enginesOn?"FUEL KG/H":"ENG OFF",enginesOn?Cg:Ca,2);
+            if(dreamliner&&Reverse777>0)Word(499,86,Reverse777<1?"REV TRANS":"REV",Reverse777<1?Ca:Cg,2);
+            else if(sevenFiftySeven||b767||b777||dreamliner)Word(499,86,enginesOn?"FUEL KG/H":"ENG OFF",enginesOn?Cg:Ca,2);
             else if(maxPanel&&maxFuelMask>0&&maxFuelMask<3)
                 Word(499,86,maxFuelMask==1?"1 CUT 2 RUN":"1 RUN 2 CUT",Ca,2);
             else if(maxPanel&&maxReverse>.01f)Word(499,86,maxReverse<1?"REV TRANS":"REV",maxReverse<1?Ca:Cg,2);
@@ -265,7 +267,11 @@ internal sealed partial class Jet
             Word(499,65,"FLAPS "+((sevenFiftySeven||b767||b777||dreamliner)?(dreamliner?Boeing789.Flaps[Mathf.Clamp(Mathf.RoundToInt(indicatedFlaps*9),0,9)]:
                 (b777?Boeing777.Flaps:b767?Boeing767.Flaps:Boeing757.Flaps)[Mathf.Clamp(Mathf.RoundToInt(indicatedFlaps*6),0,6)]):
                 Mathf.RoundToInt(JetModel.FlapPosition(indicatedFlaps,true)).ToString()),Cw,2);
-            Word(499,46,indicatedSpoilers>.03f?"SPD BRK EXT":maxPanel&&brakeRequest737==1?"SPD BRK ARM":"SPD BRK DN",indicatedSpoilers>.03f?Ca:Cg,2);
+            Word(499,46,indicatedSpoilers>.03f?"SPD BRK EXT":(dreamliner||maxPanel)&&brakeRequest737==1?"SPD BRK ARM":"SPD BRK DN",indicatedSpoilers>.03f?Ca:Cg,2);
+            if(dreamliner){
+                if(!Boeing777.TrimAvailable(StabMask777))Word(499,10,"STAB CUTOUT",Ca,2);
+                else Word(499,10,AutoPower789?ap?"A/T SPD":"A/T ARM":"A/T OFF",AutoPower789?Cg:Cw,2);
+            }
             Word(499,28,parked?"PARK BRAKE":lampsOn?"CABIN ON":"CABIN OFF",parked?Ca:Cc,2);
             if(sevenFiftySeven||b767||b777||dreamliner){
                 Word(335,176,"EICAS STATUS",Cg,2);

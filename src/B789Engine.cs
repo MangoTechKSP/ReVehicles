@@ -28,7 +28,7 @@ internal sealed partial class Jet
         }
 
         Begin("GEnx-1B74/75 fan barrel "+side,spar,lip,origin);
-        for(int i=1;i<genxCowl789.GetLength(0);i++){
+        for(int i=1;i<=6;i++){
             int j=i;
             Grid(i<=3?InletMetal:Cowl,112,i<4?8:6,(u,v)=>Ring(Tau*u,
                 Mathf.Lerp(genxCowl789[j-1,0],genxCowl789[j,0],v),
@@ -45,6 +45,14 @@ internal sealed partial class Jet
             Panel(0x606b70,Ring(a,2.28f,.403f),Ring(a-.031f,2.031f,1.431f),
                 Ring(a+.006f,2.161f,1.436f),Ring(a+.028f,2.319f,.413f),true);
         }
+        Duct(0x848789,4.06f,.937f,5.15f,.891f);
+        Duct(0x878986,5.15f,.891f,5.79f,.827f);
+        Duct(0x7b7871,5.79f,.827f,6.04f,.760f);
+        Duct(0x625d55,6.04f,.760f,6.123f,.724f);
+        TurbineExit777(lip,hot,false);
+        foreach(float d in new[]{.651f,1.803f})
+            Grid(0x657580,90,1,(u,v)=>Ring(Tau*u,d+.0053f*v,CowlRadius789(d)+.0024f),true);
+        BuildReverser777(spar,lip,origin,side);
         for(int j=0;j<16;j++){
             int tooth=j;
             Vector3 Serration(float u,float v,float inset)
@@ -57,16 +65,7 @@ internal sealed partial class Jet
             Grid(0x586169,12,5,(u,v)=>Serration(u,1-v,.031f),true);
             Grid(0x8a9091,12,2,(u,v)=>Serration(u,1,.031f*v),true);
         }
-        Duct(0x424d54,4.98f,1.285f,4.61f,1.324f,true);
-        Duct(0x848789,4.06f,.937f,5.15f,.891f);
-        Duct(0x878986,5.15f,.891f,5.79f,.827f);
-        Duct(0x7b7871,5.79f,.827f,6.04f,.760f);
-        Duct(0x625d55,6.04f,.760f,6.123f,.724f);
-        Duct(hot,6.123f,.724f,5.958f,.259f,true);
-        Duct(0x9c9486,6.005f,.290f,6.58f,.164f);
-        Duct(0x776d5d,6.58f,.164f,6.75f,.020f);
-        foreach(float d in new[]{.651f,1.803f,3.282f,4.61f})
-            Grid(0x657580,90,1,(u,v)=>Ring(Tau*u,d+.0053f*v,CowlRadius789(d)+.0024f),true);
+        Duct(0x424d54,4.99f,1.285f,4.61f,1.324f,true);
         Flush();
 
         Begin("787 GEnx pylon "+side,spar,lip,origin);
@@ -119,6 +118,7 @@ internal sealed partial class Jet
     void PoseGEnx789(float dt)
     {
         for(int i=0;i<2;i++){
+            PositionReverser777(i);
             float rpm=N1757[i];
             spin789[i]=Mathf.Repeat(spin789[i]+rpm*6*2560*Mathf.Max(0,dt),360);
             fan789[i].localRotation=Quaternion.Euler(0,0,spin789[i]);

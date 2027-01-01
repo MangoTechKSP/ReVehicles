@@ -175,6 +175,12 @@ static class InputTests
         Invoke("OnDisable");
         Check(Free(),"cleanup without late update");
         CommandStub command=jet;
+        for(int m=0;m<256;m++){
+            bool flag(int bit)=>(m&(1<<bit))!=0;
+            string blockStart=AircraftInput.ColdStartBlock(flag(0),flag(1),flag(2),flag(3),!flag(4),!flag(5),!flag(6),flag(7));
+            Check((blockStart==null)==(m==0),"cold start block "+m);
+            if(blockStart!=null)Check(RVText.IsOurs(blockStart),"missing cold start translation "+blockStart);
+        }
         Check(command.IsStageable(),"stage icon eligibility");
         foreach(var block in new Action<bool>[]{
             v=>jet.part=!v,v=>HighLogic.LoadedSceneIsFlight=!v,v=>jet.stagingEnabled=!v,

@@ -228,16 +228,6 @@ public sealed partial class RVJet
         concordeCabinPressure=concordeServices.Pressure;
     }
 
-    void ConcordeWheels(Rigidbody body,Vector3 velocity,Vector3 forward,Vector3 up,float pedal)
-    {
-        float steer=(concordeServices.Steer?pedal:0)*(3+7/(1+.035f*velocity.sqrMagnitude));
-        Wheel(body,velocity,forward,up,0,ConcordeSystems.NoseZ,ConcordeSystems.Share,steer,axle77w:0);
-        for(int side=-1;side<=1;side+=2)
-        for(int axle=0;axle<2;axle++)
-            Wheel(body,velocity,forward,up,side*ConcordeSystems.Track*.5f,
-                ConcordeSystems.MainZ+(axle==0?Jet.AxleC:-Jet.AxleC),(1-ConcordeSystems.Share)*.25f,0,axle77w:axle);
-        Wheel(body,velocity,forward,up,0,ConcordeSystems.Z(Jet.TailStationC),.104f,0,axle77w:2);
-    }
     float PowerConcorde(Jet jet,Rigidbody body,float throttle,float density,float dt)
     {
         float noseTarget=noseSelectorC==3?12.5f:noseSelectorC==2?5:0;

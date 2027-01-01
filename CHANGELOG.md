@@ -1,5 +1,16 @@
 # Change log
 
+## 0.1.2-alpha.11 - Runway stability and cold start
+
+- Hold placement supports through unpack until the body is ready. Use current rigidbody motion with floating-frame correction. Check inertia along the actual model axes. Limit strut rebound and wheel impulses using aircraft mass and the physics step. Allow nose-wheel loading under braking and apply holding friction at low speed.
+- Size the pitch moment against the main gear lever arm at low speed. Keep the same trim ratio and taper authority with dynamic pressure. Add a standalone Unity runway test with 32 departure scenarios and 96 ground stability cases.
+- Add One-click cold start, start and stop actions, visible engine state, fan speed, signed net thrust and gear load. The ground shortcut sets brakes and idle before requesting ignition. Normal staging remains independent.
+- Separate the windscreen draws from the shell. The interior camera omits those faces during its render. Raise the Concorde pilot eye, reduce the initial downward look and keep the five-degree nose available from cold start.
+- Add per-engine hot cores and exhaust wakes. Retain Concorde reheat. The effects ship with the single controller and require no extra plugins.
+- Add 787 centre stands, ten flap detents, alternate trim, translating GEnx reversers, a pair of keyboard stations, VHF tuning and memory, overhead lights, new focus views and HUD lettering.
+
+[Runway test results and limits](docs/validation.md) · [Pending KSP acceptance](docs/flight-acceptance.md)
+
 ## 0.1.2-alpha.10 - 777 control stands and reversers
 
 - Rebuild the two 777 stands with shaped main and reverse grips, dark thrust disconnects, individual fuel controls, a rising parking brake handle, alternate pitch trim and two guarded cutouts.

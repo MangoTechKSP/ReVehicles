@@ -62,6 +62,7 @@ internal sealed partial class Jet
             for(int side=-1;side<=1;side+=2)Build388Wing(side);
             A380Tail();Build388Gear();ExteriorFixtures();Flush();Repaint(0);
             highRenderers=root.GetComponentsInChildren<Renderer>(true);
+            BuildJetExhaust();
             return;
         }
         if(concorde){
@@ -73,6 +74,7 @@ internal sealed partial class Jet
             ExteriorFixtures();
             RepaintConcorde(0);
             highRenderers=root.GetComponentsInChildren<Renderer>(true);
+            BuildJetExhaust();
             return;
         }
         if(a333){
@@ -80,6 +82,7 @@ internal sealed partial class Jet
             for(int side=-1;side<=1;side+=2)BuildWing333(side);
             Tail333();Gear333();ExteriorFixtures();Flush();
             highRenderers=root.GetComponentsInChildren<Renderer>(true);
+            BuildJetExhaust();
             return;
         }
         if(dreamliner){
@@ -88,6 +91,7 @@ internal sealed partial class Jet
             Tail789();BuildGear789();
             ExteriorFixtures();Flush();
             highRenderers=root.GetComponentsInChildren<Renderer>(true);
+            BuildJetExhaust();
             return;
         }
         if(b777){
@@ -99,6 +103,7 @@ internal sealed partial class Jet
             ExteriorFixtures();
             Flush();
             highRenderers=root.GetComponentsInChildren<Renderer>(true);
+            BuildJetExhaust();
             return;
         }
         if(b767){
@@ -110,6 +115,7 @@ internal sealed partial class Jet
             ExteriorFixtures();
             Flush();
             highRenderers=root.GetComponentsInChildren<Renderer>(true);
+            BuildJetExhaust();
             return;
         }
         if(sevenFiftySeven){
@@ -122,6 +128,7 @@ internal sealed partial class Jet
             ExteriorFixtures();
             Flush();
             highRenderers=root.GetComponentsInChildren<Renderer>(true);
+            BuildJetExhaust();
             return;
         }
         if(jumbo){
@@ -130,6 +137,7 @@ internal sealed partial class Jet
             for(int s=-1;s<=1;s+=2)JumboWing(s);
             JumboTail();JumboGear();ExteriorFixtures();Flush();
             highRenderers=root.GetComponentsInChildren<Renderer>(true);
+            BuildJetExhaust();
             if(!parent)EnsureCabin();
             return;
         }
@@ -148,6 +156,7 @@ internal sealed partial class Jet
         ExteriorFixtures();
         if(vintage)BuildClTracks();
         highRenderers=root.GetComponentsInChildren<Renderer>(true);
+        BuildJetExhaust();
         if(!parent)EnsureCabin();
     }
     internal void EnsureCabin()
@@ -217,17 +226,23 @@ internal sealed partial class Jet
     }
     // Keep flight-deck panes separate from cabin windows and opaque LOD paint.
     const int DeckGlazing=0x12507186,InsideGlazing=0x135b8290;
-    static void Glazing(Material m,float alpha)
+    bool Glazing(Material m,float alpha)
     {
-        var standard=Shader.Find("Standard");
-        var shader=standard??Shader.Find("Legacy Shaders/Transparent/Specular")??
-            Shader.Find("KSP/Alpha/Translucent Specular")??Shader.Find("KSP/Alpha/Translucent");
-        if(shader)m.shader=shader;
+        // Use a transparent pass even if a player build stripped Standard's
+        // fade variant. Omit just the pane faces if every pass is missing.
+        Shader glass=null;
+        foreach(string name in new[]{"KSP/Alpha/Translucent Specular","KSP/Alpha/Translucent",
+            "Legacy Shaders/Transparent/Specular","Standard"}){
+            var candidate=Shader.Find(name);
+            if(candidate&&candidate.isSupported){glass=candidate;break;}
+        }
+        if(!glass)return false;
+        m.shader=glass;
         m.color=new Color(.22f,.36f,.41f,alpha);
         if(m.HasProperty("_Glossiness"))m.SetFloat("_Glossiness",.84f);
         if(m.HasProperty("_Metallic"))m.SetFloat("_Metallic",.08f);
         m.SetOverrideTag("RenderType","Transparent");
-        if(standard){
+        if(glass.name=="Standard"){
             m.SetFloat("_Mode",2);
             m.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
             m.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
@@ -236,6 +251,43 @@ internal sealed partial class Jet
             m.EnableKeyword("_ALPHABLEND_ON");
         }
         m.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Transparent;
+        return true;
+    }
+    // A cockpit camera draws the world through real openings. A shader
+    // variant stripped by KSP therefore cannot turn the inside opaque.
+    // Keep seals, pillars, rain wipers and the separate HUD optical path.
+    readonly List<MeshRenderer> cockpitWindows=new List<MeshRenderer>();
+    internal void CabinGlass(bool entering)
+    {
+        foreach(var pane in cockpitWindows)if(pane)pane.forceRenderingOff=entering;
+    }
+    internal bool HasVisibleWindows=>cockpitWindows.Exists(r=>r&&!r.forceRenderingOff);
+    void WindowSurface(int key,Material glass,List<int> triangles)
+    {
+        if(glass.renderQueue<3000||triangles.Count==0)return;
+        var map=new Dictionary<int,int>();
+        var coords=new List<Vector3>();
+        var indices=new int[triangles.Count];
+        for(int i=0;i<indices.Length;i++){
+            int n=triangles[i];
+            if(!map.TryGetValue(n,out int local)){
+                local=coords.Count;
+                coords.Add(vertices[n]);map.Add(n,local);
+            }
+            indices[i]=local;
+        }
+        var node=new GameObject("Flight deck pane "+key);
+        node.transform.SetParent(current,false);
+        node.layer=current.gameObject.layer;
+        var skin=new Mesh{name=node.name,indexFormat=coords.Count<65535?IndexFormat.UInt16:IndexFormat.UInt32};
+        skin.SetVertices(coords);skin.triangles=indices;skin.RecalculateNormals();
+        node.AddComponent<MeshFilter>().sharedMesh=skin;
+        var pane=node.AddComponent<MeshRenderer>();
+        pane.sharedMaterial=glass;
+        pane.shadowCastingMode=ShadowCastingMode.Off;
+        pane.receiveShadows=false;
+        cockpitWindows.Add(pane);
+        if(Application.isPlaying)skin.UploadMeshData(true);
     }
     internal bool HasDeckGlass=>mats.TryGetValue(DeckGlazing,out var pane)&&
         pane.renderQueue>=3000&&pane.color.a>0&&pane.color.a<1;
@@ -307,6 +359,9 @@ internal sealed partial class Jet
         foreach(var f in faces){
             int key=f.Key;
             var material=cockpitFinish?InteriorCoat(key):Paint(key);
+            if(key==DeckGlazing||key==InsideGlazing||key==WindshieldInsideC||key==VisorInsideC){
+                WindowSurface(key,material,f.Value);continue;
+            }
             if(flightDeckFinish){
                 int existing=materials.IndexOf(material);
                 if(existing>=0&&existing!=matte){
@@ -449,6 +504,7 @@ internal sealed partial class Jet
             if(Application.isPlaying)UnityEngine.Object.Destroy(asset);
             else UnityEngine.Object.DestroyImmediate(asset);
         }
+        ReleaseJetExhaust();
         ReVehicles.CloudLightBridge.Unregister(root);
         foreach(var mesh in contactMeshes)if(mesh)ReleaseAsset(mesh);
         contactMeshes.Clear();

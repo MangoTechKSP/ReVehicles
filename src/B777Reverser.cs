@@ -16,15 +16,15 @@ internal sealed partial class Jet
     void BuildReverser777(Transform parent,Vector3 lip,Vector3 origin,int side)
     {
         int id=side<0?0:1;
-        bool pw=short777;
-        var rev=reversers777[id]=new Reverser777{stroke=pw?.588f:.683f,angle=pw?72:76};
-        float[,] profile=pw?pw4090Cowl:ge90Profile;
+        bool gx=dreamliner,pw=short777;
+        var rev=reversers777[id]=new Reverser777{stroke=gx?.547f:pw?.588f:.683f,angle=gx?74:pw?72:76};
+        float[,] profile=gx?genxCowl789:pw?pw4090Cowl:ge90Profile;
         float cut=profile[6,0],rim=profile[6,1];
         float hinge=cut+rev.stroke+.055f;
-        float duct=rim-(pw?.247f:.25f);
+        float duct=rim-(gx?.244f:pw?.247f:.25f);
         Vector3 At(float a,float d,float r)=>lip+V(Mathf.Cos(a)*r,Mathf.Sin(a)*r,-d);
-        float Section(float d)=>pw?PwCowlRadius(d):Radius77w(d);
-        string engine=pw?"PW4090 ":"GE90 ";
+        float Section(float d)=>gx?CowlRadius789(d):pw?PwCowlRadius(d):Radius77w(d);
+        string engine=gx?"GEnx-1B ":pw?"PW4090 ":"GE90 ";
         Begin(engine+"fixed reverser cascade "+side,parent,lip,origin);
         Vector3 Rib(float a,float d,float radius)=>At(a,d,radius+Section(d)-rim);
         void Band(float depth,float radius,float width,int ink){
@@ -37,7 +37,7 @@ internal sealed partial class Jet
         Grid(0x6f7476,112,1,(u,v)=>Rib(Tau*u,cut,Mathf.Lerp(duct,rim,v)));
         // Two banks of guide vanes with solid islands at the upper strut
         // and the lower bifurcation. Flutes lean toward the inlet.
-        int rows=pw?9:11;
+        int rows=gx?8:pw?9:11;
         float gap=(rev.stroke-.06f)/rows;
         for(int half=0;half<2;half++)for(int tile=0;tile<8;tile++){
             float Start(float x)=>Mathf.PI*(half+.5f)+.164f+(tile+x)*(Mathf.PI-.328f)/8;
@@ -74,12 +74,12 @@ internal sealed partial class Jet
             float azimuth=(i+.5f)*Tau/24;
             Grid(0x343c3f,1,1,(u,v)=>At(azimuth+u*.0035f,Mathf.Lerp(hinge+.021f,rev.lapEnd,v),duct+.0172f));
         }
-        float core=pw?.896f:1.038f;
+        float core=gx?.874f:pw?.896f:1.038f;
         // Outlet guide vanes and core fairing. Both extend upstream to the
         // fan frame so there is no open ring when looking into the exhaust.
-        float frame=pw?2.04f:2.16f;
-        float wall=pw?1.452f:1.663f;
-        float hub=pw?.716f:.809f;
+        float frame=gx?2.072f:pw?2.04f:2.16f;
+        float wall=gx?1.449f:pw?1.452f:1.663f;
+        float hub=gx?.68f:pw?.716f:.809f;
         Grid(0x343e42,112,3,(u,v)=>At(Tau*u,Mathf.Lerp(frame,cut,v),Mathf.Lerp(wall,duct+.018f,v)));
         Grid(0x414a4e,112,6,(u,v)=>At(Tau*u,Mathf.Lerp(frame,hinge-.30f,v),Mathf.Lerp(hub,core,v*(2-v))),true);
         Grid(0x191e22,112,1,(u,v)=>At(Tau*u,frame+.013f,Mathf.Lerp(wall,hub,v)),true);
@@ -98,8 +98,8 @@ internal sealed partial class Jet
                 Grid(0x4e5559,14,1,(u,v)=>At(a+sideWall*.038f*(1-u*u),Mathf.Lerp(frame+.19f,cut,v*.03f+u*.97f),
                     Mathf.Lerp(hub,duct+.02f,v)),sideWall>0);
         }
-        Grid(0x484f53,96,4,(u,v)=>At(Tau*u,Mathf.Lerp(hinge-.30f,pw?4.93f:5.64f,v),
-            Mathf.Lerp(core,pw?.982f:1.108f,v)),true);
+        Grid(0x484f53,96,4,(u,v)=>At(Tau*u,Mathf.Lerp(hinge-.30f,gx?4.085f:pw?4.93f:5.64f,v),
+            Mathf.Lerp(core,gx?.937f:pw?.982f:1.108f,v)),true);
         for(int k=0;k<rev.blocker.Length;k++){
             float span=Tau/rev.blocker.Length;
             float a=span*(k+.5f);
@@ -120,11 +120,11 @@ internal sealed partial class Jet
         }
         Grid(0x5b6267,112,1,(u,v)=>At(Tau*u,cut+.002f,Mathf.Lerp(rim-.019f,rim,v)),true);
         Band(cut,rim+.0004f,.009f,0x83888c);
-        foreach(float d in pw?new[]{3.82f,4.88f}:new[]{4.22f,5.42f})Band(d,Section(d)+.0016f,.006f,0x748188);
+        foreach(float d in gx?new[]{3.282f,4.61f}:pw?new[]{3.82f,4.88f}:new[]{4.22f,5.42f})Band(d,Section(d)+.0016f,.006f,0x748188);
         for(int k=0;k<2;k++){
             float angle=(.5f+k)*Mathf.PI;
             Grid(0x787f82,1,40,(u,v)=>{
-                float d=Mathf.Lerp(cut,pw?5.235f:6.01f,v);
+                float d=Mathf.Lerp(cut,gx?4.984f:pw?5.235f:6.01f,v);
                 return At(angle+(u-.5f)*.005f,d,Section(d)+.0015f);
             },true);
         }
@@ -137,15 +137,15 @@ internal sealed partial class Jet
         // Inner wall terminates on the bypass exit, independently of the plug.
         Grid(0x656e71,112,2,(u,v)=>At(Tau*u,rev.sleeveInlet+.026f*v,duct+.018f-.024f*v));
         Grid(0x3f474c,112,4,(u,v)=>At(Tau*u,Mathf.Lerp(rev.sleeveInlet+.026f,rev.lapEnd,v),duct-.006f));
-        Grid(0x3f474c,112,10,(u,v)=>At(Tau*u,Mathf.Lerp(rev.lapEnd,pw?5.11f:5.83f,v),
-            Mathf.Lerp(duct-.006f,pw?1.323f:1.523f,v*v*(2-v))));
+        Grid(0x3f474c,112,10,(u,v)=>At(Tau*u,Mathf.Lerp(rev.lapEnd,gx?4.61f:pw?5.11f:5.83f,v),
+            Mathf.Lerp(duct-.006f,gx?1.324f:pw?1.323f:1.523f,v*v*(2-v))));
     }
     void TurbineExit777(Vector3 lip,int hot,bool pw)
     {
         // Keep exhaust heat deep in the turbine and expose the annular
         // outlet between the inner liner and the fixed centre body.
-        float exit=pw?6.34f:7.35f;
-        float scale=pw?.688f:.745f;
+        float exit=dreamliner?6.123f:pw?6.34f:7.35f;
+        float scale=dreamliner?.724f:pw?.688f:.745f;
         Vector3 Core(float a,float z,float r)=>lip+V(scale*r*Mathf.Cos(a),scale*r*Mathf.Sin(a),-exit-z);
         void Ring(int color,float z0,float r0,float z1,float r1,bool outside=true)=>
             Grid(color,96,2,(u,v)=>Core(Tau*u,Mathf.Lerp(z0,z1,v),Mathf.Lerp(r0,r1,v)),outside);
@@ -159,13 +159,13 @@ internal sealed partial class Jet
         Ring(0x736960,-.385f,.451f,-.228f,.412f);
         Ring(0x494641,-.228f,.412f,-.212f,.409f);
         Ring(0x90867c,-.212f,.409f,.072f,pw?.31f:.343f);
-        float neck=pw?.215f:.377f;
-        float radius=pw?.217f:.251f;
+        float neck=dreamliner?.351f:pw?.215f:.377f;
+        float radius=dreamliner?.223f:pw?.217f:.251f;
         Ring(0x807567,.072f,pw?.31f:.343f,neck,radius);
         Ring(0xada18e,neck,radius,neck+.007f,radius);
-        Ring(0x6b645c,neck+.007f,radius,pw?.349f:.655f,.061f);
-        Ring(0x463f3a,pw?.349f:.655f,.061f,pw?.39f:.695f,.023f);
-        Ring(0x151311,pw?.39f:.695f,.023f,pw?.39f:.695f,0,true);
+        Ring(0x6b645c,neck+.007f,radius,dreamliner?.592f:pw?.349f:.655f,.061f);
+        Ring(0x463f3a,dreamliner?.592f:pw?.349f:.655f,.061f,dreamliner?.627f:pw?.39f:.695f,.023f);
+        Ring(0x151311,dreamliner?.627f:pw?.39f:.695f,.023f,dreamliner?.627f:pw?.39f:.695f,0,true);
         for(int i=0;i<64;i++){
             float a=Tau*i/64;
             Grid(hot,3,1,(u,v)=>Core(a+.096f*u-.047f*v,-.803f+.154f*u,.47f+.378f*v),false);

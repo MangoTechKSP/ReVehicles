@@ -4,15 +4,21 @@
 
 See [737 wheel and pedestal controls](737-wheel.md) for the paired trim switches, flap gate and landing speedbrake. For both 737 MAX variants, see [mode panel and EFIS controls](max-controls.md). For the four-engine cockpit, see [Concorde power controls and instruments](concorde-controls.md).
 
+## Start from cold
+
+With the aircraft stationary, gear down, exterior doors closed and slides stowed, right-click it and select **One-click cold start**. The shortcut works from the Flight deck panel and a custom action group. It sets brakes and idle power, stows the speed brake, selects beacon and position lights, restores starting services where modeled and commands group ignition. It preserves damage and fire isolation. No fuel is added. Existing engine spool timing still applies. Concorde selects a five-degree nose and leaves reheat disarmed.
+
+Check **Fan speed**, **Net thrust** and **Gear load** in the part menu. Select takeoff flaps as appropriate. Release the stock brake indicator and advance thrust. Stay seated to use flight controls. Pull back or press **S** for nose up. Retract the gear with **G** after establishing a climb. The default engine stage is an alternative start. It does not run the ground setup.
+
 ## Fly from either pilot seat
 
 1. Place the airliner first in the SPH. Assign the engine icon to a stage. On the runway, close exterior doors, stow slides and use the staging key (default **Space**) when the assigned stage is next.
 2. Press the camera mode key (default **C**) to enter the captain's seat. Select the other seat on the lower bar. Right- or middle-drag to look around. Scroll to zoom.
 3. Use **Throttles** on the lower bar to look at the pedestal. Left-drag a power handle along its track. You can also drag up to increase thrust and down to decrease it. The initial motion selects the axis. Release to keep the setting. KSP has one primary throttle input, so the power handles move together.
 4. Select **Yoke** or **Sidestick** on the same bar. Hold a wheel grip or the stick on your side with the left mouse button. Pull down for nose up, push up for nose down and move sideways to bank. Release to return control to the current flight inputs. Dragging on a pushbutton cancels a click.
-5. Select **MCP** on the MAX or 777 and **FCU** on the A330 or A380. Continue to [Pedestal](777-stand.md) on either 777. The A380 also has a **Light switches** view. See [widebody controls](widebody-controls.md). Select **Look ahead** or reselect your seat to recover the default view. Press **C** again to return to the external camera.
+5. Select **MCP** on the MAX, 777 or [787](787-controls.md) and **FCU** on the A330 or A380. Continue to [Pedestal](777-stand.md) on either 777. The A380 also has a **Light switches** view. See [widebody controls](widebody-controls.md). Select **Look ahead** or reselect your seat to recover the default view. Press **C** again to return to the external camera.
 
-The focus positions change the viewing angle and zoom at the same pilot eye point. They are available on displays at least 800 pixels wide. At smaller widths use free look. The aircraft camera and control picking have their own lifecycle. Add-ons that require stock IVA portraits or an INTERNAL space still need separate integration.
+Most views turn the pilot's head. Pedestal, radio, CDU and Dreamliner lighting views also move the eye. They are available on displays at least 800 pixels wide. At smaller widths use free look. The aircraft camera and control picking have their own lifecycle. Add-ons that require stock IVA portraits or an INTERNAL space still need separate integration.
 
 | Pilot station | Steering | Power |
 |---|---|---|

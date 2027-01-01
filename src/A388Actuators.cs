@@ -103,7 +103,7 @@ internal sealed partial class Jet
         ConsoleMotion.keys.Add(switches.Count,cap);
         motion.rotors.Add(_=>{
             cap.part=Begin(name+" release",parent,p,parent.localPosition);
-            bool dark=b777&&cmd==Command.Mode777;
+            bool dark=b777&&cmd==Command.Mode777||dreamliner&&cmd==Command.Thrust789;
             Rod(dark?0x222328:0x992422,p-normal*.008f,p+normal*.004f,radius,28);
             Rod(dark?0x3a4042:0xde3931,p+normal*.0038f,p+normal*.0061f,radius*.94f,28);
             Rod(dark?HornEnamel737:0xc22b24,p+normal*.006f,p+normal*.0069f,radius*.81f,28);

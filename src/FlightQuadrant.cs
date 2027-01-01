@@ -5,10 +5,25 @@ public sealed partial class RVJet
     [KSPField(isPersistant=true)] public int brakeGate737=-1;
     [KSPField(isPersistant=true)] public bool automaticDump;
     [KSPField(isPersistant=true)] public int stab777;
+    [KSPField(isPersistant=true)] public int vhfA789=120900;
+    [KSPField(isPersistant=true)] public int vhfB789=121700;
+    [KSPField(isPersistant=true)] public int vhfC789=118000;
+    int Recall789(int slot)=>Boeing789.Tune(slot==0?vhfA789:slot==1?vhfB789:vhfC789,1,0);
+    string Stored789(int slot)=>"  "+(Recall789(slot)*.001).ToString("0.000",System.Globalization.CultureInfo.InvariantCulture)+
+        (RVText.Chinese?" | 左键调用  右键存储":" | L recall   R store");
+    void Memory789(int slot,int sign)
+    {
+        if(sign>0){frequency=Recall789(slot);return;}
+        if(slot==0)vhfA789=frequency;
+        else if(slot==1)vhfB789=frequency;
+        else vhfC789=frequency;
+        ScreenMessages.PostScreenMessage("M"+(slot+1)+"  "+(frequency*.001).ToString("0.000",System.Globalization.CultureInfo.InvariantCulture)+" MHz",2);
+    }
     JetModel.LandingSpoilers landingDump;
     bool Has737=>JetModel.Is737(aircraft);
-    bool GatedStand=>Has737||Is777;
-    string GateFlapName=>Is777?Boeing777.Flaps[detent]:JetModel.Positions[detent];
+    bool TwinStand=>Is777||Is787;
+    bool GatedStand=>Has737||TwinStand;
+    string GateFlapName=>Is787?Boeing789.Flaps[detent]:Is777?Boeing777.Flaps[detent]:JetModel.Positions[detent];
     int SpeedBrakeGate=>brakeGate737<0?(spoilers?3:0):brakeGate737;
     void SetSpeedBrakeGate(int setting)
     {
@@ -45,7 +60,7 @@ public sealed partial class RVJet
         if(FlightDeckPointer.Project(walk.Eye,inverse,focal,view.center,a,out var from)&&
             FlightDeckPointer.Project(walk.Eye,inverse,focal,view.center,b,out var to)){
             var axis=to-from;
-            selector.Begin(flaps,flaps?detent:SpeedBrakeGate,flaps?(Is777?6:8):3,walk.Revision,walk.Seat,p.x,p.y,axis.x,axis.y);
+            selector.Begin(flaps,flaps?detent:SpeedBrakeGate,flaps?(Is787?Boeing789.LastFlap:Is777?6:8):3,walk.Revision,walk.Seat,p.x,p.y,axis.x,axis.y);
             selectorNode=key;
         }
     }
@@ -71,7 +86,7 @@ public sealed partial class RVJet
     void SwitchPitchTrim(int seat,int sign)
     {
         if(!CanUseStand||!CanDrag(AircraftInput.Grip.Column,seat)||FlightInputHandler.state==null)return;
-        if(Is777&&!Boeing777.TrimAvailable(stab777)){
+        if(TwinStand&&!Boeing777.TrimAvailable(stab777)){
             pointerPress.Cancel();
             ScreenMessages.PostScreenMessage(RVText.T("Stabilizer cutout"),2);
             return;
@@ -84,7 +99,7 @@ public sealed partial class RVJet
         var stock=FlightInputHandler.state;
         stock.pitchTrim=Mathf.Clamp(stock.pitchTrim+sign*.0125f,-1,1);
         if(Airframe.Find(model,out var jet)){
-            if(Is777)jet.TrimSwitch777(sign);
+            if(TwinStand)jet.TrimSwitch777(sign);
             else jet.Thumb737(seat,sign);
         }
     }

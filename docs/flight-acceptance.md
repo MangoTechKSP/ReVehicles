@@ -6,6 +6,8 @@ For the four [widebody control panels](widebody-controls.md), check both outboar
 
 On both [777 control stands](777-stand.md), lean from each pilot seat, try all seven flap gates and toggle each fuel switch. Check the guarded trim cutouts together and separately. Arm the speed brake, land at idle, save and reload. Verify automatic stow under power. Select reverse and try full throttle during sleeve travel. Verify no forward surge.
 
+Before further testing, reproduce the ground report on each affected aircraft. Verify no uncommanded pitch or hop when unpacking, staging or starting with brakes set. Repeat with half fuel and no pilot input. Log gear load, N1, net thrust and brake state. Check the forward view with third-party graphics disabled and enabled. Record a separate full stop and flight with [one-click cold start](flight-controls.md).
+
 ## Local checks
 
 The [Unity and managed test results](validation.md) are recorded separately. The camera previews show synthetic lighting, instrument samples and an empty crew manifest. Use the projection tests to reproduce control selection and the camera tests to detect render or lifecycle regressions.
@@ -43,9 +45,9 @@ The table counts exposed, in-range control centres in the sampled configuration.
 | 767-300ER | 37 / 37 | — |
 | 777-200ER | 303 / 303 | [1280×720](../Pics/Camera-B772.png) |
 | 777-300ER | 303 / 303 | [1280×720](../Pics/Camera-B77W.png) |
-| 787-10 | 102 / 102 | — |
-| 787-8 | 102 / 102 | — |
-| 787-9 | 102 / 102 | [1280×720](../Pics/Camera-B789.png) |
+| 787-10 | 217 / 217 | — |
+| 787-8 | 217 / 217 | — |
+| 787-9 | 217 / 217 | [1280×720](../Pics/Camera-B789.png) |
 | A318-112 | 51 / 51 | — |
 | A319-112 | 50 / 50 | — |
 | A319neo | 53 / 53 | — |
@@ -58,7 +60,7 @@ The table counts exposed, in-range control centres in the sampled configuration.
 | A380-841 | 275 / 275 | [1280×720](../Pics/Camera-A388.png) |
 | Concorde | 117 / 117 | [1280×720](../Pics/Camera-Concorde.png) |
 
-The tested 0.1.2-alpha.10 ZIP contained 68 files. SHA-256 was `2dd11c019e92ab29decbb022206f6d5fc250b39f34e70108f7e7b2199bf77a65`. Clean installation, upgrade, repeat packing and rejection of 12 malformed archives passed.
+The tested 0.1.2-alpha.11 ZIP contained 68 files. SHA-256 was `591409e3a1154b6d0105891875a337c4503fd6c3336ef470c52954546c4539d9`. Clean installation, upgrade, repeat packing and rejection of 12 malformed archives passed.
 
 ## Required runs
 

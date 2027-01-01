@@ -5,6 +5,19 @@ internal static class AircraftInput
     internal static StartResult Start(bool running,bool slides,bool doors,bool conflict)=>
         running?StartResult.Running:slides?StartResult.Slides:doors?StartResult.Doors:
         conflict?StartResult.Conflict:StartResult.Start;
+    internal static string ColdStartBlock(bool running,bool slides,bool doors,bool conflict,bool parked,bool fuel,bool oxygen,bool fire)
+    {
+        if(running)return "Engines already commanded on";
+        if(!parked)return "Stop on the ground with gear down";
+        if(slides)return "Service the evacuation slides first";
+        if(doors)return "Close all exterior doors first";
+        if(conflict)return "Engine start blocked by conflicting aerodynamic providers";
+        if(!fuel)return "No LiquidFuel";
+        if(!oxygen)return "Insufficient oxygen or air density";
+        if(fire)return "Check engine fire handles";
+        return null;
+    }
+
 
     // Coordinates are in GUI pixels. A held grip keeps capture when its
     // geometry moves. A new seat, overlay or foreign lock revokes capture.

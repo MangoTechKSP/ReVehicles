@@ -331,6 +331,14 @@ public sealed partial class RVJet
         if(guideIndex==0)body.text=(guideChinese?
             "按游戏的切换视角键（默认 C）进入机长座位，再按一次返回。用右键或中键拖动环视，滚轮缩放。左键操作开关，旋钮可右键反向调节。选择行走后用 WASD 移动，Q/E 升降。返回座位后恢复飞行操纵。\n\n点击底栏的“看油门”，可依次查看油门、驾驶盘或侧杆，737 MAX 还可查看自动驾驶面板，再转回前方。按住鼠标左键拖动驾驶盘握把或本座侧杆。向下拉抬头，左右移动滚转，松手交还操纵。沿滑槽拖动油门杆，或向上加油，向下收油，松手保持。自动油门接管时请先断开。\n\n在编辑器把发动机图标拖到需要的分级。收好滑梯，关好外舱门，在该级按分级键（默认空格）启动发动机。\n\n":
             "Use the stock camera mode key (default C) to enter or leave the captain seat. Drag with right or middle mouse to look, scroll to zoom and click to operate a control. Right-click a dial to decrease it. Choose Walk for WASD movement and Q/E height. Reseat to restore flight controls.\n\nUse Throttles on the lower bar to cycle through thrust levers, flight controls, the MAX mode panel if fitted and the forward view. Left-drag a wheel grip or your sidestick. Pull down for nose up, move sideways to bank and release to hand back control. Drag along the throttle track or up and down for all engines. Power stays set after release. Disconnect automatic thrust before moving the levers.\n\nDrag the engine icon to the desired stage in the editor. Repack slides, close the exterior doors and activate that stage with the stock staging key (default Space).\n\n")+body.text;
+        if(guideIndex==0){
+            string start=guideChinese?
+                "快速起飞（KSP）\n1  关好外舱门，收好滑梯，放下起落架停稳。右键机身选择“一键冷启动”。它会设刹车、收油门并启动发动机。也可直接按空格激活发动机分级。\n2  右键看 N1、净推力和起落架承重。冷启动会保持刹车。检查发动机转速和推力后点击原版刹车图标解除，推油门加速。起飞前确认减速板收回。\n3  按 C 进入驾驶舱，点机长复位。坐好后用默认 S 键或下拉驾驶盘、侧杆抬头。离地并确认爬升后按 G 收轮。\n\n":
+                "Quick takeoff in KSP\n1  Stop with gear down, exterior doors closed and slides stowed. Right-click the aircraft and choose One-click cold start. It sets the brakes, closes the throttle and starts the engines. Space on the engine stage is a separate option.\n2  Check fan speed, net thrust and gear load. Cold start leaves brakes set. Confirm engine power, click the stock brake indicator to release and advance the levers. Stow the speed brake.\n3  Press C for the flight deck and select Captain to reset the view. When seated, pull the grip down or use pitch up (default S) to rotate. Press G to retract the gear once climbing.\n\n";
+            if(IsConcorde)start+=guideChinese?"冷启动会选 5 度机鼻。等待遮罩降下和液压建立。起飞需要加力时另行武装四台发动机。\n\n":
+                "Cold start selects the 5 degree nose. Wait for the visor to lower and pressure to build. Arm the four reheats separately for a reheat departure.\n\n";
+            body.text=start+body.text;
+        }
         float fullHeight = guideBody.CalcHeight(body, innerWidth) + 10;
         guideScroll = GUI.BeginScrollView(new Rect(14,59,w-28,Mathf.Max(1,h-131)), guideScroll,
             new Rect(0,0,innerWidth,fullHeight));
@@ -356,12 +364,14 @@ public sealed partial class RVJet
 
     static readonly string[,] Pages789=
     {
-        {"787 Dreamliner 入门","在 SPH 单独放置飞机并分配飞行员。机上有两个驾驶位和 {0} 个客座。打开驾驶舱面板，检查刹车、舱门和起飞重量。",
-         "787 Dreamliner basics","Place the aircraft alone in the SPH and assign a pilot. There are two pilot stations and {0} passenger seats. Check brakes, doors and takeoff weight."},
+        {"787 Dreamliner 入门","在 SPH 单独放置飞机并分配飞行员。机上有两个驾驶位和 {0} 个客座。检查刹车、舱门和起飞重量。按空格激活发动机所在分级。按 C 进入驾驶舱，在下栏切换视角。左键拖油门手柄调推力，松手保持。按手柄外侧的按钮解除自动油门。拖驾驶盘下拉抬头，左右拖动滚转，松开回到当前操纵输入。",
+         "787 Dreamliner basics","Place the aircraft first in the SPH and assign a pilot. There are two pilot stations and {0} passenger seats. Check brakes, doors and weight. Use Space on the engine stage. Press C and select Throttles below. Drag a grip with the left button and release to hold power. The dark end button disconnects autothrottle. Select Yoke and pull down for nose up. Move sideways to bank. Release to resume flight inputs."},
         {"舱内漫游与调光","选择 Explore cabin，再点 Walk。WASD 移动，Q/E 调整视点高度，右键或中键拖动视角。驾驶舱门默认关闭。窗下按钮左击变暗、右击变亮，支持五档。点击座位、屏幕和行李架把手使用。",
          "Cabin, windows and flight deck","Select Explore cabin, then Walk. Use WASD, Q/E for eye height and right or middle drag to look. The flight deck door starts closed. Click a window switch with the left or right button to darken or lighten it across five levels. Click the seats, screens and bin handles to use them."},
-        {"发动机、襟翼与抬头显示","关闭舱门并收好滑梯后，用两侧燃油开关启动。点击 HUD 上臂锁扣收放反射镜。操纵盘外侧 HUD 键切换精简显示，头顶 HUD BRT 的中心切换自动亮度，左右键点外圈调亮或调暗。稳定离地后可接通 AP，调整高度、航向和地速。787 的起飞襟翼含 5、10、15、17、18、20 档。",
-         "Engines, flaps and head-up displays","Close the doors and service any deployed slides before starting. Check both fuel switches. Click the arm latch to fold the HUD. The wheel switch declutters it. Press the overhead HUD BRT centre for auto or manual and click the rim with left or right mouse to adjust. Engage AP in stable flight to hold altitude, heading and ground speed. The 787 includes flap 5, 10, 15, 17, 18 and 20 takeoff detents."},
+        {"发动机、襟翼与抬头显示","关闭舱门并收好滑梯后，检查两侧燃油开关。俯看操纵台时，左侧拖动减速板，右侧拖动襟翼。点击 HUD 上臂锁扣收放反射镜。操纵盘外侧 HUD 键切换精简显示，头顶 HUD BRT 的中心切换自动亮度，左右键点外圈调亮或调暗。稳定离地后可接通 AP，调整高度、航向和地速。787 的起飞襟翼含 5、10、15、17、18、20 档。",
+         "Engines, flaps and head-up displays","Close the doors and service any deployed slides before starting. Check both fuel switches. Select Pedestal to drag the speed brake on the left and flaps on the right. Click the arm latch to fold the HUD. The wheel switch declutters it. Press the overhead HUD BRT centre for auto or manual and click the rim with left or right mouse to adjust. Engage AP in stable flight to hold altitude, heading and ground speed. The 787 includes flap 5, 10, 15, 17, 18 and 20 takeoff detents."},
+        {"电台、飞行管理键盘与顶板","俯看操纵台后依次切到电台、飞行管理键盘、灯光开关。左键调高频率，右键调低。右击 M1 至 M3 保存，左击调出。两侧键盘独立输入。RTE 页选择 FIELD 1 至 3，输入航班号、出发地和目的地，按 EXEC 确认。航线只作记录。启用 AP 或指引后，在 MCP 页依次输入地速（节）、航向（度）和高度（英尺）。点顶板拨杆切换灯光。",
+         "Radios, CDU and overhead","Continue from Pedestal to Radios, CDU and Light switches. Left-click to increase frequency and right-click to decrease. Right-click M1 to M3 to store and left-click to recall. Each pilot has a scratchpad. Select RTE and FIELD 1, 2 or 3 for flight number, origin and destination. Type and press EXEC. The route is a record only. With AP or director on, use MCP for ground speed in knots, heading in degrees and altitude in feet. Click an overhead switch to select a light."},
         {"地面服务和灯具","停车、设刹车并等待风扇降速后，在 Ground services / slides 开门或布置滑梯。1 号门和 3 号门使用单道滑梯，2 号门和 4 号门使用双道滑梯。机场菜单可从 ReCivil 支持的停机坪和跑道出发。",
          "Ground services and lights","Park, set the brakes and wait for fan spool-down before operating the exits. Doors 1 and 3 have single-lane slides. Doors 2 and 4 have double-lane slides. The airport menu lists supported ReCivil runway and apron starts."}
     };

@@ -11,7 +11,7 @@ internal sealed partial class Jet
         internal Vector3 Velocity;
         internal float Speed,GroundSpeed,Altitude,Radio,Climb,Heading,Pitch,Bank,SelSpeed,SelAlt,SelHdg;
         internal float TargetBank,TargetPath,Throttle,Ambient,Mach,Drift;
-        internal bool Ground,Command,ManualCue,Approach;
+        internal bool Ground,Command,ManualCue,Approach,ManualPower;
         internal string Alert;
     }
 
@@ -31,6 +31,9 @@ internal sealed partial class Jet
         internal bool Visible=>Renderer&&Renderer.enabled;
         internal bool Limited;
         internal Vector2 Marker;
+#if UNITY_EDITOR
+        internal int horizonVertex;
+#endif
         readonly List<Vector3> points=new List<Vector3>(4608);
         readonly List<int> indices=new List<int>(6912);
         Vector3 eye;
@@ -103,20 +106,40 @@ internal sealed partial class Jet
             }
         }
 
-        // Short stroke lettering, including identifiers, with no font assets.
-        static readonly int[] segments={63,6,91,79,102,109,125,7,127,111};
-        void Digit(float x,float y,int digit,float h)
+        // Stroke paths on a 6 x 9 grid. A pen lift separates disconnected
+        // runs. These paths feed the same collimation and aperture as the
+        // flight director. No dynamic fonts or per-character meshes.
+        internal static readonly string[] outlines={
+            "021050626759190702","073930|1050","0719596766030060","08195967654535|455462501001",
+            "50590363","690905456362501001","6859290702105063524505","09696720",
+            "150719596755150210506255","0120506267591907051555",
+            "00294960|1252","00094967554505|4554625000","6859290702105061","00093967624000",
+            "69090060|0555","000969|0555","68592907021050616434","0009|6069|0565",
+            "1959|3930|1050","296962501002","0009|0369|2560","090060",
+            "0009346960","00096069","021050626759190702","00094967654605",
+            "021050626759190702|3360","00094967654505|3560","685919070615546362501001",
+            "0969|3930","090210506269","09204069","0910355069","0960|0069","093469|3430","09690060",
+            "0565","0069"
+        };
+        void Glyph(float x,float y,int id,float h)
         {
-            int mask=segments[digit];
-            float w=h*.262f,t=h*.5f;
-            if((mask&1)>0)Line(x-w,y+t,x+w,y+t);
-            if((mask&2)>0)Line(x+w,y+t,x+w,y);
-            if((mask&4)>0)Line(x+w,y,x+w,y-t);
-            if((mask&8)>0)Line(x-w,y-t,x+w,y-t);
-            if((mask&16)>0)Line(x-w,y,x-w,y-t);
-            if((mask&32)>0)Line(x-w,y+t,x-w,y);
-            if((mask&64)>0)Line(x-w,y,x+w,y);
+            string line=outlines[id];
+            float width=Mathf.Clamp(.132f*h,1.12f,1.98f);
+            float u=h*.088f,v=h/9;
+            float a=0,b=0;
+            bool ink=false;
+            for(int i=0;i<line.Length;){
+                if(line[i]=='|'){ink=false;i++;continue;}
+                float px=x+(line[i++]-'0'-3)*u,py=y+(line[i++]-'0'-4.5f)*v;
+                if(ink){
+                    float dx=px-a,dy=py-b;
+                    float overlap=width*.27f/Mathf.Max(.01f,Mathf.Sqrt(dx*dx+dy*dy));
+                    Line(a-overlap*dx,b-overlap*dy,px+overlap*dx,py+overlap*dy,width);
+                }
+                a=px;b=py;ink=true;
+            }
         }
+        void Digit(float x,float y,int digit,float h)=>Glyph(x,y,digit,h);
         void Number(float x,float y,int number,int digits,float h=10)
         {
             float advance=h*.81f;
@@ -129,21 +152,11 @@ internal sealed partial class Jet
         }
         void Label(float x,float y,string text,float h=10)
         {
-            float d=h/5;
-            x-=.4f*h*text.Length;
+            x-=(text.Length-1)*h*.40f;
             foreach(char c in text){
-                int k=c>='A'&&c<='Z'?c-'A'+10:c=='-'?36:c=='/'?38:39;
-                for(int r=0;r<5;r++){
-                    int bits=alphabet[k][r]-48;
-                    float py=y+(2-r)*d;
-                    for(int a=0;a<3;a++){
-                        if((bits&(4>>a))==0)continue;
-                        int b=a;
-                        while(a<2&&(bits&(2>>a))!=0)a++;
-                        Line(x+b*d,py,x+(a+.99f)*d,py,d*.98f);
-                    }
-                }
-                x+=4*d;
+                int id=c>='A'&&c<='Z'?c-'A'+10:c=='-'?36:c=='/'?37:-1;
+                if(id>=0)Glyph(x,y,id,h);
+                x+=.8f*h;
             }
         }
         static int Hdg(float angle)=>Mathf.RoundToInt(Mathf.Repeat(angle,360))%360;
@@ -154,18 +167,23 @@ internal sealed partial class Jet
             int rate=Mathf.RoundToInt(s.Climb/50)*50;
             if(!simple){
                 Line(-202,-108,-202,108);Line(202,-108,202,108);
+                TapeEnds(-1);TapeEnds(1);
+                void TapeEnds(int sign){
+                    Line(sign*202,108,sign*246,108);
+                    Line(sign*202,-108,sign*246,-108);
+                }
                 for(int i=-6;i<=6;i++){
                     int n=(int)(s.Speed/10)+i;
                     float y=(10*n-s.Speed)*1.83f;
                     if(n>=0&&Mathf.Abs(y)<107){
                         Line(-202,y,n%2==0?-211:-207,y);
-                        if(n%2==0&&Mathf.Abs(y)>24)Number(-229,y,n*10,3,9);
+                        if(n%2==0&&Mathf.Abs(y)>24&&Mathf.Abs(y)<101)Number(-229,y,n*10,3,9);
                     }
                     n=Mathf.FloorToInt(s.Altitude/100)+i;
                     y=(100*n-s.Altitude)*.214f;
                     if(Mathf.Abs(y)<106){
                         Line(202,y,n%2==0?211:207,y);
-                        if(n%2==0&&Mathf.Abs(y)>24)Number(237,y,n*100,5,9);
+                        if(n%2==0&&Mathf.Abs(y)>24&&Mathf.Abs(y)<101)Number(237,y,n*100,5,9);
                     }
                 }
                 if(s.Command||s.ManualCue&&Director){
@@ -187,6 +205,10 @@ internal sealed partial class Jet
             }
             float left=simple?-251:-228,right=simple?248:234;
             Boxed(left,0,23,15);Number(left,0,knots,3,15);
+            if(!simple){
+                Line(-205,5,-199,0);Line(-199,0,-205,-5);
+                Line(203,5,197,0);Line(197,0,203,-5);
+            }
             Boxed(right,0,31,15);Number(right,0,feet,5,14);
         }
 
@@ -198,16 +220,27 @@ internal sealed partial class Jet
         {
             float angle=s.Bank*Mathf.Deg2Rad;
             cos=Mathf.Cos(angle);sin=Mathf.Sin(angle);
+#if UNITY_EDITOR
+            horizonVertex=-1;
+#endif
             int step=Mathf.Abs(s.Pitch)>10?10:5;
             // Keep the visible horizon conformal even when lateral drift
             // takes the flight path vector outside the normal tape corridor.
             float extent=Mathf.Lerp(1,.5f,Mathf.InverseLerp(12,21,Mathf.Abs(s.Pitch)));
             for(int n=-90;n<=90;n+=step){
-                float delta=(n-s.Pitch)*extent;
-                if(Mathf.Abs(delta)>(upset?17:n==0?15:7.8f))continue;
+                // The zero line is an optical reference. Never move it
+                // inboard to keep an extreme attitude in the ladder.
+                float delta=n==0?-s.Pitch:(n-s.Pitch)*extent;
+                if(Mathf.Abs(delta)>(n==0?46:upset?17:7.8f))continue;
                 float y=1000*Mathf.Tan(delta*Mathf.Deg2Rad);
                 if(n==0){
+#if UNITY_EDITOR
+                    int first=points.Count;
+#endif
                     Att(-158,y,158,y,1.85f);
+#if UNITY_EDITOR
+                    if(points.Count==first+4)horizonVertex=first;
+#endif
                     for(int k=-3;k<=3;k++){
                         int tick=Mathf.RoundToInt(s.Heading/5)+k;
                         float x=1000*Mathf.Tan(Mathf.DeltaAngle(s.Heading,tick*5)*Mathf.Deg2Rad);
@@ -232,7 +265,12 @@ internal sealed partial class Jet
                     Att(-52,y-dir*23,0,y,4);Att(0,y,52,y-dir*23,4);
                 }
             }
-            Line(-31,0,-6,0,2);Line(6,0,31,0,2);Line(-6,0,0,-5,2);Line(0,-5,6,0,2);
+            // Hollow boresight wings leave the scenery visible through the cue.
+            for(int side=-1;side<=1;side+=2){
+                Line(31*side,2,5*side,2,1.4f);Line(5*side,2,0,-2,1.4f);
+                Line(31*side,-2,5*side,-2,1.4f);Line(5*side,-2,0,-6,1.4f);
+                Line(31*side,2,31*side,-2,1.4f);
+            }
             for(int j=-4;j<=4;j++){
                 float a=j*Mathf.PI/18;
                 Line(129*Mathf.Sin(a),129*Mathf.Cos(a),136*Mathf.Sin(a),136*Mathf.Cos(a));
@@ -248,7 +286,10 @@ internal sealed partial class Jet
             if(!s.Ground&&s.Velocity.z>1){
                 float x=Marker.x,y=Marker.y;
                 Ring(x,y,10,Limited);
-                Line(x-28,y,x-10,y);Line(x+10,y,x+28,y);Line(x,y+10,x,y+17);
+                for(int hand=-1;hand<=1;hand+=2){
+                    Line(x+hand*8,y-6,x+hand*15,y-10);
+                    Line(x+hand*15,y-10,x+hand*28,y-10);
+                }
                 if(s.Command||s.ManualCue&&Director){
                     float err=Mathf.Clamp((s.SelSpeed-s.GroundSpeed)*1.2f,-43,43);
                     Line(x-19,y,x-19,y+err,3);
@@ -281,7 +322,7 @@ internal sealed partial class Jet
                 float mark=Mathf.Clamp(-Accel/1.943844f,0,4)*30-60;
                 Line(mark,-95,mark,-111,4);
             }
-            if(s.Command||s.ManualCue&&Director){Label(0,173,"SPD     HDG    ALT",11);Line(-33,165,-33,180);Line(31,165,31,180);Label(0,152,s.Command?"A/P":"F/D");}
+            if(s.Command||s.ManualCue&&Director){Label(0,173,s.ManualPower||!s.Command?"MAN     HDG    ALT":"SPD     HDG    ALT",11);Line(-33,165,-33,180);Line(31,165,31,180);Label(0,152,s.Command?"A/P":"F/D");}
             if(!s.Ground&&!simple){
                 // Partial compass rose. The aircraft index remains fixed as
                 // the true-heading card turns underneath it. No reversed bug

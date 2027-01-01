@@ -924,6 +924,14 @@ internal static class ModelTests
         Near(Boeing777.RearSteer(Boeing777.NoseSteer(1,0)),-6.5,.001,"777 aft axle opposite steering");
         Check(Boeing777.RearSteer(13)==0&&Boeing777.RearSteer(-31)>0&&Boeing777.NoseSteer(1,70)<3,
             "777 rear steer deadband and taxi schedule");
+        for(int channel=0;channel<2;channel++){
+            int delta=channel==0?1000:25;
+            for(int khz=118000;khz<=136975;khz+=25){
+                Check(Boeing789.Tune(khz,channel,-1)==Math.Max(118000,khz-delta),"787 radio step down");
+                Check(Boeing789.Tune(khz,channel,1)==Math.Min(136975,khz+delta),"787 radio step up");
+            }
+            Check(Boeing789.Tune(int.MaxValue,channel,1)==136975&&Boeing789.Tune(int.MinValue,channel,-1)==118000,"787 VHF bounds");
+        }
         Check(Boeing777.FlapTarget(1,0,266,1200)==0&&Boeing777.FlapTarget(1,0,250,6100)==0&&
             Boeing777.FlapTarget(6,1,191,1200)==5f/6,"777 flare load relief and deployment inhibit");
         Check(Boeing777.Leading(1f/6)>0&&Boeing777.Trailing(1f/6)==0&&Boeing777.Trailing(1)==30,

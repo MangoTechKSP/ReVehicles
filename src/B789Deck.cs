@@ -6,7 +6,7 @@ internal sealed partial class Jet
     const int Frame789=0x777d7b,ShellDeck789=0x9b9b90,Coaming789=0x353b38,HudGreen789=0x5ef0a3;
     readonly Transform[] columns789=new Transform[2];
     static readonly Vector3 GripArm789=V(0,.774f,-.114f);
-    Transform throttle789,gearHandle789,speedBrake789,flapHandle789;
+    Transform gearHandle789;
     Material hudGlass789;
 
     void Liner789()
@@ -198,45 +198,66 @@ internal sealed partial class Jet
             Rod(0x64716d,efb+angle*V(0,-.17f,.051f),efb+angle*V(0,-.083f,.026f),.033f,14);
             Frame(efb,.226f,.181f,angle);
         }
-        Frame(V(0,.408f,28.306f),.482f,.303f,Quaternion.Euler(29,0,0));
-        Frame(V(0,.685f,28.645f),.161f,.138f,Quaternion.identity);
+        Frame(CduOrigin789,.422f,.363f,CduTilt789);
+        Frame(V(-.198f,.710f,28.64f),.126f,.111f,Quaternion.identity);
+        Frame(V(0,.610f,28.577f),.189f,.311f,Quaternion.identity);
 
         for(int knob=0;knob<3;knob++){
             float x=(knob-1)*.307f;
             var p=V(x,.941f,28.393f);
             CastPanel(0x30373b,p+V(0,.038f,.010f),V(.223f,.134f,.026f),Quaternion.identity,.007f);
             CastPanel(Bakelite,p+V(0,.057f,-.004f),V(.126f,.035f,.005f),Quaternion.identity,.002f);
-            Dial(p.x,p.y,p.z-.006f,.023f,0xaeb5ad);
+            MovingRotor(p,Vector3.forward,()=>{
+                Dial(p.x,p.y,p.z-.006f,.023f,0xaeb5ad);
+                Box(0x292e36,p+V(0,.014f,-.047f),V(.0032f,.010f,.002f));
+            });
             string label=knob==0?"GS":knob==1?"HDG":"ALT";
             Legend(label,p+V(0,.091f,-.006f),.012f,Letter);
             Hot(knob==0?Command.Speed:knob==1?Command.Heading:Command.Altitude,label,p+V(0,0,-.026f),V(.083f,.076f,.054f));
         }
-        Push757(V(-.367f,.436f,28.413f),V(.075f,.047f,.044f),0x667572,"STAT",Command.Panel);
-        Push757(V(.361f,.436f,28.409f),V(.077f,.044f,.048f),0x655c53,"NAV",Command.Navigation);
-        CastPanel(Frame789,V(0,.064f,27.653f),V(.729f,.733f,1.616f),Quaternion.identity,.059f);
-        foreach(int side in new[]{-1,1}){
-            var p=V(side*.159f,.427f,28.014f);
-            var q=Quaternion.Euler(19,0,0);
-            CastPanel(0x505a58,p,V(.287f,.090f,.242f),q,.029f);
-            CastPanel(0x838c86,p+q*V(0,.053f,.028f),V(.109f,.043f,.111f),q,.019f);
-            for(int j=0;j<5;j++)Box(0x91988c,p+q*V((j-2)*.044f,.056f,-.065f),V(.031f,.016f,.045f),q);
-            Push757(V(side*.090f,.444f,27.539f),V(.106f,.051f,.062f),0x71695a,
-                side<0?"FUEL L":"FUEL R",side<0?Command.Fuel757L:Command.Fuel757R);
-            Push757(V(side*.161f,.393f,27.298f),V(.074f,.038f,.065f),0x637a79,
-                side<0?"COM -":"COM +",side<0?Command.RadioDown:Command.RadioUp);
+        Keycap388(V(-.367f,.436f,28.394f),.071f,.038f,"STAT",Command.Panel,0,0,-1,0x465451);
+        Keycap388(V(.361f,.436f,28.394f),.073f,.038f,"GUIDE",Command.Guide,0,0,-1,0x544e48);
+        CastPanel(Frame789,V(0,.023f,27.548f),V(.729f,.652f,1.405f),Quaternion.identity,.059f);
+        CduKeys789();
+        // Raised support below the integrated lower display.
+        CastPanel(0x43494c,V(0,.235f,28.273f),V(.748f,.279f,.430f),Quaternion.Euler(10,0,0),.027f);
+        // The pedestal's hard surface is 0.349 m above the cabin datum.
+        // The switch caps and lettering face up and clear it at full stroke.
+        void Pad(float x,float z,float w,string name,Command action,int channel=0){
+            var p=V(x,.358f,z);
+            CastPanel(0x252d30,p-Vector3.up*.004f,V(w+.009f,.013f,.045f),Quaternion.identity,.003f);
+            MovingKey(p,w,.036f,name,0x424b51,90,-1);
+            Hot(action,name,p+Vector3.up*.0105f,V(w+.002f,.016f,.039f),null,channel);
         }
-        Push757(V(0,.389f,27.306f),V(.124f,.038f,.069f),0x657d79,"ATC SEND",Command.Send);
-        Push757(V(0,.389f,27.146f),V(.105f,.041f,.068f),0x7a6857,"PARK",Command.Brake);
-        Push757(V(0,.389f,26.979f),V(.106f,.042f,.062f),0x596d66,"START",Command.Engine);
-
+        CastPanel(0x353e42,V(0,.347f,27.309f),V(.572f,.014f,.221f),Quaternion.identity,.005f);
+        for(int side=-1;side<=1;side+=2){
+            PanelFast789(side);
+            Pad(side*.107f,27.351f,.070f,side<0?"COM -":"COM +",side<0?Command.RadioDown:Command.RadioUp);
+        }
+        Pad(0,27.351f,.102f,"ATC SEND",Command.Send);
+        for(int k=0;k<3;k++)Pad(-.122f+k*.054f,27.269f,.044f,"M"+(k+1),Command.Memory789,k);
+        Pad(.107f,27.269f,.079f,"START",Command.Engine);
+        Legend("ENG",V(.107f,.355f,27.305f),.010f,Letter,90);
+        CastPanel(Bakelite,V(-.067f,.357f,27.225f),V(.145f,.006f,.037f),Quaternion.identity,.0029f);
+        Legend("RADIO CONTROL",V(-.067f,.355f,27.395f),.012f,Letter,90);
+        void PanelFast789(int side){
+            for(int row=-1;row<=1;row+=2)Fastener(V(side*.273f,.355f,27.309f+row*.09f),.005f,90);
+            var dial=V(side*.201f,.355f,27.343f);
+            Rod(Bakelite,dial,dial+Vector3.up*.011f,.032f,32);
+            MovingRotor(dial,Vector3.up,()=>{
+                Rod(0x5e6669,dial,dial+Vector3.up*.034f,.024f,32);
+                for(int k=0;k<24;k++){
+                    var v=dial+V(Mathf.Cos(Tau*k/24)*.024f,.014f,Mathf.Sin(Tau*k/24)*.024f);
+                    Rod(0x888e8e,v,v+Vector3.up*.018f,.0015f,8);
+                }
+                Box(Letter,dial+V(0,.034f,.013f),V(.003f,.001f,.016f));
+            });
+            Legend(side<0?"MHZ":"KHZ",dial+V(0,.0004f,-.057f),.009f,Letter,90);
+            Hot(Command.Tune789,side<0?"VHF MHz":"VHF kHz",dial+Vector3.up*.023f,V(.054f,.034f,.055f),null,side<0?0:1);
+        }
         TrimPanels789();
         Overhead789();
-        Push757(V(-.293f,1.855f,27.451f),V(.106f,.041f,.061f),0x665f51,"BEACON",Command.Beacon);
-        Push757(V(.294f,1.855f,27.455f),V(.109f,.042f,.059f),0x6b6354,"STROBE",Command.Strobe757);
-        Push757(V(-.293f,1.832f,27.658f),V(.106f,.041f,.059f),0x6d6658,"LAND",Command.Landing);
-        Push757(V(.294f,1.832f,27.661f),V(.112f,.040f,.064f),0x6c6c61,"TAXI",Command.Taxi);
-        Push757(V(.294f,1.812f,27.848f),V(.115f,.040f,.069f),0x696961,"WING",Command.Inspect757);
-        Push757(V(.294f,1.785f,28.038f),V(.119f,.043f,.061f),0x656d65,"CABIN",Command.Lights);
+        BuildLighting789(deck);
         Flush();
 
         for(int side=-1;side<=1;side+=2){
@@ -260,8 +281,7 @@ internal sealed partial class Jet
             CastPanel(0x15191b,hat,V(.040f,.031f,.038f),Quaternion.Euler(0,0,side*-11),.008f);
             Legend("HUD",hat+V(0,0,-.021f),.009f,Letter);
             Hot(Command.HudSimple789,"HUD full / declutter",hat+Vector3.back*.017f,V(.044f,.036f,.049f),wheel,side<0?0:1);
-            Ball(0x9c3f35,grip+V(side*.169f,.134f,-.021f),V(.019f,.016f,.016f),16);
-            Hot(Command.Disconnect,"Autopilot disconnect",grip+V(side*.172f,.129f,-.026f),V(.065f,.062f,.052f),wheel);
+            RedPlunger(wheel,grip+V(side*.169f,.134f,-.024f),Vector3.back,.016f,Command.Disconnect,"Autopilot disconnect",0);
             Begin("787 footwell "+side,deck,Vector3.zero);
             CastPanel(Frame789,V(side*1.026f,.194f,28.986f),V(1.537f,1.023f,.137f),Quaternion.identity,.044f);
             CastPanel(0x212528,V(side*.706f,Boeing789.Floor+.024f,28.274f),V(.698f,.046f,1.086f),Quaternion.identity,.014f);
@@ -275,33 +295,33 @@ internal sealed partial class Jet
             }
         }
 
-        var throttle=V(0,.460f,27.865f);
-        throttle789=Begin("787 thrust levers",deck,throttle);
-        for(int s=-1;s<=1;s+=2){
-            var p=throttle+V(s*.062f,.144f,-.021f);
-            ThrottleGrip(throttle789,p,V(.115f,.061f,.109f));
-            Rod(Al,throttle+V(s*.062f,0,0),p,.018f,15);
-            CastPanel(0x525b57,p,V(.117f,.061f,.109f),Quaternion.identity,.019f);
-            Rod(0xa6ada7,p+V(0,.028f,.028f),p+V(0,.068f,.020f),.010f,14);
+        BuildStand777(deck);
+        var gear=V(.211f,.683f,28.609f);
+        Begin("787 gear selector gate",deck,Vector3.zero);
+        CastPanel(Frame789,gear,V(.138f,.233f,.068f),Quaternion.identity,.011f);
+        CastPanel(0x262b31,gear+Vector3.back*.036f,V(.122f,.211f,.012f),Quaternion.identity,.006f);
+        CastPanel(0x0e1011,gear+Vector3.back*.044f,V(.033f,.158f,.007f),Quaternion.identity,.005f);
+        foreach(int end in new[]{-1,1}){
+            Legend(end<0?"DN":"UP",gear+V(-.038f,end*.074f,-.043f),.012f,Letter);
+            for(int h=-1;h<=1;h+=2)Fastener(gear+V(h*.053f,end*.094f,-.043f),.004f);
+            Box(Letter,gear+V(-.022f,end*.073f,-.043f),V(.009f,.002f,.001f));
         }
-        var brake=V(-.239f,.438f,27.865f);
-        speedBrake789=Begin("787 speed brake lever",deck,brake);
-        Rod(Al,brake,brake+V(0,.149f,-.060f),.016f,13);
-        CastPanel(0x83908a,brake+V(0,.151f,-.061f),V(.087f,.043f,.047f),Quaternion.identity,.013f);
-        Hot(Command.Spoilers,"Speed brake",brake+V(0,.153f,-.064f),V(.087f,.072f,.088f),speedBrake789);
-        var flap=V(.239f,.438f,27.865f);
-        flapHandle789=Begin("787 flap selector",deck,flap);
-        Rod(Al,flap,flap+V(0,.142f,-.041f),.016f,15);
-        CastPanel(0xc9c9bb,flap+V(0,.145f,-.041f),V(.093f,.042f,.055f),Quaternion.identity,.013f);
-        Hot(Command.FlapDown,"Extend flaps",flap+V(0,.151f,-.043f),V(.098f,.062f,.071f),flapHandle789);
-        Begin("787 flap retract key",deck,Vector3.zero);
-        Push757(flap+V(.027f,.001f,-.219f),V(.080f,.036f,.054f),0xa3aaa3,"UP",Command.FlapUp);
-        var gear=V(.332f,.566f,28.614f);
         gearHandle789=Begin("787 gear handle",deck,gear);
-        Rod(Al,gear,gear+V(0,-.041f,-.126f),.017f,17);
-        Rod(0xbabcb1,gear+V(-.041f,-.043f,-.128f),gear+V(.041f,-.043f,-.128f),.036f,23);
-        Hot(Command.Gear,"Landing gear",gear+V(0,-.043f,-.128f),V(.112f,.089f,.086f),gearHandle789);
+        var axle=gear+V(0,0,-.131f);
+        CastPanel(0x525b60,gear+Vector3.back*.078f,V(.021f,.026f,.120f),Quaternion.identity,.005f);
+        Rod(Steel,axle-V(.039f,0,0),axle+V(.039f,0,0),.016f,28);
+        foreach(int h in new[]{-1,1}){
+            Vector3 G(float t)=>axle+Vector3.right*t*h;
+            Rod(0x747a7c,G(.013f),G(.018f),.027f,36);
+            Rod(0xc6c7c4,G(.018f),G(.038f),.033f,42);
+            Rod(0x737c80,G(.038f),G(.0384f),.021f,36);
+            Rod(0x989c9c,G(.0384f),G(.0389f),.014f,36);
+            Rod(0x3f4546,G(.0389f),G(.0397f),.005f,20);
+            Rod(0x888b8d,G(.0275f),G(.0286f),.0332f,42);
+        }
+        Hot(Command.Gear,"Landing gear",axle,V(.089f,.073f,.073f),gearHandle789);
         Flush();
+        AssembleConsole(deck);
         cockpitFinish=flightDeckFinish=false;
         BuildHud789(deck);
         AddScreens(deck);
@@ -309,39 +329,13 @@ internal sealed partial class Jet
 
     void TrimPanels789()
     {
-        const int plate=0x414a49, key=0x333c3b, ink=0xd4d8ce;
-        var q=Quaternion.Euler(77,0,0);
-        for(int side=-1;side<=1;side+=2){
-            var p=V(side*.249f,.421f,27.493f);
-            CastPanel(plate,p,V(.196f,.237f,.030f),q,.018f);
-            CastPanel(0x293f43,p+q*V(0,-.067f,-.019f),V(.141f,.051f,.012f),q,.009f);
-            Legend(side<0?"VHF L":"VHF R",p+q*V(0,-.073f,-.026f),.014f,0x9bc0b4,77);
-            for(int row=0;row<2;row++)
-            for(int col=-1;col<=1;col++){
-                var at=p+q*V(col*.049f,.008f+row*.047f,-.019f);
-                CastPanel(key,at,V(.035f,.032f,.017f),q,.006f);
-                Legend((3*row+col+2).ToString(),at+q*V(0,0,-.009f),.011f,ink,77);
-            }
-            var control=V(side*.239f,.416f,27.694f);
-            CastPanel(plate,control,V(.182f,.165f,.031f),q,.019f);
-            var rest=control+q*V(0,-.007f,-.022f);
-            Ball(0x64716b,rest,V(.052f,.020f,.034f),19);
-            CastPanel(0x515b56,rest+q*V(0,.050f,-.006f),V(.115f,.022f,.015f),q,.007f);
-            var trim=V(side*.277f,.894f,28.392f);
-            CastPanel(0x383f3c,trim,V(.264f,.031f,.017f),Quaternion.identity,.006f);
-            for(int n=-1;n<=1;n++){
-                var at=trim+V(n*.070f,0,-.013f);
-                CastPanel(key,at,V(.054f,.025f,.018f),Quaternion.identity,.004f);
-                Legend(n==-1?"LNAV":n==0?"VNAV":"HOLD",at+V(0,0,-.010f),.010f,ink);
-            }
-        }
-        var rail=V(0,.448f,27.863f);
-        CastPanel(plate,rail,V(.295f,.071f,.344f),Quaternion.identity,.020f);
-        for(int side=-1;side<=1;side+=2){
-            var at=rail+V(side*.061f,.039f,0);
-            CastPanel(0x1d2828,at,V(.027f,.011f,.295f),Quaternion.identity,.005f);
-            foreach(float z in new[]{-.121f,-.083f,.104f,.133f})
-                Box(ink,at+V(side*.027f,.006f,z),V(.026f,.0015f,.0027f));
+        // Capture targets from the actual aircraft at the instant of a press.
+        var hold=new[]{Command.HoldGroundSpeed,Command.HoldHeading,Command.HoldAltitude};
+        for(int i=0;i<3;i++){
+            var at=V((i-1)*.307f,.894f,28.391f);
+            CastPanel(0x383f3c,at,V(.210f,.033f,.020f),Quaternion.identity,.005f);
+            Keycap388(at+Vector3.back*.012f,.086f,.023f,i==0?"SPD HOLD":i==1?"HDG HOLD":"ALT HOLD",hold[i],0,0,-1,0x333c3b);
+            for(int h=-1;h<=1;h+=2)Fastener(at+V(h*.091f,0,-.0105f),.0045f);
         }
     }
 
@@ -351,14 +345,16 @@ internal sealed partial class Jet
         const int ink=0xd1d3bd;
         var panelAngle=Quaternion.Euler(tilt,0,0);
         CastPanel(0x6c7571,V(0,2.033f,28.125f),V(1.020f,.094f,1.577f),Quaternion.Euler(12,0,0),.039f);
+        CastPanel(0x22282b,V(0,1.890f,28.077f),V(.929f,.133f,1.476f),Quaternion.Euler(12,0,0),.019f);
         string[,] labels={
-            {"EXT LT","APU","EXT LT"}, {"LAND","ELEC","TAXI"},
-            {"GEN L","ELEC","WING"}, {"FUEL L","FUEL","CABIN"},
+            {"L BUS","APU","R BUS"}, {"GEN L","ELEC","GEN R"},
+            {"HYD L","HYD","HYD R"}, {"FUEL L","FUEL","FUEL R"},
             {"HYD L","HYD","HYD R"}, {"ENG L","ANTI ICE","ENG R"},
             {"AIR L","AIR","AIR R"}, {"TEMP","PRESS","VENT"}
         };
         for(int row=0;row<8;row++)
         for(int col=-1;col<=1;col++){
+            if(row==4||row==5)continue;
             var panel=V(col*.294f,1.954f-.037f*row,27.443f+.176f*row);
             Vector3 At(float x,float y,float depth)=>panel+panelAngle*V(x,y,depth);
             CastPanel(0x434d49,panel,V(.272f,.158f,.027f),panelAngle,.012f);
@@ -387,6 +383,79 @@ internal sealed partial class Jet
         }
     }
 
+    // Hard switches track the pilot's selection independent of load shedding
+    // and nose gear interlocks. Both pilot views share the same hardware.
+    static readonly Command[] lightActions789={Command.Beacon,Command.Navigation,Command.Inspect757,
+        Command.Logo789,Command.Strobe757,Command.Landing,Command.Turnoff789,Command.Taxi,Command.Lights};
+    Transform[] lightHandles789;
+    int lightMask789;
+    internal static Vector3 LightCentre789=>V(0,1.7875f,28.235f);
+    internal static bool LightSwitch789(Command command)=>Array.IndexOf(lightActions789,command)>=0;
+    internal void SetLighting789(bool beacon,bool nav,bool wing,bool logo,bool strobe,bool land,bool turn,bool taxi,bool cabin)
+    {
+        lightMask789=(beacon?1:0)|(nav?2:0)|(wing?4:0)|(logo?8:0)|(strobe?16:0)|
+                     (land?32:0)|(turn?64:0)|(taxi?128:0)|(cabin?256:0);
+    }
+    void PoseLighting789(float dt)
+    {
+        if(lightHandles789==null)return;
+        for(int i=0;i<lightHandles789.Length;i++)
+            MoveLever737(lightHandles789[i],(lightMask789&(1<<i))==0?24:-24,dt,525);
+    }
+    void BuildLighting789(Transform deck)
+    {
+        const float tilt=-78;
+        const int ink=0xd8d6bd;
+        var q=Quaternion.Euler(tilt,0,0);
+        Vector3 P(float x,float y,float d)=>LightCentre789+q*V(x,y,-d);
+        var label=new[]{"BEACON","POSITION","WING","LOGO","STROBE","LANDING","RWY TURNOFF","TAXI","CABIN"};
+        float X(int k)=>k<5?(k-2)*.153f:k==5?-.302f:k==6?-.067f:k==7?.120f:.308f;
+        float Y(int k)=>k<5?.077f:-.101f;
+        CastPanel(0x21272b,P(0,0,-.004f),V(.878f,.353f,.028f),q,.008f);
+        for(int row=0;row<2;row++){
+            float y=row==0?.0875f:-.0875f;
+            CastPanel(0x373f43,P(0,y,.013f),V(.866f,.171f,.014f),q,.005f);
+            foreach(int j in new[]{-1,1})foreach(int h in new[]{-1,1})
+                Fastener(P(.414f*j,y+h*.066f,.0205f),.0065f,tilt);
+        }
+        for(int i=0;i<label.Length;i++){
+            float x=X(i),y=Y(i);
+            Legend(label[i],P(x,y+.067f,.021f),.014f,ink,tilt);
+            // Put the legends on the inboard side, clear of the cap at both stops.
+            float dx=x<=0?.047f:-.047f;
+            Legend("OFF",P(x+dx,y+.023f,.021f),.009f,ink,tilt);
+            Legend("ON",P(x+dx,y-.023f,.021f),.009f,ink,tilt);
+            Box(ink,P(x+dx,y,.021f),V(.0012f,.020f,.0007f),q);
+            Rod(0x26282e,P(x,y,.020f),P(x,y,.024f),.025f,32);
+            Rod(0xbdbcb5,P(x,y,.024f),P(x,y,.028f),.020f,6);
+            Rod(0x15191b,P(x,y,.028f),P(x,y,.031f),.016f,30);
+            if(i==5||i==8){
+                var u=x+(i==5?.109f:-.099f);
+                Box(ink,P(u,y+.013f,.021f),V(.002f,.129f,.0008f),q);
+            }
+        }
+        lightHandles789=new Transform[label.Length];
+        for(int i=0;i<label.Length;i++){
+            float x=X(i),y=Y(i);
+            var pivot=P(x,y,.032f);
+            var handle=lightHandles789[i]=Begin("787 light "+label[i],deck,pivot);
+            Ball(0x54595b,pivot,V(.013f,.013f,.013f),20);
+            Rod(0xbabcd0,pivot,P(x,y,.066f),.006f,18);
+            Rod(0x343636,P(x,y,.055f),P(x,y,.064f),.008f,20);
+            if(i>=5&&i<=7){
+                CastPanel(0xdcdad3,P(x,y,.076f),V(.044f,.017f,.032f),q,.004f);
+                for(int n=-2;n<=2;n++)Box(0xa5a69c,P(x+n*.006f,y,.0923f),V(.0014f,.010f,.0009f),q);
+            }else{
+                int paint=i==0||i==4?0x282e32:0xc0c0b9;
+                Rod(paint,P(x,y,.062f),P(x,y,.084f),.012f,28);
+                Rod(0x64666a,P(x,y,.084f),P(x,y,.085f),.011f,28);
+                Rod(paint,P(x,y,.085f),P(x,y,.089f),.010f,28);
+            }
+            Hot(lightActions789[i],label[i],P(x,y,.074f),V(.063f,.061f,.055f),handle);
+        }
+        PoseLighting789(1);
+    }
+
     static Vector3 EfbPosition789(int side)=>V(side*1.438f,.643f,28.227f);
     static Quaternion EfbRotation789(int side)=>Quaternion.Euler(9,side*-23,0);
 
@@ -398,17 +467,21 @@ internal sealed partial class Jet
             screen(V(side*1.173f,1.027f,28.3805f),.041f,.007f,side<0?1502:1548,254,42,8,0);
             screen(V(side*.728f,.997f,28.368f),.079f,.017f,side<0?1280:1390,254,108,25,0);
         }
-        screen(V(0,.411f,28.286f),.466f,.289f,492,6,145,194,29);
-        screen(V(0,.685f,28.609f),.139f,.120f,96,72,128,123,0);
+        screen(V(-.067f,.3604f,27.225f),.135f,.030f,678,247,160,41,90);
+        for(int seat=0;seat<2;seat++)
+            screen(CduOrigin789+CduTilt789*V((seat*2-1)*.104f,0,-.0302f),.204f,.358f,
+                1600+seat*224,0,220,306,CduAngle789);
+        screen(V(0,.630f,28.548f),.174f,.251f,492,6,145,194,0);
+        screen(V(-.198f,.710f,28.620f),.121f,.104f,96,72,128,123,0);
         for(int i=0;i<3;i++)screen(V((i-1)*.307f,.998f,28.385f),.117f,.028f,84*(i+1),243,84,30,0);
     }
 
-    void PoseDeck789(float pitch,float roll,float gear,float brake,float flap)
+    void PoseDeck789(float pitch,float roll,float gear,float brake,float dt)
     {
         TwinColumnPose(columns789,GripArm789,-12*pitch,-75*roll);
-        if(throttle789)throttle789.localRotation=Quaternion.Euler(29*leverThrust,0,0);
-        if(gearHandle789)gearHandle789.localRotation=Quaternion.Euler(Mathf.Lerp(-34,36,gear),0,0);
-        if(speedBrake789)speedBrake789.localRotation=Quaternion.Euler(-43*brake,0,0);
-        if(flapHandle789)flapHandle789.localRotation=Quaternion.Euler(-46*flap,0,0);
+        MoveStand777(brake,dt);
+        PoseLighting789(Application.isPlaying?Mathf.Min(.1f,dt):1);
+        if(gearHandle789)MoveLever737(gearHandle789,Mathf.Lerp(31,-31,gearRequest737<0?gear:gearRequest737),
+            Application.isPlaying?Mathf.Min(.1f,dt):1,198);
     }
 }

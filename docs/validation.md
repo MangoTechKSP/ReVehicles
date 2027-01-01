@@ -1,5 +1,54 @@
 # Flight readiness
 
+## 0.1.2-alpha.11 - Ground stability and rotation
+
+**Unity 2019.4 offline tests. Actual KSP 1.12.5 flights remain pending.** Run `tools/Preview.ps1 -RunwayChecks` to repeat the isolated PhysX tests. No real flight data is implied.
+
+Each test reads the part's dry mass and fuel, creates one dynamic rigidbody and raycasts the aircraft's gear stations against a flat surface. The test shares the production axle layout, strut load, tyre forces, inertia bounds, lift, drag and pitch response. At unpack and at the staged power command it supplies deliberately undersized inertia and checks recovery. A separate guard checks a one-tonne placeholder, packed state and kinematic state. The input host invokes the actual staging callback and checks all 256 combinations of ground-start conditions.
+
+Each default-fuel departure uses a 20 ms step. The harness holds the brakes during startup, raises the power command to half, releases the brakes and commands full power, then requests pitch-up. All 32 cleared one metre with positive climb. Each aircraft also passed three stationary cases covering empty mass with 18 cm initial sink, a 22 cm placement gap at 40 ms, and 8 cm sink at 80 ms. Peak post-settling vertical speed across all 128 cases was 0.0045 m/s. The largest braked displacement was 0.092 m.
+
+| Model | Braked motion (m) | Distance at clearance (m) | Forward speed (m/s) | Climb (m/s) |
+|---|---:|---:|---:|---:|
+| B732 | 0.013 | 1423 | 84.7 | 2.05 |
+| B733 | 0.014 | 1135 | 86.1 | 2.17 |
+| B734 | 0.013 | 1081 | 87.0 | 2.10 |
+| B735 | 0.015 | 1217 | 85.5 | 2.16 |
+| B736 | 0.023 | 1229 | 84.9 | 2.35 |
+| B737 | 0.023 | 1141 | 85.3 | 2.36 |
+| Max8 | 0.015 | 1165 | 86.5 | 2.00 |
+| B738 | 0.019 | 1129 | 86.1 | 2.13 |
+| Max9 | 0.013 | 1196 | 87.0 | 1.82 |
+| B739 | 0.016 | 1153 | 86.5 | 1.97 |
+| B744 | 0.028 | 1422 | 93.3 | 1.52 |
+| B748 | 0.022 | 1496 | 95.1 | 1.21 |
+| B752 | 0.026 | 1066 | 86.6 | 2.40 |
+| B753 | 0.021 | 1002 | 87.9 | 2.25 |
+| B762 | 0.030 | 1122 | 86.8 | 2.28 |
+| B763 | 0.024 | 1171 | 87.4 | 2.12 |
+| B772 | 0.023 | 1407 | 91.2 | 1.84 |
+| B77W | 0.018 | 1273 | 93.4 | 1.60 |
+| B78X | 0.014 | 1513 | 90.5 | 1.88 |
+| B788 | 0.019 | 1514 | 89.8 | 2.23 |
+| B789 | 0.016 | 1499 | 90.3 | 2.05 |
+| A318 | 0.022 | 1177 | 85.4 | 2.39 |
+| A319 | 0.025 | 1188 | 85.4 | 2.33 |
+| A319Neo | 0.025 | 1193 | 85.7 | 2.32 |
+| A320Ceo | 0.024 | 1061 | 86.2 | 2.35 |
+| A320Neo | 0.027 | 1186 | 86.4 | 2.03 |
+| A321Ceo | 0.019 | 1034 | 87.6 | 1.98 |
+| A321Acf | 0.020 | 1076 | 87.9 | 1.89 |
+| A321Xlr | 0.016 | 1280 | 88.6 | 1.52 |
+| A333 | 0.020 | 1332 | 87.5 | 1.65 |
+| A388 | 0.022 | 1674 | 91.0 | 1.60 |
+| Concorde | 0.065 | 1739 | 110.5 | 1.90 |
+
+The harness prescribes a spool ramp, rated thrust, standard sea-level density and a representative takeoff flap setting. It excludes KSP staging physics, fuel routing, other attached parts, damage, the KSP runway mesh, terrain seams, weather, aerodynamic providers and inter-mod input. The table is for regression comparison only. These speeds are not pilot targets. The test does not qualify sustained flight, landing or engine startup in a live game.
+
+The fleet check covered 3,068 switch projections at three ratios, 624 steering and throttle rays, independently commanded exhaust outlets and exterior pane restoration across 32 models. The camera host exercised ten variants. For the final glazing check we excluded the simulated runway's layer on the external camera and used the seat camera to recover markings. See [MAX 9](../Pics/Camera-Max9.png) and [Concorde at five degrees](../Pics/Camera-Concorde.png). The Concorde centre post and wiper still limit the view.
+
+All three Dreamliners passed 180 stand projections, 99 lighting checks and 288 keyboard rays each. The HUD projection check sampled 126 views per model. The 787-9 mesh had 1,739,051 vertices with the interior built. Real frame times, mod interoperability and the reported KSP hop still need [in-game verification](flight-acceptance.md).
+
 ## 0.1.2-alpha.10 - 777 control stands and reversers
 
 The plugin built against the local KSP 1.12.5 assemblies. Unity rendered the [777 guide](777-stand.md) using simulated states. [Game acceptance](flight-acceptance.md), hardware and add-on combinations remain pending.

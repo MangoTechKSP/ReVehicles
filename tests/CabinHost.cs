@@ -129,6 +129,11 @@ namespace DeckTest
                 Require(view.CanPoint&&InputLockManager.Count==1&&!InputLockManager.IsLocked(ControlTypes.STAGING|ControlTypes.CAMERAMODES),"initial lock");
                 view.Render(null);
                 CheckImage(camera,jet.type);
+                if(Environment.GetEnvironmentVariable("RV_RUNWAY_VIEW")=="1"){
+                    Require(jet.HasVisibleWindows,"exterior glazing restore");
+                    Debug.Log("RVTEST runway sight "+jet.type);
+                    return;
+                }
                 var rotation=camera.transform.localRotation;
                 var fov=camera.fieldOfView;
                 for(int station=0;station<=1;station++){
@@ -156,7 +161,7 @@ namespace DeckTest
                             CheckImage(camera,jet.type,control==Jet.Command.DragColumn?"Column":"Power");
                         }
                     }
-                    if(jet.a333||jet.a388||jet.b777)for(int page=3;page<=(jet.a388?4:3);page++){
+                    if(jet.a333||jet.a388||jet.b777||jet.dreamliner)for(int page=3;page<=(jet.a388?4:3);page++){
                         int revision=view.Revision;
                         view.FocusControls();Frame();
                         Require(revision<view.Revision&&view.Eye==seatEye&&view.CanPoint,"widebody focus");
@@ -191,7 +196,7 @@ namespace DeckTest
                         if(station==0){view.Render(null);CheckImage(camera,jet.type,"Selectors");}
                         Debug.Log("RVTEST MCP focus "+station+" "+found);
                     }
-                    if(jet.b777){
+                    if(jet.b777||jet.dreamliner){
                         view.FocusControls();Frame();
                         Require(view.Seat==station&&view.Eye==jet.StandView777(station)&&view.CanPoint,"pedestal position");
                         int found=0;
@@ -205,12 +210,61 @@ namespace DeckTest
                             var p=new Vector2(q.x*Screen.width,Screen.height*(1-q.y));
                             float limit=2.45f;
                             Require(q.z>0&&view.WorldContains(p)&&FlightDeckPointer.Pick(jet,view.LocalRay(p),ref limit)==i,
-                                "pedestal view "+control.name+" "+station);
+                                "pedestal view "+control.name+" "+station+" "+q+" "+view.WorldContains(p));
                             found++;
                         }
                         Require(found==12,"pedestal count");
                         if(station==0){view.Render(null);CheckImage(camera,jet.type,"Pedestal");}
                         Debug.Log("RVTEST pedestal focus "+jet.type+" seat "+station+" "+found);
+                    }
+                    if(jet.dreamliner){
+                        view.FocusControls();Frame();
+                        int radio=0;
+                        for(int i=0;i<jet.switches.Count;i++){
+                            var sw=jet.switches[i];
+                            if(sw.action!=Jet.Command.Memory789&&sw.action!=Jet.Command.Tune789&&sw.action!=Jet.Command.Send&&
+                                sw.action!=Jet.Command.Engine&&sw.action!=Jet.Command.RadioDown&&sw.action!=Jet.Command.RadioUp)continue;
+                            var q=camera.WorldToViewportPoint(model.TransformPoint(sw.Center));
+                            var pixel=new Vector2(Screen.width*q.x,Screen.height*(1-q.y));
+                            float reach=2.45f;
+                            Require(q.z>0&&view.WorldContains(pixel)&&FlightDeckPointer.Pick(jet,view.LocalRay(pixel),ref reach)==i,
+                                "radio key "+jet.type+" "+station+" "+sw.name);
+                            radio++;
+                        }
+                        Require(radio==9,"787 radio button count");
+                        if(station==0){view.Render(null);CheckImage(camera,jet.type,"Radios");}
+                        Debug.Log("RVTEST radio focus "+jet.type+" seat "+station+" "+radio);
+                        view.FocusControls();Frame();
+                        int keys=0;
+                        for(int i=0;i<jet.switches.Count;i++){
+                            var sw=jet.switches[i];
+                            if(sw.action!=Jet.Command.Line777&&sw.action!=Jet.Command.Key777||
+                                sw.channel/(sw.action==Jet.Command.Line777?12:128)!=station)continue;
+                            var q=camera.WorldToViewportPoint(model.TransformPoint(sw.Center));
+                            var pixel=new Vector2(Screen.width*q.x,Screen.height*(1-q.y));
+                            float reach=2.45f;
+                            Require(q.z>0&&view.WorldContains(pixel)&&FlightDeckPointer.Pick(jet,view.LocalRay(pixel),ref reach)==i,
+                                "CDU "+jet.type+" "+station+" "+sw.name+" "+q);
+                            keys++;
+                        }
+                        Require(keys==48,"787 CDU count "+keys);
+                        if(station==0){view.Render(null);CheckImage(camera,jet.type,"Cdu");}
+                        Debug.Log("RVTEST CDU focus "+jet.type+" seat "+station+" "+keys);
+                        view.FocusControls();Frame();
+                        int overhead=0;
+                        for(int i=0;i<jet.switches.Count;i++){
+                            var sw=jet.switches[i];
+                            if(!CabinView.InPanelView(jet,sw,7))continue;
+                            var q=camera.WorldToViewportPoint(model.TransformPoint(sw.Center));
+                            var pixel=new Vector2(Screen.width*q.x,Screen.height*(1-q.y));
+                            float reach=2.45f;
+                            Require(sw.moving&&q.z>0&&view.WorldContains(pixel)&&FlightDeckPointer.Pick(jet,view.LocalRay(pixel),ref reach)==i,
+                                "787 overhead "+station+" "+sw.name+" "+q);
+                            overhead++;
+                        }
+                        Require(overhead==9,"787 overhead count");
+                        if(station==0){view.Render(null);CheckImage(camera,jet.type,"Overhead");}
+                        Debug.Log("RVTEST overhead focus "+jet.type+" seat "+station+" "+overhead);
                     }
                     view.FocusControls();Frame();
                     Require(view.Eye==seatEye&&Quaternion.Angle(forward,camera.transform.localRotation)<.05f,"look ahead");
@@ -285,14 +339,45 @@ public static partial class Studio
     public static void CabinChecks()
     {
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
-        SetupScene().transform.position=Vector3.down*7.05f;
-        foreach(var type in new[]{Airliner.Max9,Airliner.A320Neo,Airliner.Concorde,Airliner.B789,Airliner.A333,Airliner.A388,Airliner.B772,Airliner.B77W}){
+        var ground=SetupScene();
+        ground.transform.position=Vector3.down*7.05f;
+        bool runway=Environment.GetEnvironmentVariable("RV_RUNWAY_VIEW")=="1";
+        var stripes=new GameObject("Runway markings").transform;
+        if(runway){
+            void Mark(Vector3 centre,Vector3 dimensions,Color paint){
+                var block=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                block.transform.SetParent(stripes,false);
+                block.transform.localPosition=centre;
+                block.transform.localScale=dimensions;
+                block.layer=15;
+                block.GetComponent<Renderer>().sharedMaterial=new Material(Shader.Find("Standard")){color=paint};
+            }
+            Mark(new Vector3(0,-.055f,350),new Vector3(48,.12f,900),new Color(.11f,.13f,.15f));
+            for(int i=0;i<16;i++)Mark(new Vector3(0,.014f,48+36*i),new Vector3(.85f,.014f,22),Color.white);
+            foreach(int side in new[]{-1,1}){
+                Mark(new Vector3(22*side,.014f,350),new Vector3(.46f,.013f,900),Color.white);
+                for(int i=0;i<5;i++)Mark(new Vector3(side*(3+3.35f*i),.015f,92),new Vector3(1.85f,.014f,28),Color.white);
+                Mark(new Vector3(side*13,.015f,228),new Vector3(7,.014f,42),Color.white);
+            }
+            cam.cullingMask&=~(1<<15);
+        }
+        foreach(var type in new[]{Airliner.Max9,Airliner.A320Neo,Airliner.Concorde,Airliner.B789,Airliner.B788,Airliner.B78X,Airliner.A333,Airliner.A388,Airliner.B772,Airliner.B77W}){
+            if(runway&&type!=Airliner.Max9&&type!=Airliner.A320Neo&&type!=Airliner.Concorde&&type!=Airliner.B789&&type!=Airliner.A388)continue;
             var parent=new GameObject("Cabin host "+type);
             var jet=new Jet(parent.transform,type);
             try{
                 jet.EnsureCabin();
                 jet.Pose(0,0,0,0,0,0,1,0,JetModel.WingResponse.Parked(type),.02f);
-                FleetCockpit(jet,type);
+                if(runway){
+                    stripes.position=Vector3.down*RunwayHost.Height(type);
+                    if(jet.concorde){
+                        jet.NoseC=5;jet.VisorC=1;
+                        jet.Pose(0,0,0,0,0,0,1,0,JetModel.WingResponse.Parked(type),.02f);
+                    }
+                    jet.DeckVisibility(100);
+                    jet.PanelState(1,0,0,0,true,true,true,"NORMAL");
+                    jet.DrawInstruments(0,69,0,0,0,90,80,1600,90,false,.18f,118000);
+                }else FleetCockpit(jet,type);
                 DeckTest.Check.Run(jet,cam);
             }finally{jet.Release();UnityEngine.Object.DestroyImmediate(parent);}
         }

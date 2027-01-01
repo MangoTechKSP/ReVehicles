@@ -293,12 +293,14 @@ public static partial class Studio
                 Altitude=15997,Radio=14521,Heading=244,Pitch=1.5f,SelSpeed=276,SelAlt=15997,SelHdg=244,
                 Command=true,Ambient=.83f},0,true);
         }
-        if(jet.a388||jet.a333||jet.b777)StudyControls(jet,type);
+        if(jet.a388||jet.a333||jet.b777||jet.dreamliner)StudyControls(jet,type);
         if(JetModel.Is737(type))Check737Hands(jet,type,eye);
         if(jet.maxPanel)CheckMaxLevers(jet,type,eye);
         if(jet.concorde)CheckOlympus(jet);
         CheckPilotInput(jet,type,eye);
         CheckFlightGrips(jet,type);
+        prefix=type+"-";
+        jet.CheckExhaust(Shot);
         prefix="FlightDeck-";
         Shot(type.ToString(),eye,eye+new Vector3(.264f,-.338f,1),74);
     }
@@ -307,7 +309,8 @@ public static partial class Studio
     {
         prefix=type+"-";
         jet.CheckConsole(type);
-        if(jet.b777)jet.CheckStand777(Shot);
+        if(jet.b777||jet.dreamliner)jet.CheckStand777(Shot);
+        if(jet.dreamliner)jet.CheckCdu789(Shot);
         var grip=jet.switches.First(k=>k.action==Jet.Command.DragColumn);
         var power=jet.switches.Where(k=>k.action==Jet.Command.DragThrottle).ToArray();
         Vector3 centre=(power[0].Center+power[power.Length-1].Center)*.5f;
@@ -844,7 +847,10 @@ public static partial class Studio
 
     static void CheckPilotInput(Jet jet,Airliner type,Vector3 eye)
     {
-        if(!jet.HasDeckGlass)throw new Exception("Missing transparent cockpit material "+type);
+        jet.CabinGlass(true);
+        if(jet.HasVisibleWindows)throw new Exception("Windscreen still renders from pilot seat "+type);
+        jet.CabinGlass(false);
+        if(!jet.HasDeckGlass||!jet.HasVisibleWindows)throw new Exception("Missing transparent cockpit material "+type);
         // Try the same switch from both seats. A physical lever can hide an
         // opposite-side key, even though it is reachable from its own seat.
         int reachable=0,visible=0;
@@ -1118,12 +1124,13 @@ internal sealed partial class Jet
         void ShowEngine(string name){
             ConfigureView(false);
             shot(name,camera,engine,37);
-            shot(name+"-aft",origin+V(-.9f,-.58f,short777?-9f:-10.7f),origin+V(0,0,-5.4f),short777?48:42);
-            shot(name+"-duct",origin+V(short777?-1.12f:-1.24f,.15f,short777?-6.33f:-7.1f),
-                origin+V(short777?-1.36f:-1.59f,.28f,-3.12f),38);
+            shot(name+"-aft",origin+V(-.9f,-.58f,dreamliner?-8.8f:short777?-9f:-10.7f),origin+V(0,0,-5.4f),short777||dreamliner?48:42);
+            shot(name+"-duct",origin+V(short777||dreamliner?-1.12f:-1.24f,.15f,short777||dreamliner?-6.33f:-7.1f),
+                origin+V(short777||dreamliner?-1.36f:-1.59f,.28f,-3.12f),38);
             ConfigureView(true);
         }
-        for(int n=0;n<7;n++){
+        int steps=StandNotches.Length;
+        for(int n=0;n<steps;n++){
             StabMask777=n==1?1:n==2?5:n==3?7:n==4?15:n==5?11:0;
             FuelSelected777=n%4;
             parked=n%2!=0;
@@ -1131,7 +1138,7 @@ internal sealed partial class Jet
             brakeRequest737=Mathf.Min(n,3);
             leverThrust=n<3?n*.5f:0;
             Reverse777=n<=3?0:n==4?.4f:n==5?1:0;
-            Pose(0,0,0,n/6f,n>=3?1:0,0,1,.36f,preview,.05f);
+            Pose(0,0,0,n/(float)(steps-1),n>=3?1:0,0,1,.36f,preview,.05f);
             foreach(var rig in reversers777){
                 float dx=Vector3.Distance(rig.shell.localPosition,rig.home);
                 if(rig.lapEnd-(rig.sleeveInlet+dx)<.0379f)throw new Exception("Bypass liner open "+dx);
@@ -1144,7 +1151,7 @@ internal sealed partial class Jet
             }
             if(!SelectorEnds(flap,out var front,out var back)||front.z-back.z<.33f||
                 !SelectorEnds(brake,out _,out _))throw new Exception("Gate projection");
-            if(n==0&&(front-flap.Center).magnitude>.001f||n==6&&(back-flap.Center).magnitude>.001f)
+            if(n==0&&(front-flap.Center).magnitude>.001f||n==steps-1&&(back-flap.Center).magnitude>.001f)
                 throw new Exception("Flap pivot");
             for(int seat=0;seat<=1;seat++){
                 Pick(flap,seat,"flap "+n);
@@ -1171,9 +1178,15 @@ internal sealed partial class Jet
                 StabMask777=FuelSelected777=0;
                 parked=false;
                 Refresh777();
-                PanelState(1,n/6f,n>=3?1:n==2?.66f:0,0,true,true,false,"NORMAL");
+                PanelState(1,n/(float)(steps-1),n>=3?1:n==2?.66f:0,0,true,true,false,"NORMAL");
                 DrawInstruments(n==5?55:0,0,0,0,0,244,142,4876,244,false,n==0?.18f:.79f,120900);
-                Pose(0,0,0,n/6f,n>=3?1:0,0,1,.36f,preview,.05f);
+                Pose(0,0,0,n/(float)(steps-1),n>=3?1:0,0,1,.36f,preview,.05f);
+            }
+            if(n==0&&dreamliner){
+                shot("radios",forward+V(-.099f,.422f,-.689f),forward+V(0,.080f,-.495f),41);
+                foreach(var sw in switches.Where(k=>k.action==Command.Send||k.action==Command.RadioDown||k.action==Command.RadioUp||k.action==Command.Engine)){
+                    if(sw.Center.y<.363f)throw new Exception("Buried 787 radio button "+sw.name);
+                }
             }
             if(n==0){shot("stand",ready,centre,49);ShowEngine("cowl");}
             if(n==2)shot("power",ready,centre,49);
@@ -1189,14 +1202,101 @@ internal sealed partial class Jet
         DrawInstruments(142,4876,.2f,1.5f,0,244,142,4876,244,true,.74f,120900);
         leverThrust=Reverse777=0;
         Pose(0,0,0,0,0,0,1,0,preview,.05f);
-        if(misses!=0||selects!=126)throw new Exception("777 stand "+type+" missed "+misses+" / "+selects);
+        if(misses!=0||selects!=steps*18)throw new Exception("777 stand "+type+" missed "+misses+" / "+selects);
         if(seated<80)throw new Exception("Seated access regressed "+seated);
-        Debug.Log("RVTEST 777 stand "+type+" 126/126 picks, 2 sleeves and 24 blocker doors, seated "+seated+"/98");
+        Debug.Log("RVTEST "+StandFamily+" stand "+type+" "+selects+"/"+selects+" picks, 2 sleeves and 24 blocker doors, seated "+seated+"/"+(steps*14));
     }
 
+    internal void CheckExhaust(System.Action<string,Vector3,Vector3,float> shot)
+    {
+        int engines=jumbo||a388||concorde?4:2;
+        if(ExhaustCount!=engines)throw new Exception("Exhaust outlets "+type);
+        for(int i=0;i<engines;i++){
+            UpdateJetExhaust(.07f,1<<i,0,1,1,1,1);
+            if(ExhaustActiveCount!=1||!exhaustPorts[i].core.enabled||!exhaustPorts[i].wake.enabled)
+                throw new Exception("Exhaust fuel valve "+type+" "+i);
+        }
+        UpdateJetExhaust(.07f,15,1,1,1,1,1);
+        if(ExhaustActiveCount!=(a388?2:0))throw new Exception("Reverse exhaust mask "+type);
+        UpdateJetExhaust(.07f,15,0,.95f,.95f,.95f,.95f);
+        if(ExhaustActiveCount!=engines)throw new Exception("Exhaust missing "+type);
+        var p=root.InverseTransformPoint(exhaustPorts[0].anchor.position);
+        float r=exhaustPorts[0].radius;
+        shot("exhaust",p+V(-9f,1.05f,-9f)*r,p+V(0,0,-1.5f)*r,38);
+        UpdateJetExhaust(.07f,0,0,.8f,.8f,.8f,.8f);
+        if(ExhaustActiveCount!=0)throw new Exception("Exhaust cutoff "+type);
+        Debug.Log("RVTEST exhaust "+type+" independent, high power, reverse, cutoff");
+    }
+
+    internal void CheckCdu789(System.Action<string,Vector3,Vector3,float> shot)
+    {
+        var preview=JetModel.WingResponse.Parked(type);
+        var box=station777;
+        var gearKey=switches.Single(k=>k.action==Command.Gear);
+        gearRequest737=0;PoseDeck789(0,0,1,0,1);float high=gearKey.Center.y;
+        gearRequest737=1;PoseDeck789(0,0,0,0,1);float low=gearKey.Center.y;
+        if(high-low<.128f)throw new Exception("787 gear command direction");
+        gearRequest737=-1;
+        var top=LightCentre789+V(0,-.726f,-.157f)+DeckOffset;
+        for(int j=0;j<11;j++){
+            int mask=j==0?0:j==10?511:1<<(j-1);
+            bool On(int n)=>(mask&(1<<n))!=0;
+            SetLighting789(On(0),On(1),On(2),On(3),On(4),On(5),On(6),On(7),On(8));
+            PoseLighting789(.13f);
+            for(int k=0;k<9;k++){
+                int n=switches.FindIndex(s=>s.action==lightActions789[k]);
+                var sw=switches[n];
+                float range=2.45f;
+                var off=Quaternion.Euler(On(k)?-24:24,0,0);
+                if(Quaternion.Angle(sw.moving.localRotation,off)>.05f||
+                    FlightDeckPointer.Pick(this,new Ray(top,sw.Center-top),ref range)!=n)
+                    throw new Exception("787 light travel "+j+" "+k);
+            }
+            if(j==7)shot("overhead",top-DeckOffset,LightCentre789,41);
+        }
+        lightMask789=0;
+        Debug.Log("RVTEST 787 overhead "+type+" 99 independent switch checks and gear direction");
+        int hits=0;
+        for(int power=0;power<3;power++){
+            leverThrust=power*.5f;
+            Pose(0,0,0,0,0,0,1,leverThrust,preview,.05f);
+            for(int n=0;n<switches.Count;n++){
+                var key=switches[n];
+                if(key.action!=Command.Line777&&key.action!=Command.Key777)continue;
+                int index=key.channel/(key.action==Command.Line777?12:128);
+                var eye=CduEye789(index);
+                float range=2.45f;
+                int picked=FlightDeckPointer.Pick(this,new Ray(eye,key.Center-eye),ref range);
+                if(picked!=n||!motion.keys.ContainsKey(n))throw new Exception("787 lost CDU key "+key.name+" "+power);
+                hits++;
+            }
+        }
+        if(hits!=288)throw new Exception("787 CDU inventory "+hits);
+        void Press(int seat,string value){
+            foreach(char c in value)box.Key(128*seat+(c>='A'?c-'A':26+c-'0'),true,out _);
+        }
+        Press(0,"RV789");Press(1,"ZSPD");
+        if(box.Pilot[0].Input!="RV789"||box.Pilot[1].Input!="ZSPD")throw new Exception("Merged scratchpads");
+        box.Key(38,true,out _);box.Key(box.Line(13),true,out _);
+        if(box.Route[0]!="RV789"||box.Route[1]!="ZSPD")throw new Exception("Shared route data");
+        Press(1,"ZBAA");box.Key(166,true,out _);
+        if(box.Route[2]!="ZBAA")throw new Exception("Route destination");
+        box.Key(172,true,out _);
+        Press(1,"259");
+        if(box.Key(166,false,out _)!=0||box.Pilot[1].Error!="AP OFF")throw new Exception("Inactive guidance accepted");
+        if(box.Key(166,true,out var target)!=2||target!=259)throw new Exception("CDU speed entry");
+        leverThrust=0;
+        Pose(0,0,0,0,0,0,1,0,preview,.05f);
+        Refresh777();DrawInstruments(142,4876,.2f,1.5f,0,244,142,4876,244,true,.74f,120900);
+        shot("cdu",CduEye789(0),CduAim789(0),36);
+        shot("keyboards",CduOrigin789+V(0,.652f,-.349f),CduOrigin789,42);
+        station777=new PilotStation777();
+        Refresh777();DrawInstruments(142,4876,.2f,1.5f,0,244,142,4876,244,true,.74f,120900);
+        Debug.Log("RVTEST 787 CDU "+type+" 288 key rays, dual input, route and MCP interlock");
+    }
     internal void CheckConsole(Airliner type)
     {
-        if(motion==null||motion.keys.Count<180||motion.encoders.Count<10)throw new Exception("Missing panel rig");
+        if(motion==null||motion.keys.Count<(dreamliner?164:180)||motion.encoders.Count<(dreamliner?15:10))throw new Exception("Missing panel rig");
         int lamps=0,buttons=0;
         var samples=new System.Collections.Generic.List<Vector3>();
         Vector3 Position(Plunger k){
@@ -1232,7 +1332,7 @@ internal sealed partial class Jet
             if((Position(k)-home).magnitude>.000012f||k.lamp>=0&&(Lens(k)-lamp).magnitude>.000012f)
                 throw new Exception("Stuck key "+type+" "+id);
         }
-        if(buttons!=4||lamps<20||motion.keys.Values.Any(k=>k.lamp==-2))throw new Exception("Incomplete lens map");
+        if(buttons!=4||(!dreamliner&&lamps<20)||motion.keys.Values.Any(k=>k.lamp==-2))throw new Exception("Incomplete lens map");
         int first=motion.keys.Keys.First(),last=motion.keys.Keys.Last();
         PushConsole(first);PushConsole(last);
         if(motion.keys[first].travel!=0||motion.keys[last].travel!=1)throw new Exception("Crossed key event");

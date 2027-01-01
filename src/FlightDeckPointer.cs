@@ -57,9 +57,9 @@ internal static class FlightDeckPointer
 internal static class DeckStation
 {
     internal static float Heading(Airliner type,int seat)=>seat<0?180:
-        type==Airliner.Concorde&&seat==2?90:JetModel.Is787(type)?0:seat==0?7:-7;
+        type==Airliner.Concorde?(seat==2?90:0):JetModel.Is787(type)?0:seat==0?5:-5;
     internal static float Pitch(Airliner type,int seat)=>seat<0?0:
-        type==Airliner.Concorde&&seat==2?9:JetModel.Is787(type)?12:17;
+        type==Airliner.Concorde?(seat==2?9:7):JetModel.Is787(type)?12:13;
     internal static float Field(Airliner type,int seat)=>seat<0?66:JetModel.Is787(type)?76:79;
 
     internal static Vector3 Eye(Airliner aircraft,int seat)
@@ -74,7 +74,7 @@ internal static class DeckStation
             new Vector3(seat==0?-.585f:.585f,3.42f,29.295f);
         else if(concorde){
             float z=seat<0?ConcordeSystems.Z(11.53f):seat==2?ConcordeSystems.Engineer:ConcordeSystems.Pilot;
-            eye=new Vector3(seat<0?0:seat==0?-.674f:seat==1?.674f:.57f,ConcordeSystems.Floor(z)+(seat<0?1.37f:1.213f),z);
+            eye=new Vector3(seat<0?0:seat==0?-.674f:seat==1?.674f:.57f,ConcordeSystems.Floor(z)+(seat<0?1.37f:seat==2?1.213f:1.414f),z);
         }
         else if(a380)eye=seat<0?new Vector3(-A388Seats.LowerAisle,Airbus380.MainFloor+1.39f,Airbus380.Z(8.11f)):
             new Vector3(seat==0?-.824f:.824f,Airbus380.PilotFloor+1.471f,Airbus380.Z(4.58f));

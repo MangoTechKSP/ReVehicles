@@ -87,7 +87,10 @@ internal sealed class CabinView
             camera.nearClipPlane = .025f;
             camera.farClipPlane = 30000;
             var outside=FlightCamera.fetch?FlightCamera.fetch.mainCamera:Camera.main;
-            if(outside)camera.cullingMask=outside.cullingMask|(1<<owner.gameObject.layer);
+            if(outside)camera.cullingMask=outside.cullingMask|(1<<owner.gameObject.layer)|1|(1<<15);
+            // The external camera can cull the near runway through terrain
+            // occluders when the user is seated inside a large single part.
+            camera.useOcclusionCulling=false;
             camera.clearFlags = CameraClearFlags.Skybox;
             camera.backgroundColor = new Color(.56f,.71f,.84f);
             if(!Resize()){Close(true);return false;}
@@ -217,11 +220,12 @@ internal sealed class CabinView
         movementLock = null;
     }
 
-    // Normal presets rotate in the pilot seat. A separate 777 overhead
+    // Normal presets rotate in the pilot seat. A separate 777/787 overhead
     // view of the pedestal moves the eye inside the gap between both seats.
     internal static bool InPanelView(Jet j,Jet.Switch sw,int page)
     {
         var c=sw.action;
+        if(page==7)return j.dreamliner&&Jet.LightSwitch789(c);
         if(page==4)return j.a388&&(c==Jet.Command.Landing||c==Jet.Command.Taxi||
             c==Jet.Command.Strobe757||c==Jet.Command.Navigation||c==Jet.Command.Inspect757||c==Jet.Command.Beacon);
         if(j.maxPanel)return c==Jet.Command.MaxMode&&sw.channel<(int)MaxKey.MinL;
@@ -233,24 +237,38 @@ internal sealed class CabinView
         if(j.a388)return c==Jet.Command.Mode388&&sw.channel!=3||c==Jet.Command.Rotary388&&sw.channel==7;
         if(j.a333)return c==Jet.Command.Mode333&&(sw.channel>=64&&sw.channel<=66||sw.channel==68)||
             c==Jet.Command.Dial333&&sw.channel==7;
+        if(j.dreamliner)return c==Jet.Command.AP||c==Jet.Command.HudDirector789||
+            c==Jet.Command.Thrust789&&!sw.moving;
         return j.b777&&(c==Jet.Command.AP||c==Jet.Command.Dial777||
             c==Jet.Command.Mode777&&!sw.moving&&(sw.channel<=2||sw.channel==4||sw.channel==12));
     }
     internal void FocusControls()
     {
         if(!Active||Seat<0||Seat>1||!Airframe.Find(owner,out var jet))return;
-        int next=(focusStep+1)%(a380||b777?5:jet.maxPanel||wideAirbus?4:3);
+        int next=(focusStep+1)%(dreamliner?8:a380||b777?5:jet.maxPanel||wideAirbus?4:3);
         if(next==0){
             eye=DeckStation.Eye(aircraft,Seat);
             heading=DeckStation.Heading(aircraft,Seat);
             elevation=DeckStation.Pitch(aircraft,Seat);
             camera.fieldOfView=DeckStation.Field(aircraft,Seat);
-        }else if(next==4&&b777){
-            eye=jet.StandView777(Seat);
-            var vector=jet.StandAim777-eye;
+        }else if(next==7&&dreamliner){
+            eye=Jet.LightCentre789+jet.DeckOffset+new Vector3(0,-.726f,-.157f);
+            heading=0;elevation=-78;
+            camera.fieldOfView=Screen.width<Screen.height*1.5f?57:46;
+        }else if(next==6&&dreamliner){
+            eye=Jet.CduEye789(Seat);
+            var vector=Jet.CduAim789(Seat)-eye;
             heading=Mathf.Atan2(vector.x,vector.z)*Mathf.Rad2Deg;
             elevation=-Mathf.Asin(vector.normalized.y)*Mathf.Rad2Deg;
-            camera.fieldOfView=Screen.width<Screen.height*1.5f?47:42;
+            camera.fieldOfView=36;
+        }else if(next==4&&(b777||dreamliner)||next==5&&dreamliner){
+            eye=jet.StandView777(Seat);
+            if(next==5)eye+=new Vector3(0,-.203f,-.39f);
+            var vector=jet.StandAim777-eye;
+            if(next==5)vector=new Vector3(0,.358f,27.31f)+jet.DeckOffset-eye;
+            heading=Mathf.Atan2(vector.x,vector.z)*Mathf.Rad2Deg;
+            elevation=-Mathf.Asin(vector.normalized.y)*Mathf.Rad2Deg;
+            camera.fieldOfView=next==4&&dreamliner?51:Screen.width<Screen.height*1.5f?47:42;
         }else{
             int count=0;
             Vector3 aim=Vector3.zero;
@@ -403,7 +421,11 @@ internal sealed class CabinView
         if (!Resize()) { Close(true); return; }
         visuals.Prepare(part,owner,camera,Seat,aircraft);
         if(Seat>=2&&Occupied(Seat))Stand();
-        visuals.Render(camera);
+        if(Airframe.Find(owner,out var jet)){
+            jet.CabinGlass(true);
+            try{visuals.Render(camera);}
+            finally{jet.CabinGlass(false);}
+        }else visuals.Render(camera);
     }
 
     internal void Draw()
@@ -422,8 +444,8 @@ internal sealed class CabinView
         if (GUILayout.Button(walking ? RVText.T("Flight controls") : Seat >= 0 ? RVText.T("Stand & walk") : RVText.T("Walk"))) SetWalking(!walking);
         if (GUILayout.Button(passage.Waiting?RVText.T("Step clear"):passage.Requested?RVText.T("Shut door"):RVText.T("Open door"))) passage.Toggle();
         if(Seat>=0&&Seat<2&&rect.width>=800&&GUILayout.Button(RVText.T(
-            focusStep==0?"Throttles":focusStep==1?(airbus?"Sidestick":"Yoke"):focusStep==2&&(JetModel.IsMax(aircraft)||b777)?"MCP":
-            focusStep==2&&(a380||wideAirbus)?"FCU":focusStep==3&&a380?"Light switches":focusStep==3&&b777?"Pedestal":"Look ahead")))FocusControls();
+            focusStep==0?"Throttles":focusStep==1?(airbus?"Sidestick":"Yoke"):focusStep==2&&(JetModel.IsMax(aircraft)||b777||dreamliner)?"MCP":
+            focusStep==2&&(a380||wideAirbus)?"FCU":focusStep==3&&a380?"Light switches":focusStep==3&&(b777||dreamliner)?"Pedestal":focusStep==4&&dreamliner?"Radios":focusStep==5&&dreamliner?"CDU":focusStep==6&&dreamliner?"Light switches":"Look ahead")))FocusControls();
         if (GUILayout.Button(RVText.T("Zoom +"))) Zoom(-5);
         if (GUILayout.Button(RVText.T("Zoom -"))) Zoom(5);
         if (GUILayout.Button(RVText.T("Flight deck"))) jet?.Panel();

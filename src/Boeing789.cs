@@ -16,6 +16,12 @@ internal static class Boeing789
     internal const float DoorWidth=1.067f,DoorHeight=1.88f;
     internal static readonly string[] Doors={"1L","4L","1R","4R","2L","3L","2R","3R"};
     internal static readonly string[] Flaps={"UP","1","5","10","15","17","18","20","25","30"};
+    internal static int Tune(int khz,int channel,int sign)
+    {
+        int step=channel==0?1000:25;
+        long next=(long)khz+step*Math.Sign(sign);
+        return (int)Math.Max(118000L,Math.Min(136975L,next/25*25));
+    }
     internal const int LastFlap=9;
     static readonly float[] degrees={0,0,5,10,15,17,18,20,25,30};
     static readonly float[] slats={0,.68f,.68f,.68f,.68f,.68f,.68f,.68f,1,1};

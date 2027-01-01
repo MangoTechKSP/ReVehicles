@@ -14,7 +14,7 @@ internal static class Airframe
         jet.root.localPosition=Vector3.down*JetModel.Center(type);
         jet.root.localRotation=Quaternion.Euler(-90,0,0);
         live.Add(jet.root,jet);
-        foreach(var r in stock)r.enabled=false;
+        foreach(var r in stock){r.enabled=false;r.forceRenderingOff=true;}
         foreach(var c in stockColliders)c.enabled=false;
         foreach(var t in jet.root.GetComponentsInChildren<Transform>())t.gameObject.layer=part.gameObject.layer;
         bool airbus=JetModel.IsAirbus(type),acf=jet.acf;

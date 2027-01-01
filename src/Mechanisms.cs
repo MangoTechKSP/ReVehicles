@@ -228,7 +228,7 @@ internal sealed partial class Jet
         }
         if(dreamliner){
             PoseGear789(gear,dt);PoseWing789(roll,pitch,yaw,flap,spoiler,wings,dt);PoseGEnx789(dt);
-            if(cabin&&cabin.gameObject.activeInHierarchy)PoseDeck789(pitch,roll,gear,spoiler,flap);
+            if(cabin&&cabin.gameObject.activeInHierarchy)PoseDeck789(pitch,roll,gear,spoiler,dt);
             return;
         }
         if(b777){

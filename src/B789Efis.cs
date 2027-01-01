@@ -56,8 +56,7 @@ internal sealed partial class Jet
             {
                 var p=V(h*x,y,28.382f);
                 CastPanel(0x17191c,p,V(w+.004f,.028f,.011f),identity,.004f);
-                CastPanel(0x30373b,p+V(0,0,-.009f),V(w,.023f,.013f),identity,.003f);
-                Legend(label,p+V(0,0,-.016f),Mathf.Min(.010f,w/label.Length),Letter);
+                MovingKey(p+Vector3.back*.005f,w,.023f,label,0x30373b,0,-1);
                 Hot(action,label,p+V(0,0,-.014f),V(w+.002f,.026f,.017f),null,n+channel);
             }
             void Knob(float x,float y,int n,string tip,string face,int press,bool upper)
@@ -65,17 +64,22 @@ internal sealed partial class Jet
                 var p=V(x*h,y,28.384f);
                 float r=upper?.021f:.0155f;
                 Rod(Bakelite,p,p+V(0,0,-.011f),r*1.12f,28);
-                Rod(grip,p+V(0,0,-.011f),p+V(0,0,-.028f),r,32);
-                Rod(grip,p+V(0,0,-.028f),p+V(0,0,-.043f),r*.71f,25);
-                for(int i=0;i<19;i++){
-                    float a=i*Mathf.PI*2/19;
-                    var d=V(Mathf.Sin(a)*r,Mathf.Cos(a)*r,-.012f);
-                    Rod(0x829ca4,p+d,p+d+Vector3.back*.014f,.0014f,6);
+                if(press>=0){
+                    MovingKey(p+Vector3.back*.034f,r*1.04f,.017f,face,0x202426,0,-1);
+                    Hot(Command.Efis789Key,tip+" "+face,p+V(0,0,-.046f),
+                        V(.021f,.023f,.006f),null,press+channel);
                 }
-                Rod(Bakelite,p+V(0,0,-.043f),p+V(0,0,-.044f),r*.56f,24);
-                if(face!="")Legend(face,p+V(0,0,-.0445f),.006f,Letter);
-                if(press>=0)Hot(Command.Efis789Key,tip+" "+face,p+V(0,0,-.046f),
-                    V(.021f,.023f,.006f),null,press+channel);
+                MovingRotor(p,Vector3.forward,()=>{
+                    Rod(grip,p+V(0,0,-.011f),p+V(0,0,-.028f),r,32);
+                    Rod(grip,p+V(0,0,-.028f),p+V(0,0,-.039f),r*.71f,25);
+                    for(int i=0;i<19;i++){
+                        float a=i*Mathf.PI*2/19;
+                        var d=V(Mathf.Sin(a)*r,Mathf.Cos(a)*r,-.012f);
+                        Rod(0x829ca4,p+d,p+d+Vector3.back*.014f,.0014f,6);
+                    }
+                    Rod(Bakelite,p+V(0,0,-.039f),p+V(0,0,-.0395f),r*.56f,24);
+                    Box(0xe7eae0,p+V(0,r*.83f,-.029f),V(.0026f,r*.25f,.002f));
+                });
                 Hot(Command.Efis789Dial,tip,p+V(0,0,-.021f),V(r*2.45f,r*2.45f,.037f),null,n+channel);
             }
             // The display control panel is outboard of the paired concentric
@@ -137,6 +141,10 @@ internal sealed partial class Jet
             Mark(.729f,1.028f,"FLIGHT DIRECTOR");
             CastPanel(Bakelite,V(.728f*h,.997f,28.378f),V(.110f,.024f,.016f),identity,.005f);
             Mark(.515f,1.016f,"FLIGHT CONTROL");
+            if(seat==0){
+                Key(.570f,.985f,.069f,"A/T ARM",0,Command.Thrust789);
+                Key(.465f,.985f,.067f,"A/T DISC",12,Command.Thrust789);
+            }
             Key(.570f,.946f,.069f,"STATUS",-channel,Command.Panel);
             Key(.465f,.946f,.067f,"GUIDE",-channel,Command.Guide);
         }
@@ -151,6 +159,7 @@ internal sealed partial class Jet
     void Displays789(float heading,int kt,int ft,int frequency,bool ap)
     {
         for(int seat=0;seat<2;seat++){
+            if(dreamliner)CduDisplay789(seat,Mathf.RoundToInt(equivalentKnots),ft,frequency);
             int x=seat==0?640:1280,y=seat*960;
             var cfg=controls789[seat];var hud=dreamliner?optics789[seat]:null;
             bool fd=dreamliner?hud.Director:station777.Fd[seat];
@@ -184,7 +193,8 @@ internal sealed partial class Jet
                     case 1:
                         Row("GEAR",indicatedGear>.99f?"DOWN":indicatedGear<.01f?"UP":"TRANSIT");
                         Row("FLAPS",b777?Boeing777.Flaps[Mathf.Clamp(Mathf.RoundToInt(indicatedFlaps*6),0,6)].ToString():Boeing789.Flaps[Mathf.Clamp(Mathf.RoundToInt(indicatedFlaps*9),0,9)].ToString());
-                        Row("SPEED BRAKE",indicatedSpoilers>.01f?"EXTENDED":"STOWED");
+                        if(dreamliner)Row("FLAP LEVER",Boeing789.Flaps[Mathf.Clamp(FlapSelector,0,9)],Cc);
+                        Row("SPEED BRAKE",indicatedSpoilers>.01f?"EXTENDED":brakeRequest737==1?"ARM":"STOWED");
                         Row("AUTOPILOT",ap?"CMD":"OFF");Row("CABIN",lampsOn?"LIGHTS ON":"DARK");break;
                     case 2:
                         Row("DOORS",indicatedDoor<.01f?"CLOSED":"CHECK",indicatedDoor<.01f?Cg:Ca);
@@ -211,6 +221,7 @@ internal sealed partial class Jet
                             Trace(a,119,a+Mathf.Cos(ang)*43,119+Mathf.Sin(ang)*43,Cg);
                             Word(a-18,76,Mathf.RoundToInt(power*100).ToString("00"),Cg,3);
                             Word(a-12,54,"N1",Cw,2);
+                            if(Reverse777>0)Word(a-16,31,"REV",Reverse777<1?Ca:Cg,2);
                         }
                         break;
                     case 6:

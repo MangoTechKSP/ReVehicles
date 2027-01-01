@@ -121,9 +121,19 @@ public static partial class Studio
         if(!jet.Visible789(0)||jet.Visible789(1)||jet.Limit789(0)||
            (jet.Marker789(0)-new Vector2(28.57143f,-16.28571f)).magnitude>.01f)throw new Exception(title+" HUD velocity");
         CheckAperture789(jet,captain,hud);
+        jet.CheckConformal789(hud);
+        jet.ShowHud789(captain,hud,0,true);
         Shot("pilot",captain,captain+new Vector3(.007f,-.13f,1),69);
         Shot("hud",captain,captain+Vector3.forward,34);
         Shot("forward",captain,captain+new Vector3(-.024f,-.035f,1),48);
+        var attitude=hud;
+        attitude.Bank=35;attitude.Pitch=12.5f;attitude.GroundSpeed=263;
+        jet.ShowHud789(firstOfficer,attitude,0,true);
+        Shot("bank",firstOfficer,firstOfficer+Vector3.forward,35);
+        attitude.Bank=0;attitude.Pitch=20;
+        jet.ShowHud789(captain,attitude,0,true);
+        Shot("high-attitude",captain,captain+Vector3.forward,35);
+        jet.ShowHud789(captain,hud,0,true);
         var post=(jet.PostSocket789(-1,0)+jet.PostSocket789(-1,1))*.5f;
         Shot("post",captain,post,27);
         jet.HideHud789();
@@ -326,5 +336,46 @@ public static partial class Studio
         }
         if(invalid>0)throw new Exception(title+" flight controls obstructed "+invalid);
         Debug.Log("RVTEST "+title+" "+verified+" cockpit targets reachable");
+    }
+}
+
+internal sealed partial class Jet
+{
+    internal void CheckConformal789(HudSample s)
+    {
+        int rays=0,hidden=0,cases=0;
+        float worst=0;
+        for(int i=0;i<2;i++)
+        foreach(float pitch in new[]{-20f,-12.5f,-5f,0f,5f,12.5f,20f})
+        foreach(float bank in new[]{-35f,0f,35f})
+        foreach(float shift in new[]{-.051f,0f,.051f}){
+            var head=Eye789(i*2-1)+V(shift,shift*.8f,shift*.4f);
+            s.Pitch=pitch;s.Bank=bank;
+            ShowHud789(head,s,0,true);
+            var projector=optics789[i];
+            if(!projector.Visible)throw new Exception("Inactive HUD in eye box");
+            cases++;
+            int v=projector.horizonVertex;
+            if(v<0){
+                if(shift==0&&Mathf.Abs(pitch)<10)throw new Exception("Lost conformal horizon");
+                hidden++;
+                continue;
+            }
+            if(bank==0&&shift==0&&Mathf.Abs(pitch)==20)throw new Exception("Compressed zero line");
+            var p=projector.Mesh.vertices;
+            // Reconstruct the two optical rays from the actual clipped stroke.
+            // Rays lying on the level plane must be orthogonal to local up.
+            float b=bank*Mathf.Deg2Rad,t=pitch*Mathf.Deg2Rad;
+            var up=V(-Mathf.Sin(b)*Mathf.Cos(t),Mathf.Cos(b)*Mathf.Cos(t),Mathf.Sin(t));
+            for(int edge=0;edge<2;edge++){
+                int k=v+edge*2;
+                var ray=projector.Glass+(p[k]+p[k+1])*.5f-head;
+                float error=Mathf.Abs(Vector3.Dot(up,ray.normalized));
+                if(error>.00001f)throw new Exception("HUD horizon ray "+error+" "+pitch+" "+bank);
+                worst=Mathf.Max(worst,error);rays++;
+            }
+        }
+        if(hidden<4||rays<120)throw new Exception("Horizon sample coverage");
+        Debug.Log("RVTEST HUD horizon "+type+" "+cases+" views, "+rays+" rays, "+hidden+" clipped, max sine "+worst);
     }
 }
