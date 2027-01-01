@@ -221,7 +221,7 @@ internal sealed class CabinView
     internal void FocusControls()
     {
         if(!Active||Seat<0||Seat>1||!Airframe.Find(owner,out var jet))return;
-        int next=(focusStep+1)%3;
+        int next=(focusStep+1)%(jet.maxPanel?4:3);
         if(next==0){
             heading=DeckStation.Heading(aircraft,Seat);
             elevation=DeckStation.Pitch(aircraft,Seat);
@@ -230,7 +230,8 @@ internal sealed class CabinView
             int count=0;
             Vector3 aim=Vector3.zero;
             foreach(var sw in jet.switches){
-                if(next==1?sw.action!=Jet.Command.DragThrottle:
+                if(next==3?sw.action!=Jet.Command.MaxMode||sw.channel>=(int)MaxKey.MinL:
+                    next==1?sw.action!=Jet.Command.DragThrottle:
                     sw.action!=Jet.Command.DragColumn||sw.channel!=Seat)continue;
                 aim+=sw.Center;count++;
             }
@@ -238,7 +239,7 @@ internal sealed class CabinView
             Vector3 d=aim/count-eye;
             heading=Mathf.Atan2(d.x,d.z)*Mathf.Rad2Deg;
             elevation=-Mathf.Asin(Mathf.Clamp(d.normalized.y,-1,1))*Mathf.Rad2Deg;
-            camera.fieldOfView=next==1?43:56;
+            camera.fieldOfView=next==1?43:next==3?31:56;
         }
         focusStep=next;
         Revision++;
@@ -248,7 +249,11 @@ internal sealed class CabinView
 
     internal void Zoom(float deltaDegrees)
     {
-        if (Active) camera.fieldOfView = Mathf.Clamp(camera.fieldOfView + deltaDegrees, 27, 94);
+        if(!Active)return;
+        float fov=Mathf.Clamp(camera.fieldOfView+deltaDegrees,18,94);
+        if(fov==camera.fieldOfView)return;
+        camera.fieldOfView=fov;
+        Revision++;
     }
 
     static float Axis(KeyCode plus, KeyCode minus) => (Input.GetKey(plus) ? 1 : 0) - (Input.GetKey(minus) ? 1 : 0);
@@ -378,7 +383,7 @@ internal sealed class CabinView
         if (GUILayout.Button(walking ? RVText.T("Flight controls") : Seat >= 0 ? RVText.T("Stand & walk") : RVText.T("Walk"))) SetWalking(!walking);
         if (GUILayout.Button(passage.Waiting?RVText.T("Step clear"):passage.Requested?RVText.T("Shut door"):RVText.T("Open door"))) passage.Toggle();
         if(Seat>=0&&Seat<2&&rect.width>=800&&GUILayout.Button(RVText.T(
-            focusStep==0?"Throttles":focusStep==1?(airbus?"Sidestick":"Yoke"):"Look ahead")))FocusControls();
+            focusStep==0?"Throttles":focusStep==1?(airbus?"Sidestick":"Yoke"):focusStep==2&&JetModel.IsMax(aircraft)?"MCP":"Look ahead")))FocusControls();
         if (GUILayout.Button(RVText.T("Zoom +"))) Zoom(-5);
         if (GUILayout.Button(RVText.T("Zoom -"))) Zoom(5);
         if (GUILayout.Button(RVText.T("Flight deck"))) jet?.Panel();

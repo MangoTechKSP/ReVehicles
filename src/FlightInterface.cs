@@ -109,6 +109,7 @@ public sealed partial class RVJet
         Vector3 up=vessel.upAxis,north=vessel.north;
         float hdg=Mathf.Repeat(Vector3.SignedAngle(north,Vector3.ProjectOnPlane(model.forward,up),up),360);
         if(j.jumbo||(j.concorde||j.a388||j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner)||JetModel.HasSlatsOnly(aircraft)||j.plainNg||j.er||j.vintage)j.equivalentKnots=PanelAirKnots;
+        if(IsMax)MaxDisplayState(j,vs,pitch);
         if(airbus)j.AirbusPilotSide=walk.Seat==1?1:0;
         j.PanelState(gear,flap,spoiler,door,engine,cabinLight,vessel.ActionGroups[KSPActionGroup.Brakes],alert,erSkidAlert>0||(j.cl400&&fourInspection)||(Is757Long&&crush753>0));
         if(j.jumbo)j.DrawJumbo(speed,alt,vs,pitch,bank,hdg,SelectedSpeed,SelectedAltitude,SelectedHeading,AutopilotOn,spool,frequency);
@@ -252,7 +253,14 @@ public sealed partial class RVJet
             case Jet.Command.Brake:vessel.ActionGroups.ToggleGroup(KSPActionGroup.Brakes);break;
             case Jet.Command.Engine:Engines();break;
             case Jet.Command.MaxFuel:MaxFuelLever(channel);break;
+            case Jet.Command.MaxMode:
+                if(IsMax&&Airframe.Find(model,out var maxJet))OperateMax(maxJet,(MaxKey)channel,sign);
+                break;
             case Jet.Command.ThrustRelease:
+                if(IsMax&&MaxStation&&channel>=0&&channel<2&&Airframe.Find(model,out var maxThrust)){
+                    maxThrust.TapReleaseMax(channel);
+                    ReleaseMaxPower();
+                }
                 if(IsConcorde&&channel>=0&&channel<2&&Airframe.Find(model,out var thrustJet)){
                     thrustJet.ButtonUntilC[channel]=Time.unscaledTime+.20f;
                     ReleaseOlympusPower();
@@ -664,6 +672,10 @@ public sealed partial class RVJet
         pointerPress.Move(walk.Revision,p.x,p.y);
         if(!walk.WorldContains(p)||PanelContains(p)){CancelPointer();return;}
         if(grip.Held){DragGrip(p);return;}
+        if(pointerPress.Due(Time.unscaledTime)&&Input.GetMouseButton(pointerPress.Button)){
+            PointAtCockpit(p,pointerPress.Button,false,true);
+            return;
+        }
         for(int button=0;button<2;button++){
             if(Input.GetMouseButtonDown(button))PointAtCockpit(p,button,true);
             if(grip.Held)return;
@@ -673,7 +685,7 @@ public sealed partial class RVJet
             }
         }
     }
-    void PointAtCockpit(Vector2 p,int button,bool down)
+    void PointAtCockpit(Vector2 p,int button,bool down,bool repeat=false)
     {
         if(tutorialVisible||PanelContains(p)||!walk.WorldContains(p)||!Airframe.Find(model,out var jet))return;
         Ray ray=walk.LocalRay(p);
@@ -804,9 +816,18 @@ public sealed partial class RVJet
             seat=shade=tray=bin=suiteDoor=electronic=-1;
             label=lit?"Switch off reading lamp":"Switch on reading lamp";
         }
-        if(label==null)return;
+        if(label==null){if(repeat)pointerPress.Cancel();return;}
         int channel=target>=0&&target<jet.switches.Count?jet.switches[target].channel:0;
         bool throttle=action==Jet.Command.DragThrottle;
+        if(repeat){
+            if(action!=Jet.Command.MaxMode||!MaxModes.Dial((MaxKey)channel)||
+                !pointerPress.Repeat(button,target,walk.Revision,Time.unscaledTime)){
+                pointerPress.Cancel();return;
+            }
+            Act(action,button==0?1:-1,channel);
+            if(target>=0&&target<jet.switches.Count)ClickPanel(jet.switches[target].Center);
+            return;
+        }
         if(throttle||action==Jet.Command.DragColumn){
             var kind=throttle?AircraftInput.Grip.Throttle:AircraftInput.Grip.Column;
             if(button>=0){
@@ -824,7 +845,8 @@ public sealed partial class RVJet
             else if(!CanDrag(kind,channel))label="Control inhibited in the current configuration.";
             else if(!throttle&&AutopilotOn)label="Pull past 40% for manual override";
         }
-        bool dial=action==Jet.Command.ConcordeTrim||action==Jet.Command.MaxTrim||action==Jet.Command.Dial777||action==Jet.Command.Dial333||action==Jet.Command.Efis789Dial||action==Jet.Command.HudDim789||action==Jet.Command.Rotary388||action==Jet.Command.Neo19EcamTransfer||action==Jet.Command.OriginalBugL||action==Jet.Command.OriginalBugR||
+        bool dial=action==Jet.Command.MaxMode&&MaxModes.Dial((MaxKey)channel)||
+            action==Jet.Command.ConcordeTrim||action==Jet.Command.MaxTrim||action==Jet.Command.Dial777||action==Jet.Command.Dial333||action==Jet.Command.Efis789Dial||action==Jet.Command.HudDim789||action==Jet.Command.Rotary388||action==Jet.Command.Neo19EcamTransfer||action==Jet.Command.OriginalBugL||action==Jet.Command.OriginalBugR||
             action==Jet.Command.SixCardL||action==Jet.Command.SixCardR||
             action==Jet.Command.SixMainL||action==Jet.Command.SixMainR||
             action==Jet.Command.SixLowerL||action==Jet.Command.SixLowerR||
@@ -856,7 +878,8 @@ public sealed partial class RVJet
             GUI.Box(new Rect(Mathf.Clamp(p.x+15,0,Mathf.Max(0,Screen.width-width-3)),Mathf.Max(0,p.y-33),width,28),label);
         }else{
             if(down){
-                pointerPress.Begin(button,target,walk.Revision,p.x,p.y);
+                pointerPress.Begin(button,target,walk.Revision,p.x,p.y,
+                    dial&&action==Jet.Command.MaxMode?Time.unscaledTime:-1);
                 return;
             }
             if(!pointerPress.End(button,target,walk.Revision,p.x,p.y))return;

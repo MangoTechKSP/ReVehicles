@@ -2,7 +2,7 @@
 
 **KSP 1.12.5 engineering preview.** Use a separate sandbox save. The examples show the aircraft camera running in a Unity test scene with synthetic instruments.
 
-For the four-engine cockpit, see [Concorde power controls and instruments](concorde-controls.md).
+For both 737 MAX variants, see [mode panel and EFIS controls](max-controls.md). For the four-engine cockpit, see [Concorde power controls and instruments](concorde-controls.md).
 
 ## Fly from either pilot seat
 
@@ -10,9 +10,9 @@ For the four-engine cockpit, see [Concorde power controls and instruments](conco
 2. Press the camera mode key (default **C**) to enter the captain's seat. Select the other seat on the lower bar. Right- or middle-drag to look around. Scroll to zoom.
 3. Use **Throttles** on the lower bar to look at the pedestal. Left-drag a power handle along its track. You can also drag up to increase thrust and down to decrease it. The initial motion selects the axis. Release to keep the setting. KSP has one primary throttle input, so the power handles move together.
 4. Select **Yoke** or **Sidestick** on the same bar. Hold a wheel grip or the stick on your side with the left mouse button. Pull down for nose up, push up for nose down and move sideways to bank. Release to return control to the current flight inputs. Dragging on a pushbutton cancels a click.
-5. Select **Look ahead** or reselect your seat to recover the default view. Press **C** again to return to the external camera.
+5. On the MAX, select **MCP** for the mode panel. Select **Look ahead** or reselect your seat to recover the default view. Press **C** again to return to the external camera.
 
-The three focus positions change the viewing angle and zoom at the same pilot eye point. They are available on displays at least 800 pixels wide. At smaller widths use free look. The aircraft camera and control picking have their own lifecycle. Add-ons that require stock IVA portraits or an INTERNAL space still need separate integration.
+The focus positions change the viewing angle and zoom at the same pilot eye point. They are available on displays at least 800 pixels wide. At smaller widths use free look. The aircraft camera and control picking have their own lifecycle. Add-ons that require stock IVA portraits or an INTERNAL space still need separate integration.
 
 | Pilot station | Steering | Power |
 |---|---|---|

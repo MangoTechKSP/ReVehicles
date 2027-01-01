@@ -1,5 +1,12 @@
 # Change log
 
+## 0.1.2-alpha.7 - 737 MAX flight controls
+
+- Replace the six broad MCP click areas with 17 individually controlled selectors, switches and buttons. Add eight EFIS controls per pilot, two moving autothrottle disconnects and a seated view of the mode panel.
+- Support preselection, individual flight director switches, IAS and Mach changes, two CMD buttons sharing the same guidance law, the vertical speed wheel, altitude capture and a latching disengage bar.
+- Use local air data and wind to convert MCP speed targets. Keep automatic power separate from steering guidance, show rate and speed limits, and retain an established MAX hold when the same active vessel enters map view.
+- Add repeat on held MAX dials, an 18-degree close view for inspection and English and Chinese help. Read the [operations guide](docs/max-controls.md) for the available controls and omitted systems.
+
 ## 0.1.2-alpha.6 - Concorde cockpit and power controls
 
 - Rebuild Concorde's pedestal with a shared throttle shaft, moving reverse triggers, separate reheat paddles, THROT lamp tests, three-axis trim and parking brake. Move the four HP valve switches to the aft overhead. Support individual starts and shutdowns from cold.

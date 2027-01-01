@@ -183,12 +183,37 @@ internal sealed class RVGuidance
 
     static float Slew(float oldValue, float target, float step) =>
         oldValue + Clip(target - oldValue, -step, step);
-    internal void Step(Sample s, float dt,float? manualThrottle=null)
+    // Convert a MAX airspeed command back to a horizontal target in the
+    // local wind. Invert the same impact-pressure function used on the PFD.
+    internal static float MaxGroundTarget(Sample s,MaxModes m)
+    {
+        if(m==null||m.Knots<0&&m.Mach<0||!(s.Mach>0&&s.AirSpeed>0&&s.Density>0))return s.Speed;
+        float sound=s.AirSpeed/s.Mach;
+        float v=m.Mach*.01f*sound;
+        if(m.Mach<0){
+            float low=0,high=Math.Min(270,.83f*sound);
+            for(int i=0;i<16;i++){
+                float trial=(low+high)*.5f;
+                float cas=JetModel.CalibratedKnots(JetModel.EquivalentKnots(trial,s.Density),trial/sound);
+                if(cas<m.Knots)low=trial;else high=trial;
+            }
+            v=(low+high)*.5f;
+        }
+        float vert=s.Vertical-s.UpWind;
+        return GroundSpeed((float)Math.Sqrt(Math.Max(0,v*v-vert*vert)),s);
+    }
+    internal void Step(Sample s, float dt,float? manualThrottle=null,MaxModes max=null)
     {
         if (!Active || !Safe(s) || !(dt > 0)) return;
         if (dt > .081f) { Disconnect("Physics timestep"); return; }
         // A transient gust can temporarily constrain the selected target.
         // Restore the original selection when the wind envelope recovers.
+        if(max!=null&&!JetModel.IsMax(s.Type))max=null;
+        if(max!=null){
+            if(max.Altitude>=0)Altitude=Clip(max.Altitude/MaxModes.Feet,45,altitudeLimit);
+            if(max.Heading>=0)Heading=Wrap(max.Heading);
+            if(max.Knots>=0||max.Mach>=0)requestedSpeed=MaxGroundTarget(s,max);
+        }
         Speed = Clip(requestedSpeed, floorSpeed, ceilingSpeed);
         float v = s.AirSpeed;
         float qS = JetModel.DynamicLoad(s.Density, v,s.Type);
@@ -214,6 +239,11 @@ internal sealed class RVGuidance
         if (Math.Abs(heightError) < 40) heightIntegral = Clip(heightIntegral + heightError * dt * .0015f, -1.2f, 1.2f);
         else heightIntegral = 0;
         float climb = Clip(heightError * .08f + heightIntegral, -9, Clip(margin + s.UpWind, -3, 9));
+        if(max!=null&&max.VerticalMode){
+            float capture=Clip(heightError*.08f,-19,Clip(margin+s.UpWind,-3,21));
+            climb=max.Climb(heightError,capture);
+            if(max.VerticalMode)heightIntegral=0;
+        }
         if((a388||a333||b777)&&RateLimit388>0){
             float limit=RateLimit388/196.8504f;
             climb=Clip(climb,-limit,limit);
@@ -221,8 +251,13 @@ internal sealed class RVGuidance
         if (s.AxialSpeed < safeAxial) climb = Math.Min(climb, Math.Max(-6, (s.AxialSpeed - safeAxial) * .8f));
         // Reduce sink demand before the hard clearance cutout. Restoring
         // level flight takes precedence over chasing an unreachable target.
-        climb = Math.Max(climb, Clip((65 - s.Clearance) * .075f, -9, 0));
+        climb = Math.Max(climb, Clip((65 - s.Clearance) * .075f, max!=null&&max.VerticalMode?-19:-9, 0));
         if (concorde||jumbo||a388||a333||dreamliner||b777||b767||b757?s.Speed>ceilingSpeed:s.Mach>.825f) climb = Math.Max(climb, 0);
+        if(max!=null){
+            max.RateLimited=max.VerticalMode&&Math.Abs(max.Vertical-climb*196.8504f)>45;
+            max.SpeedLimited=Math.Abs(requestedSpeed-Speed)>.3f;
+            max.GroundKnots=(int)Math.Round(Speed*1.943844f);
+        }
         BankCue = bank;
         PathCue = (float)Math.Atan2(climb, Math.Max(s.Speed,1))*Deg;
         float airClimb = climb - s.UpWind;
@@ -255,11 +290,11 @@ public sealed partial class RVJet
     // A separate guidance computer can drive the 777 and 787 flight directors without
     // writing a single control axis. Its outputs are never copied to guided.
     RVGuidance manualDirector789;
-    bool ManualCue789=>(Is787||Is777)&&!AutopilotOn&&manualDirector789!=null&&manualDirector789.Active;
+    bool ManualCue789=>(Is787||Is777||IsMax&&maxMcp.Director)&&!AutopilotOn&&manualDirector789!=null&&manualDirector789.Active;
     RVGuidance Selections=>ManualCue789?manualDirector789:director;
     void Cue789(FlightCtrlState raw)
     {
-        if(AutopilotOn||!walk.Active||!GuidanceAvailable()||!Airframe.Find(model,out var jet)||!jet.DirectorRequested789){
+        if(AutopilotOn||!walk.Active||!GuidanceAvailable()||!Airframe.Find(model,out var jet)||!(IsMax?maxMcp.Director:jet.DirectorRequested789)){
             if(manualDirector789!=null&&manualDirector789.Active)manualDirector789.Disconnect("Inactive");
             return;
         }
@@ -275,7 +310,7 @@ public sealed partial class RVJet
         if(!manualDirector789.Active)
             manualDirector789.Engage(state,new RVGuidance.Command{Throttle=raw.mainThrottle});
         if(manualDirector789.Active)
-            manualDirector789.Step(state,TimeWarp.fixedDeltaTime,raw.mainThrottle);
+            manualDirector789.Step(state,TimeWarp.fixedDeltaTime,raw.mainThrottle,IsMax?maxMcp:null);
     }
     readonly FlightCtrlState guided = new FlightCtrlState();
     public bool AutopilotOn => director.Active;
@@ -285,20 +320,28 @@ public sealed partial class RVJet
     public void AdjustAltitude(float metres)
     {
         if(IsConcorde)concordeAfcs.AdjustAltitude(metres);
+        else if(IsMax&&Selections.Active&&FiniteMax(metres)){Selections.Alt(metres);maxMcp.CaptureAltitude(Selections.Altitude);}
         else Selections.Alt(metres);
     }
     public void AdjustHeading(float degrees)
     {
         if(IsConcorde)concordeAfcs.AdjustHeading(degrees);
+        else if(IsMax&&Selections.Active&&FiniteMax(degrees)){Selections.Hdg(degrees);maxMcp.Heading=Mathf.RoundToInt(Selections.Heading)%360;}
         else Selections.Hdg(degrees);
     }
     public void AdjustSpeed(float metresPerSecond)
     {
         if(IsConcorde&&vessel!=null)concordeAfcs.AdjustSpeed(metresPerSecond,(float)vessel.altitude);
-        else Selections.Spd(metresPerSecond);
+        else if(IsMax&&Selections.Active&&FiniteMax(metresPerSecond)){
+            maxMcp.Knots=maxMcp.Mach=-1;maxMcp.GroundMode=true;
+            Selections.Spd(metresPerSecond);
+        }else Selections.Spd(metresPerSecond);
     }
 
-    bool GuidanceAvailable() => Application.isFocused && OwnsActiveCommand() &&
+    // A change to the map camera hides the aircraft UI. An established
+    // MAX hold can continue only on the same active, unpacked vessel.
+    bool KeepMaxGuidance=>IsMax&&AutopilotOn&&MapView.MapIsEnabled&&OwnsFlightCommand();
+    bool GuidanceAvailable() => Application.isFocused && (OwnsActiveCommand()||KeepMaxGuidance) &&
         model && !vessel.packed && part && part.Rigidbody && !atmosphere.Conflict;
 
     RVGuidance.Sample ReadGuidance(FlightCtrlState raw)
@@ -343,27 +386,35 @@ public sealed partial class RVJet
             ChangeConcordeMode(AutopilotOn?ConcordeMode.Disconnect:ConcordeMode.Autopilot1,1);
             return;
         }
-        if (AutopilotOn) { director.Disconnect("Manual"); return; }
+        if (AutopilotOn) {
+            if(IsMax)HandBackMaxPower();
+            director.Disconnect("Manual"); return;
+        }
+        if(IsMax&&maxMcp.Block){MaxNotice("Raise the disengage bar first");return;}
         if (!GuidanceAvailable()) { director.Disconnect("Unavailable"); return; }
         var raw = vessel.ctrlState;
+        if(IsMax){EngageMax(raw,false,true);return;}
         director.Engage(ReadGuidance(raw), new RVGuidance.Command {
             Pitch = raw.pitch, Roll = raw.roll, Yaw = raw.yaw, Throttle = raw.mainThrottle });
     }
 
-    bool ManualThrust=>Is388&&!thrust388||Is333&&!thrust333||Is777&&!thrust777;
+    bool ManualThrust=>IsMax&&!maxMcp.Arm||Is388&&!thrust388||Is333&&!thrust333||Is777&&!thrust777;
 
     FlightCtrlState GuidedControls(FlightCtrlState raw)
     {
         if(IsConcorde)return GuideConcorde(raw);
-        if(Is787||Is777)Cue789(raw);
+        if(Is787||Is777||IsMax)Cue789(raw);
         if (!AutopilotOn) return raw;
         if (!GuidanceAvailable()) { director.Disconnect("Unavailable"); return raw; }
         var s = ReadGuidance(raw);
         // RVJet calls this only from OnFixedUpdate. The rendered pose uses
         // the actual actuator state, so no floating-point tick key is needed.
         bool manualThrust=ManualThrust;
-        director.Step(s, TimeWarp.fixedDeltaTime,manualThrust?(float?)raw.mainThrottle:null);
-        if (!AutopilotOn) return raw;
+        director.Step(s, TimeWarp.fixedDeltaTime,manualThrust?(float?)raw.mainThrottle:null,IsMax?maxMcp:null);
+        if (!AutopilotOn) {
+            if(IsMax&&!manualThrust&&HandBackMaxPower())raw.mainThrottle=vessel.ctrlState.mainThrottle;
+            return raw;
+        }
         guided.CopyFrom(raw);
         var c = director.Output;
         guided.pitch = c.Pitch;
@@ -389,9 +440,16 @@ public sealed partial class RVJet
         if (GUILayout.Button("+5°")) AdjustHeading(5);
         GUILayout.EndHorizontal();
         GUILayout.BeginHorizontal();
-        if (GUILayout.Button("-5")) AdjustSpeed(-5);
-        GUILayout.Label(RVText.T("GS ") + SelectedSpeed.ToString("F0") + " m/s");
-        if (GUILayout.Button("+5")) AdjustSpeed(5);
+        if(IsMax){
+            if(GUILayout.Button("-"))MaxPanelSpeed(-1);
+            GUILayout.Label(maxMcp.GroundMode?"GS "+Mathf.RoundToInt(SelectedSpeed*1.943844f)+" KT":
+                maxMcp.Mach>=0?"MACH ."+maxMcp.Mach:"IAS "+maxMcp.Knots+" KT");
+            if(GUILayout.Button("+"))MaxPanelSpeed(1);
+        }else{
+            if (GUILayout.Button("-5")) AdjustSpeed(-5);
+            GUILayout.Label(RVText.T("GS ") + SelectedSpeed.ToString("F0") + " m/s");
+            if (GUILayout.Button("+5")) AdjustSpeed(5);
+        }
         GUILayout.EndHorizontal();
     }
 }

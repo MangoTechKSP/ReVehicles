@@ -41,10 +41,11 @@ public sealed partial class RVJet
         // SyncToolbar checks it again on the next GUI pass.
     }
 
-    bool OwnsActiveCommand()
+    bool OwnsActiveCommand()=>!MapView.MapIsEnabled&&OwnsFlightCommand();
+    bool OwnsFlightCommand()
     {
         if (!HighLogic.LoadedSceneIsFlight || !part || !vessel ||
-            vessel != FlightGlobals.ActiveVessel || MapView.MapIsEnabled) return false;
+            vessel != FlightGlobals.ActiveVessel) return false;
         Part reference = vessel.GetReferenceTransformPart();
         return reference == part || (vessel.rootPart == part &&
             (!reference || !reference.FindModuleImplementing<RVJet>()));

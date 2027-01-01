@@ -1,5 +1,14 @@
 # Flight readiness
 
+## 0.1.2-alpha.7 - 737 MAX flight controls
+
+See the [illustrated guide](max-controls.md) and [flight acceptance sheet](flight-acceptance.md). The plugin built against KSP 1.12.5. The simulator, controller hardware, live add-ons and GPU frame times have not been verified.
+
+- Unity 2019.4 checked 2,688 eligible centres across 32 aircraft at three screen ratios and 624 moving grip rays. The new MAX 8 and MAX 9 decks had 72 eligible targets each. For each deck, 33 MCP and EFIS controls moved, 24 lamp vertices followed their buttons and both A/T buttons were picked at idle, midpoint and full thrust.
+- Six aircraft passed the camera, resize, focus and cabin movement tests. Both MAX 9 pilot eye points reached all 17 MCP targets from the lower-bar shortcut.
+- The managed tests covered crosswind, IAS and Mach conversion, preselection, rate steps and limiting, altitude capture, manual power with automatic guidance, and re-engagement. Pointer tests included a short click, held dial repeat, a long frame, release and cancellation after focus or target changes. The physics trials use a reduced-order aircraft model.
+- The provider and editor tests passed. The ZIP contains 68 files under GameData/ReVehicles. New installation, upgrade, repeat packaging and malformed archive checks passed.
+
 ## 0.1.2-alpha.6 - Concorde cockpit and power controls
 
 See the [illustrated guide](concorde-controls.md) and [pending flight checks](flight-acceptance.md). These are offline tests against the KSP 1.12.5 assemblies and Unity 2019.4.

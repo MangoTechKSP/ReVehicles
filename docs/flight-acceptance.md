@@ -27,9 +27,9 @@ The table counts exposed, in-range control centres in the sampled configuration.
 | 737-500 | 49 / 49 | — |
 | 737-600 | 42 / 42 | — |
 | 737-700 | 36 / 36 | — |
-| 737-8 | 43 / 43 | — |
+| 737-8 | 72 / 72 | — |
 | 737-800 | 31 / 31 | — |
-| 737-9 | 43 / 43 | [1280×720](../Pics/Camera-Max9.png) |
+| 737-9 | 72 / 72 | [1280×720](../Pics/Camera-Max9.png) |
 | 737-900ER | 41 / 41 | — |
 | 747-400 | 55 / 55 | — |
 | 747-8I | 55 / 55 | — |
@@ -54,7 +54,7 @@ The table counts exposed, in-range control centres in the sampled configuration.
 | A380-841 | 275 / 275 | [1280×720](../Pics/Camera-A388.png) |
 | Concorde | 117 / 117 | [1280×720](../Pics/Camera-Concorde.png) |
 
-The tested 0.1.2-alpha.6 ZIP contained 68 files. SHA-256 was `7b45bbcd086f796ad1ec9379ce02f344b23592a41b786183177f4554a2c6b7a7`. Clean installation, upgrade, repeat packing and rejection of 12 malformed archives passed.
+The tested 0.1.2-alpha.7 ZIP contained 68 files. SHA-256 was `4944bbc10a2a88f1b0285c04e5d3077c38dac32663c6d0274565227ef6dbe587`. Clean installation, upgrade, repeat packing and rejection of 12 malformed archives passed.
 
 ## Required runs
 
@@ -72,6 +72,7 @@ Begin with the 737 MAX 9 and Concorde. Repeat on the 787-9 with the HUD lowered,
 | Concorde power | From cold, use each overhead HP valve in isolation. Confirm the matching indication, N1, fuel rate and yaw. Repeat after a reload, check the four reheat selections and cancel reverse while the buckets are moving. | Pending |
 | Concorde AFCS | Engage each AP and AT channel. Confirm manual thrust transfer at a different stock throttle setting. Test cutoff on the release frame, switch vessels and reselect the same channel. | Pending |
 | Concorde lights and gear | Cycle the gear selector, neutral and TEST with and without hydraulic supply. Deploy one landing light at a time. Compare its direction with the cloud halo in ReAtmo. | Pending |
+| MAX MCP | On both variants, set the speed and altitude before takeoff, use the MCP view from both stations, check CMD transfer, FD bars, V/S capture, pressure, mode selection, held-dial cancellation and A/T handoff. Enter and exit map view in a stable hold. Switch vessel and verify the old panel cannot write power. | Pending |
 | MAX | Verify individual starts, asymmetric thrust, fuel use, trim input, parking brake and both reverse handles. Test a blocked reverse request with the nose wheel alone, then deploy after touchdown and watch the sleeves stow on cancellation. | Pending |
 | Picking | Use left and right clicks on a dial and observe the resulting value. Try a button, switch, movable lever and overhead light. A drag, cancelled press, overlay or pause must not trigger a control. Compare the marker with the visible control at multiple zoom levels and UI scales. | Pending |
 | Walk | Check axes while seated. Stand and move without affecting flight or throttle. Open the initially closed cockpit door, cross both ways, operate a bin and sit. Reseat and verify camera and flight input return. | Pending |

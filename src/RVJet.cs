@@ -51,7 +51,7 @@ public sealed partial class RVJet : ModuleCommand
         maxCutoff=engine?next:0;
         if(next!=0){
             CancelReverse();
-            if(AutopilotOn)director.Disconnect("Fuel switch");
+            if(AutopilotOn){HandBackMaxPower();director.Disconnect("Fuel switch");}
         }
     }
 
@@ -574,7 +574,7 @@ public sealed partial class RVJet : ModuleCommand
         }
         bool allowed = Application.isFocused && OwnsActiveCommand() && !vessel.packed;
         if(!allowed)CancelReverse();
-        if(!allowed)RevokeGuidance("Control unavailable");
+        if(!allowed&&!(Application.isFocused&&!vessel.packed&&KeepMaxGuidance))RevokeGuidance("Control unavailable");
         walk.InputStep(model, allowed, viewKeys);
         StepCockpitPointer();
         UpdateWarnings(allowed);
@@ -586,6 +586,7 @@ public sealed partial class RVJet : ModuleCommand
         viewWasActive = walk.Active;
         if(Airframe.Find(model,out var airframe)){
             if(airframe.maxPanel){
+                airframe.maxModes=maxMcp;
                 airframe.maxTrim=Mathf.Clamp(vessel.ctrlState.pitchTrim,-1,1);
                 airframe.MaxEngines(engine?maxCutoff:3,maxLeftN1,maxRightN1,reverse.Extension,reverse.Power);
             }

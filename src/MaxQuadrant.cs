@@ -119,7 +119,6 @@ internal sealed partial class Jet
                 Rod(Knob,end,end+V(.002f*side,0,0),.0288f,32);
             }
             Rod(Trim,hub+V(.044f*s,0,0),hub+V(.047f*s,0,0),.015f,24);
-            Rod(Guard,hub+V(.047f*s,0,0),hub+V(.052f*s,0,0),.011f,24);
             // The stencil wraps around the aft, upward-facing sector.
             Legend(s<0?"1":"2",hub+V(0,.0209f,-.0091f),.015f,Marker,66);
             Legend("A/T",hub+V(0,.0126f,-.0188f),.0065f,Marker,34);
@@ -130,6 +129,15 @@ internal sealed partial class Jet
                 Box(Marker,arrow+V(.003f*s,.0009f*k,.0006f*k),V(.004f,.0012f,.0006f),
                     Quaternion.Euler(34,0,0)*Quaternion.Euler(0,0,-37*k*s));
             ThrottleGrip(quadrant,hub,V(.082f,.055f,.054f));
+        }
+        for(int i=0;i<2;i++){
+            int s=i==0?-1:1;
+            var pin=pivot+V(.093f*s,.156f,0);
+            maxAT[i]=Begin("MAX A/T disconnect "+i,quadrant,pin,pivot);
+            Rod(Guard,pin-V(.005f*s,0,0),pin+V(.007f*s,0,0),.011f,26);
+            Rod(0x434449,pin+V(.007f*s,0,0),pin+V(.0078f*s,0,0),.0095f,26);
+            Hot(Command.ThrustRelease,"Disconnect autothrottle",pin+V(.006f*s,0,0),
+                V(.021f,.029f,.029f),quadrant,i);
         }
         var hinge=pivot+MaxHinge;
         maxLatch=Begin("MAX reverse lift handles",quadrant,hinge,pivot);
@@ -215,6 +223,7 @@ internal sealed partial class Jet
     }
     void MaxQuadrantPose(float dt)
     {
+        if(maxControls!=null)MaxMotion(dt);
         float speed=Application.isPlaying?dt*455:360;
         for(int i=0;i<2;i++){
             bool enabled=maxFuelMask<0?enginesOn:(maxFuelMask&(1<<i))==0;

@@ -156,6 +156,22 @@ namespace DeckTest
                             CheckImage(camera,jet.type,control==Jet.Command.DragColumn?"Column":"Power");
                         }
                     }
+                    if(jet.maxPanel){
+                        int previousMcpRevision=view.Revision,found=0;
+                        view.FocusControls();Frame();
+                        Require(previousMcpRevision<view.Revision&&view.Eye==seatEye&&view.CanPoint,"MCP focus");
+                        for(int i=0;i<jet.switches.Count;i++){
+                            var key=jet.switches[i];
+                            if(key.action!=Jet.Command.MaxMode||key.channel>=(int)MaxKey.MinL)continue;
+                            var q=camera.WorldToViewportPoint(model.TransformPoint(key.Center));
+                            var pixel=new Vector2(Screen.width*q.x,Screen.height*(1-q.y));
+                            float reach=2.45f;
+                            if(q.z>0&&view.WorldContains(pixel)&&FlightDeckPointer.Pick(jet,view.LocalRay(pixel),ref reach)==i)found++;
+                        }
+                        Require(found==(int)MaxKey.MinL,"MCP coverage "+station+" "+found);
+                        if(station==0){view.Render(null);CheckImage(camera,jet.type,"Selectors");}
+                        Debug.Log("RVTEST MCP focus "+station+" "+found);
+                    }
                     view.FocusControls();Frame();
                     Require(Quaternion.Angle(forward,camera.transform.localRotation)<.05f,"look ahead");
                 }

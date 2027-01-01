@@ -550,6 +550,58 @@ public static partial class Studio
         }
         Debug.Log($"RVTEST {type} independent start levers, parking brake and reverse lift {hits} selections");
         Set(0,0,0,false);
+        if(jet.maxModes==null)throw new Exception("Missing MAX mode controls");
+        var m=jet.maxModes;
+        var panel=new Vector3(0,.463f,17.95f);
+        void Panel(bool active){
+            m.Arm=active;m.Right=active;m.Block=!active;m.FdLeft=m.FdRight=active;
+            m.Altitude=17000;m.Heading=257;m.Knots=265;m.Vertical=900;m.VerticalMode=active;
+            jet.MaxRadioFeet=active?7200:0;jet.MaxCas=active?247:0;jet.MaxMach=active?.47f:0;
+            jet.MaxPitchCue=4;jet.MaxBankCue=7;jet.MaxGuided=active;
+            Set(active?.7f:0,0,active?0:3,!active);
+            jet.DrawInstruments(active?142:0,active?4876:83,active?3.4f:0,1.5f,0,244,142,4876,244,active,active?.74f:0,120900);
+        }
+        Panel(false);
+        var keys=jet.switches.Where(k=>k.action==Jet.Command.MaxMode).OrderBy(k=>k.channel).ToArray();
+        if(keys.Length!=(int)MaxKey.Count||keys.Any(k=>!k.moving))throw new Exception(type+" MAX hardware count");
+        var atlas=jet.root.GetComponentsInChildren<MeshFilter>(true).Single(t=>t.sharedMesh&&t.sharedMesh.name=="Display atlas");
+        var lampRest=atlas.sharedMesh.vertices;
+        Shot("mcp-off",new Vector3(0,.474f,17.18f),panel,35);
+        var oldRot=keys.Select(k=>k.moving.localRotation).ToArray();
+        var oldPos=keys.Select(k=>k.moving.localPosition).ToArray();
+        for(int i=0;i<keys.Length;i++)jet.TapMax((MaxKey)i,1);
+        Panel(true);
+        for(int i=0;i<keys.Length;i++){
+            var obj=keys[i].moving;
+            if(keys[i].channel!=i||Quaternion.Angle(obj.localRotation,oldRot[i])<4&&
+                Vector3.Distance(obj.localPosition,oldPos[i])<.0029f)
+                throw new Exception(type+" MAX movement "+(MaxKey)i);
+        }
+        var lampIn=atlas.sharedMesh.vertices;
+        if(lampRest.Where((v,n)=>Mathf.Abs(lampIn[n].z-v.z-.0039f)<.00002f).Count()!=24)
+            throw new Exception(type+" MAX mode lights separated from caps");
+        Shot("mcp",new Vector3(0,.474f,17.18f),panel,35);
+        Shot("efis",new Vector3(-.509f,.46f,17.39f),new Vector3(-.495f,.442f,17.96f),26);
+        Shot("pfd",new Vector3(-.535f,.394f,17.54f),new Vector3(-.54f,.297f,18.04f),62);
+        int disconnects=0;
+        foreach(float power in new[]{0f,.5f,1f}){
+            Set(power,0,0,false);
+            for(int i=0;i<jet.switches.Count;i++){
+                var key=jet.switches[i];
+                if(key.action!=Jet.Command.ThrustRelease)continue;
+                bool ok=false;
+                for(int seat=0;seat<2;seat++){
+                    var from=DeckStation.Eye(type,seat);float limit=2.45f;
+                    if(FlightDeckPointer.Pick(jet,new Ray(from,key.Center-from),ref limit)==i)ok=true;
+                }
+                if(!ok)throw new Exception(type+" disconnect blocked "+power);
+                disconnects++;
+            }
+        }
+        if(disconnects!=6)throw new Exception(type+" autothrottle buttons");
+        Debug.Log($"RVTEST {type} MCP/EFIS {keys.Length} movements and {disconnects} moving A/T selections");
+        for(int i=(int)MaxKey.MinL;i<keys.Length;i++)jet.TapMax((MaxKey)i,-1);
+        Panel(true);
         jet.PanelState(0,0,0,0,true,true,false,"RUN");
         jet.MaxEngines(0,.74f,.73f,0,0);
         jet.DrawInstruments(142,4876,.2f,1.5f,0,244,142,4876,244,true,.74f,120900);

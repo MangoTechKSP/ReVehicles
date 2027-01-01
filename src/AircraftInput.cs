@@ -62,13 +62,27 @@ internal static class AircraftInput
     {
         int button,target,revision;
         float x,y;
-        bool captured;
+        bool captured,repeated,repeatEnabled;
+        float due,started;
         internal bool Held=>captured;
         internal int Button=>captured?button:-1;
-        internal void Begin(int key,int id,int view,float px,float py)
+        internal void Begin(int key,int id,int view,float px,float py,float repeatTime=-1)
         {
             captured=id>=0&&(key==0||key==1);
             button=key;target=id;revision=view;x=px;y=py;
+            repeated=false;repeatEnabled=repeatTime>=0;
+            started=repeatTime;due=repeatTime+.38f;
+        }
+        internal bool Due(float time)=>captured&&repeatEnabled&&time>=due;
+        internal bool Repeat(int key,int id,int view,float time)
+        {
+            if(!Due(time))return false;
+            if(view!=revision||key!=button||id!=target){Cancel();return false;}
+            repeated=true;
+            // Never replay missed ticks after a stall. A slow machine may
+            // scroll more slowly but a single input frame cannot jump steps.
+            due=time+(time-started>1.4f?.052f:.112f);
+            return true;
         }
         internal void Cancel()=>captured=false;
         internal void Move(int view,float px,float py)
@@ -78,7 +92,7 @@ internal static class AircraftInput
         internal bool End(int key,int id,int view,float px,float py)
         {
             Move(view,px,py);
-            bool ok=captured&&key==button&&id==target;
+            bool ok=captured&&!repeated&&key==button&&id==target;
             Cancel();
             return ok;
         }

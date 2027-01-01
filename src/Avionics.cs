@@ -98,7 +98,8 @@ internal sealed partial class Jet
             else if(ng)NGScreens(Screen);
             else for(int j=0;j<4;j++)
                 Screen(V((j<2?-1:1)*(j==0||j==3?.684f:.268f),.205f,18.098f),.376f,.281f,j*320,0,320,240);
-            if(!vintage)for(int j=-2;j<=2;j++)Screen(Mcp(j*.148f,.494f,17.966f),.08f,.026f,84*(j+2),243,84,30);
+            if(maxPanel){maxLensIndex=verts.Count+28;MaxWindows(Screen);}
+            else if(!vintage)for(int j=-2;j<=2;j++)Screen(Mcp(j*.148f,.494f,17.966f),.08f,.026f,84*(j+2),243,84,30);
             if(!ng&&!vintage)Screen(V(0,.322f,18.064f),.088f,.082f,96,72,128,123);
             for(int s=-1;s<=1;s+=2)
                 Screen(V(.302f*s,-.04f,17.967f)+Quaternion.Euler(50,0,0)*V(0,.071f,-.043f),.149f,.11f,
@@ -116,11 +117,12 @@ internal sealed partial class Jet
                 Screen(Mcp((vintage?.493f:.684f)*s,.466f,17.972f),.042f,.034f,862,244,89,60);
                 Screen(Mcp((vintage?.547f:.738f)*s,.466f,17.972f),.042f,.034f,962,244,89,60);
             }
-            if(!vintage)for(int i=-2;i<=2;i++)
+            if(!vintage&&!maxPanel)for(int i=-2;i<=2;i++)
                 Screen(Mcp(i*.148f+.052f,.451f,17.952f),.019f,.0034f,1062,244,35,10);
         }
         var t=new GameObject("Flight displays").transform;t.SetParent(parent,false);
         var mesh=new Mesh{name="Display atlas"};mesh.SetVertices(verts);mesh.SetUVs(0,uv);mesh.SetTriangles(indices,0);mesh.RecalculateNormals();
+        if(maxPanel){maxLensMesh=mesh;maxLensPoints=verts;}
         if(six){sixMesh=mesh;sixUv=uv;SixRoute();}
         if(neoSystems&&!a333){neo19Mesh=mesh;neo19Uv=uv;Neo19Route();}
         t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
@@ -168,12 +170,13 @@ internal sealed partial class Jet
         }
         for(int x=0;x<=(ng?0:960);x+=960){
             int baro=dreamliner||b777?Mathf.RoundToInt(Baro789(x/960,ft)):ft;
+            if(maxPanel)baro+=(maxEfis[x/960].Baro-1013)*27;
             if(a333){
                 var station=avionics333.Pilot[x/960];
                 if(!station.Standard)baro+=(station.Baro-1013)*27;
             }
-            int tape=a333||(sevenFiftySeven||b767||b777||dreamliner)||six||a318||neoSystems?Mathf.Clamp(Mathf.RoundToInt(equivalentKnots),0,999):kt;
-            Word(x+15,218,"GS "+kt,Cw,2);Word(x+111,218,ap?"CMD    HDG    ALT":"FLT DIR   MANUAL",Cg,2);
+            int tape=maxPanel?Mathf.Clamp(Mathf.RoundToInt(MaxCas),0,999):a333||(sevenFiftySeven||b767||b777||dreamliner)||six||a318||neoSystems?Mathf.Clamp(Mathf.RoundToInt(equivalentKnots),0,999):kt;
+            Word(x+15,218,"GS "+kt,Cw,2);if(!maxPanel)Word(x+111,218,ap?"CMD    HDG    ALT":"FLT DIR   MANUAL",Cg,2);
             for(int y=-65;y<=65;y++)for(int i=-73;i<=73;i++){
                 float horizon=y*cos-i*sin+pitch*2.8f;
                 ink[(y+136)*W+x+160+i]=Mathf.Abs(horizon)<1?new Color32(245,245,243,255):
@@ -198,8 +201,10 @@ internal sealed partial class Jet
                 }
             }
             int color=ap?Cm:0x667287;
+            if(!maxPanel){
             Word(x+(a333||six||a318||neoSystems?15:27),202,(a333||six||a318||neoSystems?"GS ":"")+Mathf.RoundToInt(selectedSpeed*1.943844f).ToString("000"),color,2);
             Word(x+243,202,Mathf.RoundToInt(selectedAlt*3.28084f).ToString("00000"),color,2);
+            }
             for(int j=-3;j<=3;j++){
                 float a=j*.174533f;
                 int length=j==0?8:4;
@@ -207,7 +212,7 @@ internal sealed partial class Jet
             }
             Fill(x+16,126,63,18,Cb);Word(x+25,128,tape.ToString("000"),Cg,3);
             Fill(x+241,126,69,18,Cb);Word(x+243,128,baro.ToString("00000"),Cg,3);
-            Word(x+21,44,(sevenFiftySeven||b767||b777||dreamliner)||xlr||a333?"CAS KT":six||a318||neoSystems?"EAS KT":"GS KT",Cc,2);Word(x+233,44,"ALT FT",Cc,2);
+            Word(x+21,44,(sevenFiftySeven||b767||b777||dreamliner)||xlr||a333||maxPanel?"CAS KT":six||a318||neoSystems?"EAS KT":"GS KT",Cc,2);if(!maxPanel)Word(x+233,44,"ALT FT",Cc,2);
             Word(x+228,21,"VS "+rate,Cg,2);
             Arc(x+160,-32,87,.63f,2.52f,Cw);Word(x+146,27,hdg,Cw,2);
         }
@@ -219,6 +224,7 @@ internal sealed partial class Jet
             return;
         }
         for(int k=ng||(sevenFiftySeven||b767||b777||dreamliner)?1:0;k<2;k++){
+            if(maxPanel){MaxNavigation(k,heading,bug,kt,ft,ap);continue;}
             if(six){SixNavigation(heading,bug,kt,ap);continue;}
             int x=k==0?407:800;
             Word(x-69,219,"HDG  "+hdg,Cw,2);
@@ -271,7 +277,7 @@ internal sealed partial class Jet
         }
         if(dreamliner||b777)Displays789(heading,kt,ft,frequency,ap);
         if(b777)Displays777(kt,ft,frequency,ap,Mathf.RoundToInt(selectedSpeed*1.943844f),bug,Mathf.RoundToInt(selectedAlt*3.28084f));
-        if(maxPanel)MaxVhfReadouts(frequency);
+        if(maxPanel){MaxVhfReadouts(frequency);MaxIndications(pitch,bank,vs,kt,ft,ap,bug,selectedAlt);}
         if(er||six)ErReadouts(ft,pitch,sin,cos,frequency);
         atlas.SetPixels32(ink);atlas.Apply(false,false);
     }

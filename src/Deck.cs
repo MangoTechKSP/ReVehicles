@@ -37,7 +37,7 @@ internal sealed partial class Jet
         SixMainL, SixMainR, SixLowerL, SixLowerR, SixCardL, SixCardR,
         OriginalReverse, OriginalBugL, OriginalBugR, OriginalTest, SteepApproach,
         Neo19TransferL, Neo19TransferR, Neo19EcamTransfer, XlrFuelPage, Hud789L, Hud789R, HudDim789, HudManual789, HudSimple789, HudDirector789, Efis789Key, Efis789Dial, NoseCPrev, NoseCNext, ReheatC1, ReheatC2, ReheatC3, ReheatC4, TrimCForward, TrimCAuto, TrimCAft, ConcordeInstrumentDim, ConcordeFlood, ConcordeService, ConcordeAfcs, ConcordeWarningReset, MasterAcknowledge388, Key388, Panel388, Rotary388, Service388, Page388, Mode388, HoldGroundSpeed, HoldHeading, HoldAltitude,
-        Key333, Dial333, Line333, Mode333, Service333, Key777, Line777, Mode777, Dial777, Service777, DragColumn, DragThrottle, MaxFuel, MaxTrim, ConcordeTrim, ConcordeTest, ThrustRelease, NeutralC, GearTestC, LampC }
+        Key333, Dial333, Line333, Mode333, Service333, Key777, Line777, Mode777, Dial777, Service777, DragColumn, DragThrottle, MaxFuel, MaxTrim, ConcordeTrim, ConcordeTest, ThrustRelease, NeutralC, GearTestC, LampC, MaxMode }
     internal struct Switch
     {
         internal Command action;
@@ -138,18 +138,20 @@ internal sealed partial class Jet
         // Mode control strip and twin EFIS panels.
         if(original)OriginalModePanel();
         else if(clSeries)ClModePanel();else ModePanel();
-        float mcp=17.948f+McpDepth;
-        var selection=V(.13f,.115f,.055f);
-        Hot(Command.Heading,"Selected heading",V(0,.463f,mcp),selection);
-        Hot(Command.Speed,"Selected speed",V(-.148f,.463f,mcp),selection);
-        Hot(Command.Altitude,"Selected altitude",V(.148f,.463f,mcp),selection);
-        Hot(Command.AP,"CMD  |  Autopilot",V(.274f,.463f,mcp),V(.092f,.115f,.055f));
-        Hot(Command.Disconnect,"CMD disconnect",V(.348f,.441f,17.95f+McpDepth),V(.043f,.047f,.036f));
-        Hot(Command.Panel,"Flight deck controls",V(-.296f,.463f,mcp),selection);
+        if(!maxPanel){
+            float mcp=17.948f+McpDepth;
+            var selection=V(.13f,.115f,.055f);
+            Hot(Command.Heading,"Selected heading",V(0,.463f,mcp),selection);
+            Hot(Command.Speed,"Selected speed",V(-.148f,.463f,mcp),selection);
+            Hot(Command.Altitude,"Selected altitude",V(.148f,.463f,mcp),selection);
+            Hot(Command.AP,"CMD  |  Autopilot",V(.274f,.463f,mcp),V(.092f,.115f,.055f));
+            Hot(Command.Disconnect,"CMD disconnect",V(.348f,.441f,17.95f+McpDepth),V(.043f,.047f,.036f));
+            Hot(Command.Panel,"Flight deck controls",V(-.296f,.463f,mcp),selection);
+        }
         for(int s=-1;s<=1;s+=2){
             float x=s*.52f;
             CrewChair(s);
-            if(!vintage){
+            if(!vintage&&!maxPanel){
                 Box(Slate,Mcp(.492f*s,.472f,18.013f),V(.208f,.113f,.07f));
                 for(int j=-1;j<=1;j++){
                     Dial(.492f*s+j*.063f,.481f,17.976f+McpDepth,.015f);

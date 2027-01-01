@@ -241,8 +241,77 @@ internal static class GuidanceTests
         Console.WriteLine("PASS Concorde hold capture, altitude-dependent speed limits and dry Mach 2 thrust margin");
     }
 
+    static void MaxControlChecks()
+    {
+        foreach(var type in new[]{Airliner.Max8,Airliner.Max9}){
+            var m=new MaxModes{Block=false,Right=true,FdLeft=false,FdRight=true};
+            Require(m.Director&&m.Right&&!m.Block,"Independent right director");
+            m.FdRight=false;
+            Require(!m.Director,"Both flight directors off");
+            m.Tune(MaxKey.CourseL,1,0,0,0,0);
+            m.Tune(MaxKey.CourseR,-1,0,0,0,0);
+            Require(m.CourseL==1&&m.CourseR==359,"Course independence");
+            m.Tune(MaxKey.Heading,1,359,0,0,0);
+            m.Tune(MaxKey.Altitude,1,0,2345,0,0);
+            Require(m.Heading==0&&m.Altitude==2400,"Heading wrap / altitude preselect");
+            for(int i=0;i<21;i++)m.Tune(MaxKey.Vertical,1,0,0,0,0);
+            Require(m.Vertical==1100,"V/S two-rate detents");
+            m.Tune(MaxKey.Vertical,-1,0,0,0,0);
+            m.Tune(MaxKey.Vertical,-1,0,0,0,0);
+            Require(m.Vertical==950,"V/S step below 1000");
+            m.VerticalMode=true;
+            Require(m.Climb(-100,-6)==0&&m.Climb(400,8)<5&&m.Climb(4,.31f)==.31f,"Vertical capture / direction");
+            m.Climb(1,.04f);
+            Require(!m.VerticalMode,"V/S capture");
+            m.ResetSelections();
+            var s=Steady(151,.94f,63,type);
+            var a=new RVGuidance();
+            s.AlongWind=-11;s.CrossWind=6;s.Speed=(float)Math.Sqrt(140*140+36);
+            float cas=JetModel.CalibratedKnots(JetModel.EquivalentKnots(s.AirSpeed,s.Density),s.Mach);
+            m.Tune(MaxKey.Speed,1,0,0,cas,s.Mach);
+            float command=RVGuidance.MaxGroundTarget(s,m);
+            Require(command>s.Speed&&command<s.Speed+1.2f,"IAS select with crosswind");
+            m.Tune(MaxKey.Change,1,0,0,cas,s.Mach);
+            Require(m.Mach>=40&&m.Knots<0,"Mach changeover");
+            float tas=330*m.Mach*.01f;
+            Require(Math.Abs(RVGuidance.MaxGroundTarget(s,m)-Math.Sqrt((tas-11)*(tas-11)+36))<.03,"Mach conversion");
+            m.Tune(MaxKey.Change,1,0,0,cas,s.Mach);
+            Require(m.Mach<0&&Math.Abs(m.Knots-cas)<5,"Back to IAS");
+            m.Heading=30;m.Altitude=9400;m.VerticalMode=true;m.Vertical=400;
+            a.Engage(s,new RVGuidance.Command{Throttle=.71f});
+            a.Step(s,.02f,.43f,m);
+            m.CaptureMissing(s.Height,s.Heading,cas);
+            for(int i=0;i<30;i++)a.Step(s,.02f,.43f,m);
+            Require(m.Altitude==9400&&m.Heading==30&&m.VerticalMode,"Panel selections survive capture and repeated steps");
+            Require(a.Active&&a.Heading==30&&Math.Abs(a.Altitude-9400/MaxModes.Feet)<.01f&&
+                a.Output.Throttle==.43f&&a.PathCue>0&&a.PathCue<1,"Manual power under CMD");
+            a.Step(s,.02f,null,m);
+            Require(Math.Abs(a.Output.Throttle-.43f)<.006f,"A/T tracking on re-arm");
+            m.Vertical=-3600;m.Altitude=800;
+            a.Step(s,.02f,null,m);
+            Require(a.PathCue< -6&&!m.RateLimited,"MAX selected descent can exceed 1800 ft/min");
+            m.Vertical=-7000;
+            a.Step(s,.02f,null,m);
+            Require(a.PathCue> -9&&m.RateLimited,"MAX V/S limit annunciation");
+            m.VerticalMode=false;m.Mach=-1;m.Knots=-1;m.GroundMode=true;
+            a.Spd(-5);a.Step(s,.02f,null,m);
+            Require(m.GroundKnots==(int)Math.Round(a.Speed*1.943844f),"GS follows ground command");
+            m.Tune(MaxKey.Speed,1,0,0,cas,s.Mach);
+            Require(!m.GroundMode&&m.Knots>=100,"Knob exits GS mode");
+            m.CaptureAltitude(s.Height);
+            a.Step(s,.02f,null,m);
+            Require(!m.VerticalMode&&Math.Abs(a.Altitude-s.Height)<.2f,"ALT HLD");
+            s.Override=true;a.Step(s,.02f,null,m);
+            Require(!a.Active,"MAX override");
+            m.ResetSelections();m.CaptureMissing(s.Height,s.Heading,cas);
+            Require(m.Altitude==7218&&m.Heading==355&&Math.Abs(m.Knots-cas)<.6f,"Hold captures current state");
+        }
+        Console.WriteLine("PASS MAX 8 and 9 MCP, speed conversion, V/S, ALT HLD and A/T transfer");
+    }
+
     static void Main()
     {
+        MaxControlChecks();
         JumboChecks();
         ConcordeEnvelope();
         const Airliner b752=Airliner.B752;
