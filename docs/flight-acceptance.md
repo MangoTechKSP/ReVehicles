@@ -1,6 +1,6 @@
 # Flight acceptance for KSP 1.12.5
 
-**Pending. No in-game sign-off.** Use a clean sandbox with a licensed KSP 1.12.5 installation on a host where game execution is permitted. Keep this build local until the checks pass. Record the exact commit and ZIP checksum with each test result.
+**Pending. No in-game sign-off.** Use a clean sandbox with a licensed KSP 1.12.5 installation on a host where game execution is permitted. Use this engineering preview only in a separate test save. Record the exact commit and ZIP checksum with each test result.
 
 ## Local checks
 
@@ -54,7 +54,7 @@ The table counts exposed, in-range control centres in the sampled configuration.
 | A380-841 | 269 / 269 | [1280×720](../Pics/Camera-A388.png) |
 | Concorde | 86 / 86 | [1280×720](../Pics/Camera-Concorde.png) |
 
-The tested local ZIP contained 68 files. SHA-256 was `21f0b6b9d7d9caf3ed0f28d233e0583605ddfe5650fd15b185b50925fb6b6409`. Repacking produced identical bytes. Clean installation and upgrade checks passed, and both validators rejected 12 malformed archives. This checksum identifies the private test build only.
+The tested local ZIP contained 68 files. SHA-256 was `21f0b6b9d7d9caf3ed0f28d233e0583605ddfe5650fd15b185b50925fb6b6409`. Repacking produced identical bytes. Clean installation and upgrade checks passed, and both validators rejected 12 malformed archives. This checksum identifies the 0.1.2-alpha.4 install ZIP.
 
 ## Required runs
 

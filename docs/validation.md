@@ -1,6 +1,6 @@
 # Flight readiness
 
-## Unreleased 0.1.2-alpha.4 - Pilot input and Concorde powerplant
+## 0.1.2-alpha.4 - Pilot input and Concorde powerplant
 
 The [flight acceptance checklist](flight-acceptance.md) tracks the required live test. The current host permits Unity previews only. The camera, input and rendering results below do not establish compatibility in a running KSP session.
 
