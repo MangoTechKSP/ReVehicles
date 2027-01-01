@@ -396,28 +396,32 @@ namespace DeckTest
                 Require(InputLockManager.IsLocked(ControlTypes.PITCH),"held walk key");
                 Input.moving=false;Frame();
                 Require(!InputLockManager.IsLocked(ControlTypes.PITCH),"released walk key");
-                if(jet.concorde){
-                    jet.concordeDoors[0]=1;
+                if(jet.stair!=null){
+                    var route=jet.stair;
+                    if(jet.concorde)jet.concordeDoors[0]=1;
+                    else jet.SetEntries(1,0,0,0);
                     jet.Pose(0,0,0,0,0,0,1,0,JetModel.WingResponse.Parked(jet.type),0);
                     jet.SetMobileStairsC(true,false);
-                    Walk(true);view.ReturnToAisleC();
+                    Require(view.WalkToEntryC(model),"walk shortcut");
+                    int frames=Mathf.RoundToInt((route.Foot+.51f)/.029f);
                     Input.moving=true;
-                    for(int n=0;n<368;n++)Frame();
-                    Require(ConcordeSystems.CabinAccess.AtFoot(view.Eye.x,view.Eye.z)&&
-                        view.Eye.y<ConcordeSystems.Ground+1.4f,"walk down stairs "+view.Eye);
+                    for(int n=0;n<frames;n++)Frame();
+                    Require(route.AtFoot(view.Eye.x,view.Eye.z)&&
+                        Mathf.Abs(view.Eye.y-route.Ground-1.34f)<.055f,"walk down stairs "+view.Eye);
                     Input.moving=false;Input.back=true;
-                    for(int n=0;n<368;n++)Frame();
+                    for(int n=0;n<frames;n++)Frame();
                     Input.back=false;
                     Require(Mathf.Abs(view.Eye.x)<.05f&&view.Eye.y>.66f,"walk back inside "+view.Eye);
                     jet.SetMobileStairsC(false,false);
                     Input.moving=true;
                     for(int n=0;n<100;n++)Frame();
                     Input.moving=false;
-                    Require(view.Eye.x>=-1.05f,"no steps means no walk outside");
+                    Require(view.Eye.x>=-route.Inside,"no steps means no walk outside");
                     view.ReturnToAisleC();Walk(false);
-                    jet.concordeDoors[0]=0;
+                    if(jet.concorde)jet.concordeDoors[0]=0;
+                    else jet.SetEntries(0,0,0,0);
                     jet.Pose(0,0,0,0,0,0,1,0,JetModel.WingResponse.Parked(jet.type),0);
-                    Debug.Log("RVTEST walk 1L down, up, no stairs");
+                    Debug.Log("RVTEST walk 1L "+jet.type+" "+frames+" frames each way and no stairs");
                 }
                 int beforeSit=seatSounds;
                 Require(view.Sit(model,jet.concorde?3:2),"passenger seat");
@@ -470,6 +474,37 @@ namespace DeckTest
 public static partial class Studio
 {
     public static void CabinChecks()=>TestCabin(false);
+    static void CheckMaxStairs(Jet jet)
+    {
+        var route=jet.stair;
+        var port=jet.EntrySill(0);
+        if(Mathf.Abs(port.x+route.Edge)>.025f||Mathf.Abs(port.z-route.DoorZ)>.001f||
+           Mathf.Abs(port.y-route.Sill)>.012f)throw new Exception("MAX 9 boarding sill "+port.ToString("F3"));
+        for(int k=0;k<=100;k++){
+            jet.SetEntries(k/100f,0,0,0);
+            jet.Pose(0,0,0,0,0,0,1,0,JetModel.WingResponse.Parked(jet.type),.02f);
+            jet.SetMobileStairsC(true,false);
+            if(route.Deployed!=(k==100))throw new Exception("early stair "+k);
+        }
+        var mesh=jet.root.Find(JetModel.Title(jet.type)+" mobile passenger stairs").GetComponent<MeshFilter>();
+        if(Mathf.Abs(mesh.sharedMesh.bounds.min.y-route.Ground)>.005f)throw new Exception("stairs ground");
+        jet.Range(71,false);
+        if(mesh.gameObject.activeSelf||!route.Deployed)throw new Exception("far stair visibility");
+        jet.Range(211,false);
+        if(!mesh.gameObject.activeSelf)throw new Exception("near stair visibility");
+        prefix="737-9-";
+        float z=route.DoorZ;
+        jet.ShowCabin(true);
+        Shot("steps",new Vector3(-10.8f,-.86f,21.8f),new Vector3(-3.9f,-1.08f,z),44);
+        jet.ConfigureView(false);
+        Shot("exit",new Vector3(-.66f,.812f,z),new Vector3(-3.8f,.202f,z),73);
+        Shot("landing",new Vector3(-2.65f,.85f,z),new Vector3(-6.4f,-1.77f,z),67);
+        BoardingTest.RVJet.Check(jet);
+        jet.SetMobileStairsC(true,true);
+        if(route.Deployed||mesh.gameObject.activeSelf)throw new Exception("stairs and slides");
+        jet.SetEntries(0,0,0,0);
+        jet.Pose(0,0,0,0,0,0,1,0,JetModel.WingResponse.Parked(jet.type),.02f);
+    }
     public static void GearChecks()=>TestCabin(true);
     static void TestCabin(bool gearOnly)
     {
@@ -501,6 +536,7 @@ public static partial class Studio
         var fleet=gearOnly?(Airliner[])Enum.GetValues(typeof(Airliner)):
             new[]{Airliner.Max9,Airliner.A320Neo,Airliner.Concorde,Airliner.B789,Airliner.B788,Airliner.B78X,Airliner.A333,Airliner.A388,Airliner.B772,Airliner.B77W};
         foreach(var type in fleet){
+            if(Environment.GetEnvironmentVariable("RV_STAIRS_ONLY")=="1"&&!PassengerStair.Supported(type))continue;
             if(gearOnly&&!string.IsNullOrEmpty(subset)&&Array.IndexOf(subset.Split(','),type.ToString())<0)continue;
             if(runway&&type!=Airliner.Max9&&type!=Airliner.A320Neo&&type!=Airliner.Concorde&&type!=Airliner.B789&&type!=Airliner.A388)continue;
             var parent=new GameObject("Cabin host "+type);
@@ -518,6 +554,11 @@ public static partial class Studio
                     jet.PanelState(1,0,0,0,true,true,true,"NORMAL");
                     jet.DrawInstruments(0,69,0,0,0,90,80,1600,90,false,.18f,118000);
                 }else if(!gearOnly)FleetCockpit(jet,type);
+                if(!gearOnly&&!runway&&type==Airliner.Max9){
+                    ground.transform.position=Vector3.up*(jet.stair.Ground-.012f);
+                    CheckMaxStairs(jet);
+                    ground.transform.position=Vector3.down*7.05f;
+                }
                 DeckTest.Check.Run(jet,cam,gearOnly);tested++;
             }catch(Exception ex){
                 if(!gearOnly)throw;

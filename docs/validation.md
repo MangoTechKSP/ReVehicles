@@ -1,5 +1,14 @@
 # Flight readiness
 
+## 0.1.2-alpha.22 - MAX 9 boarding and shared stair safeguards
+
+**Offline preview.** No game process was started. Live game callbacks, Kerbal spawning, boarding, suit replacements and uneven terrain remain unverified.
+
+- Unity 2019.4 exercised a complete 101-position MAX 9 door sweep, the sill coordinates, ground contact of the visual model, distance culling and restoration, and slide exclusion. The walkthrough host simulated W and S at 20 ms for 266 frames each way on the MAX 9 and 368 each way on Concorde. Both blocked further travel with stairs unavailable.
+- On each type the production EVA request ran in an editor namespace with simulated KSP services and an untagged trigger. Real Unity raycasts and overlap checks tested a paved surface, a missing surface and an obstacle. The harness covered 24 rejection conditions, empty crew, refusal, debounce, successful hand-off, landing-edge protection, restoration of the previous airlock and camera recovery.
+- The model tests checked the path at 2 cm spacing, both edges and all eight service, door and slide combinations. The camera host checked ten types including all three Dreamliners. The Concorde study checked both washrooms, service drawer and steering.
+- The release build against local KSP assemblies, input, model, guidance, provider and editor tests passed. Packaging checked the 68-file GameData/ReVehicles tree, reproducibility, clean and upgrade installs and rejection of malformed archives.
+
 ## 0.1.2-alpha.21 - Dreamliner electronic windows
 
 **Offline preview.** The light samples are from the Unity preview scene. They are relative brightness readings, not measured aircraft transmission. KSP was not launched. In-game shader selection, frame time, actual save/load and compatibility with replacement shaders remain open.

@@ -1,15 +1,15 @@
 using UnityEngine;
-using PassageC=ConcordeSystems.CabinAccess;
 
 // 1L is the serviced passenger door. The free camera follows the steps.
 // Stock FlightEVA alone handles roster changes, suit choice and spawning.
 public sealed partial class RVJet
 {
+    PassengerStair route1L;
     Transform boardingPortC,previousPortC;
     int travellerC;
     float nextDepartureC;
-    bool Doorway1L=>IsConcorde&&walk.Active&&walk.Seat<0&&PassageC.OnSteps(walk.Eye.x,walk.Eye.z);
-    bool FlightEgressC=>IsConcorde&&HighLogic.LoadedSceneIsFlight&&vessel&&part&&model&&
+    bool Doorway1L=>route1L!=null&&walk.Active&&walk.Seat<0&&route1L.InDoor(walk.Eye.x,walk.Eye.z);
+    bool FlightEgressC=>route1L!=null&&HighLogic.LoadedSceneIsFlight&&vessel&&part&&model&&
         walk.Active&&walk.Seat<0&&!panel&&!tutorialVisible&&!FlightDriver.Pause&&!vessel.packed&&
         !ReVehiclesBridge.OtherUIBusy&&OwnsActiveCommand();
     bool ReadyForStairsC=>!engine&&gear>.99f&&!retract&&!vessel.Splashed&&grounded&&contact&&
@@ -31,7 +31,7 @@ public sealed partial class RVJet
         hatch.layer=21; // KSP Part Triggers
         hatch.tag="Airlock";
         boardingPortC=hatch.transform;
-        boardingPortC.localPosition=new Vector3(-PassageC.Foot-.22f,ConcordeSystems.Ground+.63f,PassageC.DoorZ);
+        boardingPortC.localPosition=new Vector3(-route1L.Foot-.22f,route1L.Ground+.63f,route1L.DoorZ);
         boardingPortC.localRotation=Quaternion.LookRotation(Vector3.right,Vector3.up);
         var trigger=hatch.AddComponent<BoxCollider>();
         trigger.isTrigger=true;
@@ -42,15 +42,19 @@ public sealed partial class RVJet
     void PassengerServicesC(Jet jet)
     {
         if(FlightDriver.Pause)return;
+        route1L=jet.stair;
+        if(route1L==null)return;
         bool walking=walk.Active&&walk.Seat<0;
         var eye=walk.Eye;
-        jet.cabinC.Tick(Time.deltaTime,walking,eye.x,eye.z);
-        if(walk.Active)jet.UpdateRoomPoseC();
+        if(jet.concorde){
+            jet.cabinC.Tick(Time.deltaTime,walking,eye.x,eye.z);
+            if(walk.Active)jet.UpdateRoomPoseC();
+        }
         jet.SetMobileStairsC((entryMask&1)!=0&&ReadyForStairsC,SlidesOut);
-        if(jet.cabinC.Stairs)AttachPortC();
+        if(route1L.Deployed)AttachPortC();
         else{
             if(boardingPortC)RemovePortC();
-            if(walking&&eye.x< -1.05f&&PassageC.OnSteps(eye.x,eye.z))walk.ReturnToAisleC();
+            if(walking&&route1L.Outside(eye.x,eye.z))walk.ReturnToAisleC();
         }
     }
     bool GuardDoorC()
@@ -59,12 +63,12 @@ public sealed partial class RVJet
         ScreenMessages.PostScreenMessage(RVText.T("Go back inside before closing 1L."),3);
         return true;
     }
-    bool StepOffC=>FlightEgressC&&PassageC.AtFoot(walk.Eye.x,walk.Eye.z);
+    bool StepOffC=>FlightEgressC&&route1L.AtFoot(walk.Eye.x,walk.Eye.z);
     void DrawEgressC()
     {
         if(!FlightEgressC)return;
         var p=walk.Eye;
-        if(Mathf.Abs(p.z-PassageC.DoorZ)>.51f)return;
+        if(Mathf.Abs(p.z-route1L.DoorZ)>.54f)return;
         bool previous=GUI.enabled;
         GUI.enabled=previous&&walk.CanPoint&&Application.isFocused;
         if(StepOffC){
@@ -108,11 +112,11 @@ public sealed partial class RVJet
     {
         if(p.y<Screen.height-108||p.y>=Screen.height-32||Mathf.Abs(p.x-Screen.width*.5f)>=248||!FlightEgressC)return false;
         var eye=walk.Eye;
-        return PassageC.AtFoot(eye.x,eye.z)||Mathf.Abs(eye.z-PassageC.DoorZ)<=.51f&&eye.x>-.94f&&eye.x<.32f;
+        return route1L.AtFoot(eye.x,eye.z)||Mathf.Abs(eye.z-route1L.DoorZ)<=.51f&&eye.x>-.94f&&eye.x<.32f;
     }
     void RequestEvaC()
     {
-        if(!StepOffC||!ReadyForStairsC||!boardingPortC||part.airlock!=boardingPortC||
+        if(!StepOffC||!Requested(0)||!ReadyForStairsC||!boardingPortC||part.airlock!=boardingPortC||
             !FlightEVA.fetch||travellerC<0||travellerC>=part.protoModuleCrew.Count||
             !Application.isFocused||Time.unscaledTime<nextDepartureC)return;
         nextDepartureC=Time.unscaledTime+1;

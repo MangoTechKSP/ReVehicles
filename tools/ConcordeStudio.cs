@@ -325,14 +325,14 @@ public static partial class Studio
         jet.concordeDoors[0]=1;
         jet.Pose(0,0,0,0,0,0,1,0,wings,0);
         jet.SetMobileStairsC(true,false);
-        float z1=ConcordeSystems.CabinAccess.DoorZ;
-        if(!jet.cabinC.Stairs)throw new Exception("Concorde stairs missing");
+        float z1=jet.stair.DoorZ;
+        if(!jet.stair.Deployed)throw new Exception("Concorde stairs missing");
         Shot("steps",new Vector3(-12.4f,-1.7f,28.3f),new Vector3(-4.6f,-2.4f,z1),41);
         Shot("exit",new Vector3(-.594f,.736f,z1),new Vector3(-4,-1.1f,z1),71);
         Shot("landing",new Vector3(-2.14f,.766f,z1),new Vector3(-6.9f,-3.1f,z1),69);
         BoardingTest.RVJet.Check(jet);
         jet.SetMobileStairsC(true,true);
-        if(jet.cabinC.Stairs)throw new Exception("Slide stair overlap");
+        if(jet.stair.Deployed)throw new Exception("Slide stair overlap");
         for(int i=0;i<jet.concordeDoors.Length;i++)jet.concordeDoors[i]=1;
         jet.Pose(0,0,0,0,0,0,1,0,wings,0);
         jet.EvacRestore(63);

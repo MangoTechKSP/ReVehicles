@@ -489,7 +489,7 @@ public sealed partial class RVJet : ModuleCommand
     {
         if(HighLogic.LoadedSceneIsFlight&&vessel==FlightGlobals.ActiveVessel)RefreshLabels();
         walk.Draw();
-        if(IsConcorde)DrawEgressC();
+        if(PassengerStair.Supported(aircraft))DrawEgressC();
         CockpitGUI();
         DrawStartProgress();
         if (panel && HighLogic.LoadedSceneIsFlight && vessel == FlightGlobals.ActiveVessel)
@@ -527,7 +527,7 @@ public sealed partial class RVJet : ModuleCommand
         }
         if((IsMax||aircraft==Airliner.B732||Is333||TwinStand||IsConcorde||Is388)&&GUILayout.Button((RVText.Chinese?"反推 | " : "Reverse thrust | ")+RVText.T(reverseStatus)))ToggleReverse();
         if(aircraft==Airliner.B734&&fourInspection&&GUILayout.Button(RVText.T("Inspect / replace tail skid")))ServiceFourSkid();
-        if(IsConcorde&&!engine&&grounded&&vessel.srfSpeed<.12&&GUILayout.Button(RVText.T("Walk to door 1L")))
+        if(PassengerStair.Supported(aircraft)&&!engine&&grounded&&vessel.srfSpeed<.12&&GUILayout.Button(RVText.T("Walk to door 1L")))
             if(walk.WalkToEntryC(model))panel=false;
         if(!engine&&GUILayout.Button(RVText.T("One-click cold start")))ColdStart();
         if (GUILayout.Button(engine ? RVText.T("Engine cutoff") : RVText.T("Engine start"))) Engines();
@@ -688,7 +688,7 @@ public sealed partial class RVJet : ModuleCommand
         }
         Airframe.Pose(model, surfaceRoll, surfacePitch, surfaceYaw, flap, spoiler, door, gear, spool, wings, Time.deltaTime);
         if(airframe!=null){
-            if(IsConcorde)PassengerServicesC(airframe);
+            if(PassengerStair.Supported(aircraft))PassengerServicesC(airframe);
             if(Is787&&!FlightDriver.Pause)airframe.AdvanceTint789(Time.deltaTime);
             int mask=IsQuad?15&~(quadCutoff|(Is388?airframe.systems388.Inhibited:0)):
                 UsesTwinJet?3&~EffectiveCutoff757:IsMax?3&~maxCutoff:3;

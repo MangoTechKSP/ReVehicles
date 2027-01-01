@@ -4,7 +4,7 @@
 
 **[Download an install ZIP from Releases](https://github.com/MangoTechKSP/ReVehicles/releases)**. Choose the attached `ReVehicles-*.zip`. Extract it beside `KSP_x64.exe` to merge `GameData`. If you are already in `GameData`, copy only the `ReVehicles` folder. GitHub's automatic source archives do not contain the built plugin.
 
-**[0.1.2 Alpha 21](https://github.com/MangoTechKSP/ReVehicles/releases/tag/v0.1.2-alpha.21)** adds [787 cabin window controls](docs/787-windows.md) with five levels of tint, switches on both sides and whole-cabin commands. [Concorde stairs and washrooms](docs/concorde-controls.md#cabin-and-disembarkation) remain available.
+**[0.1.2 Alpha 22](https://github.com/MangoTechKSP/ReVehicles/releases/tag/v0.1.2-alpha.22)** adds [737 MAX 9 boarding at door 1L](docs/boarding.md) and updates access to [Concorde](docs/concorde-controls.md#cabin-and-disembarkation). [787 window controls](docs/787-windows.md) have five tint levels.
 
 **Concorde still parked?** Select **One-click cold start** on the first tutorial page for idle with brakes set. Alternatively, use **Space** on the engine stage to retain your brake and power settings. If the stage was already used, clear the fault before using the cold start. Tap and release **X** to idle. After about five seconds check four N1 readings near 21.5%. Wait for any trim countdown to finish. Click **5° nose + arm four reheats**, wait for 5°, then select **Release brakes + 15% power**. Use **X** for idle and hold **B** to brake.
 

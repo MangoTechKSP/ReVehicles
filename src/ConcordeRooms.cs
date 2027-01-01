@@ -5,7 +5,7 @@ internal sealed partial class Jet
     internal readonly ConcordeSystems.CabinAccess cabinC=new ConcordeSystems.CabinAccess();
     const float RoomZ=ConcordeSystems.CabinAccess.LavZ;
     readonly Transform[] lavPanelC=new Transform[8],lidC=new Transform[2],streamC=new Transform[2],occupiedC=new Transform[2],tapC=new Transform[2];
-    Transform trolleyC,cardC,serviceStairsC;
+    Transform trolleyC,cardC;
     Vector3 cartOriginC;
     static readonly float roomFloorC=ConcordeSystems.Floor(RoomZ);
     static Vector3 RoomPoint(int i,float x,float h,float z=0)=>V(i==0?-x:x,roomFloorC+h,RoomZ+z);
@@ -162,48 +162,5 @@ internal sealed partial class Jet
             if(cabinC.Drawer>.98f)Test(7,p+cardC.localPosition,V(.218f,.126f,.24f),"Folded menu");
         }
         distance=best;channel=hit;message=label;return hit>=0;
-    }
-    internal void SetMobileStairsC(bool parked,bool slide)
-    {
-        cabinC.SetStairs(parked,exitTravelC[0],slide);
-        if(cabinC.Stairs&&!serviceStairsC)BuildMobileStairsC();
-        if(serviceStairsC&&serviceStairsC.gameObject.activeSelf!=cabinC.Stairs)
-            serviceStairsC.gameObject.SetActive(cabinC.Stairs);
-    }
-    void BuildMobileStairsC()
-    {
-        const float top=ConcordeSystems.CabinAccess.Top,foot=ConcordeSystems.CabinAccess.Foot;
-        const float depth=ConcordeSystems.CabinAccess.Going,z=ConcordeSystems.CabinAccess.DoorZ;
-        float y=SillC(0),ground=ConcordeSystems.Ground,rise=ConcordeSystems.CabinAccess.Rise;
-        serviceStairsC=Begin("Concorde mobile passenger stairs",root,Vector3.zero);
-        Box(0x535b5e,V(-1.954f,y-.069f,z),V(1.32f,.126f,1.095f));
-        for(int i=0;i<ConcordeSystems.CabinAccess.Steps-1;i++){
-            var p=V(-top-(i+.5f)*depth,y-.032f-(i+1)*rise,z);
-            Box(0x747f82,p,V(depth+.006f,.064f,1.07f));
-            Box(0xf4b944,p+V(-depth*.44f,.034f,0),V(.03f,.008f,1.064f));
-            Box(0xcdcfca,p+V(depth*.47f,rise*.5f,0),V(.022f,rise,.995f));
-        }
-        for(int side=-1;side<=1;side+=2){
-            Vector3 At(float offset,float h)=>V(-offset,h,z+side*.534f);
-            Rod(0xa9b3b2,At(top,y-.128f),At(foot-.2f,ground+.081f),.074f,10);
-            for(int k=0;k<2;k++){
-                float h=k==0?.505f:1.002f;
-                Rod(Al,At(side>0?2.24f:1.58f,y+h),At(top,y+h),.025f,12);
-                Rod(Al,At(top,y+h),At(foot,ground+h),.025f,12);
-            }
-            for(int k=0;k<=8;k++){
-                float x=k==0?(side>0?2.24f:1.58f):top+4*(k-1)*depth,level=y-ConcordeSystems.CabinAccess.Drop(-x);
-                Rod(Al,At(x,level-.028f),At(x,level+1.006f),.021f,10);
-            }
-            Rod(0xd5d4cd,At(2.07f,ground+.334f),At(2.07f,y-.085f),.089f,10);
-            Rod(0xb7b9b6,At(7.62f,ground+.334f),At(2.07f,y-.239f),.069f,10);
-            Rod(0x737c80,At(2.07f,ground+.341f),At(8.65f,ground+.341f),.087f,12);
-            foreach(float centre in new[]{2.25f,8.21f}){
-                var w=At(centre,ground+.198f);
-                Rod(Rubber,w-V(0,0,.083f),w+V(0,0,.083f),.198f,20);
-                Rod(Al,w-V(0,0,.087f),w+V(0,0,.087f),.106f,16);
-            }
-        }
-        Flush();
     }
 }

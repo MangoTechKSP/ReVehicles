@@ -1,0 +1,45 @@
+using System;
+
+// Body coordinates in metres. One route belongs to one aircraft instance.
+// The steps are a camera path. A stock EVA transfer is possible at the foot.
+internal sealed class PassengerStair
+{
+    internal const float Going=.27f;
+    internal readonly float DoorZ,Floor,Ground,Top,Sill,Inside,Edge,Foot,Rise;
+    internal readonly int Steps;
+    internal bool Deployed {get;private set;}
+
+    internal static bool Supported(Airliner type)=>type==Airliner.Concorde||type==Airliner.Max9;
+    internal static PassengerStair Create(Airliner type)
+    {
+        switch(type){
+            case Airliner.Concorde:
+                float z=ConcordeSystems.Z(ConcordeSystems.Exit(0));
+                float floor=ConcordeSystems.Floor(z);
+                return new PassengerStair(z,floor,floor+.027f,ConcordeSystems.Ground,1.05f,1.294f,2.60f,28);
+            case Airliner.Max9:
+                return new PassengerStair(15,-.48f,-.48f,-3.20f,1.34f,1.827f,3.16f,15);
+            default:return null;
+        }
+    }
+    PassengerStair(float z,float floor,float sill,float ground,float inside,float edge,float top,int steps)
+    {
+        DoorZ=z;Floor=floor;Sill=sill;Ground=ground;Inside=inside;Edge=edge;Top=top;Steps=steps;
+        Foot=top+steps*Going;
+        Rise=(sill-ground)/steps;
+    }
+    internal void Deploy(bool parked,float travel,bool slide)
+    {
+        Deployed=parked&&!slide&&travel>=.995f;
+    }
+    internal float Drop(float x)=>Math.Max(0,Math.Min(Steps,(-x-Top)/Going))*Rise;
+    internal bool Outside(float x,float z)=>x<=-Inside&&Math.Abs(z-DoorZ)<.55f;
+    internal bool InDoor(float x,float z)=>x<.12f-Inside&&Math.Abs(z-DoorZ)<.55f;
+    internal bool AtFoot(float x,float z)=>Deployed&&x<=-Foot+.14f&&x>=-Foot-1.55f&&Math.Abs(z-DoorZ)<.54f;
+    internal bool Fits(float x,float y,float z)
+    {
+        if(!Deployed||x> .09f-Inside||x< -Foot-1.55f)return false;
+        float dz=Math.Abs(z-DoorZ),height=y-Floor+Drop(x);
+        return dz<(x< -Foot?.53f:x< -Edge-.28f?.426f:.283f)&&height>=.82f&&height<=1.53f;
+    }
+}

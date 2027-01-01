@@ -61,7 +61,7 @@ public sealed partial class RVJet
         }
     }
     internal bool GuideCapturesInput=>TutorialUnderPointer&&!gearHand.Held&&!grip.Held&&!selector.Held;
-    internal bool PanelContains(Vector2 p)=>panel&&window.Contains(p)||IsConcorde&&ServiceBoxC(p);
+    internal bool PanelContains(Vector2 p)=>panel&&window.Contains(p)||PassengerStair.Supported(aircraft)&&ServiceBoxC(p);
     internal bool InCabin=>walk.Active;
     internal bool SetCabinView(bool active)
     {

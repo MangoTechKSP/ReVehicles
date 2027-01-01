@@ -1,5 +1,11 @@
 # Change log
 
+## 0.1.2-alpha.22 - MAX 9 boarding and shared stair safeguards
+
+- Add a walkable 1L route and 15-step mobile stairs to the 737 MAX 9. Add English and Chinese disembarkation instructions to both supported tutorials.
+- Give Concorde and the MAX 9 separate profiles for stair height, threshold and landing position. Protect the full landing from door closure. Block EVA after a close request and return the observer to the cabin if service is lost.
+- Add non-slip treads, platform trim, bracing and stabilizers. Hide the mobile stair on the distant model while retaining its service state.
+
 ## 0.1.2-alpha.21 - Dreamliner electronic windows
 
 - Rebuild the 787-8, 787-9 and 787-10 passenger window reveals and circular dimmers. Each switch has an arc of five indicators. The glass fades to a near-black tint with no mechanical blind.

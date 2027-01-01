@@ -19,6 +19,7 @@ internal sealed partial class Jet
     Transform current;
     Vector3 offset;
     internal readonly Airliner type;
+    internal readonly PassengerStair stair;
     internal bool xlr=>type==Airliner.A321Xlr;
     internal float xlrTakeoffMix;
     internal XlrFuel xlrFuel;
@@ -48,6 +49,7 @@ internal sealed partial class Jet
     internal Jet(Transform parent,Airliner type=Airliner.Max9)
     {
         this.type=type;
+        stair=PassengerStair.Create(type);
         tint789=dreamliner?new byte[Windows789.Length*2]:Array.Empty<byte>();
         passage=new DeckPassage(type);
         acf=xlr||type==Airliner.A321Acf;

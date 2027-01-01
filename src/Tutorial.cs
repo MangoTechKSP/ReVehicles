@@ -317,6 +317,9 @@ public sealed partial class RVJet
         if(aircraft==Airliner.B738 && guideIndex==0)body.text=(guideChinese
             ? "选择带融合式翼梢小翼的 737-800W。驾驶舱 2 席，头等舱 12 席，经济舱 148 席。第 13 排只设 B、C、D、E 座。飞机基准运营空重 41.412 吨，满油另加 20.897 吨。两台 CFM56-7B26 合计额定起飞推力 233.98 千牛。\n\n"
             : "Select the 737-800W with blended winglets. There are two pilot seats, 12 first-class seats and 148 economy seats. Row 13 has only B, C, D and E. Operating empty mass is 41.412 t, with up to 20.897 t of fuel. The two CFM56-7B26 engines have a combined takeoff rating of 233.98 kN.\n\n")+body.text;
+        if(aircraft==Airliner.Max9&&guideIndex==3||IsConcorde&&guideIndex==7)body.text+=guideChinese
+            ? "\n\n下机时在平地停稳，关车，轻按 X 收油门，等 N1 停转。在飞行面板选「步行至左前门 1L」，设好停车刹车并打开 1L。客梯就位后面向门外按 W 下梯，按 S 可退回。到梯脚后可选择乘员出舱。滑梯展开时不能使用客梯。"
+            : "\n\nTo disembark, park on level ground, shut down, tap X and wait for N1 to stop. Select Walk to door 1L on the Flight panel. Set the parking brake and open 1L. Face outside and hold W to descend or S to back up. Choose a crew member and Go EVA at the foot. Stow slides first.";
         if((aircraft==Airliner.Max9||aircraft==Airliner.Max8)&&guideIndex==4)body.text+=guideChinese
             ? "\n\n中央操纵台后部有两部电台。左旋钮调 1 MHz，右旋钮调 25 kHz。左键增加，右键减少，双箭头交换工作与备用频率。按 MIC 选择发送电台，绿灯标出当前选择。点击任一 CDU 屏幕右下方的 6R 键向塔台请求放行。"
             : "\n\nFind the two radios on the aft pedestal. Use the left knob for 1 MHz and the right knob for 25 kHz. Left-click to increase and right-click to decrease. Use the double arrow to swap active and standby. Press MIC to transmit on that radio. Its green bar shows the selection. Use the bottom right line key (6R) on either CDU to request clearance.";

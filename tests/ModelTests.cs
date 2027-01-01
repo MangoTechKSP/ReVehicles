@@ -110,7 +110,7 @@ internal static class ModelTests
         }
         {
             var access=new ConcordeSystems.CabinAccess();
-            const float room=ConcordeSystems.CabinAccess.LavZ,exit=ConcordeSystems.CabinAccess.DoorZ;
+            const float room=ConcordeSystems.CabinAccess.LavZ;
             float eye=ConcordeSystems.Floor(room)+1.33f;
             for(int i=0;i<2;i++){
                 int sign=2*i-1;
@@ -129,15 +129,30 @@ internal static class ModelTests
                 Check(!access.Fits(.4f*sign,eye,room+.34f),"washroom partition");
                 access.Toggle(i);access.Tick(1,true,0,room);
             }
-            for(int mask=0;mask<8;mask++){
-                access.SetStairs((mask&1)!=0,(mask&2)!=0?1:.96f,(mask&4)!=0);
-                Check(access.Stairs==(mask==3),"mobile stairs interlock");
-            }
-            access.SetStairs(true,1,false);
-            for(int k=0;k<550;k++){
-                float x=-k*.02f,y=ConcordeSystems.Floor(exit)+1.34f-ConcordeSystems.CabinAccess.Drop(x);
-                Check(access.Fits(x,y,exit),"stairs continuity");
-                if(x< -1.4f)Check(!access.Fits(x,y,exit+.58f),"no sideways fall");
+            foreach(Airliner type in Enum.GetValues(typeof(Airliner))){
+                var stair=PassengerStair.Create(type);
+                Check((stair!=null)==PassengerStair.Supported(type),"supported boarding models");
+                if(stair==null)continue;
+                for(int mask=0;mask<8;mask++){
+                    stair.Deploy((mask&1)!=0,(mask&2)!=0?1:.96f,(mask&4)!=0);
+                    Check(stair.Deployed==(mask==3),"mobile stairs interlock");
+                }
+                stair.Deploy(true,1,false);
+                float exit=stair.DoorZ;
+                Near(stair.Sill-stair.Drop(-stair.Foot),stair.Ground,.0001,"last step reaches ground");
+                for(int k=0;k<=(stair.Foot+1.5f)/.02f;k++){
+                    float x=-k*.02f,y=stair.Floor+1.34f-stair.Drop(x);
+                    Check(JetModel.WalkClear(type,x,y,exit)||stair.Fits(x,y,exit),"stairs continuity");
+                    if(x< -1.4f)Check(!stair.Fits(x,y,exit+.58f),"no sideways fall");
+                }
+                foreach(float dz in new[]{-.52f,0,.52f}){
+                    float x=-stair.Foot-.15f,z=exit+dz;
+                    Check(stair.AtFoot(x,z)&&stair.InDoor(x,z)&&stair.Outside(x,z),"whole landing protected");
+                    Check(!stair.AtFoot(x-1.65f,z),"bounded apron");
+                }
+                stair.Deploy(false,1,false);
+                Check(!stair.AtFoot(-stair.Foot,exit)&&!stair.Fits(-stair.Foot,stair.Ground+1.34f,exit),
+                    "stair withdrawn");
             }
             Check(!access.Toggle(-1)&&!access.Toggle(8),"invalid cabin control");
             Console.WriteLine("PASS washrooms, occupied interlocks, 1L stairs and landing bounds");

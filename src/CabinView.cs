@@ -400,6 +400,7 @@ internal sealed class CabinView
             if(!Airframe.Find(owner,out var jet)){Close();return false;}
             aircraft=jet.type;
             passage=jet.passage;
+            stair=jet.stair;
             accessC=jet.concorde?jet.cabinC:null;
             camera = new GameObject("ReVehicles walkthrough").AddComponent<Camera>();
             camera.enabled = false;
@@ -456,7 +457,7 @@ internal sealed class CabinView
         if(!ReferenceEquals(owner,null)||!ReferenceEquals(camera,null))visuals.Clear();
         camera = null;
         target = null;
-        accessC=null;
+        accessC=null;stair=null;
         owner = null;
         passage = null;
         Seat = -1;
@@ -688,8 +689,10 @@ internal sealed class CabinView
     }
 
     ConcordeSystems.CabinAccess accessC;
+    PassengerStair stair;
     bool Clear(float x,float y,float z)=>passage.Admits(x,y,z)&&
-        (accessC!=null?accessC.Fits(x,y,z):JetModel.WalkClear(aircraft,x,y,z));
+        ((accessC!=null?accessC.Fits(x,y,z):JetModel.WalkClear(aircraft,x,y,z))||
+            stair!=null&&stair.Fits(x,y,z));
     internal bool WalkToEntryC(Transform model)
     {
         if(!Show(model,-1))return false;
@@ -699,17 +702,16 @@ internal sealed class CabinView
     }
     internal void ReturnToAisleC()
     {
-        if(!Active||accessC==null||Seat>=0)return;
-        float z=ConcordeSystems.CabinAccess.DoorZ;
-        eye=new Vector3(0,ConcordeSystems.Floor(z)+1.34f,z);
+        if(!Active||stair==null||Seat>=0)return;
+        eye=new Vector3(0,stair.Floor+1.34f,stair.DoorZ);
         heading=-90;elevation=0;Revision++;
         Position();
     }
     void WalkAcross(float dx)
     {
         float x=eye.x+dx,y=eye.y;
-        if(accessC!=null&&accessC.Stairs&&Mathf.Abs(eye.z-ConcordeSystems.CabinAccess.DoorZ)<.64f)
-            y+=ConcordeSystems.CabinAccess.Drop(eye.x)-ConcordeSystems.CabinAccess.Drop(x);
+        if(stair!=null&&stair.Deployed&&Mathf.Abs(eye.z-stair.DoorZ)<.64f)
+            y+=stair.Drop(eye.x)-stair.Drop(x);
         if(Clear(x,y,eye.z)){eye.x=x;eye.y=y;}
     }
 
@@ -769,7 +771,7 @@ internal sealed class CabinView
                     if(Clear(eye.x,eye.y+delta.y,eye.z))eye.y+=delta.y;
                     WalkAcross(delta.x);
                     float nextZ=eye.z+delta.z;
-                    float nextY=a380?A388Seats.WalkHeight(eye.x,eye.y,Airbus380.Station(eye.z),Airbus380.Station(nextZ)):
+                    float nextY=stair!=null&&stair.Outside(eye.x,eye.z)?eye.y:a380?A388Seats.WalkHeight(eye.x,eye.y,Airbus380.Station(eye.z),Airbus380.Station(nextZ)):
                         jumbo?JumboSeats.WalkHeight(eye.x,eye.y,
                         intercontinental?IntercontinentalSeats.ReferenceZ(eye.z):eye.z,
                         intercontinental?IntercontinentalSeats.ReferenceZ(nextZ):nextZ):

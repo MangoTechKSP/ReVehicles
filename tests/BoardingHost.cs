@@ -5,7 +5,6 @@ namespace BoardingTest
     using System;
     using System.Collections.Generic;
     using UnityEngine;
-    using Access=ConcordeSystems.CabinAccess;
 
     static class HighLogic {internal const bool LoadedSceneIsFlight=true;}
     static class FlightDriver {internal static bool Pause=false;}
@@ -66,10 +65,10 @@ namespace BoardingTest
     }
     class Observer {
         internal bool Active=true,CanPoint=true;
-        internal Vector3 Eye=new Vector3(-Access.Foot-.32f,-4.1f,Access.DoorZ);
+        internal Vector3 Eye;
         internal int Seat=-1;
         internal void Close(bool release)=>Active=false;
-        internal void ReturnToAisleC()=>Eye=new Vector3(0,.76f,Access.DoorZ);
+        internal void ReturnToAisleC()=>Eye=new Vector3(0,.76f,Eye.z);
     }
     public sealed partial class RVJet
     {
@@ -77,7 +76,7 @@ namespace BoardingTest
         readonly Ship vessel=new Ship();
         readonly Observer walk=new Observer();
         Transform model;
-        bool IsConcorde=true,panel=false,tutorialVisible=false,engine,retract,SlidesOut;
+        bool panel=false,tutorialVisible=false,engine,retract,SlidesOut;
         bool contact=true,grounded=true;
         float gear=1;
         int entryMask=1;
@@ -96,7 +95,8 @@ namespace BoardingTest
             var pad=new GameObject("Runway").AddComponent<BoxCollider>();
             pad.gameObject.layer=15;
             pad.size=new Vector3(40,1,60);
-            pad.transform.position=Vector3.up*(ConcordeSystems.Ground-.5f);
+            pad.transform.position=Vector3.up*(jet.stair.Ground-.5f);
+            walk.Eye=new Vector3(-jet.stair.Foot-.32f,jet.stair.Ground+1.32f,jet.stair.DoorZ);
             var block=new GameObject("Obstacle").AddComponent<BoxCollider>();
             block.size=Vector3.one*.5f;
             block.transform.position=Vector3.up*100;
@@ -116,7 +116,7 @@ namespace BoardingTest
                     b=>part.NoAutoEVA=b,b=>FlightEVA.blocked=b,b=>FlightEVA.fairing=b,
                     b=>GameVariables.Instance.unlocked=!b,b=>InputLockManager.locked=b,b=>Application.isFocused=!b,
                     b=>pad.enabled=!b,b=>block.transform.position=b?boardingPortC.position-Vector3.right*.48f:Vector3.up*100,
-                    b=>walk.Seat=b?1:-1,b=>walk.Active=!b
+                    b=>walk.Seat=b?1:-1,b=>walk.Active=!b,b=>entryMask=b?0:1
                 }){
                     set(true);Request();set(false);
                     Assert(FlightEVA.requests==0,"rejected request reached KSP");
@@ -128,9 +128,12 @@ namespace BoardingTest
                 RequestEvaC();Assert(FlightEVA.requests==1,"debounce");
                 FlightEVA.refuse=false;Request();
                 Assert(FlightEVA.requests==2&&!walk.Active,"hand-off after success");
-                walk.Active=true;SlidesOut=true;PassengerServicesC(jet);
-                Assert(!boardingPortC&&part.airlock==old&&walk.Eye.x==0&&!jet.cabinC.Stairs,"restore port and observer");
-                Debug.Log("RVTEST EVA 1L trigger, 23 guards, refusal, repeat, hand-off, restoration");
+                walk.Active=true;
+                walk.Eye.z+=.52f;
+                Assert(GuardDoorC()&&StepOffC,"landing edge");
+                SlidesOut=true;PassengerServicesC(jet);
+                Assert(!boardingPortC&&part.airlock==old&&walk.Eye.x==0&&!jet.stair.Deployed,"restore port and observer");
+                Debug.Log("RVTEST EVA 1L "+jet.type+" trigger, 24 guards, refusal, repeat, hand-off, restoration");
             }finally{
                 RemovePortC();
                 Destroy(pad.gameObject);Destroy(block.gameObject);

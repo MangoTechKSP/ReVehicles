@@ -13,6 +13,7 @@ internal sealed partial class Jet
         if(far==distant)return;
         if(!lowShell)BuildDistant();
         distant=far;
+        ShowStairs();
         foreach(var r in highRenderers)if(r)r.enabled=!far;
         lowShell.gameObject.SetActive(far);
         if(far)ShowCabin(false);
