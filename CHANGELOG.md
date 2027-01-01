@@ -1,5 +1,13 @@
 # Change log
 
+## 0.1.2-alpha.14 - Landing gear controls
+
+- Capture the wheel-shaped grip on press and track it until release. Support a tap, a directional pull, cancellation and interrupted input. Add a dedicated view from either pilot seat and make the MAX grip visible above the bottom bar in the default test view.
+- Give the handle limited movement and spring return against the ground lock. Explain blocked retraction and display actual motion in English and Chinese. Keep wheel position and the selected detent independent.
+- Use the direction of stock Gear actions. Restore the indicator after rejected commands without redispatching the action. Preserve custom group toggles.
+- Correct reversed travel on the 757, 767, 777 and A330. Move the 767 and 777 gear views clear of the wheel and keypad.
+- Handle a quick release between frames on the flap, speed brake and throttle controls. Continue yielding to physical throttle input and KSP throttle bindings.
+
 ## 0.1.2-alpha.13 - Takeoff flap presets
 
 - Set takeoff flaps on new aircraft. Select 5 on the 737, 10 on the 747, 15 on the 757, 767, 777 and 787, and CONF 2 on Airbus models. The A321XLR uses the departure schedule. Concorde retains its flapless configuration.

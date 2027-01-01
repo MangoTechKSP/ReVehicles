@@ -4,6 +4,18 @@
 
 See [737 wheel and pedestal controls](737-wheel.md) for the paired trim switches, flap gate and landing speedbrake. For both 737 MAX variants, see [mode panel and EFIS controls](max-controls.md). For the four-engine cockpit, see [Concorde power controls and instruments](concorde-controls.md).
 
+## Landing gear
+
+From either pilot seat, left-click the wheel grip to toggle or hold the left mouse button, drag up to retract or down to extend and release. Returning the grip near its starting detent before release cancels a drag. **Gear view** centres the selector on displays at least 940 pixels wide. Click **Captain** or **First officer** to restore the normal view. At smaller widths use right- or middle-drag to aim down at the main instrument panel.
+
+| Down and locked | Up |
+|---|---|
+| ![MAX 9 gear down with three green lights](../Pics/Gear-down-Max9.png) | ![MAX 9 gear up with three dark lights](../Pics/Gear-up-Max9.png) |
+
+The handle moves to the selected detent before the wheels complete their travel. On the MAX 9 the green lamps confirm extension. With weight on the wheels, a pull gives a short movement and springs back. Wait for positive climb, close the exterior doors and keep the slides stowed before retracting. A rejected pull does not queue a future retraction.
+
+The stock **Gear** binding (default **G**), cockpit lever and part menu use the same selection. A repeated explicit UP or DOWN command does not reverse travel. A custom action group toggles the gear. If the input is unavailable, check the pilot seat, active vessel, control authority, game pause, tutorial and any input locks. The two images above are Unity previews.
+
 ## Start from cold
 
 With the aircraft stationary, gear down, exterior doors closed and slides stowed, right-click it and select **One-click cold start**. The shortcut works from the Flight deck panel and a custom action group. It sets brakes and idle power, stows the speed brake, selects beacon and position lights, restores starting services where modeled and commands group ignition. It preserves damage and fire isolation. No fuel is added. Existing engine spool timing still applies. Concorde selects a five-degree nose and leaves reheat disarmed.

@@ -243,10 +243,17 @@ internal sealed partial class Jet
             Legend(j==0?"NOSE":j<0?"LEFT":"RIGHT",V(j*.034f,y-.0156f,18.066f),.0056f);
         }
         Legend("LANDING GEAR",V(0,.190f,18.066f),.0075f);
-        Legend("UP",V(.044f,.176f,18.066f),.008f);
-        Legend("DN",V(.044f,.096f,18.066f),.008f);
-        Box(Bakelite,V(.018f,.128f,18.07f),V(.028f,.119f,.024f));
-        Dial(-.027f,.148f,18.079f,.014f);
+        Legend("UP",V(-.03f,.174f,18.061f),.009f);
+        Legend("DN",V(-.03f,.115f,18.061f),.009f);
+        Box(Guard,V(.017f,.143f,18.074f),V(.034f,.092f,.019f));
+        Box(0x080b0f,V(.017f,.143f,18.063f),V(.019f,.082f,.004f));
+        for(int side=-1;side<=1;side+=2){
+            Box(Trim,V(.017f+side*.013f,.143f,18.063f),V(.002f,.088f,.003f));
+            Box(Letter,V(-.008f,.145f+side*.029f,18.063f),V(.013f,.0018f,.002f));
+            for(int end=-1;end<=1;end+=2)
+                Fastener(V(.017f+side*.023f,.144f+end*.037f,18.076f),.0038f,0);
+        }
+        Dial(-.03f,.145f,18.079f,.010f);
     }
     void DeckMotion()
     {
@@ -318,16 +325,29 @@ internal sealed partial class Jet
         Rod(Al,pivot-V(.115f,0,0),pivot+V(-.115f,.145f,0),.008f);
         Box(Knob,pivot+V(-.115f,.145f,0),V(.044f,.049f,.028f));
         }
-        var gearAxis=ng||vintage?NGGearAxis:V(.018f,.154f,18.07f);
+        var gearAxis=ng||vintage?NGGearAxis:V(.017f,.157f,18.066f);
         if(ClEis||original)gearAxis+=V(0,0,.02f); // Keep the F/O sight line to the lower engine indications.
         gearLever=Begin("Undercarriage selector",shell,gearAxis);
         Rod(Al,gearAxis,gearAxis-V(0,0,.067f),.009f);
-        Rod(Dark,gearAxis+V(-.022f,0,-.067f),gearAxis+V(.022f,0,-.067f),.023f,16);
+        if(maxPanel){
+            Rod(Chrome,gearAxis-V(0,0,.015f),gearAxis-V(0,0,.039f),.0102f,32);
+            Rod(Guard,gearAxis-V(0,0,.039f),gearAxis-V(0,0,.054f),.011f,28);
+            var center=gearAxis-V(0,0,.067f);
+            Rod(Rubber,center-V(.017f,0,0),center+V(.017f,0,0),.020f,48);
+            for(int side=-1;side<=1;side+=2){
+                Vector3 across=Vector3.right*side;
+                Rod(0x202429,center+across*.017f,center+across*.019f,.0182f,48);
+                Rod(0x101317,center+across*.019f,center+across*.0196f,.0128f,36);
+                Rod(Trim,center+across*.0196f,center+across*.020f,.007f,32);
+                Rod(0x252934,center+across*.020f,center+across*.021f,.0049f,8);
+                Rod(Al,center+across*.021f,center+across*.0216f,.002f,10);
+            }
+        }else Rod(Dark,gearAxis+V(-.022f,0,-.067f),gearAxis+V(.022f,0,-.067f),.023f,16);
         if(ng||vintage){
             for(int side=-1;side<=1;side+=2)
                 Rod(Chrome,gearAxis+V(.022f*side,0,-.067f),gearAxis+V(.025f*side,0,-.067f),.012f,10);
         }
-        Hot(Command.Gear,"Landing gear",gearAxis-V(0,0,.067f),V(.059f,.051f,.054f),gearLever);
+        Hot(Command.Gear,"Landing gear",gearAxis-V(0,0,.067f),V(.074f,.066f,.073f),gearLever);
         var brakeHead=pivot+V(maxPanel?-.136f:-.115f,maxPanel?.161f:.145f,0);
         Hot(Command.Spoilers,"Speedbrake",brakeHead,V(.046f,.046f,.054f),brakeLever);
         var flapHead=pivot+V(maxPanel?.137f:original?.127f:.117f,maxPanel?.163f:original?.17f:.135f,0);

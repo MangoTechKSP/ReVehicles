@@ -204,6 +204,6 @@ internal sealed partial class Jet
         MoveOverhead777();
         TwinColumnPose(columns77w,Arm77w,-11*pitch,-75*roll);
         MoveStand777(brake,dt);
-        if(gearSelector77w)gearSelector77w.localRotation=Quaternion.Euler(Mathf.Lerp(-36,37,gear),0,0);
+        GearLeverPose(gearSelector77w,37,-36,gear);
     }
 }

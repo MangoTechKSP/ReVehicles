@@ -8,7 +8,15 @@ internal sealed partial class Jet
         var pose=Quaternion.Euler(target,0,0);
         lever.localRotation=Quaternion.RotateTowards(lever.localRotation,pose,dt*rate);
     }
-    internal int gearRequest737=-1,brakeRequest737=-1;
+    // Values below zero are for static preview rigs without a controller.
+    internal float GearSelection=-1;
+    float GearLeverPosition(float travel)=>GearSelection<0?travel:GearSelection;
+    void GearLeverPose(Transform handle,float up,float down,float travel)
+    {
+        if(handle)MoveLever737(handle,Mathf.Lerp(up,down,GearLeverPosition(travel)),
+            Application.isPlaying?Time.deltaTime:1,320);
+    }
+    internal int brakeRequest737=-1;
     internal static float BrakeAngle737(int gate)=>gate<=0?29:gate==1?13:gate==2?-16:-39;
     internal bool SelectorEnds(Switch key,out Vector3 forward,out Vector3 aft)
     {

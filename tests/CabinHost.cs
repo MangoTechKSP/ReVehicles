@@ -104,7 +104,7 @@ namespace DeckTest
         {
             if(!value)throw new Exception(Airframe.Model.type+" cabin host "+text);
         }
-        internal static void Run(Jet jet,Camera external)
+        internal static void Run(Jet jet,Camera external,bool gearOnly=false)
         {
             var view=new CabinView();
             var model=jet.root;
@@ -127,8 +127,7 @@ namespace DeckTest
                 Require(camera!=external&&camera.transform.parent==model&&!camera.enabled,"camera ownership");
                 Frame();
                 Require(view.CanPoint&&InputLockManager.Count==1&&!InputLockManager.IsLocked(ControlTypes.STAGING|ControlTypes.CAMERAMODES),"initial lock");
-                view.Render(null);
-                CheckImage(camera,jet.type);
+                if(!gearOnly){view.Render(null);CheckImage(camera,jet.type);}
                 if(Environment.GetEnvironmentVariable("RV_RUNWAY_VIEW")=="1"){
                     Require(jet.HasVisibleWindows,"exterior glazing restore");
                     Debug.Log("RVTEST runway sight "+jet.type);
@@ -138,6 +137,38 @@ namespace DeckTest
                 var fov=camera.fieldOfView;
                 for(int station=0;station<=1;station++){
                     Require(view.Show(model,station),"pilot seat");Frame();
+                    var gear=jet.switches.Find(k=>k.action==Jet.Command.Gear);
+                    Require(gear.moving!=null,"gear switch missing");
+                    int shots=0;
+                    for(int focus=jet.maxPanel?0:1;focus<=1;focus++){
+                        if(focus==1){view.FocusGear();Frame();}
+                        float lastY=float.PositiveInfinity;
+                        for(int n=0;n<=4;n++){
+                            float travel=n*.25f;
+                            jet.GearSelection=travel;
+                            jet.GearUpC=travel<.5f;
+                            jet.Pose(0,0,0,0,0,0,travel,0,JetModel.WingResponse.Parked(jet.type),1);
+                            Require(gear.Center.y<lastY-.004f,"gear direction at "+travel);
+                            lastY=gear.Center.y;
+                            var projected=camera.WorldToViewportPoint(model.TransformPoint(gear.Center));
+                            var pixel=new Vector2(Screen.width*projected.x,Screen.height*(1-projected.y));
+                            Ray gearRay=view.LocalRay(pixel);
+                            float reach=view.SightLimit(gearRay);
+                            int id=FlightDeckPointer.Pick(jet,gearRay,ref reach);
+                            Require(projected.z>0&&view.WorldContains(pixel)&&id>=0&&jet.switches[id].action==Jet.Command.Gear,
+                                $"gear ray seat {station} focus {focus} travel {travel} at {pixel} got {id} {(id<0?"miss":jet.switches[id].name)}");
+                            shots++;
+                            if(jet.maxPanel&&focus==1&&station==0&&(n==0||n==4)){
+                                jet.PanelState(travel,0,0,0,true,true,false,"NORMAL");
+                                jet.DrawInstruments(0,69,0,0,0,90,80,1600,90,false,.18f,118000);
+                                view.Render(null);CheckImage(camera,jet.type,n==0?"Gear-up":"Gear-down");
+                            }
+                        }
+                    }
+                    jet.GearSelection=-1;
+                    Debug.Log($"RVTEST gear camera {jet.type} seat {station} rays {shots}");
+                    if(gearOnly)continue;
+                    Require(view.Show(model,station),"gear reset");Frame();
                     Vector3 seatEye=view.Eye;
                     var forward=camera.transform.localRotation;
                     foreach(var control in new[]{Jet.Command.DragThrottle,Jet.Command.DragColumn}){
@@ -151,8 +182,9 @@ namespace DeckTest
                             var point=camera.WorldToViewportPoint(model.TransformPoint(key.Center));
                             var pixel=new Vector2(Screen.width*point.x,Screen.height*(1-point.y));
                             if(point.z<=0||!view.WorldContains(pixel))continue;
-                            float reach=2.45f;
-                            int id=FlightDeckPointer.Pick(jet,view.LocalRay(pixel),ref reach);
+                            Ray gearRay=view.LocalRay(pixel);
+                            float reach=view.SightLimit(gearRay);
+                            int id=FlightDeckPointer.Pick(jet,gearRay,ref reach);
                             if(id>=0&&jet.switches[id].action==control)got=true;
                         }
                         Require(got&&view.CanPoint,"handle in focus "+control+" "+station);
@@ -269,6 +301,7 @@ namespace DeckTest
                     view.FocusControls();Frame();
                     Require(view.Eye==seatEye&&Quaternion.Angle(forward,camera.transform.localRotation)<.05f,"look ahead");
                 }
+                if(gearOnly)return;
                 Require(view.Show(model,0),"reset view");Frame();
                 Input.held=Input.pressed=true;
                 Frame();
@@ -336,7 +369,9 @@ namespace DeckTest
 
 public static partial class Studio
 {
-    public static void CabinChecks()
+    public static void CabinChecks()=>TestCabin(false);
+    public static void GearChecks()=>TestCabin(true);
+    static void TestCabin(bool gearOnly)
     {
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
         var ground=SetupScene();
@@ -361,7 +396,12 @@ public static partial class Studio
             }
             cam.cullingMask&=~(1<<15);
         }
-        foreach(var type in new[]{Airliner.Max9,Airliner.A320Neo,Airliner.Concorde,Airliner.B789,Airliner.B788,Airliner.B78X,Airliner.A333,Airliner.A388,Airliner.B772,Airliner.B77W}){
+        int failures=0,tested=0;
+        var subset=Environment.GetEnvironmentVariable("RV_DECK_FOCUS");
+        var fleet=gearOnly?(Airliner[])Enum.GetValues(typeof(Airliner)):
+            new[]{Airliner.Max9,Airliner.A320Neo,Airliner.Concorde,Airliner.B789,Airliner.B788,Airliner.B78X,Airliner.A333,Airliner.A388,Airliner.B772,Airliner.B77W};
+        foreach(var type in fleet){
+            if(gearOnly&&!string.IsNullOrEmpty(subset)&&Array.IndexOf(subset.Split(','),type.ToString())<0)continue;
             if(runway&&type!=Airliner.Max9&&type!=Airliner.A320Neo&&type!=Airliner.Concorde&&type!=Airliner.B789&&type!=Airliner.A388)continue;
             var parent=new GameObject("Cabin host "+type);
             var jet=new Jet(parent.transform,type);
@@ -377,9 +417,17 @@ public static partial class Studio
                     jet.DeckVisibility(100);
                     jet.PanelState(1,0,0,0,true,true,true,"NORMAL");
                     jet.DrawInstruments(0,69,0,0,0,90,80,1600,90,false,.18f,118000);
-                }else FleetCockpit(jet,type);
-                DeckTest.Check.Run(jet,cam);
+                }else if(!gearOnly)FleetCockpit(jet,type);
+                DeckTest.Check.Run(jet,cam,gearOnly);tested++;
+            }catch(Exception ex){
+                if(!gearOnly)throw;
+                failures++;
+                Debug.LogError("RVFAIL gear "+type+" "+ex.Message);
             }finally{jet.Release();UnityEngine.Object.DestroyImmediate(parent);}
+        }
+        if(gearOnly){
+            Debug.Log($"RVTEST gear checks {tested} passed, {failures} failed");
+            if(failures>0||tested==0)throw new Exception("Gear view regressions");
         }
     }
 }

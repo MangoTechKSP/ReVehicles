@@ -481,7 +481,7 @@ internal sealed partial class Jet
         TwinColumnPose(columns789,GripArm789,-12*pitch,-75*roll);
         MoveStand777(brake,dt);
         PoseLighting789(Application.isPlaying?Mathf.Min(.1f,dt):1);
-        if(gearHandle789)MoveLever737(gearHandle789,Mathf.Lerp(31,-31,gearRequest737<0?gear:gearRequest737),
+        if(gearHandle789)MoveLever737(gearHandle789,Mathf.Lerp(31,-31,GearSelection<0?gear:GearSelection),
             Application.isPlaying?Mathf.Min(.1f,dt):1,198);
     }
 }

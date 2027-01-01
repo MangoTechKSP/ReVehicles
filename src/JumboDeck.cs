@@ -295,7 +295,7 @@ internal sealed partial class Jet
         jThrottle.localRotation=Quaternion.Euler(Mathf.Lerp(-19,28,lever),0,0);
         jFlaps.localRotation=Quaternion.Euler(32-64*Mathf.Clamp(jumboLever,0,6)/6f,0,0);
         jSpoiler.localRotation=Quaternion.Euler(Mathf.Lerp(31,-28,jSpoilerTravel),0,0);
-        jGear.localRotation=Quaternion.Euler(Mathf.Lerp(47,-47,jGearTravel),0,0);
+        GearLeverPose(jGear,47,-47,jGearTravel);
         jPark.localRotation=Quaternion.Euler(parked?-12:48,0,0);
         for(int i=0;i<4;i++)
             jFuelControls[i].localRotation=Quaternion.Euler((jumboCutoff&(1<<i))==0?24:-24,0,0);

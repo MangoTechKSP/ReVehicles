@@ -277,6 +277,7 @@ public sealed partial class RVJet : ModuleCommand
     }
     void ReleaseCabinControls()
     {
+        gearGroupReady=false;
         CancelPointer();
         if(concordeControls)concordeControls.Stop();
         CancelReverse();
@@ -455,12 +456,6 @@ public sealed partial class RVJet : ModuleCommand
         open=entryMask!=0;
     }
     bool CanOpen() => (!UsesTwinJet||(spool757L<.02f&&spool757R<.02f)) && JetModel.SafeDoor(contact, vessel.srfSpeed, spool, vessel.ctrlState.mainThrottle);
-    [KSPEvent(guiActive = true, guiName = "Toggle landing gear")]
-    public void Gear()
-    {
-        if(IsConcorde&&gearNeutralC){gearNeutralC=false;return;}
-        if(retract||(!contact&&!vessel.Landed&&!open&&door==0))retract=!retract;
-    }
     [KSPEvent(guiActive = true, guiName = "Toggle speed brakes")]
     public void SpeedBrakes()
     {
@@ -486,9 +481,6 @@ public sealed partial class RVJet : ModuleCommand
     public void StopAction(KSPActionParam p) {engine=false;CancelReverse();}
     [KSPAction("Toggle engines")]
     public void EnginesAction(KSPActionParam p) {if(engine)StopAction(p);else StartAction(p);}
-    [KSPAction("Toggle landing gear", KSPActionGroup.Gear)]
-    public void GearAction(KSPActionParam p) => Gear();
-
     void OnGUI()
     {
         if(HighLogic.LoadedSceneIsFlight&&vessel==FlightGlobals.ActiveVessel)RefreshLabels();
@@ -550,7 +542,7 @@ public sealed partial class RVJet : ModuleCommand
             if(GUILayout.Button(StairsLabel))ToggleAirstairs();
             GUI.enabled=enabled;
         }
-        if (GUILayout.Button((RVText.Chinese?"起落架 ":"Gear ") + gear.ToString("P0"))) Gear();
+        if (GUILayout.Button(GearReadout+"  "+gear.ToString("P0"))) Gear();
         if(aircraft==Airliner.A318&&GUILayout.Button(RVText.T("STEEP APPR | ")+RVText.T(steepStatus)))ToggleSteep();
         if(!IsConcorde){
         string brakeSetting=GatedStand?SpeedBrakeSetting+" "+spoiler.ToString("P0"):steep.Selected?(spoilers?"FULL":"RETRACT"):spoiler.ToString("P0");
@@ -633,8 +625,8 @@ public sealed partial class RVJet : ModuleCommand
             if(airframe.cl400)airframe.FourSkidPose(fourCompression);
             if(CabinDimmable)airframe.SetCabinLevel(fourCabinLevel*.01f);
             if(airframe.er)airframe.ErSkidPose(erSkidExtension,erSkidCompression);
+            airframe.GearSelection=HandlePosition;
             if(GatedStand){
-                airframe.gearRequest737=retract?0:1;
                 airframe.brakeRequest737=SpeedBrakeGate;
                 if(TwinStand){
                     airframe.AutoPower789=thrust789;
@@ -722,6 +714,7 @@ public sealed partial class RVJet : ModuleCommand
         float dt = TimeWarp.fixedDeltaTime;
         if (dt <= 0) return;
         if(SlidesOut){engine=false;retract=false;gearNeutralC=false;vessel.ActionGroups.SetGroup(KSPActionGroup.Brakes,true);}
+        SyncGearGroup();
         if(WingSlides){spoilers=false;surfaceRoll=0;}
         // Measure part and tyre motion in the same physics step. Orbital
         // vessel velocity can lag the centre of this body during unpack.

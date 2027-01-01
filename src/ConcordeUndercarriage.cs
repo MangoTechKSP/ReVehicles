@@ -78,7 +78,7 @@ internal sealed partial class Jet
     void MoveGearPanelC(float travel,float dt)
     {
         float step=Application.isPlaying?dt*320:360;
-        var position=Quaternion.Euler(GearNeutralC?0:GearUpC?37:-37,0,0);
+        var position=Quaternion.Euler(GearNeutralC?0:Mathf.Lerp(37,-37,GearLeverPosition(GearUpC?0:1)),0,0);
         legHandleC.localRotation=Quaternion.RotateTowards(legHandleC.localRotation,position,step);
         bool test=Time.unscaledTime<GearLampTestC;
         bool power=ServicesC==null||ServicesC.Essential;

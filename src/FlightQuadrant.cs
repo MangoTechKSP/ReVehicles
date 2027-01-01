@@ -69,19 +69,18 @@ public sealed partial class RVJet
     {
         if(!CanUseStand||!selectorNode.moving||Input.GetMouseButton(1)||Input.GetMouseButton(2)||
             !selector.Flaps&&WingSlides){CancelPointer();return true;}
-        if(!Input.GetMouseButton(0)||Input.GetMouseButtonUp(0)){
-            bool moved=selector.Moved;
-            selector.Cancel();
-            if(moved)pointerPress.Cancel();
-            return moved;
-        }
+        bool release=Input.GetMouseButtonUp(0);
+        if(!Input.GetMouseButton(0)&&!release){CancelPointer();return true;}
         if(selector.Sample(walk.Revision,walk.Seat,p.x,p.y)){
             if(selector.Flaps)SelectFlapDetent(selector.Selected);
             else SetSpeedBrakeGate(selector.Selected);
             ClickPanel(selectorNode.Center);
         }
-        if(selector.Moved)pointerPress.Cancel();
-        return true;
+        if(!selector.Held){pointerPress.Cancel();return true;}
+        bool moved=selector.Moved;
+        if(moved)pointerPress.Cancel();
+        if(release)selector.Cancel();
+        return moved||!release;
     }
     void SwitchPitchTrim(int seat,int sign)
     {

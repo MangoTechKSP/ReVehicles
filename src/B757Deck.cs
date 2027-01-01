@@ -397,6 +397,6 @@ internal sealed partial class Jet
     {
         TwinColumnPose(columns757,Arm757,-12*pitch,-74*roll);
         if(lever757)lever757.localRotation=Quaternion.Euler(32*Mathf.Clamp01(throttle),0,0);
-        if(wheelLever757)wheelLever757.localRotation=Quaternion.Euler(Mathf.Lerp(-32,32,gear),0,0);
+        GearLeverPose(wheelLever757,32,-32,gear);
     }
 }

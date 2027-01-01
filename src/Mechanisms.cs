@@ -279,7 +279,7 @@ internal sealed partial class Jet
         // Control levers move to the command before the surfaces finish
         // their hydraulic travel. The gear lamps still follow actual travel.
         float handTime=Application.isPlaying?dt:1;
-        MoveLever737(gearLever,Mathf.Lerp(42,-42,gearRequest737<0?gear:gearRequest737),handTime,300);
+        MoveLever737(gearLever,Mathf.Lerp(42,-42,GearSelection<0?gear:GearSelection),handTime,300);
         MoveLever737(flapLever,32-68*(FlapSelector<0?JetModel.FlapPosition(flap,false):FlapSelector/8f),handTime,195);
         MoveLever737(brakeLever,brakeRequest737<0?29-68*spoiler:BrakeAngle737(brakeRequest737),handTime,235);
         float lever=original&&(originalReverseRequested||originalReverseRecovering||originalReverseExtension>.001f)?0:leverThrust;

@@ -37,6 +37,7 @@ public sealed partial class RVJet
     sealed class View
     {
         internal int Seat=0,Revision=0;
+        internal bool Active=>true;
         internal bool HoldsMovement;
         internal bool CanPoint=>Application.isFocused&&!FlightDriver.Pause&&!ReVehiclesBridge.OtherUIBusy;
     }
@@ -183,6 +184,15 @@ public sealed partial class RVJet
         Input.L=false;Input.Release=true;
         DragGrip(new Vector2(400,90));
         Check(!grip.Held&&raw.mainThrottle==0&&FlightInputHandler.state.mainThrottle==0,"cut on release");
+        Input.L=true;Input.Release=false;
+        Hold(throttle);Input.L=false;Input.Release=true;
+        DragGrip(new Vector2(400,280));
+        Check(!grip.Held&&Math.Abs(raw.mainThrottle-.5f)<1e-5,"fast throttle flick");
+        Input.L=true;Input.Release=false;
+        Hold(throttle);
+        FlightInputHandler.state.mainThrottle=raw.mainThrottle=.05f;
+        Input.L=false;Input.Release=true;DragGrip(new Vector2(400,280));
+        Check(!grip.Held&&raw.mainThrottle==.05f,"physical input beats fast flick");
         Input.L=true;Input.Release=false;
         Hold(stick);DragGrip(new Vector2(500,300));
         pointerPress.Begin(0,2,walk.Revision,382,391);

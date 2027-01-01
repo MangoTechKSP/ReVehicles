@@ -59,7 +59,7 @@ internal static class DeckStation
     internal static float Heading(Airliner type,int seat)=>seat<0?180:
         type==Airliner.Concorde?(seat==2?90:0):JetModel.Is787(type)?0:seat==0?5:-5;
     internal static float Pitch(Airliner type,int seat)=>seat<0?0:
-        type==Airliner.Concorde?(seat==2?9:7):JetModel.Is787(type)?12:13;
+        type==Airliner.Concorde?(seat==2?9:7):JetModel.Is787(type)?12:JetModel.Is737(type)?19:13;
     internal static float Field(Airliner type,int seat)=>seat<0?66:JetModel.Is787(type)?76:79;
 
     internal static Vector3 Eye(Airliner aircraft,int seat)

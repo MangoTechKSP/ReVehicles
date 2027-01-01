@@ -443,6 +443,6 @@ internal sealed partial class Jet
         }
         if(flaps333)flaps333.localRotation=Quaternion.Euler(-38*flap,0,0);
         if(brake333)brake333.localRotation=Quaternion.Euler(-41*brake,0,0);
-        if(gearLever333)gearLever333.localRotation=Quaternion.Euler(Mathf.Lerp(-39,39,gear),0,0);
+        GearLeverPose(gearLever333,39,-39,gear);
     }
 }

@@ -585,7 +585,7 @@ public static partial class Studio
         var gates=new Vector3(0,.195f,17.623f);
         int successful=0,attempts=0;
         void Move(int flap,int brake,int gear,float roll=0,float pitch=0){
-            jet.brakeRequest737=brake;jet.FlapSelector=flap;jet.gearRequest737=gear;
+            jet.brakeRequest737=brake;jet.FlapSelector=flap;jet.GearSelection=gear;
             jet.Pose(roll,pitch,0,0,0,0,1,0,w,.02f);
         }
         void Pick(Jet.Command action,int channel,int slot)
@@ -642,7 +642,7 @@ public static partial class Studio
         if(successful!=attempts)throw new Exception(type+" incomplete 737 grip coverage");
         Debug.Log($"RVTEST 737 quadrant {type} {successful}/{attempts} rays including trim and disconnect");
         Move(0,0,1);
-        jet.gearRequest737=jet.brakeRequest737=jet.FlapSelector=-1;
+        jet.GearSelection=jet.brakeRequest737=jet.FlapSelector=-1;
         jet.leverThrust=0;
     }
 
@@ -1233,10 +1233,10 @@ internal sealed partial class Jet
         var preview=JetModel.WingResponse.Parked(type);
         var box=station777;
         var gearKey=switches.Single(k=>k.action==Command.Gear);
-        gearRequest737=0;PoseDeck789(0,0,1,0,1);float high=gearKey.Center.y;
-        gearRequest737=1;PoseDeck789(0,0,0,0,1);float low=gearKey.Center.y;
+        GearSelection=0;PoseDeck789(0,0,1,0,1);float high=gearKey.Center.y;
+        GearSelection=1;PoseDeck789(0,0,0,0,1);float low=gearKey.Center.y;
         if(high-low<.128f)throw new Exception("787 gear command direction");
-        gearRequest737=-1;
+        GearSelection=-1;
         var top=LightCentre789+V(0,-.726f,-.157f)+DeckOffset;
         for(int j=0;j<11;j++){
             int mask=j==0?0:j==10?511:1<<(j-1);

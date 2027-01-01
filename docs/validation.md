@@ -1,5 +1,14 @@
 # Flight readiness
 
+## 0.1.2-alpha.14 - Landing gear controls
+
+**Verified offline.** Live KSP 1.12.5 input, third-party overlays and actual runway operation remain [pending](flight-acceptance.md). See the [illustrated guide](flight-controls.md#landing-gear).
+
+- Unity 2019.4 · `tools/Preview.ps1 -GearChecks` passed all 32 models. Each seat targeted the physical grip at five positions in Gear view. Both MAX models also repeated the test in the normal forward view. All 340 projected rays reached the gear control at 1280 × 720 with the cockpit occlusion checks and bottom bar applied. Each step toward DOWN put the centre of the grip lower. The tests use an empty adjacent seat. They check the grip centre and projection, not every point on the rim or every display size.
+- The first checks caught a keypad intercept on the 777 and a control-wheel intercept on the 767. Both seats passed after changing the viewpoint. The 757, 767, 777 and A330 now have the same UP/DOWN sense as the MAX. The MAX images show the actual Unity preview, with simulated instruments. A separate `-CabinChecks` run passed all ten tested decks, covering view changes, input handoff, movement, overlay, resize and release.
+- `InputTests` ran the production selector and action handlers against simulated KSP services. Checked click and quick release, blocked pulls with spring return, both seat directions, cancelled strokes, mouse conflicts, loss of control, stock indication, custom binding, reversal in transit, a repeated explicit direction and Concorde neutral resume. A separate throttle test covered an input with no intermediate drag frame and a competing hardware command. The full game event loop was not executed.
+- The release build had zero warnings or errors. The input, model, guidance and add-on link tests passed, as did editor model checks and clean and upgrade package tests. The 68-file install ZIP has SHA-256 `174cfb654190db5e11143f3ffa72d8eda869a73e892a3bbb86aeaf3a429e7430`.
+
 ## 0.1.2-alpha.13 - Default departures
 
 **Offline test.** All 32 aircraft passed `tools/Preview.ps1 -StageChecks` in Unity 2019.4. The first run used flaps up. The 747-8 and all three 787s exceeded our 2,450 m runway target. With the new presets the longest measured run was 2095 m. The smallest sampled clearance under any hull bounding box was 0.215 m. The harness retained the default configured mass and fuel. The aircraft began stationary with the brakes off. After five seconds, it commanded engine start and full power together. It sampled discrete pitch requests every 180 ms and required a sustained climb through gear and flap retraction for 30 seconds. Concorde used the takeoff nose configuration and dry thrust in both runs.

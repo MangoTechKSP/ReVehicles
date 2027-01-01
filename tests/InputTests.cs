@@ -20,7 +20,7 @@ namespace UnityEngine
     static class Application { internal static bool isFocused=true; }
     static class GUIUtility { internal static int keyboardControl; }
 }
-enum ControlTypes { PITCH=1,ROLL=4,THROTTLE=16,THROTTLE_CUT_MAX=32,CAMERAMODES=256, STAGING=512 }
+enum ControlTypes { PITCH=1,ROLL=4,THROTTLE=16,THROTTLE_CUT_MAX=32,CAMERAMODES=256, STAGING=512,GROUP_GEARS=1024 }
 static class InputLockManager
 {
     internal static readonly Dictionary<string,ControlTypes> Locks=new Dictionary<string,ControlTypes>();
@@ -45,7 +45,7 @@ namespace KSP.Localization
 }
 class BaseEvent { internal string guiName,name; }
 class BaseField { internal string guiName; }
-class BaseAction { internal string guiName; }
+class BaseAction { internal KSPActionGroup actionGroup=KSPActionGroup.Gear;internal string guiName; }
 static class ScreenMessages
 {
     internal static string Last;
@@ -65,7 +65,8 @@ static class GameSettings
 }
 sealed class Craft:MonoBehaviour
 {
-    internal bool packed,IsControllable=true;
+    internal bool Landed,Splashed,packed,IsControllable=true;
+    internal readonly GroupState ActionGroups=new GroupState();
     internal readonly FlightCtrlState ctrlState=new FlightCtrlState();
 }
 static class FlightGlobals { internal static Craft ActiveVessel=new Craft(); }
@@ -83,7 +84,7 @@ public sealed partial class RVJet:CommandStub
     string StairsLabel=>RVText.T(stairs?"1L stairs: selected":"1L stairs: off");
     internal readonly BaseEvent[] Events={new BaseEvent{guiName="Flight deck"},new BaseEvent{guiName="Foreign command"},new BaseEvent{name="ToggleAirstairs",guiName="1L stairs: off"}};
     internal readonly BaseField[] Fields={new BaseField{guiName="Livery"}};
-    internal readonly BaseAction[] Actions={new BaseAction{guiName="Toggle landing gear"}};
+    internal readonly ActionList Actions=new ActionList{new BaseAction{guiName="Toggle landing gear"}};
     internal bool guideChinese,guideLanguageChosen;
     internal void Refresh()=>RefreshLabels();
     internal class Provider { internal bool Conflict; }
@@ -107,6 +108,7 @@ static class InputTests
     }
     static void Main()
     {
+        new RVJet().CheckGearInput();
         new RVJet().CheckPilotInput();
         var jet=new RVJet();
         var key=new RVCameraKey{Owner=jet};

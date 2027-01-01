@@ -79,7 +79,7 @@ public sealed partial class RVJet
                 !InputLockManager.IsLocked(ControlTypes.THROTTLE|ControlTypes.THROTTLE_CUT_MAX)&&
                 !GameSettings.THROTTLE_CUTOFF.GetKey(false)&&!GameSettings.THROTTLE_FULL.GetKey(false)&&
                 !GameSettings.THROTTLE_UP.GetKey(false)&&!GameSettings.THROTTLE_DOWN.GetKey(false);
-    void CancelPointer(){selector.Cancel();grip.Cancel();pointerPress.Cancel();}
+    void CancelPointer(){gearHand.Cancel();selector.Cancel();grip.Cancel();pointerPress.Cancel();}
     void PauseFlightControls()
     {
         CancelPointer();
@@ -102,8 +102,12 @@ public sealed partial class RVJet
     {
         // Yield before sampling, including a release coincident with a cut,
         // full power command or a change to the physical throttle axis.
-        if(!Input.GetMouseButton(0)||Input.GetMouseButtonUp(0)||Input.GetMouseButton(1)||Input.GetMouseButton(2)||
-           !CanDrag(grip.Kind,grip.Seat)||grip.Kind==AircraftInput.Grip.Throttle&&grip.Moved&&
+        // If a fast throttle drag has no intermediate frame, sample the
+        // release position once. A held drag retains its last power setting.
+        bool release=Input.GetMouseButtonUp(0);
+        bool quick=release&&!grip.Moved&&grip.Kind==AircraftInput.Grip.Throttle;
+        if((!quick&&(!Input.GetMouseButton(0)||release))||Input.GetMouseButton(1)||Input.GetMouseButton(2)||
+           !CanDrag(grip.Kind,grip.Seat)||grip.Kind==AircraftInput.Grip.Throttle&&(grip.Moved||quick)&&
            System.Math.Abs(FlightInputHandler.state.mainThrottle-grip.Lever)>.0001f){grip.Cancel();return;}
         if(grip.Sample(walk.Seat,walk.Revision,p.x,p.y)&&grip.Kind==AircraftInput.Grip.Throttle){
             // The stock handler seeds its next tick from this normalized
@@ -111,5 +115,6 @@ public sealed partial class RVJet
             FlightInputHandler.state.mainThrottle=grip.Lever;
             vessel.ctrlState.mainThrottle=grip.Lever;
         }
+        if(release)grip.Cancel();
     }
 }

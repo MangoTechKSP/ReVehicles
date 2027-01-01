@@ -441,7 +441,7 @@ internal sealed partial class Jet
         busThrust.localRotation=Quaternion.Euler(Mathf.Lerp(-32,36,throttle),0,0);
         busSpeedBrake.localRotation=Quaternion.Euler(Mathf.Lerp(36,-36,brake),0,0);
         busFlaps.localRotation=Quaternion.Euler(Mathf.Lerp(36,-36,flaps),0,0);
-        busGear.localRotation=Quaternion.Euler(Mathf.Lerp(39,-39,gear),0,0);
+        GearLeverPose(busGear,39,-39,gear);
         busMasters.localRotation=Quaternion.Euler(enginesOn?22:-22,0,0);
         busParking.localRotation=Quaternion.Euler(0,parked?90:0,0);
     }

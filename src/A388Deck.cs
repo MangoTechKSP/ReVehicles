@@ -131,7 +131,7 @@ internal sealed partial class Jet
             throttles388[i].localRotation=Quaternion.Euler(31*leverThrust-(Airbus380.Reverses(i)?25*Reverse388:0),0,0);
         for(int i=0;i<4;i++)if(masters388[i])
             masters388[i].localRotation=Quaternion.Euler(enginesOn&&(jumboCutoff&(1<<i))==0?29:-29,0,0);
-        if(gearLever388)gearLever388.localRotation=Quaternion.Euler(Mathf.Lerp(34,-34,gear),0,0);
+        GearLeverPose(gearLever388,34,-34,gear);
         if(flaps388)flaps388.localRotation=Quaternion.Euler(Mathf.Lerp(62,-23,flap),0,0);
         if(spoiler388)spoiler388.localRotation=Quaternion.Euler(Mathf.Lerp(62,-23,spoiler),0,0);
     }
