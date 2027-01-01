@@ -1,5 +1,52 @@
 # Flight readiness
 
+## 0.1.2-alpha.12 - Takeoff, guidance and landing
+
+**Offline verification only.** Unity 2019.4 ran independent scripted tests in a flat local frame. No KSP 1.12.5 gameplay was performed. Runway seams and slopes, floating origin changes, KSP vessel startup and resource routing, crash logic, live pilot input and third-party forces still require the [in-game checklist](flight-acceptance.md).
+
+- `tools/Preview.ps1 -HullChecks` passed 32 default-fuel departures. Removed temporary gear bounds after checking height and attached the runtime collision shapes to the rigidbody. Used the shared strut and aircraft forces, engine spool and thrust calculations, a scripted throttle and pitch input, and constant takeoff mass. Started from rest, applied half power against brakes, released brakes, accelerated at full power, rotated, retracted gear and flaps and continued climbing for 30 seconds. The smallest sampled vertical clearance below any hull bounding box was 0.228 m. The earlier unrestricted input had reached the runway on several models. The new input schedule reduces upward elevator demand near the ground pitch envelope. It does not guarantee tail clearance under all inputs or loads.
+- `-RunwayChecks` passed the 96 additional stationary cases with the revised suspension. These used a lighter test body with simulated inertia resets and covered empty weight with initial sinking, raised placement and a longer timestep. The largest recorded displacement along the runway was 0.034 m.
+- `-FlightChecks` passed 64 independent 145-second guided climbs and turns at 20 and 40 ms with fuel burn and a brief lateral airflow disturbance. The maximum errors observed over the final 10 seconds were 1.65 m in altitude, 0.01 m/s in speed and 0.55 degrees in heading.
+- `-LandingChecks` passed 64 touchdowns and stops. Initial descent speeds were 1.30 and 2.25 m/s at 36% and 19% of configured fuel respectively. Braking starts 2.5 seconds after main contact. The largest combined strut force was 2.63 times aircraft weight. Landing trials use wheel rays and a prescribed approach attitude without attached hulls. They exclude structural damage and reverse thrust. Concorde nose compression can still exceed the modeled visual stroke in this test.
+- Release build against KSP assemblies, input, aircraft model, guidance and integration suites passed. Editor checks covered 32 root parts and 64 cargo nodes. The package checks covered clean and upgrade installations. The install ZIP has 68 files inside a single GameData/ReVehicles tree. SHA-256 `9d5f82e19e34941e852d5625b3f978ec1524bcaa376953fc57a2144a475ac58e`.
+
+Distance and forward speed are sampled when the body has risen one metre with all wheels clear and climb above 1 m/s. Height is relative to the initial placement 30 seconds later. Landing distance includes the short approach from the initial test position. Numbers are simulated measurements for regression testing and should not be used for flight planning.
+
+| Aircraft ID | Distance (m) | Speed (m/s) | Height (m) | Min gap (m) | Peak wheel load (× weight) | Longest stop (m) |
+|---|---:|---:|---:|---:|---:|---:|
+| B732 | 1771 | 92.7 | 367.4 | 0.545 | 2.40 | 606.7 |
+| B733 | 1362 | 93.1 | 477.5 | 0.495 | 2.30 | 627.2 |
+| B734 | 1348 | 95.9 | 519.2 | 0.495 | 2.25 | 650.6 |
+| B735 | 1493 | 93.4 | 444.5 | 0.486 | 2.31 | 627.3 |
+| B736 | 1329 | 88.0 | 424.8 | 0.532 | 2.57 | 546.6 |
+| B737 | 1252 | 89.0 | 459.6 | 0.549 | 2.50 | 558.7 |
+| Max8 | 1446 | 95.0 | 473.7 | 0.399 | 2.34 | 653.6 |
+| B738 | 1271 | 90.6 | 468.2 | 0.365 | 2.39 | 595.7 |
+| Max9 | 1630 | 99.7 | 488.5 | 0.296 | 2.28 | 693.8 |
+| B739 | 1477 | 96.5 | 494.7 | 0.574 | 2.39 | 629.3 |
+| B744 | 1560 | 92.3 | 376.2 | 0.852 | 1.63 | 627.2 |
+| B748 | 1633 | 93.9 | 350.3 | 0.627 | 1.63 | 706.4 |
+| B752 | 1161 | 86.0 | 455.0 | 0.847 | 2.59 | 574.8 |
+| B753 | 1085 | 87.1 | 486.3 | 0.939 | 2.59 | 608.0 |
+| B762 | 1221 | 86.2 | 422.6 | 0.879 | 2.62 | 557.6 |
+| B763 | 1270 | 86.6 | 392.8 | 0.872 | 2.63 | 595.6 |
+| B772 | 1539 | 90.9 | 396.3 | 0.776 | 1.99 | 608.4 |
+| B77W | 1374 | 92.8 | 444.4 | 0.692 | 2.00 | 675.9 |
+| B78X | 1635 | 90.1 | 356.3 | 0.272 | 1.67 | 633.7 |
+| B788 | 1642 | 89.5 | 371.2 | 0.715 | 2.57 | 592.1 |
+| B789 | 1624 | 89.9 | 368.2 | 0.350 | 2.61 | 620.0 |
+| A318 | 1229 | 85.4 | 441.3 | 0.631 | 2.55 | 587.6 |
+| A319 | 1245 | 85.6 | 434.4 | 0.631 | 2.53 | 594.2 |
+| A319Neo | 1248 | 85.8 | 434.1 | 0.510 | 2.44 | 616.4 |
+| A320Ceo | 1111 | 86.3 | 496.4 | 0.620 | 2.46 | 610.0 |
+| A320Neo | 1250 | 86.8 | 421.5 | 0.540 | 2.35 | 686.4 |
+| A321Ceo | 1081 | 86.9 | 501.8 | 0.583 | 2.34 | 681.2 |
+| A321Acf | 1131 | 88.3 | 480.7 | 0.427 | 2.29 | 719.8 |
+| A321Xlr | 1380 | 89.7 | 369.7 | 0.228 | 2.33 | 781.6 |
+| A333 | 1441 | 86.4 | 362.5 | 0.566 | 1.98 | 650.9 |
+| A388 | 1811 | 89.2 | 318.6 | 1.258 | 1.50 | 610.2 |
+| Concorde | 2076 | 108.4 | 512.3 | 0.868 | 1.41 | 818.2 |
+
 ## 0.1.2-alpha.11 - Ground stability and rotation
 
 **Unity 2019.4 offline tests. Actual KSP 1.12.5 flights remain pending.** Run `tools/Preview.ps1 -RunwayChecks` to repeat the isolated PhysX tests. No real flight data is implied.

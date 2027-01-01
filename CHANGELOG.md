@@ -1,5 +1,11 @@
 # Change log
 
+## 0.1.2-alpha.12 - Takeoff and landing
+
+- Reduce initial landing loads on short aircraft by phasing in hydraulic damping as each tyre compresses. Add end-of-travel resistance on Concorde. Retain parking friction and reduce braking force at speed.
+- Ease aft elevator demand as the aircraft approaches its ground pitch envelope or rotation rate rises. Restore normal response progressively after liftoff. The control law uses aerodynamic moments and leaves the rigidbody free.
+- Share collision hulls, aerodynamic forces and pitch moments between the plugin and the offline physics tests. Exercise actual aircraft mass and fuel settings, spool and thrust curves, 787-10 bogie movement, takeoff and retraction, climbing turns, touchdown and stopping. See [validation](docs/validation.md) for coverage and limitations.
+
 ## 0.1.2-alpha.11 - Runway stability and cold start
 
 - Hold placement supports through unpack until the body is ready. Use current rigidbody motion with floating-frame correction. Check inertia along the actual model axes. Limit strut rebound and wheel impulses using aircraft mass and the physics step. Allow nose-wheel loading under braking and apply holding friction at low speed.

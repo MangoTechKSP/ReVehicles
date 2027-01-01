@@ -132,9 +132,9 @@ internal static class GuidanceTests
             float pitchInertia=mass*80*(scale*scale);
             if(jumbo){
                 float length=(eight?Intercontinental.Length:JumboModel.Length)/42.12f;
-                s.PitchRate-=dt*Deg*axial*JumboModel.PitchMoment(surfacePitch,s.Alpha,-s.PitchRate/Deg,rate)/
-                    (mass*80*length*length);
-            }else s.PitchRate -= dt*Deg*axial*JetModel.PitchMoment(surfacePitch,s.Alpha,-s.PitchRate/Deg,rate)/pitchInertia;
+                pitchInertia=mass*80*length*length;
+            }
+            s.PitchRate-=dt*Deg*axial*JetModel.PitchMoment(s.Type,surfacePitch,s.Alpha,-s.PitchRate/Deg,rate,axial,mass)/pitchInertia;
             s.Bank += s.RollRate*dt;
             s.Pitch += s.PitchRate*dt;
             s.Heading = RVGuidance.Wrap(s.Heading+dt*Deg*lift*(float)Math.Sin(s.Bank/Deg)/(mass*horizontalAir));

@@ -168,6 +168,19 @@ internal static class JetModel
         -.95f * roll - rate * 16 * omegaForward;
     internal static float PitchMoment(float pitch, float alpha, float omegaRight, float rate) =>
         -.56f * pitch + .95f * alpha - rate * 8 * omegaRight;
+    internal static float PitchMoment(Airliner type,float pitch,float alpha,float omega,float rate,float load,float mass)
+    {
+        // Keep the director's trimmed ratio. Size the low-speed elevator
+        // moment against the CG to main gear arm, then taper it with qS/W.
+        float arm=Center(type)-MainStation(type);
+        float ratio=load/Math.Max(1,mass*9.81f);
+        float low=Math.Max(1.32f,Math.Min(4.20f,arm*1.36f));
+        if(type==Airliner.Concorde)low=1.48f;
+        float t=Math.Max(0,Math.Min(1,(ratio-.82f)/1.28f));
+        float gain=low/.56f+((IsJumbo(type)?3.05f:1)-low/.56f)*t*t*(3-2*t);
+        float damping=Math.Max(8,gain*15f);
+        return gain*(-.56f*pitch+.95f*alpha)-damping*omega*rate;
+    }
     internal static float YawMoment(float yaw, float beta, float omegaUp, float rate) =>
         .65f * yaw + 1.2f * beta - rate * 12 * omegaUp;
 

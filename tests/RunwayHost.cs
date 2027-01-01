@@ -7,7 +7,7 @@ using UnityEngine;
 
 // Isolated, manually stepped Unity 2019 PhysX scene. All distances and
 // velocities are in a local runway frame. No game process is involved.
-public static class RunwayHost
+public static partial class RunwayHost
 {
     static void Require(bool ok,string why){if(!ok)throw new Exception(why);}
     internal static float Height(Airliner t)
@@ -22,44 +22,48 @@ public static class RunwayHost
         if(JetModel.Is757(t))return -Boeing757.Ground;
         return JetModel.IsAirbus(t)?3.80f:3.20f;
     }
-    public static void Run()
+    public static void Run()=>Run(false);
+    public static void Hulls()=>Run(true);
+    static void Run(bool hulls)
     {
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
         bool was=Physics.autoSimulation;
         Physics.autoSimulation=false;
         var pad=new GameObject("Static runway").AddComponent<BoxCollider>();
+        pad.gameObject.layer=15;
         pad.size=new Vector3(300,1,10000);
         pad.transform.position=new Vector3(0,-.5f,4000);
         int bad=0;
         try{
             Physics.SyncTransforms();
-            string path=Path.GetFullPath(Path.Combine(Application.dataPath,"../../../GameData/ReVehicles/Parts"));
-            var fleet=new HashSet<Airliner>();
-            foreach(var cfg in Directory.GetFiles(path,"*.cfg")){
-                string source=File.ReadAllText(cfg);
-                string Get(string key)=>Regex.Match(source,@"(?m)^\s*"+key+@"\s*=\s*([^\s]+)").Groups[1].Value;
-                float Number(string key)=>float.Parse(Get(key),CultureInfo.InvariantCulture);
-                var type=JetModel.Resolve(Get("variant"),Get("airbus")=="true",Get("max8")=="true",Get("acf")=="true");
-                Require(fleet.Add(type),"Duplicate aircraft "+type);
-                float mass=Number("mass"),fuel=Number("amount")*.005f;
+            int trials=0;
+            FleetAction((type,mass,fuel)=>{
                 try{
-                    Test(type,mass+fuel,.020f,0,true);
+                    Test(type,mass+fuel,.020f,0,true,hulls);
+                    if(hulls){trials++;return;}
                     Test(type,mass,.020f,-.18f,false);
                     Test(type,mass+fuel,.040f,.22f,false);
                     Test(type,mass+fuel,.080f,-.08f,false);
+                    trials++;
                 }catch(Exception e){Debug.Log("RUNWAY FAIL "+type+" "+e.Message);bad++;}
-            }
-            Require(fleet.Count==32,"Fleet coverage "+fleet.Count);
+            });
             Require(bad==0,"Runway failures "+bad);
-            Debug.Log("RVTEST runway 32 departures and 96 additional stability cases");
+            Require(trials>0,"empty runway suite");
+            if(hulls)Debug.Log("RVTEST full hulls "+trials+" departures");
+            else Debug.Log("RVTEST runway "+trials+" departures and "+(3*trials)+" additional stability cases");
         }finally{
             UnityEngine.Object.DestroyImmediate(pad.gameObject);
             Physics.autoSimulation=was;
         }
     }
-    static void Test(Airliner type,float mass,float dt,float offset,bool depart)
+    static void Test(Airliner type,float mass,float dt,float offset,bool depart,bool hulls=false)
     {
         var frame=new GameObject("Body").AddComponent<Rigidbody>();
+        Jet visual=null;
+        Collider[] colliders=null;
         float height=Height(type);
+        float clearance=1000;
+        string closest="";
         try{
             frame.useGravity=false;
             frame.angularDrag=frame.drag=0;
@@ -71,7 +75,24 @@ public static class RunwayHost
             model.SetParent(frame.transform,false);
             model.localRotation=Quaternion.Euler(-90,0,0);
             model.localPosition=Vector3.down*JetModel.Center(type);
+            if(hulls){
+                visual=new Jet(null,type);
+                AircraftHulls.Install(visual,type,true);
+                var bounds=visual.root.Find("Gear placement bounds");
+                Require(bounds!=null,"missing gear envelope");
+                float bottom=100;
+                Physics.SyncTransforms();
+                foreach(var c in bounds.GetComponentsInChildren<Collider>())bottom=Mathf.Min(bottom,c.bounds.min.y);
+                Require(Mathf.Abs(bottom+height)<.01f,"placement "+bottom+" design "+height);
+                bounds.gameObject.SetActive(false);
+                colliders=visual.root.GetComponentsInChildren<Collider>();
+                Require(colliders.Length>=3,"no hull");
+                // Run all attached collision shapes, without dragging the
+                // renderer hierarchy through thousands of simulation ticks.
+                foreach(var c in colliders)c.transform.SetParent(model,false);
+            }
             Physics.SyncTransforms();
+            if(hulls)frame.ResetInertiaTensor();
             Require(!RunwayDynamics.Ready(1,mass,false,false)&&!RunwayDynamics.Ready(mass,mass,true,false)&&
                 !RunwayDynamics.Ready(mass,mass,false,true)&&RunwayDynamics.Ready(mass,mass,false,false),"mass gate");
             Require(Vector3.Dot(model.forward,Vector3.forward)>.999f&&Vector3.Dot(model.up,Vector3.up)>.999f,"initial axes");
@@ -82,31 +103,43 @@ public static class RunwayHost
             Require(Mathf.Abs(fraction-1)<.001f,"axle shares "+fraction);
             float cruise=type==Airliner.Concorde?101:JetModel.IsJumbo(type)||JetModel.Is787(type)||JetModel.Is777(type)||type==Airliner.A388?86:81;
             float climb=0,angle=0,peak=0,staticSpeed=0,travel=0,strokeMax=0;
-            float throttle=0,spool=0,control=0,thrust=0;
-            bool lifted=false;
-            float flap=type==Airliner.Concorde?0:.36f;
-            for(int step=0;step<(depart?70:13)/dt;step++){
+            float throttle=0,control=0,thrust=0,gear=1;
+            var power=new Powerplant();
+            float groundDistance=0,speedOff=0,liftTime=0,peakPitch=0;
+            float release=18f;
+            bool bigTwin=JetModel.Is777(type)||JetModel.Is757(type)||JetModel.Is767(type);
+            bool lifted=false,contact=false;
+            float tilt=0;
+            float flap=type==Airliner.Concorde?0:type==Airliner.A333?Airbus333.FlapTarget(2,false):
+                type==Airliner.A388?Airbus380.FlapTarget(2,false):JetModel.Is787(type)?Boeing789.Target(4):
+                JetModel.IsJumbo(type)||bigTwin?JumboModel.FlapTarget(3):JetModel.IsAirbus(type)?.50f:JetModel.FlapTarget(3);
+            for(int step=0;step<(depart?111:22)/dt;step++){
                 float clock=step*dt;
                 var body=frame.transform;
                 // Challenge the callback with an undersized, rotated inertia
                 // during unpack and again on the engine activation frame.
-                if(step==0||step==Mathf.RoundToInt(5/dt)){
+                if(!hulls&&(step==0||step==Mathf.RoundToInt(5/dt))){
                     frame.inertiaTensor=Vector3.one*mass;
                     frame.inertiaTensorRotation=Quaternion.Euler(50,31,12);
                     Require(RunwayDynamics.EnsureInertia(frame,model,type),"inertia recovery");
                 }
                 RunwayDynamics.EnsureInertia(frame,model,type);
-                bool brake=clock<9||!depart;
+                bool brake=clock<release||!depart;
                 var v=frame.velocity;
                 var f=model.forward;
                 float forward=Vector3.Dot(v,f);
                 float speed=v.magnitude;
-                rig.Layout(type,speed,0,true,0,false);
+                bool locked=false;
+                if(type==Airliner.B78X){
+                    locked=Boeing78X.RotationLock(contact,!lifted,true,brake,forward,throttle);
+                    tilt=Boeing78X.AdvanceTilt(tilt,!lifted,contact,locked,JetModel.PitchDegrees(f.y),dt);
+                }
+                rig.Layout(type,speed,0,true,tilt,locked);
                 int wheels=0;
-                for(int i=0;i<rig.Count;i++){
+                if(gear>.99f)for(int i=0;i<rig.Count;i++){
                     var p=rig.points[i];
                     var from=model.TransformPoint(p.x,p.baseline,p.z);
-                    if(!Physics.Raycast(from,-model.up,out RaycastHit hit,p.length,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                    if(!Physics.Raycast(from,-model.up,out RaycastHit hit,p.length,1<<15,QueryTriggerInteraction.Ignore))continue;
                     float stroke=p.length-hit.distance;
                     strokeMax=Mathf.Max(strokeMax,stroke);
                     var local=frame.GetPointVelocity(hit.point);
@@ -118,38 +151,69 @@ public static class RunwayHost
                         rig.Holding(thrust*Vector3.Dot(f,ahead),0,Vector3.Dot(local,ahead))*p.share);
                     frame.AddForceAtPosition(load*hit.normal+tyre,hit.point);
                 }
-                // Idle at stage, hold half throttle against the brakes, then release.
-                throttle=clock<5?0:clock<9?.5f:depart?1:0;
-                spool=Mathf.MoveTowards(spool,clock<5?0:.18f+.82f*throttle,dt/6);
-                thrust=JetModel.TakeoffThrust(type)*spool*spool;
+                contact=wheels>0;
+                // Use idle through the starter interval, then test a powered brake hold.
+                throttle=clock<16?0:clock<release?.5f:depart?1:0;
+                thrust=power.Step(type,1.225f,speed/340,throttle,dt,clock>=5,false);
+                if(lifted){
+                    bool twin=bigTwin||JetModel.Is787(type)||type==Airliner.A333;
+                    gear=JetModel.Approach(gear,0,dt,type==Airliner.A388?16.8f:type==Airliner.Concorde?12.6f:JetModel.IsJumbo(type)?14:twin?11:8);
+                    if(clock>liftTime+6)flap=JetModel.Approach(flap,0,dt,JetModel.IsJumbo(type)?36:twin?30:24);
+                }
                 float pitchAngle=Mathf.Asin(Mathf.Clamp(f.y,-1,1))*Mathf.Rad2Deg;
-                float request=forward>cruise?Mathf.Clamp(((type==Airliner.Concorde?13:10)-pitchAngle)*.19f+.19f,-1,1):0;
+                float targetPitch=type==Airliner.Concorde?13:10;
+                float request=forward>cruise?Mathf.Clamp((targetPitch-pitchAngle)*.19f+.19f,-1,1):0;
+                peakPitch=Mathf.Max(peakPitch,pitchAngle);
                 control=Mathf.MoveTowards(control,request,dt/.21f);
                 float alpha=Mathf.Atan2(-Vector3.Dot(v,model.up),Mathf.Max(.1f,forward));
-                rig.Loads(type,alpha,flap,flap,0,0,1,speed/340,5,out var cl,out var drag);
+                rig.Loads(type,alpha,flap,JetModel.HighLift(type,flap,0),0,0,gear,speed/340,5,out var cl,out var drag);
                 float q=JetModel.DynamicLoad(1.225f,Mathf.Max(0,forward),type);
-                float rate=10/Mathf.Max(30,speed);
-                float m=RunwayDynamics.Pitch(type,control,alpha,Vector3.Dot(frame.angularVelocity,model.right),rate,q,mass);
-                frame.AddTorque(model.right*(q*m));
-                frame.AddForce(f*thrust+Vector3.Cross(v,model.right).normalized*(q*cl)-v.normalized*(q*drag)+Vector3.down*(9.81f*mass));
+                float beta=Mathf.Asin(Mathf.Clamp(Vector3.Dot(v,model.right)/Mathf.Max(.1f,speed),-1,1));
+                float qS=JetModel.DynamicLoad(1.225f,speed,type);
+                float elevator=rig.Rotation(type,control,contact,forward,pitchAngle,
+                    -Vector3.Dot(frame.angularVelocity,model.right)*Mathf.Rad2Deg,dt);
+                AircraftForces.Apply(type,frame,model,v,thrust,q*cl,drag,qS,q,alpha,beta,elevator,0,0,0,0);
+                frame.AddForce(Vector3.down*(9.81f*mass));
                 Physics.Simulate(dt);
                 frame.transform.SetPositionAndRotation(frame.position,frame.rotation);
-                if(clock<9||!depart){
+                if(hulls&&body.position.y<height+4&&
+                    (step==0||speed>40||Mathf.Abs(frame.velocity.y)>.05f)){
+                    foreach(var c in colliders){
+                        float gap=c.bounds.min.y;
+                        if(gap<clearance){clearance=gap;closest=c.name;}
+                    }
+                }
+                if(clock<release||!depart){
                     angle=Mathf.Max(angle,Mathf.Abs(pitchAngle),Mathf.Abs(model.right.y)*57.3f);
                     peak=Mathf.Max(peak,body.position.y-height-Mathf.Max(0,offset));
                     if(clock>4)staticSpeed=Mathf.Max(staticSpeed,Mathf.Abs(frame.velocity.y));
                     travel=Mathf.Max(travel,Mathf.Abs(body.position.z));
                     Require(Mathf.Abs(body.position.y-height)<.68f&&angle<5,"unstable t="+clock+" dt="+dt+" y="+body.position.y+" attitude="+angle);
                 }
-                if(clock>9&&depart&&wheels==0&&body.position.y>height+1){
+                if(!lifted&&clock>release&&depart&&wheels==0&&body.position.y>height+1){
                     climb=frame.velocity.y;
-                    if(climb>1){lifted=true;break;}
+                    if(climb>1){
+                        lifted=true;groundDistance=frame.position.z;speedOff=forward;liftTime=clock;
+                    }
                 }
-                if(forward>145||body.position.z>3700)break;
+                if(lifted){
+                    Require(frame.position.y>height&&wheels==0,"runway recontact");
+                    if(clock-liftTime>=30)break;
+                }else if(forward>145||body.position.z>3000)break;
             }
-            Debug.Log($"RVTEST roll {type} dt {dt} offset {offset} static {staticSpeed:F4} m/s pitch {angle:F2} travel {travel:F3} rise {peak:F3} stroke {strokeMax:F3} runway {frame.position.z:F0} speed {frame.velocity.z:F1} climb {climb:F2}");
+            Debug.Log($"RVTEST roll {type} dt {dt} offset {offset} static {staticSpeed:F4} m/s pitch {angle:F2} travel {travel:F3} rise {peak:F3} stroke {strokeMax:F3} runway {groundDistance:F0} speed {speedOff:F1} climb {climb:F2} peak pitch {peakPitch:F2} height {frame.position.y-height:F1} end speed {frame.velocity.z:F1}");
+            if(hulls){
+                Debug.Log($"RVTEST hull {type} shapes {colliders.Length} lowest AABB {clearance:F3} {closest}");
+                Require(clearance>.025f,"runway contact "+clearance+" "+closest);
+            }
             Require(staticSpeed<.35f&&peak<.26f&&angle<3,"rebound "+staticSpeed+" dt="+dt);
-            Require(!depart||lifted,"no rotation");
-        }finally{UnityEngine.Object.DestroyImmediate(frame.gameObject);}
+            Require(travel<.15f,"parking drift "+travel);
+            Require(!depart||lifted,"no rotation before "+frame.position.z+" at "+frame.velocity.z);
+            if(depart)Require(gear==0&&flap<.01f&&frame.position.y-height>100&&frame.velocity.y>2,
+                "climb lost "+frame.position.y+" vs "+frame.velocity.y+" flap "+flap);
+        }finally{
+            UnityEngine.Object.DestroyImmediate(frame.gameObject);
+            visual?.Release();
+        }
     }
 }

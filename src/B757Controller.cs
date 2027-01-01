@@ -93,7 +93,7 @@ public sealed partial class RVJet
             bool available=engine&&(EffectiveCutoff757&(1<<i))==0;
             float rpm=JumboModel.Spool(i+1,i==0?spool757L:spool757R,available,throttle,dt);
             if(i==0)n1Left=rpm;else n1Right=rpm;
-            force757[i]=available?(Is333?Airbus333.Thrust(rpm,rho,mach757):Is78X?Boeing78X.Thrust(rpm,rho,mach757):Is788?Boeing788.Thrust(rpm,rho,mach757):Is787?Boeing789.Thrust(rpm,rho,mach757):Is772?Boeing772.Thrust(rpm,rho,mach757):Is777?Boeing777.Thrust(rpm,rho,mach757):Is767?Boeing767.Thrust(rpm,rho,mach757,Is762):Boeing757.Thrust(rpm,rho,mach757,Is757Long)):0;
+            force757[i]=available?AircraftForces.Twin(aircraft,rpm,rho,mach757):0;
             if(Is777)force757[i]*=1-services777.BleedCost(i);
             demand757[i]=Is333?Airbus333.Fuel(force757[i],mach757,dt):Is787?Boeing789.Fuel(force757[i],mach757,dt):Is772?Boeing772.Fuel(force757[i],mach757,dt):Is777?Boeing777.Fuel(force757[i],mach757,dt):Is767?Boeing767.Fuel(force757[i],mach757,dt):Boeing757.Fuel(force757[i],mach757,dt);
             total+=demand757[i];

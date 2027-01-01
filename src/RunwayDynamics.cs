@@ -17,6 +17,27 @@ internal sealed class RunwayDynamics
         (thrust+slopeForce)/MainShare*Mathf.Clamp01(1.5f-Mathf.Abs(speed)):0;
 
     Airliner aircraft;
+    float rotationBlend;
+    // A keyboard can ask for full aft stick in one physics tick. While
+    // supported, progressively unload the elevator near the aft envelope
+    // and damp an excessive rotation rate. Never set attitude or velocity.
+    // Release after liftoff, including brief losses of contact over seams.
+    internal float Rotation(Airliner type,float elevator,bool wheels,float forward,float pitch,float rate,float dt)
+    {
+        rotationBlend=wheels&&forward>30?1:Mathf.MoveTowards(rotationBlend,0,dt/1.65f);
+        if(rotationBlend<=0||elevator<=0)return elevator;
+        // Conservative ground pitch references for the modeled colliders.
+        // They are independent of the airborne stall AoA limit.
+        float stop=type==Airliner.Concorde?11.3f:type==Airliner.A388?8.2f:
+            type==Airliner.Max9||type==Airliner.B739||type==Airliner.B78X?5.2f:
+            JetModel.Is787(type)||JetModel.Is777(type)||JetModel.IsJumbo(type)||type==Airliner.A333?5.6f:
+            JetModel.Is737(type)?5.8f:(type==Airliner.A321Ceo||type==Airliner.A321Xlr||type==Airliner.A321Acf)?6.5f:7.5f;
+        float advance=Mathf.Max(0,rate)*.27f;
+        float fraction=Mathf.SmoothStep(1,0,(pitch+advance-stop+1.8f)/1.8f);
+        float command=Mathf.Max(0,elevator*fraction-.26f*Mathf.Max(0,rate-2.25f));
+        return Mathf.Lerp(elevator,command,rotationBlend);
+    }
+
     bool Is388=>aircraft==Airliner.A388;
     bool IsConcorde=>aircraft==Airliner.Concorde;
     bool IsJumbo=>JetModel.IsJumbo(aircraft);
@@ -171,7 +192,18 @@ internal sealed class RunwayDynamics
         float limit=mass*(9.81f+Mathf.Clamp((1.24f-vertical)/.067f,0,23));
         limit+=mass*Mathf.Clamp01((speed-3f)*.2f)*21;
         float structural=JetModel.NormalForce(1,stroke,-sink,type);
-        if(vertical<0)normal=Mathf.Max(normal,structural);
+        if(vertical<0){
+            // Tyre deflection precedes full hydraulic resistance. Feed the
+            // damper in over the first 15 cm, leaving static support intact.
+            float onset=Mathf.SmoothStep(.58f,1f,stroke/.15f);
+            normal=spring+onset*(Mathf.Max(normal,structural)-spring);
+        }
+        // The long Concorde leg has only 235 mm left above its design
+        // stance. Engage the end buffer progressively before it bottoms.
+        if(type==Airliner.Concorde&&stroke>.405f){
+            float end=(stroke-.405f)/.07f;
+            normal+=mass*(16*end*end+9*end*sink);
+        }
         return share*Mathf.Min(normal,Mathf.Min(limit,JetModel.NormalForce(1,stroke,-50f,type)));
     }
     internal static Vector3 Tyre(Vector3 local,Vector3 ahead,Vector3 surface,float normal,bool brake,float loadMass,float dt,float hold)
@@ -179,8 +211,9 @@ internal sealed class RunwayDynamics
         var side=Vector3.Cross(ahead,surface);
         float lateral=Vector3.Dot(local,side),rolling=Vector3.Dot(local,ahead);
         float budget=loadMass*.50f/Mathf.Max(.001f,dt);
+        float grip=brake?Mathf.Lerp(.65f,.42f,Mathf.Clamp01((Mathf.Abs(rolling)-1.5f)/8.5f)):.012f;
         var force=-side*(lateral*Mathf.Min(.68f*normal,budget))-
-            ahead*(Mathf.Clamp(rolling,-1,1)*Mathf.Min(normal*(brake?.65f:.012f),budget));
+            ahead*(Mathf.Clamp(rolling,-1,1)*Mathf.Min(normal*grip,budget));
         if(brake)force-=ahead*hold;
         return Vector3.ClampMagnitude(force,normal*(brake?.74f:.78f));
     }
@@ -192,18 +225,5 @@ internal sealed class RunwayDynamics
         drag = Is388?Airbus380.Drag(cl,flap,symmetric,gear,alpha,mach):IsConcorde?ConcordeSystems.Drag(cl,alpha,mach,gear,noseDegreesC):IsJumbo?JumboModel.Drag(cl,flap,symmetric,gear,alpha,mach,IsIntercontinental):
             Is333?Airbus333.Drag(cl,flap,symmetric,gear,alpha,mach):Is78X?Boeing78X.Drag(cl,flap,symmetric,gear,alpha,mach):Is788?Boeing788.Drag(cl,flap,symmetric,gear,alpha,mach):Is787?Boeing789.Drag(cl,flap,symmetric,gear,alpha,mach):Is777?Boeing777.Drag(cl,flap,symmetric,gear,alpha,mach,aircraft==Airliner.B772):Is767?Boeing767.Drag(cl,flap,symmetric,gear,alpha,mach,aircraft==Airliner.B762):
             IsTwinBoeing?Boeing757.Drag(cl,flap,symmetric,gear,alpha,mach,aircraft==Airliner.B753):JetModel.Drag(cl, highLift, symmetric, gear, alpha,aircraft);
-    }
-    internal static float Pitch(Airliner type,float pitch,float alpha,float omega,float rate,float load,float mass)
-    {
-        // Keep the director's trimmed ratio. Size the low-speed elevator
-        // moment against the CG to main gear arm, then taper it with qS/W.
-        float arm=JetModel.Center(type)-JetModel.MainStation(type);
-        float ratio=load/Mathf.Max(1,mass*9.81f);
-        float low=Mathf.Clamp(arm*1.36f,1.32f,4.2f);
-        if(type==Airliner.Concorde)low=1.48f;
-        float gain=Mathf.Lerp(low/.56f,JetModel.IsJumbo(type)?3.05f:1f,
-            Mathf.SmoothStep(0,1,Mathf.InverseLerp(.82f,2.1f,ratio)));
-        float damping=Mathf.Max(8,gain*15f);
-        return gain*(-.56f*pitch+.95f*alpha)-damping*omega*rate;
     }
 }

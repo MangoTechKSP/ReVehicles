@@ -878,8 +878,8 @@ public sealed partial class RVJet : ModuleCommand
                 rig.Rotation77w=!Is772&&!reverse.Active&&groundSpoilers&&throttle>=.55f&&runwaySpeed>30?pitch:0;
             }
         }
-        float port=Is333?Airbus333.Spoiler(spoiler,surfaceRoll,-1,flap,groundSpoilers):Is787?Boeing789.Spoiler(spoiler,surfaceRoll,-1,groundSpoilers):Is777?Boeing777.Spoiler(spoiler,surfaceRoll,-1,groundSpoilers):Is767?Boeing767.Spoiler(spoiler,surfaceRoll,-1,groundSpoilers):IsTwinBoeing?Boeing757.Spoiler(spoiler,surfaceRoll,-1,groundSpoilers):JetModel.Spoiler(spoiler,surfaceRoll,-1);
-        float starboard=Is333?Airbus333.Spoiler(spoiler,surfaceRoll,1,flap,groundSpoilers):Is787?Boeing789.Spoiler(spoiler,surfaceRoll,1,groundSpoilers):Is777?Boeing777.Spoiler(spoiler,surfaceRoll,1,groundSpoilers):Is767?Boeing767.Spoiler(spoiler,surfaceRoll,1,groundSpoilers):IsTwinBoeing?Boeing757.Spoiler(spoiler,surfaceRoll,1,groundSpoilers):JetModel.Spoiler(spoiler,surfaceRoll,1);
+        float port=AircraftForces.Spoiler(aircraft,spoiler,surfaceRoll,-1,flap,groundSpoilers);
+        float starboard=AircraftForces.Spoiler(aircraft,spoiler,surfaceRoll,1,flap,groundSpoilers);
         float symmetric=(port+starboard)*.5f;
         float highLift=EffectiveFlap;
         float liftSpoiler=aircraft==Airliner.A318?steep.AerodynamicFraction(symmetric):symmetric;
@@ -894,20 +894,15 @@ public sealed partial class RVJet : ModuleCommand
         // Replacement modes already supply body drag. Keep induced, device
         // and gear drag plus lift and control moments on the modeled wing.
         drag-=JetModel.DragCredit(replacesBody,qS,-Vector3.Dot(weatherLoad,v.normalized),aircraft);
-        rb.AddForce(f * thrust + Vector3.Cross(v, r).normalized * lift
-            - qS * (v.normalized * drag + r * (.34f * beta)));
-        var w = rb.angularVelocity;
-        float rate = 10 / Mathf.Max(30, speed);
         float differential=starboard-port;
         if(aircraft==Airliner.A318)
             differential=JetModel.A318Differential(spoiler,surfaceRoll,steep.Extension,differential);
-        float effectiveRoll=.8f*surfaceRoll+.2f*differential/.49f;
-        float rollMoment=IsJumbo?JumboModel.RollMoment(effectiveRoll,Vector3.Dot(w,f),rate):JetModel.RollMoment(effectiveRoll,Vector3.Dot(w,f),rate);
-        rollMoment+=.054f*(ImpactDamage.Remaining(starboardDamage)-ImpactDamage.Remaining(portDamage));
+        float elevator=runway.Rotation(aircraft,surfacePitch,contact,forward,
+            JetModel.PitchDegrees(Vector3.Dot(f,vessel.upAxis)),-Vector3.Dot(rb.angularVelocity,r)*Mathf.Rad2Deg,dt);
+        float rollMoment=AircraftForces.Apply(aircraft,rb,model,v,thrust,lift,drag,qS,axialLoad,
+            alpha,beta,elevator,surfaceRoll,surfaceYaw,differential,
+            ImpactDamage.Remaining(starboardDamage)-ImpactDamage.Remaining(portDamage));
         wings.Step(lift+Vector3.Dot(weatherLoad,u),axialLoad*rollMoment,dt,aircraft);
-        rb.AddTorque(axialLoad * (f * rollMoment
-            + r * RunwayDynamics.Pitch(aircraft,surfacePitch,alpha,Vector3.Dot(w,r),rate,axialLoad,rb.mass)
-            + u * (IsJumbo?JumboModel.YawMoment(surfaceYaw,beta,Vector3.Dot(w,u),rate):JetModel.YawMoment(surfaceYaw, beta, Vector3.Dot(w, u), rate))));
         alert=JetModel.Annunciation(alpha>(Is388?Airbus380.Stall(flap):IsConcorde?ConcordeSystems.Stall:IsJumbo?JumboModel.StallAngle(flap):Is333?Airbus333.Stall(flap):Is787?Boeing789.Stall(flap):Is777?Boeing777.Stall(flap):Is767?Boeing767.Stall(flap):IsTwinBoeing?Boeing757.Stall(flap):JetModel.StallAngle(highLift))&&forward>25,
             !contact&&vessel.radarAltitude<150&&vessel.verticalSpeed< -2&&gear<.99f,
             erSkidAlert>0||Is757Long&&skidAlert753>0,door>0,engine);
