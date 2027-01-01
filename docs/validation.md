@@ -1,5 +1,14 @@
 # Flight readiness
 
+## 0.1.2-alpha.23 - MAX 9 lavatory and fleet seating
+
+**Offline preview.** Unity ran the actual model, view code and fixture hit tests with simulated player input. Gameplay in KSP 1.12.5, custom shaders, actual crew occupancy, spatial audio playback and frame time remain unverified.
+
+- The MAX 9 test went from the left entry to the lavatory and back with D, W and S input. It checked a blocked approach, sight limits, opening from the aisle, walking in, closing from inside, opening from inside and leaving. Separate fixture tests exercised the fold, pinch guard, occupancy, tap timer, pump, single towel, waste flap, cover, flush lockout and reset.
+- Unity rendered the mirror from two observer positions and checked deactivation while looking away. The reflection uses a 256 by 416 off-axis view clipped to the compartment, with a 100 ms refresh interval when stationary.
+- The Unity seat harness ran **32 aircraft**. At each of **6,345 passenger seats** the occupied stub rejected entry without a sound. The observer then sat, stood and sat again. Both callbacks matched the seat's horizontal coordinates and a point 0.66 m below the eye to within 2 mm. The **65 flight deck positions** each generated one entry callback. Selecting the same pilot view again generated none. The total was **12,755 callbacks**. This is a trigger and coordinate test. The audio mixer was not measured.
+- The release build against local KSP assemblies, input, model, audio sample bounds, guidance, provider and editor checks passed. The install tests checked a reproducible archive, clean installation, upgrade and malformed archives.
+
 ## 0.1.2-alpha.22 - MAX 9 boarding and shared stair safeguards
 
 **Offline preview.** No game process was started. Live game callbacks, Kerbal spawning, boarding, suit replacements and uneven terrain remain unverified.

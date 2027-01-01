@@ -39,7 +39,9 @@ internal sealed partial class Jet
         }
         CrewStation(1,14.23f);
         CrewStation(-1,-12.08f);
-        Galley(1,15.74f);
+        Galley(1,15.74f,1);
+        BuildLav9();
+        Begin("MAX 9 aft galley",cabin,Vector3.zero);
         Galley(-1,-13.69f);
         Begin("Flight deck",cabin,Vector3.zero);
         cockpitFinish=flightDeckFinish=true;

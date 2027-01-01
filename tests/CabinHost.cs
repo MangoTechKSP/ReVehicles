@@ -19,11 +19,11 @@ namespace DeckTest
     {
         internal static Vector2 mousePosition=new Vector2(410,340);
         internal static Vector2 mouseScrollDelta;
-        internal static bool pressed,held,moving,back;
+        internal static bool pressed,held,moving,back,right;
         internal static bool GetMouseButton(int i)=>i==1&&held;
         internal static bool GetMouseButtonDown(int i)=>i==1&&pressed;
         internal static bool GetKeyDown(KeyCode key)=>false;
-        internal static bool GetKey(KeyCode key)=>key==KeyCode.W&&moving||key==KeyCode.S&&back;
+        internal static bool GetKey(KeyCode key)=>key==KeyCode.W&&moving||key==KeyCode.S&&back||key==KeyCode.D&&right;
         internal static float GetAxis(string axis)=>axis=="Mouse X"?5:-2;
     }
     sealed class Part {}
@@ -66,7 +66,8 @@ namespace DeckTest
     }
     sealed class NativeCrew
     {
-        internal bool Occupied(int seat)=>false;
+        internal static int occupiedSeat=-1;
+        internal bool Occupied(int seat)=>seat==occupiedSeat;
         internal void Prepare(Part p,Transform model,Camera camera,int seat,Airliner type){}
         internal void Render(Camera camera)=>camera.Render();
         internal void Clear(){}
@@ -168,11 +169,12 @@ namespace DeckTest
             }
             Debug.Log($"RVTEST hint {jet.type} {station} markers {total} rays 48");
         }
-        internal static void Run(Jet jet,Camera external,bool gearOnly=false)
+        internal static void Run(Jet jet,Camera external,bool gearOnly=false,bool seatsOnly=false)
         {
             var view=new CabinView();
             int seatSounds=0;
-            view.Seated=p=>seatSounds++;
+            Vector3 lastSeat=Vector3.zero;
+            view.Seated=p=>{lastSeat=p;seatSounds++;};
             var model=jet.root;
             Airframe.Model=jet;
             FlightCamera.fetch.mainCamera=external;
@@ -194,6 +196,31 @@ namespace DeckTest
                 Require(camera!=external&&camera.transform.parent==model&&!camera.enabled,"camera ownership");
                 Frame();
                 Require(view.CanPoint&&InputLockManager.Count==1&&!InputLockManager.IsLocked(ControlTypes.STAGING|ControlTypes.CAMERAMODES),"initial lock");
+                if(seatsOnly){
+                    int first=jet.concorde?3:2,passengers=JetModel.Capacity(jet.type)-first;
+                    for(int i=1;i<first;i++){
+                        int beforeEntry=seatSounds;
+                        Require(view.Show(model,i)&&view.Show(model,i)&&seatSounds==beforeEntry+1,"one sound entering flight deck "+i);
+                    }
+                    view.Stand();
+                    int initial=seatSounds;
+                    for(int i=first;i<JetModel.Capacity(jet.type);i++){
+                        Require(JetModel.Seat(jet.type,i,out float x,out float z),"cabin coordinates");
+                        NativeCrew.occupiedSeat=i;
+                        int calls=seatSounds;
+                        Require(!view.Sit(model,i)&&seatSounds==calls,"occupied seat must stay silent");
+                        NativeCrew.occupiedSeat=-1;
+                        for(int repeat=1;repeat<=2;repeat++){
+                            Require(view.Sit(model,i)&&view.Seat==i&&seatSounds==calls+repeat,"seat entry "+i);
+                            Require(Mathf.Abs(lastSeat.x-x)<.002f&&Mathf.Abs(lastSeat.z-z)<.002f&&
+                                Mathf.Abs(view.Eye.y-lastSeat.y-.66f)<.002f,"cushion position "+i);
+                            view.Stand();
+                        }
+                    }
+                    Require(seatSounds-initial==2*passengers,"passenger sound count");
+                    Debug.Log($"RVTEST seats {jet.type} places {passengers} callbacks {seatSounds} occupied {passengers}");
+                    return;
+                }
                 if(!gearOnly){view.Render(null);CheckImage(camera,jet.type);}
                 if(Environment.GetEnvironmentVariable("RV_RUNWAY_VIEW")=="1"){
                     Require(jet.HasVisibleWindows,"exterior glazing restore");
@@ -417,7 +444,40 @@ namespace DeckTest
                     for(int n=0;n<100;n++)Frame();
                     Input.moving=false;
                     Require(view.Eye.x>=-route.Inside,"no steps means no walk outside");
-                    view.ReturnToAisleC();Walk(false);
+                    view.ReturnToAisleC();
+                    if(jet.type==Airliner.Max9){
+                        void Travel(int count){
+                            for(int n=0;n<count;n++){
+                                Frame();jet.UpdateLav9(.02f,true,view.Eye);
+                            }
+                        }
+                        void Use(int control,Vector3 point){
+                            var ray=new Ray(view.Eye,(point-view.Eye).normalized);
+                            Require(jet.PickLav9(ray,view.SightLimit(ray),out int channel,out _,out _)&&
+                                channel==control&&jet.ToggleLav9(control),"walking ray "+control+" at "+view.Eye+" hit "+channel);
+                        }
+                        Input.right=true;Travel(30);Input.right=false;
+                        Require(Mathf.Abs(view.Eye.z-Jet.LavZ9)<.05f,"approach lavatory from 1L");
+                        Input.moving=true;Travel(19);Input.moving=false;
+                        Require(view.Eye.x>=-.31f&&!jet.lavOpen9,"closed lavatory blocks path");
+                        Input.back=true;Travel(9);Input.back=false;
+                        var latch=new Vector3(-.379f,.545f,Jet.LavZ9+.28f);
+                        Use(0,new Vector3(-.379f,.545f,Jet.LavZ9-.093f));Travel(43);
+                        Input.moving=true;Travel(28);Input.moving=false;
+                        Require(jet.lavOccupied9,"walked inside "+view.Eye);
+                        Use(0,latch);Travel(43);
+                        Require(!jet.lavOpen9,"privacy inside");
+                        Use(2,new Vector3(-.775f,.556f,Jet.LavZ9+.204f));
+                        Use(1,new Vector3(-1.315f,0,Jet.LavZ9));Travel(30);
+                        Use(3,new Vector3(-1.293f,.308f,Jet.LavZ9-.22f));Travel(220);
+                        Use(0,new Vector3(-.379f,.545f,Jet.LavZ9-.093f));Travel(43);
+                        Input.back=true;Travel(28);Input.back=false;
+                        Require(!jet.lavOccupied9&&Mathf.Abs(view.Eye.x)<.1f,"back to vestibule");
+                        Use(0,latch);Travel(43);
+                        Debug.Log("RVTEST walking MAX 9 lavatory D W S, sight, privacy and fixtures");
+                        view.ReturnToAisleC();
+                    }
+                    Walk(false);
                     if(jet.concorde)jet.concordeDoors[0]=0;
                     else jet.SetEntries(0,0,0,0);
                     jet.Pose(0,0,0,0,0,0,1,0,JetModel.WingResponse.Parked(jet.type),0);
@@ -474,6 +534,75 @@ namespace DeckTest
 public static partial class Studio
 {
     public static void CabinChecks()=>TestCabin(false);
+    static void CheckLav9(Jet jet)
+    {
+        float z=Jet.LavZ9;
+        Vector3 P(float x,float y,float d=0)=>new Vector3(-x,y,z+d);
+        var aisle=P(.012f,.83f);
+        var room=P(.815f,.835f,-.06f);
+        void Press(int code,Vector3 from,Vector3 to)
+        {
+            if(!jet.PickLav9(new Ray(from,(to-from).normalized),1.45f,out int which,out _,out _)||
+               which!=code||!jet.ToggleLav9(which))throw new Exception("lavatory press "+code+" got "+which);
+        }
+        if(jet.FitsLav9(-.485f,.785f,z))throw new Exception("closed washroom");
+        Shot("lavatory",P(-.08f,.792f,-.908f),P(.54f,.526f,.011f),86);
+        Press(0,aisle,P(.39f,.572f,-.131f));
+        for(int n=0;n<51;n++){
+            jet.UpdateLav9(.02f,true,aisle);
+            if(jet.FitsLav9(-.39f,.841f,z)!=(jet.lavTravel9>=.98f))
+                throw new Exception("pass during fold "+n);
+        }
+        Shot("washroom",P(-.14f,.76f,-.02f),P(1.2f,.417f,.015f),83);
+        for(float x=.32f;x<1.04f;x+=.02f)
+            if(!jet.FitsLav9(-x,.84f,z))throw new Exception("room path "+x);
+        jet.ToggleLav9(0);jet.UpdateLav9(1,true,P(.46f,.841f));
+        if(!jet.lavOpen9)throw new Exception("door crush");
+        Press(0,room,P(.379f,.485f,.28f));
+        jet.UpdateLav9(1,true,room);
+        if(!jet.lavOccupied9||jet.lavTravel9!=0)throw new Exception("lavatory privacy");
+        var bowl=P(1.294f,.004f,-.012f);
+        Shot("toilet",room,P(1.27f,.213f,-.025f),85);
+        Press(1,room,bowl);jet.UpdateLav9(1,true,room);
+        if(jet.lidTravel9!=1)throw new Exception("lid raised");
+        Press(4,room,P(.951f,.533f,.225f));jet.UpdateLav9(.21f,true,room);
+        if(jet.soapTime9<=0||jet.ToggleLav9(4))throw new Exception("pump debounce");
+        Press(2,room,P(.776f,.544f,.171f));
+        jet.UpdateLav9(.3f,true,room);
+        var mirrorEye=P(.754f,.903f,-.17f);
+        var vanity=P(.801f,.779f,.244f);
+        jet.Mirror9(mirrorEye,(vanity-mirrorEye).normalized);
+        if(!jet.VanityVisible9)throw new Exception("mirror inactive");
+        Shot("mirror",mirrorEye,vanity,82);
+        var tapEye=P(.73f,.796f,-.208f);
+        jet.Mirror9(tapEye,(P(.801f,.507f,.191f)-tapEye).normalized);
+        Shot("basin",tapEye,P(.801f,.507f,.191f),68);
+        jet.Mirror9(room,Vector3.back);
+        if(jet.VanityVisible9)throw new Exception("mirror active looking away");
+        Shot("lid",room,P(1.31f,.256f,-.03f),75);
+        if(jet.tapTime9<3)throw new Exception("dry basin");
+        Press(3,room,P(1.291f,.308f,-.22f));
+        if(jet.ToggleLav9(3)||jet.ToggleLav9(1))throw new Exception("flush interlock");
+        jet.UpdateLav9(1,true,room);
+        if(jet.lidTravel9!=0||jet.flushTime9<=0)throw new Exception("vacuum phase");
+        jet.UpdateLav9(4,true,room);
+        if(jet.tapTime9!=0||jet.flushTime9!=0)throw new Exception("lavatory timeouts");
+        Press(5,room,P(.748f,.924f,-.257f));jet.UpdateLav9(.26f,true,room);
+        if(!jet.hasTowel9||jet.ToggleLav9(5)||jet.ToggleLav9(6))throw new Exception("paper interlock");
+        Shot("towels",P(.925f,.867f,.079f),P(.742f,.913f,-.233f),74);
+        jet.UpdateLav9(.4f,true,room);
+        var crouch=P(.862f,.649f,-.212f);
+        Press(6,crouch,P(.812f,.245f,.126f));jet.UpdateLav9(.299f,true,crouch);
+        if(jet.hasTowel9||jet.ToggleLav9(6)||jet.wasteTime9<=0)throw new Exception("used towel");
+        Shot("waste",crouch,P(.812f,.234f,.137f),58);
+        jet.UpdateLav9(1,true,room);
+        if(jet.wasteTime9>0||jet.soapTime9>0)throw new Exception("vanity reset");
+        Press(0,room,P(.379f,.588f,-.04f));
+        jet.UpdateLav9(1,true,room);
+        Press(0,aisle,P(.379f,.539f,.29f));jet.UpdateLav9(1,true,aisle);
+        if(jet.lavOccupied9||jet.lavTravel9!=0)throw new Exception("washroom reset");
+        Debug.Log("RVTEST MAX 9 washroom entry, fold, pinch, occupancy, lid, tap, soap, towel, bin, vacuum and exit");
+    }
     static void CheckMaxStairs(Jet jet)
     {
         var route=jet.stair;
@@ -499,6 +628,7 @@ public static partial class Studio
         jet.ConfigureView(false);
         Shot("exit",new Vector3(-.66f,.812f,z),new Vector3(-3.8f,.202f,z),73);
         Shot("landing",new Vector3(-2.65f,.85f,z),new Vector3(-6.4f,-1.77f,z),67);
+        CheckLav9(jet);
         BoardingTest.RVJet.Check(jet);
         jet.SetMobileStairsC(true,true);
         if(route.Deployed||mesh.gameObject.activeSelf)throw new Exception("stairs and slides");
@@ -506,7 +636,8 @@ public static partial class Studio
         jet.Pose(0,0,0,0,0,0,1,0,JetModel.WingResponse.Parked(jet.type),.02f);
     }
     public static void GearChecks()=>TestCabin(true);
-    static void TestCabin(bool gearOnly)
+    public static void SeatChecks()=>TestCabin(true,true);
+    static void TestCabin(bool gearOnly,bool seatsOnly=false)
     {
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
         var ground=SetupScene();
@@ -559,16 +690,16 @@ public static partial class Studio
                     CheckMaxStairs(jet);
                     ground.transform.position=Vector3.down*7.05f;
                 }
-                DeckTest.Check.Run(jet,cam,gearOnly);tested++;
+                DeckTest.Check.Run(jet,cam,gearOnly,seatsOnly);tested++;
             }catch(Exception ex){
                 if(!gearOnly)throw;
                 failures++;
-                Debug.LogError("RVFAIL gear "+type+" "+ex.Message);
+                Debug.LogError((seatsOnly?"RVFAIL seat ":"RVFAIL gear ")+type+" "+ex.Message);
             }finally{jet.Release();UnityEngine.Object.DestroyImmediate(parent);}
         }
         if(gearOnly){
-            Debug.Log($"RVTEST gear checks {tested} passed, {failures} failed");
-            if(failures>0||tested==0)throw new Exception("Gear view regressions");
+            Debug.Log($"RVTEST {(seatsOnly?"seat":"gear")} checks {tested} passed, {failures} failed");
+            if(failures>0||tested==0)throw new Exception(seatsOnly?"Seat sound regressions":"Gear view regressions");
         }
     }
 }

@@ -2,6 +2,13 @@
 
 **Pending. No in-game sign-off.** Use a clean sandbox with a licensed KSP 1.12.5 installation on a host where game execution is permitted. Use this engineering preview only in a separate test save. Record the exact commit and ZIP checksum with each test result.
 
+## Alpha 23 MAX 9 forward lavatory and seating
+
+1. From the vestibule walk toward the flight deck. Open the left folding door, stand in its travel path and try to close it. Expect it to remain open. Step fully inside and close it using the jamb. Confirm the door opens from inside.
+2. Inspect the mirror while moving and looking away. Operate the tap, soap, towels and waste slot. Raise the lid and press FLUSH twice quickly. Expect one cycle and one positional sound. Check with ship audio muted and after leaving the view.
+3. Select an empty seat, stand and return. Listen for one sound per entry without touching any other object. Test an occupied seat and pilot camera refocus for silence.
+4. Check 1L and the flight deck entry. Run the camera checks with the game and any installed cabin, audio and camera mods.
+
 ## Alpha 22 MAX 9 and Concorde passenger stairs
 
 1. Park each type on a level apron. Check **Walk to door 1L**, the parking brake prompt, the floor path and the door click from inside. Before full opening and with slides deployed the stairs should stay hidden.

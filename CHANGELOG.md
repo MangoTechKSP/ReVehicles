@@ -1,5 +1,11 @@
 # Change log
 
+## 0.1.2-alpha.23 - MAX 9 lavatory and fleet seating
+
+- Fit a working forward lavatory between 1L and the flight deck on the 737 MAX 9. Keep the starboard galley and all 178 passenger seats. Add a folding door, a clearance guard, an occupancy sign and instructions in Chinese and English.
+- Animate the lid, timed tap, soap pump, towel and waste flap. Add a guarded flush cycle with an original positional vacuum sound. Render the mirror from the observer's reflected position when in use.
+- Add a fleet seat test. Every new seating action still triggers its cushion sound without prerequisites. Re-selecting the current pilot camera remains silent.
+
 ## 0.1.2-alpha.22 - MAX 9 boarding and shared stair safeguards
 
 - Add a walkable 1L route and 15-step mobile stairs to the 737 MAX 9. Add English and Chinese disembarkation instructions to both supported tutorials.

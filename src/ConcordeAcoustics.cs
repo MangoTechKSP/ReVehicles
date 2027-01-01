@@ -5,11 +5,11 @@ using System;
 internal static class ConcordeAcoustics
 {
     internal const int Rate=24000;
-    internal enum Layer { Compressor,Jet,Reheat,Cabin,Hydraulic,GearLock,Latch,Switch,Impact,Cushion }
+    internal enum Layer { Compressor,Jet,Reheat,Cabin,Hydraulic,GearLock,Latch,Switch,Impact,Cushion,Vacuum }
     internal static float[] Build(Layer layer)
     {
         bool transient=layer>=Layer.GearLock;
-        int count=layer==Layer.Cushion?Rate*3/5:layer==Layer.GearLock?Rate/3:layer==Layer.Latch?Rate/6:layer==Layer.Switch?Rate/16:layer==Layer.Impact?Rate:Rate*3;
+        int count=layer==Layer.Vacuum?Rate*49/20:layer==Layer.Cushion?Rate*3/5:layer==Layer.GearLock?Rate/3:layer==Layer.Latch?Rate/6:layer==Layer.Switch?Rate/16:layer==Layer.Impact?Rate:Rate*3;
         var result=new float[count];
         var noise=new float[count];
         uint seed=0x5930621u+3761u*(uint)layer;
@@ -54,6 +54,17 @@ internal static class ConcordeAcoustics
                     break;
                 case Layer.Latch:
                     value=Math.Exp(-41*t)*(.33*sin(185)+.19*sin(493)+.31*(mid-low));
+                    break;
+                case Layer.Vacuum:
+                    // Latch, water rinse, pressure transient and a closing clack.
+                    double vacuum=t-.57,gate=t-1.69;
+                    double flow=Math.Max(0,Math.Min(1,Math.Min(vacuum*21,-gate*10)));
+                    flutter+=2*Math.PI*(128+43*flow+6*sin(7)+12*low)/Rate;
+                    value=.38*Math.Exp(-44*t)*(n+sin(522))+
+                        .21*(mid-bass)*Math.Min(1,t*18)*Math.Exp(-1.38*t)+
+                        flow*(.62*(mid-low)+.71*low+.12*Math.Sin(flutter)+.087*(n-mid))+
+                        (gate<0?0:Math.Exp(-30*gate)*(.43*sin(108)+.71*low)+
+                            .38*Math.Exp(-6*gate)*(mid-bass));
                     break;
                 case Layer.Cushion:
                     // Irregular valve flutter, a short pause and a final squeak.

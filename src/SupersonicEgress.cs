@@ -49,7 +49,7 @@ public sealed partial class RVJet
         if(jet.concorde){
             jet.cabinC.Tick(Time.deltaTime,walking,eye.x,eye.z);
             if(walk.Active)jet.UpdateRoomPoseC();
-        }
+        }else jet.UpdateLav9(Time.deltaTime,walking,eye);
         jet.SetMobileStairsC((entryMask&1)!=0&&ReadyForStairsC,SlidesOut);
         if(route1L.Deployed)AttachPortC();
         else{

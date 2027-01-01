@@ -329,7 +329,12 @@ internal sealed class CabinView
                 Block(new Vector3(.509f*s,.697f,11.362f),new Vector3(.276f,1.366f,.046f));
                 Block(new Vector3(1.201f*s,.742f,11.362f),new Vector3(.967f,.515f,.035f));
             }else{
-                Block(new Vector3(.925f*s,.46f,airbus?16.94f:15.91f),new Vector3(1.10f,1.77f,.59f));
+                if(aircraft==Airliner.Max9&&s<0){
+                    for(int edge=-1;edge<=1;edge+=2)
+                        Block(new Vector3(-.974f,.46f,Jet.LavZ9+edge*.327f),new Vector3(1.255f,1.79f,.027f));
+                    if(lavatory9!=null&&lavatory9.lavTravel9<.1f)
+                        Block(new Vector3(-.379f,.388f,Jet.LavZ9),new Vector3(.03f,1.65f,.534f));
+                }else Block(new Vector3(.925f*s,.46f,airbus?16.94f:15.91f),new Vector3(1.10f,1.77f,.59f));
                 Block(new Vector3(.925f*s,.46f,airbus?-9.31f:-13.85f),new Vector3(1.10f,1.77f,.59f));
                 Block(new Vector3(.956f*s,.44f,airbus?15.33f:14.32f),new Vector3(1.16f,1.76f,.21f));
                 Block(new Vector3(.956f*s,.44f,airbus?-7.71f:-12.17f),new Vector3(1.16f,1.76f,.21f));
@@ -400,6 +405,7 @@ internal sealed class CabinView
             if(!Airframe.Find(owner,out var jet)){Close();return false;}
             aircraft=jet.type;
             passage=jet.passage;
+            lavatory9=jet.type==Airliner.Max9?jet:null;
             stair=jet.stair;
             accessC=jet.concorde?jet.cabinC:null;
             camera = new GameObject("ReVehicles walkthrough").AddComponent<Camera>();
@@ -457,7 +463,7 @@ internal sealed class CabinView
         if(!ReferenceEquals(owner,null)||!ReferenceEquals(camera,null))visuals.Clear();
         camera = null;
         target = null;
-        accessC=null;stair=null;
+        accessC=null;stair=null;lavatory9=null;
         owner = null;
         passage = null;
         Seat = -1;
@@ -690,9 +696,10 @@ internal sealed class CabinView
 
     ConcordeSystems.CabinAccess accessC;
     PassengerStair stair;
+    Jet lavatory9;
     bool Clear(float x,float y,float z)=>passage.Admits(x,y,z)&&
         ((accessC!=null?accessC.Fits(x,y,z):JetModel.WalkClear(aircraft,x,y,z))||
-            stair!=null&&stair.Fits(x,y,z));
+            stair!=null&&stair.Fits(x,y,z)||lavatory9!=null&&lavatory9.FitsLav9(x,y,z));
     internal bool WalkToEntryC(Transform model)
     {
         if(!Show(model,-1))return false;
@@ -797,7 +804,10 @@ internal sealed class CabinView
         if(Seat>=2&&Occupied(Seat))Stand();
         if(Airframe.Find(owner,out var jet)){
             jet.CabinGlass(true);
-            try{visuals.Render(camera);}
+            try{
+                if(lavatory9!=null)lavatory9.Mirror9(eye,camera.transform.localRotation*Vector3.forward);
+                visuals.Render(camera);
+            }
             finally{jet.CabinGlass(false);}
         }else visuals.Render(camera);
     }
