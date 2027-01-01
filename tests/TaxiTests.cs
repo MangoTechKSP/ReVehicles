@@ -13,7 +13,8 @@ static class JetModel
 public sealed partial class RVJet
 {
     float quadN1A,quadN1B,quadN1C,quadN1D,netThrust;
-    int quadCutoff,noseSelectorC;
+    int quadCutoff,noseSelectorC,reheatArmedC,reheatActiveC;
+    float noseDegreesC,visorTravelC;
     readonly ConcordeServices concordeServices=new ConcordeServices();
     JetModel.OriginalReverse reverse;
     void SelectNoseC(int position)=>noseSelectorC=position;
@@ -75,6 +76,7 @@ public sealed partial class RVJet
         TaxiConcorde();Require(vessel.ActionGroups.Brakes,"brake lock");
         InputLockManager.RemoveControlLock("brake");
         CheckPanel(true);
+        CheckRunwayGuide();
         GUI.Reset(2);DepartureActions(560,450);GUI.Reset();
         Require(!vessel.ActionGroups.Brakes&&vessel.ctrlState.mainThrottle==.15f&&
             FlightInputHandler.state.mainThrottle==.15f,"pilot taxi request");

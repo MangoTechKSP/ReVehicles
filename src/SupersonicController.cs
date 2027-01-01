@@ -43,6 +43,7 @@ public sealed partial class RVJet
         Fields[nameof(concordeSound)].guiActive=true;
         Events[nameof(CycleConcordeNose)].guiActive=true;
         Events[nameof(TaxiConcorde)].guiActive=true;
+        Events[nameof(PrepareConcorde)].guiActive=true;
         UpdateNoseStatusC();
     }
     void UpdateNoseStatusC()=>

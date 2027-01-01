@@ -28,7 +28,10 @@ internal sealed class RunwayDynamics
         if(rotationBlend<=0||elevator<=0)return elevator;
         // Conservative ground pitch references for the modeled colliders.
         // They are independent of the airborne stall AoA limit.
-        float stop=type==Airliner.Concorde?11.3f:type==Airliner.A388?8.2f:
+        // Concorde's tail roller, aft of the pressure shell, is the
+        // limiting point on the runway. Begin easing the elevons before
+        // the roller touches even with the main struts fully loaded.
+        float stop=type==Airliner.Concorde?10.2f:type==Airliner.A388?8.2f:
             type==Airliner.Max9||type==Airliner.B739||type==Airliner.B78X?5.2f:
             JetModel.Is787(type)||JetModel.Is777(type)||JetModel.IsJumbo(type)||type==Airliner.A333?5.6f:
             JetModel.Is737(type)?5.8f:JetModel.LongBus(type)?6.5f:7.5f;

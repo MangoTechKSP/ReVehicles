@@ -2,6 +2,12 @@
 
 **Pending. No in-game sign-off.** Use a clean sandbox with a licensed KSP 1.12.5 installation on a host where game execution is permitted. Use this engineering preview only in a separate test save. Record the exact commit and ZIP checksum with each test result.
 
+## Alpha 17 Concorde takeoff aids
+
+1. Open the first tutorial page. Run cold start from idle with brakes set and try staging independently. Verify the four N1 readings and the **5° nose + arm four reheats** setup button at idle. Check the visor, nose, four actual cockpit paddles and absence of a brake or power change. Test an unavailable engine and a throttle key held down.
+2. Load half, default and full tanks. Compare the displayed masses and forward EAS cues with the [examples](concorde-controls.md#understanding-the-speed-cue). Use a clear, level test strip with room to stop. Test the guide visible and closed. Record speed at rotation, remaining runway, departure height and any roller contact with held and pulsed inputs. Try winds separately. Verify that the active RH count reflects actual ignition.
+3. Verify climb detection over runway seams. The cue requires 0.6 s of continuous climb above 1 m/s without wheel support. Use G and check the readout retires. Check manual reheat cancellation and the subsequent approach, main gear touchdown, braking and nose-wheel settling.
+
 ## Alpha 16 departure tutorial and wheel bays
 
 1. Try a fresh Concorde and a saved one. Verify the parked readout, tutorial and flight panel independently. Try English and Chinese, a small screen, UI scaling, a different stage binding and a staging lock. Hold the brakes while staging, try a rejected start, then use the tutorial start. Check power at idle and the brake indication.

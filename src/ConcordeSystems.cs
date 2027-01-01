@@ -121,6 +121,12 @@ internal static class ConcordeSystems
         }
         return(a+b)*.5f;
     }
+    // Simulation advisory for the configured dry mass and wing polar.
+    // Approximate EAS at sea level from the 199 kt maximum-weight
+    // example in BEA F-SC000725pa, section 6.6. Scale q with weight.
+    internal const float DryRunLimit=160,ReleasePitch=10;
+    internal static float RotateEas(float tonnes)=>tonnes>=Dry&&tonnes<=Takeoff?
+        (float)Math.Round((199/1.9438445)*Math.Sqrt(tonnes/Takeoff)):0;
     internal static float Ramp(float mach)=>Smooth((mach-1.22f)/.78f);
     // One HP valve per engine. Opening one with the aircraft cold requests
     // the normal start guard and keeps the other three valves closed.

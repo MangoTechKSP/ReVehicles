@@ -1,5 +1,30 @@
 # Flight readiness
 
+## 0.1.2-alpha.17 - Concorde takeoff controls and rotation
+
+**Offline preview.** The takeoff cue is a game approximation. It does not predict remaining runway, weather or safe speeds. No live KSP flight, installed mod combination, stock stage dispatch, physical keyboard timing, fonts or save upgrade was tested.
+
+### Reproduction and fix
+
+The original keyboard host sustained a positive pitch command through rotation. A second pilot waits at least 300 ms after detecting the cue and alternates press and release on a roughly 180 ms cadence. With the previous elevon response and cue, 14 of 24 pulsed trials failed the 2,450 m target. The default-fuel aircraft could pass 3,000 m without clearing the surface. The earlier advice to tap the key was unreliable.
+
+The revised low-speed moment schedule retains control authority through rotation. A separate runway law tapers the elevon command before the tail roller reaches the ground. The model continues to integrate the aerodynamic and wheel forces on the physical hull. It never adds a launch impulse or assigns takeoff velocity. The [guide](concorde-controls.md#understanding-the-speed-cue) explains the new weight reference. The 160 t reheat recommendation keeps a margin in the test scene and does not impose a power limit.
+
+### Results
+
+`tools/Preview.ps1 -ConcordeChecks` uses a level strip, still air at 1.225 kg/m³, a constant test mass, full collision hull and 20 or 40 ms steps. It measures distance from the starting point until the aircraft is clear of wheel support, over one metre above design stance and climbing faster than 1 m/s. The script then flies for 30 seconds. It emulates pilot choices, uses a prescribed 5° nose and steps the engine model. It does not click the live UI or simulate fuel routing through KSP.
+
+- The matrix covers 88.27, 102.62, 126.54, 155.70, 160.00, 174.38 and 185.07 t. At both steps, all seven masses fly with reheat and the first five also fly dry, each with both pilot profiles. The four remaining cases use sustained input without reheat at the two heaviest masses. Those cases have very little runway margin. There is no pulsed dry claim above 160 t.
+- All 52 cases passed the 2,450 m distance check, the 25 mm hull clearance check and the tail-roller compression check below 1 mm. The measurements below are rounded metres at 20 ms. A late input, a slope, a different density or a headwind can change the results.
+
+| Mass | Pitch cue, m/s EAS | Dry, sustained | Reheat, sustained | Reheat, pulsed |
+|---|---:|---:|---:|---:|
+| 155.70 t | 94 | 1,750 | 1,454 | 1,707 |
+| 174.38 t | 99 | 2,149 | 1,777 | 1,981 |
+| 185.07 t | 102 | 2,401 | 1,981 | 2,221 |
+
+- The Unity fleet suites exercised 32 departures, three additional Concorde taxi cases, 64 arrivals and 64 guided flights. InputTests simulates UI calls, engine activation and interlocks. The new tests verify mass capture at the roll, no brake or throttle change on setup, inhibited selections, guidance after a bounce, climb confirmation and handoff after gear selection. The harness substitutes the cold-start dispatch target and camera.
+
 ## 0.1.2-alpha.16 - Concorde runway tutorial and 737 main gear
 
 **Offline checks only.** No KSP execution. The host cannot exercise the stock staging stack, part-menu ordering, game fonts, live mods or saved vessels. See [game acceptance](flight-acceptance.md).

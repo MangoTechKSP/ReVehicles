@@ -36,6 +36,67 @@ public sealed partial class RVJet
     float wheelWeight=1;
     int starts;
     void ColdStart()=>starts++;
+    void CheckRunwayGuide()
+    {
+        void Check(bool ok,string step){if(!ok)throw new Exception("runway advice "+step);}
+        void Cue(string wanted){
+            Check(RunCue()==wanted,"expected "+wanted+" got "+RunCue());
+            Check(RunReadout().Contains(RVText.T(wanted)),"stale advice");
+        }
+        // Start with engines running, brakes applied and no power.
+        Check(vessel.ActionGroups.Brakes&&AllOlympusReady,"test setup");
+        TrackDeparture(0,0,.02f);
+        Check(RotateSpeed==94&&PrepareBlock()==null,"default setup "+PrepareBlock());
+        vessel.tonnes=191;
+        Time.unscaledTime+=1;TrackDeparture(0,0,.02f);
+        Check(PrepareBlock()!=null&&RotateSpeed==0,"overweight limit");
+        vessel.tonnes=174.38f;
+        Time.unscaledTime+=1;TrackDeparture(0,0,.02f);
+        Check(HeavyRun&&RotateSpeed==99,"full tanks");
+        Check(RollMessage()==RVText.T("Heavy. Select 5° and arm four reheats."),"wet alert");
+        vessel.srfSpeed=4;PrepareConcorde();
+        Check(reheatArmedC==0,"speed inhibit");
+        vessel.srfSpeed=0;quadCutoff=1;
+        GUI.Reset(3);DepartureActions(560,450);
+        Check(reheatArmedC==0,"cut engine");
+        quadCutoff=0;noseSelectorC=0;
+        GUI.Reset(3);DepartureActions(560,450);GUI.Reset();
+        Check(reheatArmedC==15&&noseSelectorC==2&&vessel.ActionGroups.Brakes&&
+            vessel.ctrlState.mainThrottle==0&&FlightInputHandler.state.mainThrottle==0,"power unchanged");
+        vessel.ctrlState.mainThrottle=1;
+        vessel.srfSpeed=6;TrackDeparture(6,0,.02f);
+        Check(!runActive,"brake guard");
+        vessel.ActionGroups.Brakes=false;
+        TrackDeparture(6,0,.02f);
+        Check(runActive,"no acceleration card");
+        Cue("Check nose 5° and visor down.");
+        reheatActiveC=15;noseDegreesC=5;visorTravelC=1;
+        Cue("Accelerating. Keep the nose down.");
+        vessel.tonnes=150;Time.unscaledTime+=1;
+        TrackDeparture(95,0,.02f);
+        Check(RotateSpeed==99&&CountReheat(reheatActiveC)==4,"mass latch and reheat");
+        Cue("Approaching rotation. Check speed.");
+        TrackDeparture(99,0,.02f);
+        Cue("Hold S to rotate.");
+        TrackDeparture(109,10,.02f);
+        Cue("Ease off S. Hold a shallow climb.");
+        grounded=contact=false;
+        vessel.verticalSpeed=1.7;
+        TrackDeparture(112,9,.02f);
+        Cue("Check for positive climb.");
+        grounded=contact=true;TrackDeparture(111,11,.02f);
+        grounded=contact=false;
+        for(int i=0;i<31;i++)TrackDeparture(113,13,.02f);
+        Cue("Climbing. G selects gear up.");
+        retract=true;TrackDeparture(114,13,.02f);
+        Check(!runActive&&!runArmed,"gear up handoff");
+        retract=false;grounded=contact=true;vessel.verticalSpeed=0;
+        vessel.ctrlState.mainThrottle=0;vessel.tonnes=155.7f;vessel.srfSpeed=0;
+        vessel.ActionGroups.Brakes=true;
+        TrackDeparture(0,0,.02f);
+        Check(RotateSpeed==94,"weight refresh");
+        Console.WriteLine("PASS Concorde runway advice, preselection, mass, power, brakes, rotation and climb");
+    }
     void CheckPanel(bool ready)
     {
         void Check(bool ok,string what){if(!ok)throw new Exception("departure controls "+what);}
@@ -44,13 +105,14 @@ public sealed partial class RVJet
         foreach(int w in new[]{360,400,480,514,515,559,560}){
             GUI.Reset(1);
             DepartureActions(w,325);
-            float right=0;
+            float right=0,lastY=0;
             foreach(var rect in GUI.buttons){
-                Check(rect.x>=right+5&&rect.y>=120&&rect.w>=70&&rect.h>=24,"button spacing "+w);
+                if(rect.y!=lastY){right=0;lastY=rect.y;}
+                Check(rect.x>=right+5&&rect.y>=110&&rect.w>=70&&rect.h>=24,"button spacing "+w);
                 right=rect.x+rect.w;
                 Check(right<=w-12&&rect.y+rect.h<=325-70,"window bounds");
             }
-            Check(GUI.buttons.Count==3&&GUI.enabled&&GUI.box!=null,"button count");
+            Check(GUI.buttons.Count==4&&GUI.enabled&&GUI.box!=null,"button count");
             Check(starts==(ready?0:1),"start enable");
             starts=0;
             Check(brakes==vessel.ActionGroups.Brakes&&power==vessel.ctrlState.mainThrottle,"no taxi on start");

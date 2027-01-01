@@ -514,8 +514,10 @@ public sealed partial class RVJet : ModuleCommand
         GUILayout.Label(RVText.T(alert)+"   "+engineState+"   N1 "+spool.ToString("P0")+"   "+netThrust.ToString("F1")+" kN");
         GUILayout.Label(RVText.T("Gear load")+" "+wheelWeight.ToString("F2")+" g   "+RVText.T("Brakes")+
             RVText.T(vessel.ActionGroups[KSPActionGroup.Brakes]?" ON":" OFF"));
-        if(IsConcorde&&engine&&vessel.srfSpeed<15){
+        if(IsConcorde&&runActive)GUILayout.Label(RunReadout());
+        else if(IsConcorde&&engine&&vessel.srfSpeed<15){
             GUILayout.Label(RollMessage());
+            if(GUILayout.Button(RVText.T(PrepareButton)))PrepareConcorde();
             if(GUILayout.Button(RVText.T(TaxiCommand)))TaxiConcorde();
         }
         if((IsMax||aircraft==Airliner.B732||Is333||TwinStand||IsConcorde||Is388)&&GUILayout.Button((RVText.Chinese?"反推 | " : "Reverse thrust | ")+RVText.T(reverseStatus)))ToggleReverse();
@@ -865,6 +867,8 @@ public sealed partial class RVJet : ModuleCommand
         float forward = Vector3.Dot(f, v);
         float alpha = Mathf.Atan2(-Vector3.Dot(v, u), Mathf.Max(.1f, forward));
         float beta = Mathf.Asin(Mathf.Clamp(Vector3.Dot(v, r) / Mathf.Max(.1f, speed), -1, 1));
+        if(IsConcorde)TrackDeparture(JetModel.EquivalentKnots(forward,rho)/1.9438445f,
+            JetModel.PitchDegrees(Vector3.Dot(f,vessel.upAxis)),dt);
         float qS = JetModel.DynamicLoad(rho, speed,aircraft);
         float axialLoad = JetModel.DynamicLoad(rho, Mathf.Max(0, forward),aircraft);
         float controlAuthority=IsConcorde?concordeServices.Controls:1;

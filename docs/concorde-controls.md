@@ -6,21 +6,37 @@ These instructions describe ReVehicles for KSP 1.12.5. All thresholds are simula
 
 ## First departure
 
-Open the aircraft tutorial from the toolbar. On the ground, the first page shows four N1 readings, thrust, throttle, brake state, speed and gear load. Its bottom row offers **Throttles**, **One-click cold start** and **Release brakes + 15% power**. The last button becomes available when the aircraft is ready to taxi. These controls need a tutorial window at least 360 × 325 pixels. Smaller displays retain the part menu. A separate readout appears for one minute on first parking and after an engine start attempt. It hides behind the flight panel and tutorial.
+**New to Concorde?** Open the tutorial from the aircraft toolbar and stay on its first page. Scroll the instructions without losing the controls. Keys refer to KSP defaults. Use your own bindings if they differ.
 
-Use the game defaults below or the equivalent bindings in your own profile. Move the tutorial by its title bar. Its **Throttles** button takes you straight to the four linked grips. The camera key and cockpit controls outside the window remain available.
+1. **Start.** Park on wheels with the exterior doors closed and the escape slides stowed. Click **One-click cold start** for idle power with brakes set. Alternatively, activate the engine stage with **Space**. Staging preserves the existing brake and throttle commands. If a stage was consumed, correct the fault and use the cold-start button.
+2. **Prepare.** Tap and release **X**. Check that the four N1 values settle near 21.5% after about five seconds. Click **5° nose + arm four reheats**. Check that the nose reaches 5° and the ground row shows **RH 4/4**. The visor moves before the nose. Arming reheat does not advance the throttle or release the brakes. Use all four reheats for heavy departures. Concorde has no flaps.
+3. **Taxi.** Select **Release brakes + 15% power**. Wait several seconds. This sets power once. For manual control, click the stock brake icon to release and hold **Left Shift** to add throttle. Tap **X** for idle and hold **B** to slow down.
+4. **Take off.** Line up, release the brakes and select **Z** for full power. In the roll display, compare the current forward equivalent airspeed (EAS) on the left with the target on the right. **RH** now counts engines producing reheat. Hold **S** at the cue. Ease off around 10° of pitch. Wait for a positive climb, then press **G**. Manage reheat individually with the four pale paddles in the throttle view or the RH buttons on the flight panel.
 
-1. Stop on the runway with gear down, slides stowed and exterior doors shut. Put the engine icon in the next stage. Press **Space** once. On a stationary launch with the nose selector at UP, the aircraft requests 5°. A manually selected position is preserved. The four starter indications rise for about five seconds. Check that each reaches roughly 21.5% at idle. **Space preserves the pilot's brake and throttle settings.**
-2. Check the stock brake indicator and the power lever. For a slow start, tap and release **X** for idle. Let the engines settle and click **Release brakes + 15% power**. You can also right-click the aircraft for **Release brakes and set 15% taxi thrust**. This sets the throttle once. You control it after that. Use **X** to return to idle and hold **B** to brake. At idle, with the brakes off, the aircraft can roll slowly.
-3. For the manual route, release the stock brake indicator and hold **Left Shift** to add power. Select **Z** for full power when lined up. Check the 5° nose and four open HP valves. Concorde has no flaps. With the default fuel load in the still-air sea-level simulation, start tapping **S** around 101 m/s surface speed. Ease off as the nose rises. Select **G** after establishing a climb.
-4. If the stage was consumed while a door was open, correct the reported problem and use the tutorial or part menu. **One-click cold start** sets the brakes and idle power, then selects the 5° nose. Follow step 2. A stage cannot be fired a second time by the aircraft.
+![Runway from the left seat with the visor lowered and nose at 5 degrees](../Pics/Camera-Concorde.png)
+
+The first page needs a window at least 360 × 325 pixels for the entire control row. The part menu and flight panel offer the same operations. Click **Throttles** to jump to the four linked grips. Drag the tutorial by the title bar to uncover the instrument panel.
+
+### Understanding the speed cue
+
+The simulation scales its reference with the square root of takeoff mass, sampled at the start of the roll. It uses [BEA section 6.6, page 23](https://bea.aero/fileadmin/documents/docspa/2000/f-sc000725pa/pdf/f-sc000725pa.pdf#page=23) for the reference case at 185.07 tonnes. The manual calculation in that example gives a rotation speed of 199 kt. ReVehicles treats this as a sea-level approximation for the model. It uses the forward airspeed component, including enabled weather wind, scaled for density. The stock surface-speed display can differ. [Mike Bannister's description](https://boomsupersonic.com/flyby/step-aboard-concorde-with-brooklands-museum-and-captain-mike-bannister) informed the heavy-weight reheat guidance.
+
+| Simulation load | Mass | Begin rotation near |
+|---|---:|---:|
+| Half fuel | 126.54 t | 85 m/s EAS |
+| Default fuel | 155.70 t | 94 m/s EAS |
+| Full tanks | 174.38 t | 99 m/s EAS |
+| Upper modeled mass | 185.07 t | 102 m/s EAS |
+
+The reference is a game aid. It cannot determine remaining runway, slope, a safe stopping point, live weather or the effects of other mods. See the [measured results and limitations](validation.md).
 
 | Observation | What to check |
 |---|---|
 | No start message and no increase in N1 | Check the selected stage, staging lock, controllability and active vessel. Try the part-menu start. |
 | A message reports a fault | Check slides, doors, accessible LiquidFuel, an oxygenated atmosphere and aerodynamic provider conflicts. |
 | Only some engines have reached idle | Check the overhead HP valves. The taxi shortcut requires all four engines. |
-| Engines running, no roll | Check the brake indicator. Leave Walk mode. Look at net thrust and gear load in the part menu. Press X before requesting taxi power if the previous throttle was high. |
+| Engines running, no roll | Check the brake indicator. Leave Walk mode. Look at net thrust and gear load in the part menu. Tap and release X if the previous throttle was high. Check for reverse selection and hydraulic pressure. |
+| Cannot arm all four reheats | Select idle, let all engines settle, check the HP valves, steering, electrical and hydraulic power. Stop and select the setup before the takeoff roll. |
 | Taxi command unavailable | The shortcut requires all four engines near idle, a speed at or below 3 m/s, ground support, steering and brake pressure, normal forward power and manual control. Release other input locks. |
 
 ![Concorde throttle view from the Unity cockpit check](../Pics/Power-Concorde.png)

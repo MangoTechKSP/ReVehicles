@@ -30,6 +30,42 @@ public static partial class RunwayHost
         Keyboard();
         Landings();
     }
+    public static void ConcordeChecks()
+    {
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+        bool was=Physics.autoSimulation;
+        Physics.autoSimulation=false;
+        var pad=new GameObject("Concorde test strip").AddComponent<BoxCollider>();
+        pad.gameObject.layer=15;
+        pad.size=new Vector3(300,1,10000);
+        pad.transform.position=new Vector3(0,-.5f,4000);
+        int total=0,bad=0;
+        try{
+            Physics.SyncTransforms();
+            const float dry=ConcordeSystems.Dry;
+            float tank=(float)(ConcordeSystems.FuelKg*.001);
+            foreach(float dt in new[]{.02f,.04f})
+            foreach(float mass in new[]{dry+.1f*tank,dry+.25f*tank,dry+.5f*tank,dry+77,
+                ConcordeSystems.DryRunLimit,dry+tank,ConcordeSystems.Takeoff}){
+                // Keep the heavy dry runs as comparisons with reheat.
+                // Report their measured distances separately from the advised setup.
+                foreach(bool wet in new[]{false,true}){
+                    try{Test(Airliner.Concorde,mass,dt,0,true,true,true,0,true,wet);}
+                    catch(Exception e){bad++;Debug.LogError("RVFAIL weight "+mass+" dt "+dt+" wet "+wet+" "+e.Message);}
+                    total++;
+                    if(!wet&&mass>ConcordeSystems.DryRunLimit)continue;
+                    try{Test(Airliner.Concorde,mass,dt,0,true,true,true,0,true,wet,true);}
+                    catch(Exception e){bad++;Debug.LogError("RVFAIL taps "+mass+" dt "+dt+" wet "+wet+" "+e.Message);}
+                    total++;
+                }
+            }
+            Debug.Log($"RVTEST weight cases {total} failed {bad}");
+            Require(bad==0,"Concorde departure checks");
+        }finally{
+            UnityEngine.Object.DestroyImmediate(pad.gameObject);
+            Physics.autoSimulation=was;
+        }
+    }
     static void Run(bool hulls,bool keyboard=false)
     {
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
@@ -68,7 +104,7 @@ public static partial class RunwayHost
             Physics.autoSimulation=was;
         }
     }
-    static void Test(Airliner type,float mass,float dt,float offset,bool depart,bool hulls=false,bool keyboard=false,int taxi=0)
+    static void Test(Airliner type,float mass,float dt,float offset,bool depart,bool hulls=false,bool keyboard=false,int taxi=0,bool weightTest=false,bool wet=false,bool taps=false)
     {
         var frame=new GameObject("Body").AddComponent<Rigidbody>();
         Jet visual=null;
@@ -113,15 +149,15 @@ public static partial class RunwayHost
             float fraction=0;
             for(int i=0;i<rig.Count;i++)if(!rig.points[i].skid)fraction+=rig.points[i].share;
             Require(Mathf.Abs(fraction-1)<.001f,"axle shares "+fraction);
-            float cruise=type==Airliner.Concorde?101:JetModel.IsJumbo(type)||JetModel.Is787(type)||JetModel.Is777(type)||type==Airliner.A388?86:81;
+            float cruise=type==Airliner.Concorde?ConcordeSystems.RotateEas(mass):JetModel.IsJumbo(type)||JetModel.Is787(type)||JetModel.Is777(type)||type==Airliner.A388?86:81;
             float climb=0,angle=0,peak=0,staticSpeed=0,travel=0,strokeMax=0;
             float throttle=0,control=0,thrust=0,gear=1;
             var power=new Powerplant();
             float groundDistance=0,speedOff=0,liftTime=0,peakPitch=0;
             float release=keyboard||taxi==1?5:taxi==2?12:18;
-            float firstMetre=-1;
+            float firstMetre=-1,tailCompression=0;
             float distanceAtRelease=0;
-            float key=0,nextPress=0;
+            float key=0,nextPress=0,cueAt=-1;
             bool bigTwin=JetModel.Is777(type)||JetModel.Is757(type)||JetModel.Is767(type);
             bool lifted=false,contact=false;
             float tilt=0;
@@ -157,6 +193,7 @@ public static partial class RunwayHost
                     if(!Physics.Raycast(from,-model.up,out RaycastHit hit,p.length,1<<15,QueryTriggerInteraction.Ignore))continue;
                     float stroke=p.length-hit.distance;
                     strokeMax=Mathf.Max(strokeMax,stroke);
+                    if(p.skid)tailCompression=Mathf.Max(tailCompression,stroke);
                     var local=frame.GetPointVelocity(hit.point);
                     float load=RunwayDynamics.Support(type,p.share,stroke,local.y,mass,speed,dt);
                     if(load<=0)continue;
@@ -170,7 +207,7 @@ public static partial class RunwayHost
                 // Use idle through the starter interval, then test a powered brake hold.
                 throttle=keyboard?(clock<5?0:1):clock<16?0:clock<release?.5f:depart?1:0;
                 if(taxi!=0)throttle=taxi==2&&clock>=release?.15f:0;
-                thrust=power.Step(type,1.225f,speed/340,throttle,dt,clock>=5,false);
+                thrust=power.Step(type,1.225f,speed/340,throttle,dt,clock>=5,wet);
                 if(lifted){
                     bool twin=bigTwin||JetModel.Is787(type)||type==Airliner.A333;
                     gear=JetModel.GearTravel(type,gear,true,dt);
@@ -187,7 +224,13 @@ public static partial class RunwayHost
                     // Approximate discrete pilot decisions every 180 ms.
                     if(clock>=nextPress){
                         nextPress=clock+.18f;
-                        key=forward<cruise?0:pitchAngle<targetPitch?1:pitchAngle>targetPitch+3?-1:0;
+                        if(taps&&!lifted){
+                            // Allow a pilot reaction and release every other
+                            // sample until the pitch cue, then establish climb.
+                            if(forward>=cruise&&cueAt<0)cueAt=clock;
+                            key=cueAt>=0&&clock-cueAt>=.30f&&key<=0&&
+                                pitchAngle<ConcordeSystems.ReleasePitch?1:0;
+                        }else key=forward<cruise?0:pitchAngle<targetPitch?1:pitchAngle>targetPitch+3?-1:0;
                     }
                     request=key;
                 }
@@ -244,6 +287,8 @@ public static partial class RunwayHost
             Require(staticSpeed<.35f&&peak<.26f&&angle<3,"rebound "+staticSpeed+" dt="+dt);
             Require(travel<.15f,"parking drift "+travel);
             Require(!depart||lifted,"no rotation before "+frame.position.z+" at "+frame.velocity.z);
+            if(weightTest)Debug.Log($"RVTEST weight {mass:F2} dt {dt} wet {wet} taps {taps} target {cruise} pitch {peakPitch:F2} runway {groundDistance:F1} speed {speedOff:F1} hull {clearance:F3} tail {tailCompression:F3} climb {climb:F2} stroke {strokeMax:F3}");
+            if(weightTest)Require(tailCompression<.001f,"tail roller compressed "+tailCompression);
             if(keyboard)Require(groundDistance<2450,"runway length "+groundDistance);
             if(depart)Require(gear==0&&flap<.01f&&frame.position.y-height>100&&frame.velocity.y>2,
                 "climb lost "+frame.position.y+" vs "+frame.velocity.y+" flap "+flap);

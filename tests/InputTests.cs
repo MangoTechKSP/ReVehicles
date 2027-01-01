@@ -66,7 +66,9 @@ static class GameSettings
 sealed class Craft:MonoBehaviour
 {
     internal bool Landed,Splashed,packed,IsControllable=true;
-    internal double srfSpeed;
+    internal double srfSpeed,verticalSpeed;
+    internal float tonnes=155.7f;
+    internal float GetTotalMass()=>tonnes;
     internal int situation=Vessel.Situations.PRELAUNCH;
     internal readonly Body mainBody=new Body();
     internal double atmDensity=1.22;

@@ -175,8 +175,14 @@ internal static class JetModel
         float arm=Center(type)-MainStation(type);
         float ratio=load/Math.Max(1,mass*9.81f);
         float low=Math.Max(1.32f,Math.Min(4.20f,arm*1.36f));
-        if(type==Airliner.Concorde)low=1.48f;
         float t=Math.Max(0,Math.Min(1,(ratio-.82f)/1.28f));
+        if(type==Airliner.Concorde){
+            // The CG sits 1.49 m ahead of the bogie. In the original
+            // schedule the moment per unit dynamic pressure faded during
+            // rotation, before a half input could unload the nose.
+            low=2.04f;
+            t=Math.Max(0,Math.Min(1,(ratio-1.68f)/1.19f));
+        }
         float gain=low/.56f+((IsJumbo(type)?3.05f:1)-low/.56f)*t*t*(3-2*t);
         float damping=Math.Max(8,gain*15f);
         return gain*(-.56f*pitch+.95f*alpha)-damping*omega*rate;

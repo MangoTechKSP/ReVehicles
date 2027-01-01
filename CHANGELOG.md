@@ -1,5 +1,11 @@
 # Change log
 
+## 0.1.2-alpha.17 - Concorde takeoff controls and rotation
+
+- Restore Concorde pitch response during the takeoff roll. Short repeated pitch inputs previously failed to unload the nose on heavier departures. Ease the elevons earlier near the tail roller limit.
+- Add a pilot-selected 5° nose and four-engine reheat setup in the tutorial, part menu and flight panel. The setup leaves throttle and brakes alone. Individual cockpit switches still work.
+- Show mass, nose position, armed or active reheats and weight-based rotation advice in English and Chinese. Wait for continuous positive climb before showing the gear cue.
+
 ## 0.1.2-alpha.16 - Concorde runway tutorial and 737 main gear
 
 - Show Concorde guidance before ignition and after a refused stage. Keep the ground controls and live readout visible while scrolling the first tutorial page. English and Chinese labels are included.

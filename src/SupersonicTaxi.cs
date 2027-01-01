@@ -42,6 +42,9 @@ public sealed partial class RVJet
             if(!grounded||!contact||!concordeServices.Brakes||!concordeServices.Steer)
                 return RVText.T("Check ground contact, speed and hydraulics");
             if(ThrottleManaged||AutopilotOn)return RVText.T("Taxi controls unavailable");
+            if(runMass>0&&RotateSpeed==0)return RVText.T("Weight outside the tested range.");
+            if(HeavyRun&&reheatArmedC!=15&&vessel.ctrlState.mainThrottle<=TaxiPower+.001f)
+                return RVText.T("Heavy. Select 5° and arm four reheats.");
             if(vessel.ActionGroups[KSPActionGroup.Brakes])
                 return RVText.T(vessel.ctrlState.mainThrottle>TaxiPower+.001f?
                     "Brakes on. Tap X for idle before taxi.":
@@ -57,6 +60,7 @@ public sealed partial class RVJet
     // totals at most five times a second while displaying ground advice.
     string StartReadout()
     {
+        if(runActive)return RunReadout();
         if(Time.unscaledTime<nextRollHint&&rollHint!=null&&hintChinese==RVText.Chinese)return rollHint;
         hintChinese=RVText.Chinese;
         nextRollHint=Time.unscaledTime+.2f;
