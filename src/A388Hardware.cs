@@ -44,6 +44,15 @@ internal sealed partial class Jet
             int i=side<0?0:1;
             var tray=X388(side*.866f,.401f,3.633f);
             var moving=writingTable388[i]=Begin("A380 OIT sliding keyboard "+(i+1),deck,tray);
+            writingSheet=new KeySheet();
+            void Key(Vector3 location,string name,float width,float size,int colour){
+                int first=vertices.Count;
+                CastPanel(colour,location,V(width,.009f,.032f),Quaternion.identity,.003f);
+                Legend(name,location+V(0,.005f,0),size,Ink388,90);
+                writingSheet.capacity=Mathf.Max(writingSheet.capacity,vertices.Count-first);
+                ConsoleMotion.keys.Add(switches.Count,new Plunger{first=first,count=vertices.Count-first,
+                    axis=Vector3.down*.0038f,sheet=writingSheet});
+            }
             CastPanel(Edge388,tray+V(0,0,.169f),V(.548f,.044f,.362f),Quaternion.identity,.015f);
             CastPanel(Guard,tray+V(0,0,-.012f),V(.177f,.039f,.021f),Quaternion.identity,.009f);
             Legend("PULL",tray+V(0,0,-.024f),.012f,Ink388);
@@ -53,21 +62,20 @@ internal sealed partial class Jet
                 for(int k=0;k<row.Length;k++){
                     char c=row[k];
                     var cap=tray+V((k-(row.Length-1)*.5f)*.036f-.039f,.024f,.297f-j*.042f);
-                    CastPanel(Seal388,cap,V(.031f,.009f,.032f),Quaternion.identity,.003f);
-                    Legend(c.ToString(),cap+V(0,.005f,0),.013f,Ink388,90);
+                    Key(cap,c.ToString(),.031f,.013f,Seal388);
                     Hot(Command.Key388,"Keyboard "+c,cap+V(0,.006f,0),V(.031f,.009f,.032f),moving,i*128+(j==0?26+c-'0':c-'A'));
                 }
             }
             for(int k=0;k<4;k++){
                 var cap=tray+V(.194f,.024f,.297f-k*.042f);
                 string label=new[]{"INIT","NEXT","CLR","ENT"}[k];
-                CastPanel(Key388,cap,V(.062f,.009f,.032f),Quaternion.identity,.003f);
-                Legend(label,cap+V(0,.005f,0),.010f,Ink388,90);
+                Key(cap,label,.062f,.010f,Key388);
                 Hot(Command.Key388,"Keyboard "+label,cap+V(0,.006f,0),V(.062f,.009f,.032f),moving,128*i+new[]{40,39,37,38}[k]);
             }
             Box(Guard,tray+V(0,.022f,.084f),V(.146f,.004f,.083f));
             Box(Edge388,tray+V(0,.025f,.086f),V(.134f,.002f,.069f));
             Hot(Command.Panel388,"OIT page",tray+V(0,.026f,.086f),V(.134f,.008f,.068f),moving,10+i);
+            Flush();writingSheet=null;
         }
     }
 

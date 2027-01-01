@@ -23,7 +23,7 @@ public sealed partial class RVJet
     {
         if(channel<27){
             services777.Toggle(channel);
-            if(services777.Cutoff!=0&&AutopilotOn)director.Disconnect("Fuel interlock");
+            if(services777.Cutoff!=0)DisengagePanel("Fuel interlock");
         }else if(channel<31){
             int page=channel-26;
             deck.SystemPage=deck.SystemPage==page?0:page;
@@ -60,7 +60,7 @@ public sealed partial class RVJet
                 break;
             case Jet.Command.Mode777:
                 if(channel<2)s.Fd[channel]=!s.Fd[channel];
-                else if(channel==2)thrust777=s.AutoThrust=!s.AutoThrust;
+                else if(channel==2||channel==12)thrust777=s.AutoThrust=SelectAutoThrust(s.AutoThrust,channel==12);
                 else if(channel==4&&AutopilotOn&&GuidanceAvailable()){
                     director.LimitClimb388(0);director.Track((float)vessel.altitude,SelectedHeading);
                 }else if(channel==6||channel==7)s.Accepted|=s.Alerts&(channel==6?65:~65);

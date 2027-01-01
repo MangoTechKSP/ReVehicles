@@ -10,7 +10,7 @@ See [737 wheel and pedestal controls](737-wheel.md) for the paired trim switches
 2. Press the camera mode key (default **C**) to enter the captain's seat. Select the other seat on the lower bar. Right- or middle-drag to look around. Scroll to zoom.
 3. Use **Throttles** on the lower bar to look at the pedestal. Left-drag a power handle along its track. You can also drag up to increase thrust and down to decrease it. The initial motion selects the axis. Release to keep the setting. KSP has one primary throttle input, so the power handles move together.
 4. Select **Yoke** or **Sidestick** on the same bar. Hold a wheel grip or the stick on your side with the left mouse button. Pull down for nose up, push up for nose down and move sideways to bank. Release to return control to the current flight inputs. Dragging on a pushbutton cancels a click.
-5. On the MAX, select **MCP** for the mode panel. Select **Look ahead** or reselect your seat to recover the default view. Press **C** again to return to the external camera.
+5. Select **MCP** on the MAX or 777 and **FCU** on the A330 or A380. The A380 also has a **Light switches** view. See [widebody controls](widebody-controls.md). Select **Look ahead** or reselect your seat to recover the default view. Press **C** again to return to the external camera.
 
 The focus positions change the viewing angle and zoom at the same pilot eye point. They are available on displays at least 800 pixels wide. At smaller widths use free look. The aircraft camera and control picking have their own lifecycle. Add-ons that require stock IVA portraits or an INTERNAL space still need separate integration.
 
@@ -20,6 +20,8 @@ The focus positions change the viewing angle and zoom at the same pilot eye poin
 | A320neo | [Captain's sidestick](../Pics/Column-A320Neo.png) | [Centre pedestal](../Pics/Power-A320Neo.png) |
 | Concorde | [Captain's wheel](../Pics/Column-Concorde.png) | [Four handles](../Pics/Power-Concorde.png) |
 | 787-9 | [Captain's wheel](../Pics/Column-B789.png) | [Centre pedestal](../Pics/Power-B789.png) |
+| 777-200ER | [Wheel](../Pics/Column-B772.png) | [Centre pedestal](../Pics/Power-B772.png) |
+| 777-300ER | [Wheel](../Pics/Column-B77W.png) | [Centre pedestal](../Pics/Power-B77W.png) |
 | A330-300 | [Captain's sidestick](../Pics/Column-A333.png) | [Centre pedestal](../Pics/Power-A333.png) |
 | A380-800 | [Captain's sidestick](../Pics/Column-A388.png) | [Four handles](../Pics/Power-A388.png) |
 

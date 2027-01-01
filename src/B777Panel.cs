@@ -67,19 +67,21 @@ internal sealed partial class Jet
             if(i==2){
                 var p=V(x,.879f,z-.019f);
                 CastPanel(Bakelite,p,V(.072f,.074f,.030f),Quaternion.identity,.006f);
-                Rod(0x9b978e,p+V(-.022f,0,0),p+V(.022f,0,0),.036f,28);
-                for(int j=-5;j<=5;j++){
-                    float t=j*.24f;
-                    Box(0x373632,p+V(0,.036f*Mathf.Sin(t),-.036f*Mathf.Cos(t)),V(.040f,.0022f,.0022f),
-                        Quaternion.Euler(t*Mathf.Rad2Deg,0,0));
-                }
+                MovingRotor(p,Vector3.right,()=>{
+                    Rod(0x9b978e,p+V(-.022f,0,0),p+V(.022f,0,0),.036f,28);
+                    for(int j=0;j<26;j++){
+                        float t=j*Tau/26;
+                        Box(0x373632,p+V(0,.036f*Mathf.Sin(t),-.036f*Mathf.Cos(t)),V(.040f,.0022f,.0022f),
+                            Quaternion.Euler(t*Mathf.Rad2Deg,0,0));
+                    }
+                });
                 Hot(Command.Dial777,name,p,V(.064f,.076f,.072f),null,2);
             }else DialMcp(x,.880f,.023f,name,i==0?Command.Speed:i==1?Command.Heading:Command.Altitude,0);
             Key(x,i==2?.812f:.816f,.075f,i==2?"LVL OFF":"HOLD",i==0?Command.HoldGroundSpeed:i==1?Command.HoldHeading:i==2?Command.Mode777:Command.HoldAltitude,4);
         }
         Label(-.177f,.971f,"A/T");
         Key(-.177f,.932f,.073f,"ARM",Command.Mode777,2,2);
-        Key(-.177f,.881f,.072f,"DISC",Command.Disconnect);
+        Key(-.177f,.881f,.072f,"DISC",Command.Mode777,12);
         Key(-.177f,.820f,.072f,"PANEL",Command.Panel);
         Key(.222f,.879f,.059f,"GUIDE",Command.Guide);
         for(int side=-1;side<=1;side+=2){

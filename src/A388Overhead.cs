@@ -3,6 +3,17 @@ using UnityEngine;
 internal sealed partial class Jet
 {
     readonly Light[] floods388=new Light[3];
+    readonly Transform[] toggles388=new Transform[7];
+    readonly float[] throw388=new float[7];
+    void MoveLighting388(float dt)
+    {
+        for(int i=0;i<7;i++){
+            float angle=systems388.Light[i]?24:-24;
+            if(!toggles388[i]||angle==throw388[i])continue;
+            throw388[i]=Mathf.MoveTowards(throw388[i],angle,dt*550);
+            toggles388[i].localRotation=Quaternion.Euler(throw388[i],0,0);
+        }
+    }
     void Overhead388(Transform deck)
     {
         Begin("A380 overhead and reading lights",deck,Vector3.zero);
@@ -92,7 +103,20 @@ internal sealed partial class Jet
         for(int j=0;j<3;j++){
             var lamp=P(-.524f,-.276f-.139f*j,.018f);
             Rod(Guard,lamp,lamp+q*V(0,0,-.014f),.034f,16);
-            Rod(Knob,lamp+q*V(0,0,-.014f),lamp+q*V(0,0,-.052f),.025f,12);
+            for(int k=-5;k<=5;k++){
+                var u=q*V(Mathf.Sin(.4363f*k),Mathf.Cos(.4363f*k),0);
+                var a=lamp+q*V(0,0,-.0145f);
+                Rod(Ink388,a+u*.027f,a+u*.033f,.00084f,6);
+            }
+            MovingRotor(lamp,q*Vector3.forward,()=>{
+                Rod(Knob,lamp+q*V(0,0,-.014f),lamp+q*V(0,0,-.052f),.023f,32);
+                for(int k=0;k<20;k++){
+                    var u=V(Mathf.Sin(Tau*k/20),Mathf.Cos(Tau*k/20),0)*.023f;
+                    Rod(0xb9b9ac,lamp+q*(u+V(0,0,-.017f)),lamp+q*(u+V(0,0,-.047f)),.0016f,7);
+                }
+                CastPanel(Knob,lamp+q*V(0,0,-.054f),V(.015f,.041f,.012f),q,.0035f);
+                Box(Guard,lamp+q*V(0,.011f,-.0601f),V(.0032f,.017f,.001f),q);
+            });
             string name=new[]{"FLOOD LT","CONSOLE","INTEG LT"}[j];
             Label(name,-.524f,-.222f-.139f*j);
             Hot(Command.Rotary388,name,lamp+q*V(0,0,-.031f),V(.089f,.068f,.083f),null,4+j);
@@ -105,14 +129,29 @@ internal sealed partial class Jet
             var centre=P(x,y,.019f);
             Label(names[i],x,y+.043f);
             Rod(Guard,centre,P(x,y,.034f),.029f,19);
-            Rod(Steel,P(x,y,.034f),P(x,y-.012f,.072f),.010f,12);
-            Rod(i==6?Knob:Glare388,P(x,y-.012f,.066f),P(x,y-.018f,.092f),.015f,13);
+            Rod(Steel,P(x,y,.034f),P(x,y,.037f),.022f,6);
+            Rod(Seal388,P(x,y,.037f),P(x,y,.039f),.017f,24);
+            Label("OFF",x,y-.045f,.009f);
             Lamp388(P(x+.050f,y,.020f),.017f,.010f,tilt,55+i);
-            Hot(lights[i],names[i],P(x,y-.011f,.064f),V(.090f,.085f,.076f));
+            Hot(lights[i],names[i],P(x,y,.067f),V(.071f,.092f,.071f));
         }
         Keycap388(P(.538f,-.494f,.019f),.139f,.060f,"ENTRANCES",Command.Door,0,tilt,16);
         for(int j=0;j<3;j++)
             Keycap388(P(.518f,.287f-.148f*j,.019f),.187f,.067f,new[]{"DOOR","WHEEL","F/CTL"}[j],Command.Page388,8+j,tilt,48+j);
+        for(int i=0;i<7;i++){
+            float x=i<6?(i%3-1)*.186f:.529f,y=i<3?-.684f:i<6?-.806f:-.327f;
+            var pivot=P(x,y,.038f);
+            toggles388[i]=Begin("A380 toggle "+names[i],deck,pivot);
+            Ball(Guard,pivot,V(.012f,.012f,.012f),20);
+            Rod(Steel,pivot,P(x,y,.080f),.0068f,16);
+            Rod(0x242628,P(x,y,.067f),P(x,y,.087f),.0104f,18);
+            if(i==4||i==5)
+                CastPanel(Knob,P(x,y,.085f),V(.032f,.016f,.030f),q,.004f);
+            else{
+                Rod(i==6?Knob:Glare388,P(x,y,.083f),P(x,y,.098f),.013f,20);
+                Rod(i==6?Knob:0x373937,P(x,y,.098f),P(x,y,.100f),.011f,20);
+            }
+        }
         var centreLamp=new GameObject("A380 pedestal flood").AddComponent<Light>();
         centreLamp.transform.SetParent(deck,false);centreLamp.transform.localPosition=X388(0,.944f,4.756f);
         centreLamp.color=new Color(1,.79f,.561f);centreLamp.range=1.27f;centreLamp.renderMode=LightRenderMode.ForceVertex;

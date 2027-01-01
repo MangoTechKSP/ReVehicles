@@ -18,13 +18,8 @@ internal sealed partial class Jet
     void Keycap388(Vector3 p,float w,float h,string text,Command command,int channel,float tilt=0,int lamp=-1,int paint=Key388)
     {
         var q=Quaternion.Euler(tilt,0,0);
-        // Thin flanged bezel and separate cap. Use a single baked mesh and sample
-        // only the live indicator strips from the shared display texture.
         Box(Seal388,p,V(w+.004f,h+.004f,.006f),q);
-        CastPanel(paint,p+q*V(0,0,-.005f),V(w,h,.011f),q,.0021f);
-        float size=Mathf.Min(.0125f,h*.42f,w*1.02f/Mathf.Max(1,text.Length));
-        Legend(text,p+q*V(0,lamp<0?0:-h*.119f,-.0109f),size,Ink388,tilt);
-        if(lamp>=0)Lamp388(p+q*V(0,h*.27f,-.0112f),w*.75f,h*.16f,tilt,lamp);
+        MovingKey(p,w,h,text,paint,tilt,lamp);
         var a=q*V(0,h,0);var b=q*V(0,0,.009f);
         Hot(command,text,p+q*V(0,0,-.011f),V(w+.001f,Mathf.Abs(a.y)+Mathf.Abs(b.y),
             Mathf.Abs(a.z)+Mathf.Abs(b.z)),null,channel);
@@ -36,13 +31,15 @@ internal sealed partial class Jet
         var step=Vector3.back;
         Rod(Seal388,p,p+step*.009f,radius*1.25f,24);
         Rod(Steel,p+step*.009f,p+step*.018f,radius*1.06f,20);
-        Rod(0xc0c2b7,p+step*.018f,p+step*.044f,radius,20);
-        Rod(0xabaea7,p+step*.044f,p+step*.047f,radius*.88f,20);
-        for(int i=0;i<14;i++){
-            var u=V(Mathf.Sin(i*Tau/14),Mathf.Cos(i*Tau/14),0);
-            Rod(0x94988f,p+u*radius+step*.020f,p+u*radius+step*.042f,.0014f,5);
-        }
-        Box(Glare388,p+step*.048f+Vector3.up*radius*.5f,V(.0035f,radius*.74f,.0012f));
+        MovingRotor(p,Vector3.forward,()=>{
+            Rod(0xc0c2b7,p+step*.018f,p+step*.044f,radius,20);
+            Rod(0xabaea7,p+step*.044f,p+step*.047f,radius*.88f,20);
+            for(int i=0;i<14;i++){
+                var u=V(Mathf.Sin(i*Tau/14),Mathf.Cos(i*Tau/14),0);
+                Rod(0x94988f,p+u*radius+step*.020f,p+u*radius+step*.042f,.0014f,5);
+            }
+            Box(Glare388,p+step*.048f+Vector3.up*radius*.5f,V(.0035f,radius*.74f,.0012f));
+        });
         Hot(cmd,name,p+step*.031f,V(radius*2.55f,radius*2.55f,.041f),null,channel);
     }
     void Glareshield388()
@@ -200,7 +197,12 @@ internal sealed partial class Jet
         var wrist=p+V(side*.041f,.038f,-.122f);
         CastPanel(Edge388,wrist,V(.163f,.056f,.219f),Quaternion.identity,.025f);
         Ball(0x7b8997,wrist+V(0,.026f,-.014f),V(.083f,.050f,.105f),24);
-        Ball(Bakelite,wrist+V(0,.041f,.113f),V(.035f,.031f,.033f),16);
+        var roller=wrist+V(0,.041f,.113f);
+        MovingRotor(roller,Vector3.right,()=>{
+            Ball(Bakelite,roller,V(.034f,.031f,.031f),28);
+            for(int i=0;i<20;i++)
+                Ball(0x424345,roller+V(.004f,Mathf.Cos(i*Tau/20)*.0305f,Mathf.Sin(i*Tau/20)*.0305f),V(.004f,.0011f,.0011f),8);
+        });
         Hot(Command.Rotary388,"MFD field",wrist+V(0,.057f,.113f),V(.079f,.045f,.073f),null,side<0?18:19);
         for(int j=-1;j<=1;j+=2)Keycap388(wrist+V(j*.062f,.031f,.14f),.033f,.040f,j<0?"SEL":"CLR",Command.Key388,key+(j<0?38:37),90);
     }

@@ -51,7 +51,7 @@ public sealed partial class RVJet : ModuleCommand
         maxCutoff=engine?next:0;
         if(next!=0){
             CancelReverse();
-            if(AutopilotOn){HandBackMaxPower();director.Disconnect("Fuel switch");}
+            DisengagePanel("Fuel switch");
         }
     }
 
@@ -266,6 +266,7 @@ public sealed partial class RVJet : ModuleCommand
     }
     void RevokeGuidance(string reason)
     {
+        ClearPowerTransfer();
         if(AutopilotOn)director.Disconnect(reason);
         // Authority is gone. Do not write to the active craft's throttle.
         if(IsConcorde)concordeAfcs.LoseAuthority();
@@ -579,7 +580,7 @@ public sealed partial class RVJet : ModuleCommand
         }
         bool allowed = Application.isFocused && OwnsActiveCommand() && !vessel.packed;
         if(!allowed)CancelReverse();
-        if(!allowed&&!(Application.isFocused&&!vessel.packed&&KeepMaxGuidance))RevokeGuidance("Control unavailable");
+        if(!allowed&&!(Application.isFocused&&!vessel.packed&&KeepPanelGuidance))RevokeGuidance("Control unavailable");
         walk.InputStep(model, allowed, viewKeys);
         StepCockpitPointer();
         UpdateWarnings(allowed);
@@ -617,9 +618,11 @@ public sealed partial class RVJet : ModuleCommand
                 airframe.brakeRequest737=SpeedGate737;
             }
             airframe.FlapSelector=detent;
-            if(!ThrottleManaged)airframe.leverThrust=vessel.ctrlState.mainThrottle;
+            if(!ThrottleManaged)airframe.leverThrust=deferredPower??vessel.ctrlState.mainThrottle;
             if(airframe.jumbo)QuadSignals(airframe);
             if(airframe.a388){Sync388(airframe);Update388Sound(airframe);}
+            if((walk.Active||airframe.ReleasingKey)&&(airframe.a388||airframe.a333||airframe.b777))
+                airframe.MoveConsole(pointerPress.Target,walk.Active?Time.unscaledDeltaTime:1);
             if(airframe.concorde){
                 SyncConcorde(airframe);
                 UpdateConcordeSound(airframe);
@@ -674,7 +677,7 @@ public sealed partial class RVJet : ModuleCommand
         if(Is388&&Airframe.Find(model,out var active388))Advance388(active388,TimeWarp.fixedDeltaTime);
         if(Is333)Advance333(TimeWarp.fixedDeltaTime);
         if(Is777)Systems777(TimeWarp.fixedDeltaTime);
-        c = GuidedControls(PilotControls(c));
+        c = GuidedControls(PilotControls(PowerForPilot(c)));
         if(Is777&&Airframe.Find(model,out var deck777)&&deck777.station777!=null){
             deck777.station777.Rate=director.RateLimit388;
             deck777.station777.Fuel=(float)(part.Resources["LiquidFuel"]?.amount??0)*5;

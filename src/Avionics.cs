@@ -58,6 +58,7 @@ internal sealed partial class Jet
         void Surface(Vector3 p,float w,float h,int x,int y,int width,int height,Quaternion angle)
         {
             int start=verts.Count;
+            if(motion!=null&&motion.lenses.TryGetValue(p,out var cap))cap.lamp=start;
             if((b767||sevenFiftySeven)&&y==325){
                 // Crop the two dials to the inside of the turned bezels.
                 const int segments=52;
@@ -123,6 +124,10 @@ internal sealed partial class Jet
         var t=new GameObject("Flight displays").transform;t.SetParent(parent,false);
         var mesh=new Mesh{name="Display atlas"};mesh.SetVertices(verts);mesh.SetUVs(0,uv);mesh.SetTriangles(indices,0);mesh.RecalculateNormals();
         if(maxPanel){maxLensMesh=mesh;maxLensPoints=verts;}
+        if(motion!=null){
+            motion.atlas.Attach(mesh,verts);
+            motion.lenses.Clear();
+        }
         if(six){sixMesh=mesh;sixUv=uv;SixRoute();}
         if(neoSystems&&!a333){neo19Mesh=mesh;neo19Uv=uv;Neo19Route();}
         t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;

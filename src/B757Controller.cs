@@ -27,7 +27,7 @@ public sealed partial class RVJet
     {
         if(!UsesTwinJet)return;
         cutoff757^=1<<side;
-        if(cutoff757!=0&&AutopilotOn)director.Disconnect("Fuel switch");
+        if(cutoff757!=0)DisengagePanel("Fuel switch");
     }
 
     void Controls757()

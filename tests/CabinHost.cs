@@ -156,6 +156,25 @@ namespace DeckTest
                             CheckImage(camera,jet.type,control==Jet.Command.DragColumn?"Column":"Power");
                         }
                     }
+                    if(jet.a333||jet.a388||jet.b777)for(int page=3;page<=(jet.a388?4:3);page++){
+                        int revision=view.Revision;
+                        view.FocusControls();Frame();
+                        Require(revision<view.Revision&&view.Eye==seatEye&&view.CanPoint,"widebody focus");
+                        int seen=0;
+                        for(int i=0;i<jet.switches.Count;i++){
+                            var control=jet.switches[i];
+                            if(!CabinView.InPanelView(jet,control,page))continue;
+                            var q=camera.WorldToViewportPoint(model.TransformPoint(control.Center));
+                            var pixel=new Vector2(Screen.width*q.x,Screen.height*(1-q.y));
+                            float reach=2.45f;
+                            Require(q.z>0&&view.WorldContains(pixel)&&FlightDeckPointer.Pick(jet,view.LocalRay(pixel),ref reach)==i,
+                                "widebody target "+jet.type+" "+station+" "+control.name+" "+q);
+                            seen++;
+                        }
+                        Require(seen>=(page==4?6:8),"missing widebody selectors");
+                        if(station==0){view.Render(null);CheckImage(camera,jet.type,page==4?"Lighting":"Selectors");}
+                        Debug.Log("RVTEST wide focus "+jet.type+" "+station+" page "+page+" hits "+seen);
+                    }
                     if(jet.maxPanel){
                         int previousMcpRevision=view.Revision,found=0;
                         view.FocusControls();Frame();
@@ -246,7 +265,7 @@ public static partial class Studio
     {
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
         SetupScene().transform.position=Vector3.down*7.05f;
-        foreach(var type in new[]{Airliner.Max9,Airliner.A320Neo,Airliner.Concorde,Airliner.B789,Airliner.A333,Airliner.A388}){
+        foreach(var type in new[]{Airliner.Max9,Airliner.A320Neo,Airliner.Concorde,Airliner.B789,Airliner.A333,Airliner.A388,Airliner.B772,Airliner.B77W}){
             var parent=new GameObject("Cabin host "+type);
             var jet=new Jet(parent.transform,type);
             try{

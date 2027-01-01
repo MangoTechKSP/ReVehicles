@@ -353,7 +353,8 @@ internal sealed partial class Jet
         mesh.RecalculateBounds();
         current.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
         current.gameObject.AddComponent<MeshRenderer>().sharedMaterials=materials.ToArray();
-        if(Application.isPlaying)mesh.UploadMeshData(true);
+        if(writingSheet!=null)writingSheet.Attach(mesh,vertices);
+        else if(Application.isPlaying)mesh.UploadMeshData(true);
         vertices.Clear();faces.Clear();
     }
     void ApplyFlatNormals(Mesh mesh)

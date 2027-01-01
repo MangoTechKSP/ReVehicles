@@ -5,18 +5,9 @@ public sealed partial class RVJet
     readonly MaxModes maxMcp=new MaxModes();
     static bool FiniteMax(float v)=>!float.IsInfinity(v)&&!float.IsNaN(v);
     static void MaxNotice(string text)=>ScreenMessages.PostScreenMessage(RVText.T(text),2);
-    bool HandBackMaxPower()
-    {
-        if(!IsMax||!maxMcp.Arm||!GuidanceAvailable()||!vessel.IsControllable||
-            !CanSetHandThrottle()||vessel.ctrlState==null)return false;
-        float last=director.Output.Throttle;
-        if(!FiniteMax(last))return false;
-        FlightInputHandler.state.mainThrottle=vessel.ctrlState.mainThrottle=Mathf.Clamp01(last);
-        return true;
-    }
     void ReleaseMaxPower()
     {
-        if(AutopilotOn)HandBackMaxPower();
+        if(AutopilotOn)HandBackPower();
         maxMcp.Arm=false;
     }
     void MaxDisplayState(Jet j,float vs,float pitch)

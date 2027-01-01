@@ -10,6 +10,7 @@ internal sealed class CabinView
     float heading, elevation;
     string lockName;
     string movementLock;
+    internal bool HoldsMovement=>movementLock!=null;
     bool walking;
     internal bool Hints { get; private set; }
     int lookButton = -1, openedFrame, focusStep;
@@ -218,10 +219,27 @@ internal sealed class CabinView
 
     // Keep the same eye point. A pilot can find and drag the handles even
     // at a narrow field of view without any keypad or flight key binding.
+    internal static bool InPanelView(Jet j,Jet.Switch sw,int page)
+    {
+        var c=sw.action;
+        if(page==4)return j.a388&&(c==Jet.Command.Landing||c==Jet.Command.Taxi||
+            c==Jet.Command.Strobe757||c==Jet.Command.Navigation||c==Jet.Command.Inspect757||c==Jet.Command.Beacon);
+        if(j.maxPanel)return c==Jet.Command.MaxMode&&sw.channel<(int)MaxKey.MinL;
+        if(c==Jet.Command.Altitude||c==Jet.Command.Speed||c==Jet.Command.Heading||
+            c==Jet.Command.HoldAltitude||c==Jet.Command.HoldGroundSpeed||c==Jet.Command.HoldHeading)return true;
+        // The two A330 DISC buttons are on the outboard warning panels,
+        // a metre from the centre of the FCU. Keep them in the wide view.
+        if(c==Jet.Command.Disconnect)return !j.a333&&!sw.moving;
+        if(j.a388)return c==Jet.Command.Mode388&&sw.channel!=3||c==Jet.Command.Rotary388&&sw.channel==7;
+        if(j.a333)return c==Jet.Command.Mode333&&(sw.channel>=64&&sw.channel<=66||sw.channel==68)||
+            c==Jet.Command.Dial333&&sw.channel==7;
+        return j.b777&&(c==Jet.Command.AP||c==Jet.Command.Dial777||
+            c==Jet.Command.Mode777&&!sw.moving&&(sw.channel<=2||sw.channel==4||sw.channel==12));
+    }
     internal void FocusControls()
     {
         if(!Active||Seat<0||Seat>1||!Airframe.Find(owner,out var jet))return;
-        int next=(focusStep+1)%(jet.maxPanel?4:3);
+        int next=(focusStep+1)%(a380?5:jet.maxPanel||wideAirbus||b777?4:3);
         if(next==0){
             heading=DeckStation.Heading(aircraft,Seat);
             elevation=DeckStation.Pitch(aircraft,Seat);
@@ -230,7 +248,7 @@ internal sealed class CabinView
             int count=0;
             Vector3 aim=Vector3.zero;
             foreach(var sw in jet.switches){
-                if(next==3?sw.action!=Jet.Command.MaxMode||sw.channel>=(int)MaxKey.MinL:
+                if(next>=3?!InPanelView(jet,sw,next):
                     next==1?sw.action!=Jet.Command.DragThrottle:
                     sw.action!=Jet.Command.DragColumn||sw.channel!=Seat)continue;
                 aim+=sw.Center;count++;
@@ -239,7 +257,21 @@ internal sealed class CabinView
             Vector3 d=aim/count-eye;
             heading=Mathf.Atan2(d.x,d.z)*Mathf.Rad2Deg;
             elevation=-Mathf.Asin(Mathf.Clamp(d.normalized.y,-1,1))*Mathf.Rad2Deg;
-            camera.fieldOfView=next==1?43:next==3?31:56;
+            camera.fieldOfView=next==1?43:next==2?56:31;
+            if(next>=3&&!jet.maxPanel){
+                // Keep these controls inside the glass at both seats, with
+                // room below the row for the toolbar on narrow screens.
+                Quaternion inverse=Quaternion.Inverse(Quaternion.LookRotation(d));
+                float slope=.18f;
+                foreach(var key in jet.switches){
+                    if(!InPanelView(jet,key,next))continue;
+                    var v=inverse*(key.Center-eye);
+                    if(v.z<=.01f)continue;
+                    slope=Mathf.Max(slope,Mathf.Max((Mathf.Abs(v.x)+.055f)*Screen.height/Screen.width,
+                        (Mathf.Abs(v.y)+.052f)*1.13f)/v.z);
+                }
+                camera.fieldOfView=Mathf.Clamp(2*Mathf.Atan(slope)*Mathf.Rad2Deg,24,80);
+            }
         }
         focusStep=next;
         Revision++;
@@ -383,7 +415,8 @@ internal sealed class CabinView
         if (GUILayout.Button(walking ? RVText.T("Flight controls") : Seat >= 0 ? RVText.T("Stand & walk") : RVText.T("Walk"))) SetWalking(!walking);
         if (GUILayout.Button(passage.Waiting?RVText.T("Step clear"):passage.Requested?RVText.T("Shut door"):RVText.T("Open door"))) passage.Toggle();
         if(Seat>=0&&Seat<2&&rect.width>=800&&GUILayout.Button(RVText.T(
-            focusStep==0?"Throttles":focusStep==1?(airbus?"Sidestick":"Yoke"):focusStep==2&&JetModel.IsMax(aircraft)?"MCP":"Look ahead")))FocusControls();
+            focusStep==0?"Throttles":focusStep==1?(airbus?"Sidestick":"Yoke"):focusStep==2&&(JetModel.IsMax(aircraft)||b777)?"MCP":
+            focusStep==2&&(a380||wideAirbus)?"FCU":focusStep==3&&a380?"Light switches":"Look ahead")))FocusControls();
         if (GUILayout.Button(RVText.T("Zoom +"))) Zoom(-5);
         if (GUILayout.Button(RVText.T("Zoom -"))) Zoom(5);
         if (GUILayout.Button(RVText.T("Flight deck"))) jet?.Panel();

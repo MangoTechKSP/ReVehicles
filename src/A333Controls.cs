@@ -206,13 +206,15 @@ internal sealed partial class Jet
             var p=middle+q*V(k*.059f,.113f,-.025f);
             Rod(Bakelite,p,p+q*Vector3.back*.009f,.026f,24);
             var normal=q*Vector3.back;
-            Rod(0xa1a5a1,p+normal*.009f,p+normal*.036f,.020f,32);
-            for(int i=0;i<18;i++){
-                var offset=q*V(Mathf.Sin(Tau*i/18),Mathf.Cos(Tau*i/18),0)*.020f;
-                Rod(0x858e97,p+offset+normal*.012f,p+offset+normal*.033f,.0015f,6);
-            }
-            Rod(0xd2d1c6,p+normal*.036f,p+normal*.038f,.0185f,32);
-            Box(Black333,p+q*V(0,.010f,-.0386f),V(.003f,.014f,.0017f),q);
+            MovingRotor(p,q*Vector3.forward,()=>{
+                Rod(0xa1a5a1,p+normal*.009f,p+normal*.036f,.020f,32);
+                for(int i=0;i<18;i++){
+                    var offset=q*V(Mathf.Sin(Tau*i/18),Mathf.Cos(Tau*i/18),0)*.020f;
+                    Rod(0x858e97,p+offset+normal*.012f,p+offset+normal*.033f,.0015f,6);
+                }
+                Rod(0xd2d1c6,p+normal*.036f,p+normal*.038f,.0185f,32);
+                Box(Black333,p+q*V(0,.010f,-.0386f),V(.003f,.014f,.0017f),q);
+            });
             for(int i=-4;i<=4;i++){
                 var offset=q*V(Mathf.Sin(i*.55f),Mathf.Cos(i*.55f),0);
                 Rod(Ink333,p+offset*.030f,p+offset*.034f,.0008f,6);

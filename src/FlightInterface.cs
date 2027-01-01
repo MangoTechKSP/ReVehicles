@@ -835,12 +835,15 @@ public sealed partial class RVJet
         if(label==null){if(repeat)pointerPress.Cancel();return;}
         int channel=target>=0&&target<jet.switches.Count?jet.switches[target].channel:0;
         bool throttle=action==Jet.Command.DragThrottle;
+        bool scroll=jet.HasEncoder(target)||action==Jet.Command.YokeTrim||
+            action==Jet.Command.MaxMode&&MaxModes.Dial((MaxKey)channel);
         if(repeat){
-            if(action!=Jet.Command.YokeTrim&&(action!=Jet.Command.MaxMode||!MaxModes.Dial((MaxKey)channel))||
+            if(!scroll||
                 !pointerPress.Repeat(button,target,walk.Revision,Time.unscaledTime)){
                 pointerPress.Cancel();return;
             }
             Act(action,button==0?1:-1,channel);
+            jet.TurnConsole(target,button==0?1:-1);
             if(target>=0&&target<jet.switches.Count)ClickPanel(jet.switches[target].Center);
             return;
         }
@@ -898,7 +901,8 @@ public sealed partial class RVJet
         }else{
             if(down){
                 pointerPress.Begin(button,target,walk.Revision,p.x,p.y,
-                    dial&&(action==Jet.Command.MaxMode||action==Jet.Command.YokeTrim)?Time.unscaledTime:-1);
+                    scroll?Time.unscaledTime:-1);
+                if(button==0)jet.PushConsole(target);
                 if(button==0&&Has737&&target>=0&&target<jet.switches.Count)
                     BeginLever737(jet,jet.switches[target],p);
                 return;
@@ -925,6 +929,7 @@ public sealed partial class RVJet
             else if(button==0||dial||action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
             {
                 Act(action,button==0?1:-1,channel);
+                jet.TurnConsole(target,button==0?1:-1);
                 if(target>=0&&target<jet.switches.Count)ClickPanel(jet.switches[target].Center);
             }
         }

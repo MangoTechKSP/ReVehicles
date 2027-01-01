@@ -82,7 +82,7 @@ public sealed partial class RVJet
                 aux333.Press(channel);
                 if((aux333.Armed&(1<<channel))!=0)
                     ScreenMessages.PostScreenMessage("ENG "+(channel-19)+" FIRE guard open. Press again within 5 s to isolate.",3);
-                if(aux333.Inhibited!=0&&AutopilotOn)director.Disconnect("Fuel interlock");
+                if(aux333.Inhibited!=0)DisengagePanel("Fuel interlock");
                 break;
             case Jet.Command.Line333:
             case Jet.Command.Key333:
@@ -111,8 +111,8 @@ public sealed partial class RVJet
                     int lane=channel-63;
                     if(!AutopilotOn||s.Ap==lane)ToggleAutopilot();
                     s.Ap=lane;
-                }else if(channel==66){
-                    thrust333=s.Thrust=!s.Thrust;
+                }else if(channel==66||channel==75){
+                    thrust333=s.Thrust=SelectAutoThrust(s.Thrust,channel==75);
                 }else if(channel==68&&AutopilotOn&&GuidanceAvailable()){
                     director.LimitClimb388(0);
                     director.Track((float)vessel.altitude,SelectedHeading);

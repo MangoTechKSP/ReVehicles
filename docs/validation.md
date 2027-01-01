@@ -1,5 +1,21 @@
 # Flight readiness
 
+## 0.1.2-alpha.9 - Widebody control panels
+
+See the [illustrated controls](widebody-controls.md) and [outstanding flight tests](flight-acceptance.md). Unity preview results use simulated input and instrument values. KSP was not launched.
+
+| Type | Spring-return buttons | Moving lenses | Encoders | Key mesh groups |
+|---|---:|---:|---:|---:|
+| A380-841 | 303 | 89 | 15 | 4 |
+| A330-300 | 215 | 54 | 12 | 2 |
+| 777-200ER | 243 | 39 | 12 | 2 |
+| 777-300ER | 243 | 39 | 12 | 2 |
+
+- The editor checked each stroke, hold, partial return and final position against mesh or transform samples. It checked each dial in both directions, 72 moving disconnect picks, the seven A380 light toggle directions, 80 extended keyboard selections and both A330 reverse latches.
+- The largest moving key group contained 22,576 vertices. A press changes one group and its light strip when fitted. Outside the active view the controller finishes any pending release. The A380 geometry check rose from 3,108,403 to 3,131,854 vertices. These counts do not establish in-game frame times or GPU memory use.
+- The 32 aircraft exposed 2,715 in-range targets for projection at three viewport settings and passed 624 steering and thrust grip ray checks. Eight aircraft passed the simulated camera lifecycle. Both seats on each of the four widebodies contributed a total of 116 additional guidance and lighting target checks.
+- Independent review identified four issues. The A380 toggles now point towards OFF when off. The 777 A/T DISC action releases thrust only. Fuel interlocks and walking no longer discard the last commanded power on a normal handoff. Managed tests checked the walking lock, switching craft, losing authority, throttle hardware, outside locks, invalid data and re-engagement. Live hardware, map camera behaviour and real third-party add-ons remain unverified.
+
 ## 0.1.2-alpha.8 - 737 control wheels and pedestal
 
 See the [control wheel guide](737-wheel.md) and [pending flight tests](flight-acceptance.md). The results below use Unity 2019.4 and the KSP 1.12.5 assemblies. They do not cover a live KSP flight, physical controller, actual map view or live add-on installation.

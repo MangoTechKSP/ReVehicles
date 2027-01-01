@@ -74,8 +74,7 @@ internal sealed partial class Jet
                 Hot(Command.OriginalReverse,"Inboard thrust reversers",h+V(0,.25f,-.13f),V(.06f,.048f,.042f),throttles388[i]);
             }else{
                 var tip=h+V((i==0?-1:1)*.035f,.205f,-.056f);
-                Ball(0xac2f28,tip,V(.009f,.014f,.015f),14);
-                Hot(Command.Mode388,"Autothrust disconnect",tip,V(.025f,.038f,.056f),throttles388[i],3);
+                RedPlunger(throttles388[i],tip,V(i==0?-1:1,0,0),.012f,Command.Mode388,"Autothrust disconnect",3);
             }
             Legend((i+1).ToString(),h+V(0,.230f,-.058f),.017f,Ink388,90);
             var master=X388((i-1.5f)*.081f,.166f,4.538f);
@@ -100,16 +99,9 @@ internal sealed partial class Jet
             Restraints388(seat,side);
             var pivot=X388(side*1.495f,.354f,4.549f);
             var stick=sidestick388[side<0?0:1]=Begin("A380 sidestick "+side,deck,pivot);
-            Ball(0x273139,pivot,V(.082f,.053f,.074f),25);
-            Rod(0x39474d,pivot,pivot+V(-.047f*side,.198f,.036f),.029f,22);
-            CastPanel(0x303943,pivot+V(-.065f*side,.235f,.044f),V(.102f,.111f,.081f),
-                Quaternion.Euler(8,side*-15,side*11),.030f);
-            FlightGrip(stick,pivot+V(-.061f*side,.208f,.043f),V(.092f,.091f,.075f),side);
-            var cap=pivot+V(-.066f*side,.251f,-.002f);
-            Ball(0xaa4047,cap,V(.020f,.016f,.012f),18);
-            Hot(Command.Disconnect,"Sidestick autopilot disconnect",cap,V(.052f,.043f,.042f),stick);
+            AirbusHandgrip(stick,pivot,side);
         }
-        Flush();cockpitFinish=flightDeckFinish=false;
+        AssembleConsole(deck);cockpitFinish=flightDeckFinish=false;
         AddScreens(deck);
     }
 

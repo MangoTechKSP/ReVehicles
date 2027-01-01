@@ -338,10 +338,10 @@ public sealed partial class RVJet
         }else Selections.Spd(metresPerSecond);
     }
 
-    // A change to the map camera hides the aircraft UI. An established
-    // MAX hold can continue only on the same active, unpacked vessel.
-    bool KeepMaxGuidance=>IsMax&&AutopilotOn&&MapView.MapIsEnabled&&OwnsFlightCommand();
-    bool GuidanceAvailable() => Application.isFocused && (OwnsActiveCommand()||KeepMaxGuidance) &&
+    bool PanelPower=>IsMax||Is388||Is333||Is777;
+    // Keep a running hold during map use only on the same active craft.
+    bool KeepPanelGuidance=>PanelPower&&AutopilotOn&&MapView.MapIsEnabled&&OwnsFlightCommand();
+    bool GuidanceAvailable() => Application.isFocused && (OwnsActiveCommand()||KeepPanelGuidance) &&
         model && !vessel.packed && part && part.Rigidbody && !atmosphere.Conflict;
 
     RVGuidance.Sample ReadGuidance(FlightCtrlState raw)
@@ -387,12 +387,11 @@ public sealed partial class RVJet
             return;
         }
         if (AutopilotOn) {
-            if(IsMax)HandBackMaxPower();
-            director.Disconnect("Manual"); return;
+            DisengagePanel("Manual"); return;
         }
         if(IsMax&&maxMcp.Block){MaxNotice("Raise the disengage bar first");return;}
         if (!GuidanceAvailable()) { director.Disconnect("Unavailable"); return; }
-        var raw = vessel.ctrlState;
+        var raw = PowerForPilot(vessel.ctrlState);
         if(IsMax){EngageMax(raw,false,true);return;}
         director.Engage(ReadGuidance(raw), new RVGuidance.Command {
             Pitch = raw.pitch, Roll = raw.roll, Yaw = raw.yaw, Throttle = raw.mainThrottle });
@@ -412,8 +411,8 @@ public sealed partial class RVJet
         bool manualThrust=ManualThrust;
         director.Step(s, TimeWarp.fixedDeltaTime,manualThrust?(float?)raw.mainThrottle:null,IsMax?maxMcp:null);
         if (!AutopilotOn) {
-            if(IsMax&&!manualThrust&&HandBackMaxPower())raw.mainThrottle=vessel.ctrlState.mainThrottle;
-            return raw;
+            if(!manualThrust&&HandBackPower())raw.mainThrottle=vessel.ctrlState.mainThrottle;
+            return PowerForPilot(raw);
         }
         guided.CopyFrom(raw);
         var c = director.Output;

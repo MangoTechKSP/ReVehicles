@@ -1,5 +1,14 @@
 # Change log
 
+## 0.1.2-alpha.9 - Widebody flight deck controls
+
+- Add spring return, moving legends and annunciators, tactile encoder turns and paired release buttons to the A380, A330 and both 777 variants. Batch keys by mesh and move one group only during travel.
+- Rebuild both Airbus sidestick grips with contoured shells, boots and inset thumb buttons. Link all 80 A380 sliding keyboard keys and seven overhead lighting toggles to their physical controls.
+- Focus the FCU or MCP from either pilot seat and add a separate A380 lighting view. Expand the English and Simplified Chinese tutorials.
+- Preserve the last commanded power at automatic thrust release and fuel interlocks while respecting vessel ownership, input locks and newer commands. Correct the 777 thrust disconnect below ARM.
+
+See the [illustrated guide](docs/widebody-controls.md) and [test scope](docs/validation.md). Game flight checks remain pending.
+
 ## 0.1.2-alpha.8 - 737 control wheels and pedestal
 
 - Rework control wheels across the 737 family with paired trim switches, moving disconnect buttons, revised horn contours, dark enamel and checklist clips. Distinguish the yoke disconnect from the button on the mode panel.

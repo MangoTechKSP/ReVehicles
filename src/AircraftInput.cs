@@ -104,6 +104,7 @@ internal static class AircraftInput
         float due,started;
         internal bool Held=>captured;
         internal int Button=>captured?button:-1;
+        internal int Target=>captured?target:-1;
         internal void Begin(int key,int id,int view,float px,float py,float repeatTime=-1)
         {
             captured=id>=0&&(key==0||key==1);

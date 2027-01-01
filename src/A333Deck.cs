@@ -167,19 +167,14 @@ internal sealed partial class Jet
         Overhead333(deck);
         Flush();
 
+        Begin("A330 flexible side console boots",deck,Vector3.zero);
+        for(int side=-1;side<=1;side+=2)StickSocket(V(side*1.405f,.146f,28.035f),side,true);
         for(int side=-1;side<=1;side+=2){
             var chair=Begin("A330 pilot seat "+side,deck,Vector3.zero);
             CrewChair(side);Flush();chair.localPosition=V(side*.197f,floor+.428f,Airbus333Seats.PilotZ-17.55f);
-            var ball=V(side*1.405f,.027f,28.035f);
+            var ball=V(side*1.405f,.158f,28.035f);
             sticks333[side<0?0:1]=Begin("A330 sidestick "+side,deck,ball);
-            Ball(0x29323b,ball,V(.102f,.076f,.103f),24);
-            Rod(0x464f59,ball,ball+V(.043f*side,.224f,.027f),.034f,19);
-            CastPanel(0x333e45,ball+V(side*.051f,.237f,.034f),V(.078f,.124f,.071f),
-                Quaternion.Euler(13,side*15,side*8),.024f);
-            FlightGrip(sticks333[side<0?0:1],ball+V(.046f*side,.216f,.031f),V(.076f,.094f,.072f),side);
-            Ball(0xa54546,ball+V(side*.047f,.281f,-.007f),V(.025f,.019f,.018f),16);
-            Hot(Command.Disconnect,"Sidestick priority / disconnect",ball+V(side*.048f,.279f,-.019f),
-                V(.065f,.057f,.043f),sticks333[side<0?0:1]);
+            AirbusHandgrip(sticks333[side<0?0:1],ball,side);
         }
 
         var control=V(0,.306f,28.093f);
@@ -190,7 +185,7 @@ internal sealed partial class Jet
             CastPanel(0x20262a,p+V(0,-.112f,.014f),V(.037f,.236f,.059f),Quaternion.Euler(-7,0,0),.011f);
             CastPanel(0x262a2d,p,V(.138f,.059f,.122f),Quaternion.identity,.022f);
             Rod(0x393b3a,p-V(.066f,0,0),p+V(.066f,0,0),.034f,28);
-            Rod(0x792e29,p+V(i*.068f,.001f,0),p+V(i*.075f,.001f,0),.011f,18);
+            RedPlunger(thrust333,p+V(i*.073f,.001f,0),V(i,0,0),.012f,Command.Mode333,"Autothrust disconnect",75);
             for(int edge=-1;edge<=1;edge+=2)
                 Rod(Steel,p+V(edge*.022f,-.054f,-.03f),p+V(edge*.025f,-.054f,-.03f),.006f,14);
         }
@@ -227,7 +222,7 @@ internal sealed partial class Jet
         Rod(Al,gear,gear+V(0,-.011f,-.092f),.013f,14);
         Rod(0xd0d1c2,gear+V(-.028f,-.013f,-.093f),gear+V(.028f,-.013f,-.093f),.031f,20);
         Hot(Command.Gear,"Landing gear",gear+V(0,-.018f,-.106f),V(.103f,.079f,.093f),gearLever333);
-        Flush();
+        AssembleConsole(deck);
         cockpitFinish=flightDeckFinish=false;
         AddScreens(deck);
     }

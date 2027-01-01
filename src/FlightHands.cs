@@ -7,6 +7,66 @@ public sealed partial class RVJet
     AircraftInput.Lever selector;
     readonly FlightCtrlState handFlight=new FlightCtrlState();
 
+    float? deferredPower;
+    object powerOwner;
+    float initialInput;
+    readonly FlightCtrlState pendingFlight=new FlightCtrlState();
+
+    void ClearPowerTransfer()
+    {
+        deferredPower=null;
+        powerOwner=null;
+    }
+    // If the cabin owns the walking lock, the last command belongs to
+    // this part only. Publish it once on unlock if it is still ours.
+    bool HandBackPower()
+    {
+        ClearPowerTransfer();
+        if(!PanelPower||ManualThrust||!GuidanceAvailable()||!vessel.IsControllable||
+            FlightInputHandler.state==null||vessel.ctrlState==null)return false;
+        float last=director.Output.Throttle;
+        if(float.IsNaN(last)||float.IsInfinity(last))return false;
+        last=Mathf.Clamp(last,0,1);
+        if(walk.HoldsMovement){
+            deferredPower=last;
+            powerOwner=vessel;
+            initialInput=FlightInputHandler.state.mainThrottle;
+            return false;
+        }
+        if(!CanSetHandThrottle())return false;
+        FlightInputHandler.state.mainThrottle=vessel.ctrlState.mainThrottle=last;
+        return true;
+    }
+    FlightCtrlState PowerForPilot(FlightCtrlState raw)
+    {
+        if(!deferredPower.HasValue)return raw;
+        if(!ReferenceEquals(powerOwner,vessel)||!GuidanceAvailable()||!vessel.IsControllable||
+            FlightInputHandler.state==null||ThrottleManaged){
+            ClearPowerTransfer();return raw;
+        }
+        float power=deferredPower.Value;
+        if(walk.HoldsMovement){
+            pendingFlight.CopyFrom(raw);
+            pendingFlight.mainThrottle=power;
+            return pendingFlight;
+        }
+        ClearPowerTransfer();
+        if(CanSetHandThrottle()&&System.Math.Abs(FlightInputHandler.state.mainThrottle-initialInput)<.0001f)
+            FlightInputHandler.state.mainThrottle=vessel.ctrlState.mainThrottle=raw.mainThrottle=power;
+        return raw;
+    }
+    void DisengagePanel(string reason)
+    {
+        if(!AutopilotOn)return;
+        HandBackPower();
+        director.Disconnect(reason);
+    }
+    bool SelectAutoThrust(bool current,bool disconnectOnly)
+    {
+        if(current&&AutopilotOn)HandBackPower();
+        return !current&&!disconnectOnly;
+    }
+
     bool CanDrag(AircraftInput.Grip kind,int station)
     {
         if(!walk.CanPoint||walk.Seat<0||walk.Seat>1||!OwnsActiveCommand()||!vessel.IsControllable||

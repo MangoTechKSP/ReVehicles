@@ -78,7 +78,7 @@ public sealed partial class RVJet
             return;
         }
         quadCutoff^=1<<index;
-        if(AutopilotOn&&quadCutoff!=0)director.Disconnect("Fuel switch");
+        if(quadCutoff!=0)DisengagePanel("Fuel switch");
     }
     void QuadControls()
     {

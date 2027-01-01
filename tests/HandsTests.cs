@@ -37,9 +37,67 @@ public sealed partial class RVJet
     sealed class View
     {
         internal int Seat=0,Revision=0;
+        internal bool HoldsMovement;
         internal bool CanPoint=>Application.isFocused&&!FlightDriver.Pause&&!ReVehiclesBridge.OtherUIBusy;
     }
     bool airbus,ThrottleManaged;
+    bool PanelPower=true,ManualThrust;
+    bool GuidanceAvailable()=>owned&&Application.isFocused&&!vessel.packed&&!atmosphere.Conflict;
+    sealed class Simulation {
+        internal bool Active;
+        internal Command Output;
+        internal struct Command {internal float Throttle;}
+        internal void Disconnect(string reason)=>Active=false;
+    }
+    readonly Simulation director=new Simulation();
+    bool AutopilotOn=>director.Active;
+    void CheckHandBack()
+    {
+        void Check(bool ok,string test){if(!ok)throw new Exception(test);}
+        var ship=vessel;
+        var raw=ship.ctrlState;
+        void Start()
+        {
+            raw.mainThrottle=FlightInputHandler.state.mainThrottle=.18f;
+            director.Output.Throttle=.71f;director.Active=true;
+        }
+        Start();
+        DisengagePanel("Fuel interlock");
+        Check(!director.Active&&raw.mainThrottle==.71f&&FlightInputHandler.state.mainThrottle==.71f,"fuel handback");
+        Start();
+        Check(!SelectAutoThrust(true,true)&&raw.mainThrottle==.71f&&director.Active,"button leaves AP active");
+        Check(!SelectAutoThrust(false,true)&&SelectAutoThrust(false,false),"disconnect cannot rearm");
+        Start();ManualThrust=true;
+        DisengagePanel("Fuel switch");
+        Check(raw.mainThrottle==.18f,"manual authority");
+        ManualThrust=false;
+        Start();director.Output.Throttle=float.NaN;
+        Check(!HandBackPower()&&raw.mainThrottle==.18f,"invalid output");
+        foreach(string mode in new[]{"normal","foreign","changed","control","swapped","cut","axis","autothrust"}){
+            Start();walk.HoldsMovement=true;
+            InputLockManager.SetControlLock(ControlTypes.THROTTLE,"walk");
+            DisengagePanel("Manual");
+            var shadow=PowerForPilot(raw);
+            Check(shadow!=raw&&shadow.mainThrottle==.71f&&raw.mainThrottle==.18f&&
+                FlightInputHandler.state.mainThrottle==.18f,"isolate walking power");
+            walk.HoldsMovement=false;InputLockManager.RemoveControlLock("walk");
+            if(mode=="foreign")InputLockManager.SetControlLock(ControlTypes.THROTTLE,"other");
+            if(mode=="changed")owned=false;
+            if(mode=="swapped")vessel=new Craft();
+            if(mode=="control")vessel.IsControllable=false;
+            if(mode=="cut")GameSettings.THROTTLE_CUTOFF.Edge=true;
+            if(mode=="axis")FlightInputHandler.state.mainThrottle=.41f;
+            ThrottleManaged=mode=="autothrust";
+            PowerForPilot(vessel.ctrlState);
+            Check(!deferredPower.HasValue&&raw.mainThrottle==(mode=="normal"?.71f:.18f)&&
+                FlightInputHandler.state.mainThrottle==(mode=="normal"?.71f:mode=="axis"?.41f:.18f),"release "+mode);
+            if(mode=="foreign")InputLockManager.RemoveControlLock("other");
+            owned=true;vessel=ship;ship.IsControllable=true;
+            ThrottleManaged=GameSettings.THROTTLE_CUTOFF.Edge=false;
+        }
+        director.Active=false;
+        Console.WriteLine("PASS power handback, fuel interlock, walking lock and seven competing commands");
+    }
     sealed class SwitchAudio:MonoBehaviour
     {
         internal bool stopped;
@@ -51,6 +109,7 @@ public sealed partial class RVJet
     readonly View walk=new View();
     internal void CheckPilotInput()
     {
+        CheckHandBack();
         var throttle=AircraftInput.Grip.Throttle;
         var stick=AircraftInput.Grip.Column;
         void Check(bool value,string test){if(!value)throw new Exception(test);}

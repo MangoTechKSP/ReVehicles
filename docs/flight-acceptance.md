@@ -2,6 +2,8 @@
 
 **Pending. No in-game sign-off.** Use a clean sandbox with a licensed KSP 1.12.5 installation on a host where game execution is permitted. Use this engineering preview only in a separate test save. Record the exact commit and ZIP checksum with each test result.
 
+For the four [widebody control panels](widebody-controls.md), check both red throttle buttons under active guidance. Verify continued flight hold, manual power and a smooth handoff. Check a single fuel cutoff at altitude. Walk and release automatic thrust, return to flight controls, then repeat with a vessel change. Verify that the other vessel receives no throttle input. Test map transitions, a physical throttle and a second input lock.
+
 ## Local checks
 
 The [Unity and managed test results](validation.md) are recorded separately. The camera previews show synthetic lighting, instrument samples and an empty crew manifest. Use the projection tests to reproduce control selection and the camera tests to detect render or lifecycle regressions.
@@ -37,8 +39,8 @@ The table counts exposed, in-range control centres in the sampled configuration.
 | 757-300 | 37 / 37 | — |
 | 767-200ER | 37 / 37 | — |
 | 767-300ER | 37 / 37 | — |
-| 777-200ER | 297 / 297 | — |
-| 777-300ER | 297 / 297 | — |
+| 777-200ER | 299 / 299 | [1280×720](../Pics/Camera-B772.png) |
+| 777-300ER | 299 / 299 | [1280×720](../Pics/Camera-B77W.png) |
 | 787-10 | 102 / 102 | — |
 | 787-8 | 102 / 102 | — |
 | 787-9 | 102 / 102 | [1280×720](../Pics/Camera-B789.png) |
@@ -50,11 +52,11 @@ The table counts exposed, in-range control centres in the sampled configuration.
 | A321-231 | 54 / 54 | — |
 | A321XLR | 54 / 54 | — |
 | A321neo | 53 / 53 | — |
-| A330-300 | 266 / 266 | [1280×720](../Pics/Camera-A333.png) |
+| A330-300 | 268 / 268 | [1280×720](../Pics/Camera-A333.png) |
 | A380-841 | 275 / 275 | [1280×720](../Pics/Camera-A388.png) |
 | Concorde | 117 / 117 | [1280×720](../Pics/Camera-Concorde.png) |
 
-The tested 0.1.2-alpha.8 ZIP contained 68 files. SHA-256 was `6f054f5871d6359e3a83cdafaedbe90f5046e8715aea0fa63095c0c3741b1f50`. Clean installation, upgrade, repeat packing and rejection of 12 malformed archives passed.
+The tested 0.1.2-alpha.9 ZIP contained 68 files. SHA-256 was `976c5cecd6f3f5ba5c9319477a2eb2636dc16b0438f1e2dac49223b7792e6e45`. Clean installation, upgrade, repeat packing and rejection of 12 malformed archives passed.
 
 ## Required runs
 

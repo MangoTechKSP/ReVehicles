@@ -94,8 +94,7 @@ internal sealed partial class Jet
         }
         Hot(Command.Panel388,"Onboard information terminal",p+q*V(0,0,-.04f),V(.32f,.245f,.032f),null,side<0?10:11);
         var basePoint=X388(side*1.495f,.342f,4.549f);
-        for(int k=0;k<5;k++)CastPanel(k%2==0?0x607084:0x364557,basePoint+V(0,.014f*k,0),
-            V(.281f-.035f*k,.022f,.248f-.031f*k),Quaternion.identity,.010f);
+        StickSocket(basePoint,side,false);
         var pivot=X388(side*1.508f,.343f,4.112f);
         Rod(Guard,pivot,pivot+V(0,.031f,0),.098f,28);
         Rod(Edge388,pivot+V(0,.028f,0),pivot+V(0,.049f,0),.082f,24);

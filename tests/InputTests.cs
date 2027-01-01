@@ -129,14 +129,15 @@ static class InputTests
         Console.WriteLine("PASS opposing selector views, detents, hysteresis and cancellation");
         var knob=new AircraftInput.Press();
         knob.Begin(1,14,5,30,30,12);
+        Check(knob.Target==14,"active plunger index");
         Check(!knob.Due(12.3f)&&knob.Repeat(1,14,5,12.4f)&&!knob.Due(12.41f),"hold threshold");
         Check(knob.Repeat(1,14,5,19)&&!knob.Repeat(1,14,5,19.01f),"one detent per frame after a stall");
-        Check(!knob.End(1,14,5,30,30),"no duplicate detent on release");
+        Check(!knob.End(1,14,5,30,30)&&knob.Target==-1,"no duplicate detent on release");
         knob.Begin(0,14,5,30,30,1);
         Check(!knob.Repeat(0,15,5,2)&&!knob.Held,"cancel on target change");
         knob.Begin(0,14,5,30,30,1);
         knob.Move(6,30,30);
-        Check(!knob.Due(2),"cancel on zoom or focus");
+        Check(!knob.Due(2)&&knob.Target==-1,"cancel on zoom or focus");
         knob.Begin(1,14,5,30,30,1);
         Check(knob.End(1,14,5,30,30),"short right tap");
         knob.Begin(0,14,5,30,30);

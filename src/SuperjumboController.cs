@@ -76,7 +76,8 @@ public sealed partial class RVJet
                 if(channel<2){
                     if(!AutopilotOn||s.Ap==channel+1)ToggleAutopilot();
                     s.Ap=channel+1;
-                }else if(channel==2||channel==3)s.AutoThrust=channel==2&&!s.AutoThrust;
+                }else if(channel==2||channel==3)
+                    thrust388=s.AutoThrust=SelectAutoThrust(s.AutoThrust,channel==3);
                 else if(channel==4&&AutopilotOn){
                     director.LimitClimb388(0);
                     director.Track((float)vessel.altitude,SelectedHeading);

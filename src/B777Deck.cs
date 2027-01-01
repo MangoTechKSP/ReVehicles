@@ -112,9 +112,8 @@ internal sealed partial class Jet
                 Rod(0x33383c,elbow,tip,.037f,16);
                 Ball(0x444548,tip,V(.035f,.063f,.039f),21);
             }
-            Hot(Command.Disconnect,"Autopilot disconnect",grip+V(s*.188f,.139f,-.038f),V(.058f,.065f,.053f),wheel);
+            RedPlunger(wheel,grip+V(s*.188f,.139f,-.021f),Vector3.back,.013f,Command.Disconnect,"Autopilot disconnect",0);
             ColumnPlate(grip,.068f,.145f);
-            Ball(0x973733,grip+V(s*.188f,.139f,-.034f),V(.014f,.013f,.016f),16);
             Begin("777 toe brakes "+s,deck,Vector3.zero);
             for(int f=-1;f<=1;f+=2){
                 var pedal=V(s*.709f+f*.152f,-.318f,33.929f);
@@ -127,6 +126,7 @@ internal sealed partial class Jet
         for(int s=-1;s<=1;s+=2){
             var handle=pivot+V(s*.071f,.187f,-.041f);
             ThrottleGrip(throttle77w,handle,V(.123f,.064f,.114f));
+            RedPlunger(throttle77w,handle+V(s*.066f,0,0),V(s,0,0),.012f,Command.Mode777,"Autothrust disconnect",12);
             Rod(Al,pivot+V(s*.070f,0,0),handle,.021f,17);
             CastPanel(0xddd6be,handle,V(.123f,.064f,.114f),Quaternion.Euler(0,s*4,0),.018f);
             Rod(Steel,handle+V(0,.031f,.037f),handle+V(0,.087f,.017f),.011f,15);
@@ -146,7 +146,7 @@ internal sealed partial class Jet
         Begin("777 flap controls",deck,Vector3.zero);
         Keycap388(V(.245f,.286f,33.164f),.091f,.048f,"FLAP",Command.FlapDown,0,90);
         Keycap388(V(.245f,.286f,33.028f),.083f,.044f,"UP",Command.FlapUp,0,90);
-        Flush();
+        AssembleConsole(deck);
         cockpitFinish=flightDeckFinish=false;
         AddScreens(deck);
     }

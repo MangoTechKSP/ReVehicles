@@ -235,7 +235,7 @@ public static partial class Studio
         int invalid=0,count=0;
         var models=Enum.GetValues(typeof(Airliner)).Cast<Airliner>();
         string focus=Environment.GetEnvironmentVariable("RV_DECK_FOCUS");
-        if(!string.IsNullOrEmpty(focus))models=new[]{(Airliner)Enum.Parse(typeof(Airliner),focus)};
+        if(!string.IsNullOrEmpty(focus))models=focus.Split(',').Select(id=>(Airliner)Enum.Parse(typeof(Airliner),id.Trim()));
         if(cockpit)models=models.OrderBy(m=>m==Airliner.B789?0:m==Airliner.B763?1:m==Airliner.B752?2:3);
         foreach(Airliner type in models){
             var parent=new GameObject("Geometry "+type);
@@ -293,6 +293,7 @@ public static partial class Studio
                 Altitude=15997,Radio=14521,Heading=244,Pitch=1.5f,SelSpeed=276,SelAlt=15997,SelHdg=244,
                 Command=true,Ambient=.83f},0,true);
         }
+        if(jet.a388||jet.a333||jet.b777)StudyControls(jet,type);
         if(JetModel.Is737(type))Check737Hands(jet,type,eye);
         if(jet.maxPanel)CheckMaxLevers(jet,type,eye);
         if(jet.concorde)CheckOlympus(jet);
@@ -300,6 +301,95 @@ public static partial class Studio
         CheckFlightGrips(jet,type);
         prefix="FlightDeck-";
         Shot(type.ToString(),eye,eye+new Vector3(.264f,-.338f,1),74);
+    }
+
+    static void StudyControls(Jet jet,Airliner type)
+    {
+        prefix=type+"-";
+        jet.CheckConsole(type);
+        var grip=jet.switches.First(k=>k.action==Jet.Command.DragColumn);
+        var power=jet.switches.Where(k=>k.action==Jet.Command.DragThrottle).ToArray();
+        Vector3 centre=(power[0].Center+power[power.Length-1].Center)*.5f;
+        if(!jet.b777)Shot("stick",grip.Center+new Vector3(.322f,.284f,-.279f),grip.Center,44);
+        Shot("quadrant",centre+new Vector3(-.44f,.395f,-.424f),centre,45);
+        int probes=0;
+        var wings=JetModel.WingResponse.Parked(type);
+        var handles=jet.switches.Where(k=>k.name=="Autothrust disconnect").ToArray();
+        if(handles.Length!=2)throw new Exception("Expected paired lever disconnects");
+        for(int side=0;side<2;side++){
+            var origin=DeckStation.Eye(type,side);
+            var stick=jet.switches.Where(k=>k.action==Jet.Command.Disconnect&&k.moving).ElementAt(side);
+            jet.AirbusPilotSide=side;
+            void Test(Jet.Switch sw,string phase){
+                float limit=2.45f;
+                var ray=new Ray(origin,sw.Center-origin);
+                int pick=FlightDeckPointer.Pick(jet,ray,ref limit);
+                if(pick<0||!jet.switches[pick].Equals(sw))
+                    throw new Exception("Moving release occluded "+type+" "+side+" "+phase+" hit "+
+                        (pick<0?"none":jet.switches[pick].name));
+                jet.PushConsole(pick);
+                jet.MoveConsole(-1,.3f);
+                probes++;
+            }
+            foreach(float step in new[]{-1f,0,1f}){
+                jet.leverThrust=(step+1)*.5f;
+                jet.Pose(0,step,0,0,0,0,1,0,wings,.05f);
+                Test(handles[side],"power "+step);
+                Test(stick,"pitch "+step);
+                jet.Pose(step,0,0,0,0,0,1,0,wings,.05f);
+                Test(stick,"bank "+step);
+            }
+        }
+        jet.leverThrust=0;
+        jet.AirbusPilotSide=0;
+        jet.Pose(0,0,0,0,0,0,1,0,wings,.05f);
+        Debug.Log("RVTEST moving releases "+type+" "+probes+" picks");
+        int key=jet.switches.FindIndex(k=>jet.a388?k.action==Jet.Command.Mode388&&k.channel==0:
+            jet.a333?k.action==Jet.Command.Mode333&&k.channel==64:k.action==Jet.Command.AP);
+        var target=jet.switches[key].Center;
+        var look=target+new Vector3(-.165f,.116f,-.336f);
+        Shot("panel",look,target,30);
+        jet.PushConsole(key);
+        Shot("stroke",look,target,30);
+        jet.MoveConsole(-1,.5f);
+        if(jet.a388){
+            Vector3 lamps=jet.switches.First(k=>k.action==Jet.Command.Navigation).Center;
+            var station=lamps+new Vector3(-.20f,-.534f,-.189f);
+            Shot("lights",station,lamps,49);
+            for(int k=0;k<7;k++)jet.systems388.Light[k]=true;
+            jet.MoveConsole(-1,1);
+            jet.Refresh388();
+            jet.DrawInstruments(142,4876,.2f,1.5f,0,244,142,4876,244,true,.74f,120900);
+            Shot("switches",station,lamps,49);
+            for(int k=0;k<7;k++)jet.systems388.Light[k]=false;
+            jet.MoveConsole(-1,1);
+            void Tables(){
+                jet.systems388.Select(6);jet.systems388.Select(7);
+                jet.Pose(0,0,0,0,0,0,1,0,wings,1);
+                jet.Refresh388();
+                jet.DrawInstruments(142,4876,.2f,1.5f,0,244,142,4876,244,true,.74f,120900);
+            }
+            Tables();
+            int count=0;
+            for(int id=0;id<jet.switches.Count;id++){
+                var sw=jet.switches[id];
+                if(!sw.name.StartsWith("Keyboard "))continue;
+                int side=sw.channel>=128?1:0;
+                var origin=DeckStation.Eye(type,side);
+                float reach=2.45f;
+                if(!jet.Exposed388(sw)||FlightDeckPointer.Pick(jet,new Ray(origin,sw.Center-origin),ref reach)!=id)
+                    throw new Exception("Unreachable sliding "+sw.name+" "+side);
+                count++;
+            }
+            if(count!=80)throw new Exception("Incomplete sliding keyboards");
+            Debug.Log("RVTEST both OIT trays, 80 selections");
+            int index=jet.switches.FindIndex(k=>k.name=="Keyboard G");
+            var typing=jet.switches[index].Center;
+            jet.PushConsole(index);
+            Shot("typing",typing+new Vector3(.051f,.381f,-.314f),typing,45);
+            jet.MoveConsole(-1,1);
+            Tables();
+        }
     }
 
     static void CheckOlympus(Jet jet)
@@ -984,5 +1074,84 @@ public static partial class Studio
         Shot("night-overhead",XForStudio388(0,.585f,4.563f),XForStudio388(0,1.762f,4.463f),77);
         jet.ConfigureView(false);
         jet.Release();UnityEngine.Object.DestroyImmediate(parent);
+    }
+}
+
+internal sealed partial class Jet
+{
+    // This partial class is compiled only by the Unity editor harness.
+    internal void CheckConsole(Airliner type)
+    {
+        if(motion==null||motion.keys.Count<180||motion.encoders.Count<10)throw new Exception("Missing panel rig");
+        int lamps=0,buttons=0;
+        var samples=new System.Collections.Generic.List<Vector3>();
+        Vector3 Position(Plunger k){
+            if(k.part)return k.part.localPosition;
+            k.sheet.surface.GetVertices(samples);
+            return samples[k.first+k.count-1];
+        }
+        Vector3 Lens(Plunger k){
+            motion.atlas.surface.GetVertices(samples);
+            return samples[k.lamp+3];
+        }
+        foreach(var row in motion.keys){
+            int id=row.Key;
+            var k=row.Value;
+            var home=Position(k);
+            if(k.part)buttons++;
+            var lamp=k.lamp<0?Vector3.zero:Lens(k);
+            var select=switches[id].Center;
+            PushConsole(id);
+            MoveConsole(id,.3f);
+            var delta=Position(k)-home;
+            if((delta-k.axis).magnitude>.000012f||delta.magnitude<.0035f)
+                throw new Exception("Key travel "+type+" "+id);
+            if(switches[id].Center!=select)throw new Exception("Press moved hit box away from cursor");
+            if(k.lamp>=0){
+                if((Lens(k)-lamp-delta).magnitude>.000012f)throw new Exception("Floating lens "+id);
+                lamps++;
+            }
+            MoveConsole(-1,.019f);
+            float stroke=(Position(k)-home).magnitude;
+            if(stroke<.001f||stroke>delta.magnitude-.0002f)throw new Exception("No spring motion "+id);
+            MoveConsole(-1,.07f);
+            if((Position(k)-home).magnitude>.000012f||k.lamp>=0&&(Lens(k)-lamp).magnitude>.000012f)
+                throw new Exception("Stuck key "+type+" "+id);
+        }
+        if(buttons!=4||lamps<20||motion.keys.Values.Any(k=>k.lamp==-2))throw new Exception("Incomplete lens map");
+        int first=motion.keys.Keys.First(),last=motion.keys.Keys.Last();
+        PushConsole(first);PushConsole(last);
+        if(motion.keys[first].travel!=0||motion.keys[last].travel!=1)throw new Exception("Crossed key event");
+        MoveConsole(-1,1);
+        foreach(var pair in motion.encoders){
+            int id=pair.Key;var knob=pair.Value;
+            var before=knob.part.localRotation;
+            void Turn(int sign){
+                var key=switches[id];
+                if(!knob.geared)TurnConsole(id,sign);
+                else if(a388)systems388.Rotate(key.channel,sign);
+                else if(key.channel>=20)avionics333.Brightness[key.channel-18]+=sign;
+                else avionics333.Pilot[key.channel%2].Rotate(key.channel,sign);
+                MoveConsole(-1,.4f);
+            }
+            int step=a333&&switches[id].channel>=20?-1:1;
+            Turn(step);
+            if(Quaternion.Angle(before,knob.part.localRotation)<10)throw new Exception("Stationary encoder "+id);
+            Turn(-step);
+            if(Quaternion.Angle(before,knob.part.localRotation)>.12f)throw new Exception("Reversed detent "+id);
+        }
+        if(a388){
+            for(int i=0;i<7;i++){
+                var toggle=toggles388[i];
+                var angle=toggle.localRotation;
+                systems388.Light[i]=true;MoveConsole(-1,.4f);
+                if(Quaternion.Angle(angle,toggle.localRotation)<45||throw388[i]<0)
+                    throw new Exception("Toggle ON "+i);
+                systems388.Light[i]=false;MoveConsole(-1,.4f);
+                if(Quaternion.Angle(angle,toggle.localRotation)>.05f)throw new Exception("Toggle OFF "+i);
+            }
+        }
+        var sheets=motion.keys.Values.Where(k=>k.sheet!=null).Select(k=>k.sheet).Distinct().ToList();
+        Debug.Log($"RVTEST console {type} {motion.keys.Count} key strokes / {lamps} moving lamps / {motion.encoders.Count} encoders / {sheets.Count} batches / {sheets.Max(g=>g.points.Count)} largest / {sheets.Sum(g=>g.points.Count)} total vertices");
     }
 }
