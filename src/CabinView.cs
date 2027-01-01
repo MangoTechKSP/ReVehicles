@@ -97,17 +97,17 @@ internal sealed class CabinView
             new Vector3(seat==0?-.824f:.824f,Airbus380.PilotFloor+1.471f,Airbus380.Z(4.58f));
         else if(wideAirbus){
             float z=seat<0?Airbus333.Z(5.93f):Airbus333Seats.PilotZ;
-            eye=new Vector3(seat<0?-Airbus333Seats.Aisle:seat==0?-.727f:.727f,Airbus333.Floor(z)+(seat<0?1.45f:1.289f),z);
+            eye=new Vector3(seat<0?-Airbus333Seats.Aisle:seat==0?-.727f:.727f,Airbus333.Floor(z)+(seat<0?1.45f:1.59f),z);
         }else if(dreamliner)eye=seat<0?new Vector3(-Boeing789Seats.Aisle,1.159f,Boeing789.Z(6.30f)):
-            new Vector3(seat==0?-.706f:.706f,1.008f,Boeing789Seats.PilotZ);
+            Jet.Eye789(seat==0?-1:1);
         else if(b777)eye=seat<0?new Vector3(-Boeing777Seats.AisleX,.94f,short777?Boeing772.Z(6.75f):Boeing777.Z(6.74f)):
-            new Vector3(seat==0?-.704f:.704f,.774f,short777?Boeing772.PilotZ:Boeing777Seats.PilotZ);
+            new Vector3(seat==0?-.704f:.704f,1.033f,short777?Boeing772.PilotZ:Boeing777Seats.PilotZ);
         else if(b767)eye=seat<0?new Vector3(-.963f,.94f,short767?Boeing767Short.Z(5.70f):Boeing767.Z(5.70f)):
-            new Vector3(seat==0?-.618f:.618f,.85f,short767?Boeing767Short.PilotZ:Boeing767Seats.PilotZ);
+            new Vector3(seat==0?-.618f:.618f,.94f,short767?Boeing767Short.PilotZ:Boeing767Seats.PilotZ);
         else if(JetModel.Is757(aircraft)){
             float shift=aircraft==Airliner.B753?Boeing757Long.NoseShift:0;
             eye=seat<0?new Vector3(0,.93f,Boeing757.Z(5.05f)+shift):
-                new Vector3(seat==0?-.535f:.535f,.815f,Boeing757Seats.PilotZ+shift);
+                new Vector3(seat==0?-.535f:.535f,.914f,Boeing757Seats.PilotZ+shift);
         }
         else eye = seat < 0 ? new Vector3(0, 1, 13) : airbus ? new Vector3(seat==0?-.53f:.53f,.45f,18.65f) : new Vector3(seat == 0 ? -.52f : .52f, .79f, 17.52f);
         heading = seat < 0 ? 180 : concorde&&seat==2?90:0;

@@ -4,6 +4,7 @@ using UnityEngine;
 internal sealed partial class Jet
 {
     const int DeckBrown757=0x63534b,Panel757=0x72655a,Bezel757=0x34383b;
+    static readonly Vector3 Arm757=V(0,.616f,-.126f);
     readonly Transform[] columns757=new Transform[2];
     Transform lever757,wheelLever757;
 
@@ -11,14 +12,16 @@ internal sealed partial class Jet
     {
         int firstSwitch=switches.Count;
         Transform flight=Begin("757 flight deck",cabin,Vector3.zero);
-        cockpitFinish=true;
+        cockpitFinish=flightDeckFinish=true;
         Box(0x42494d,V(0,-.483f,21.11f),V(2.24f,.06f,2.31f));
         for(int s=-1;s<=1;s+=2){
-            Grid(Panel757,18,13,(u,v)=>{
-                float d=Mathf.Lerp(2.89f,3.62f,u),y=Mathf.Lerp(-.456f,.96f,v);
-                var p=Skin757(s,d,y,.135f);
+            TwinGlazing(s,true);
+            Grid(Panel757,12,17,(u,v)=>{
+                var p=Skin757(s,Mathf.Lerp(3.45f,3.68f,u),Mathf.Lerp(-.456f,1.654f,v),.129f);
+                if(long757)p.z-=Boeing757Long.NoseShift;
                 return p;
             },s>0);
+            CastPanel(0x413d3c,V(s*.622f,-.139f,21.892f),V(.998f,.642f,.138f),Quaternion.identity,.053f);
             CastPanel(0x7b726c,V(s*1.143f,-.053f,21.374f),V(.256f,.524f,1.47f),Quaternion.Euler(0,s*3.5f,0),.071f);
             Box(0x3b3f43,V(s*1.166f,.221f,21.42f),V(.177f,.027f,.997f));
             for(int k=0;k<7;k++){
@@ -30,56 +33,28 @@ internal sealed partial class Jet
         // Three banks and independently framed CRT-style displays. The
         // captain and first officer each have two units in a vertical stack.
         CastPanel(DeckBrown757,V(0,.329f,21.941f),V(2.212f,.817f,.243f),Quaternion.Euler(-4.7f,0,0),.070f);
-        CastPanel(0x413d3c,V(0,.849f,21.791f),V(2.282f,.109f,.435f),Quaternion.Euler(5,0,0),.043f);
-        CastPanel(0x343332,V(0,.796f,21.587f),V(2.105f,.109f,.077f),Quaternion.identity,.030f);
         void Bezel(Vector3 p,float w,float h){
             CastPanel(0x817469,p+V(0,0,.020f),V(w+.046f,h+.036f,.044f),Quaternion.identity,.022f);
             CastPanel(Bezel757,p,V(w+.016f,h+.017f,.027f),Quaternion.identity,.010f);
             for(int s=-1;s<=1;s+=2)
-                Rod(Steel,p+V(s*(w*.5f+.008f),-.016f,-.018f),p+V(s*(w*.5f+.008f),-.016f,-.024f),.0047f,7);
+            for(int t=-1;t<=1;t+=2)
+                Fastener(p+V(s*(w*.5f+.013f),t*(h*.5f-.009f),-.0024f),.0052f);
         }
         for(int s=-1;s<=1;s+=2){
             Bezel(V(s*.603f,.569f,21.782f),.259f,.232f);
             Bezel(V(s*.603f,.293f,21.765f),.259f,.232f);
-            for(int i=0;i<2;i++){
-                var p=V(s*.907f,.543f-.279f*i,21.777f);
-                Rod(0x403e3b,p,p+Vector3.back*.018f,.085f,32);
-                Rod(0x1b2530,p+Vector3.back*.019f,p+Vector3.back*.023f,.072f,32);
-                for(int j=0;j<11;j++){
-                    float a=Tau*j/12;
-                    var q=p+V(.061f*Mathf.Cos(a),.061f*Mathf.Sin(a),-.026f);
-                    Rod(0xbbbdab,q,q+V(.0078f*Mathf.Cos(a),.0078f*Mathf.Sin(a),0),.0019f,6);
-                }
-                Rod(0xe3d9bd,p+V(-.032f,.016f,-.029f),p+V(.051f,-.019f,-.029f),.0035f,8);
-            }
+            TwinStandby(s);
             for(int i=0;i<3;i++){
                 var p=V(s*(.384f+.081f*i),.102f,21.705f);
                 CastPanel(0x554b44,p,V(.067f,.063f,.031f),Quaternion.identity,.007f);
                 Rod(0x8f897d,p-Vector3.forward*.021f,p-Vector3.forward*.043f,.015f,12);
-                Box(0xabaaa0,p+V(0,.008f,-.044f),V(.004f,.012f,.004f));
+                Box(0xabaaa0,p+Quaternion.Euler(13,0,0)*V(0,.008f,-.044f),V(.004f,.012f,.004f),Quaternion.Euler(13,0,0));
             }
-            var key=V(s*.906f,.742f,21.682f);
-            Push757(key,V(.113f,.043f,.055f),0x966835,"CAUTION",Command.Panel);
         }
         Bezel(V(0,.529f,21.781f),.318f,.211f);
         Bezel(V(0,.265f,21.763f),.318f,.210f);
         Bezel(V(-.307f,.585f,21.784f),.106f,.081f);
-        CastPanel(Panel757,V(0,.736f,21.631f),V(1.443f,.129f,.151f),Quaternion.identity,.019f);
-        for(int i=0;i<3;i++){
-            float x=(i-1)*.279f;
-            var p=V(x,.722f,21.536f);
-            Dial(p.x,p.y,p.z,.029f,0x9a9991);
-            string label=i==0?"SPD":i==1?"HDG":"ALT";
-            Legend(label,p+V(0,.047f,-.005f),.021f,0xe0d9c7);
-            Hot(i==0?Command.Speed:i==1?Command.Heading:Command.Altitude,label,p+Vector3.back*.018f,V(.079f,.073f,.062f));
-        }
-        Push757(V(.552f,.706f,21.531f),V(.102f,.058f,.047f),0x688675,"CMD",Command.AP);
-        Push757(V(-.75f,.747f,21.554f),V(.095f,.034f,.036f),0x737c7a,"DISENG",Command.Disconnect);
-        for(int i=-1;i<=1;i++){
-            var p=V(i*.218f,.666f,21.558f);
-            CastPanel(0x484b4a,p,V(.133f,.027f,.026f),Quaternion.identity,.004f);
-            Legend(i==0?"HDG HOLD":i<0?"SPD":"ALT HOLD",p-Vector3.forward*.014f,.012f,0xb1b6aa);
-        }
+        ModePanelTwin();
         CastPanel(DeckBrown757,V(0,-.194f,20.952f),V(.486f,.608f,1.146f),Quaternion.identity,.056f);
         CastPanel(0x504741,V(0,.208f,21.067f),V(.441f,.143f,.585f),Quaternion.Euler(10,0,0),.026f);
         var pedestal=V(0,.116f,20.78f);
@@ -115,7 +90,7 @@ internal sealed partial class Jet
                 Box(0xaba79b,p+V(.005f,.019f,.006f),V(.006f,.003f,.009f));
             }
         }
-        const float roof=1.353f;
+        const float roof=1.435f;
         CastPanel(DeckBrown757,V(0,roof,21.32f),V(.595f,.134f,.984f),Quaternion.Euler(-7,0,0),.046f);
         for(int k=0;k<8;k++){
             float z=20.967f+k*.103f;
@@ -150,8 +125,9 @@ internal sealed partial class Jet
             seats.localPosition=V(0,.022f,Boeing757Seats.PilotZ-17.52f);
             var shaft=V(s*.535f,-.352f,21.593f);
             var node=columns757[s<0?0:1]=Begin("757 control column "+s,flight,shaft);
-            var center=shaft+V(0,.616f,-.254f);
+            var center=shaft+Arm757;
             Rod(0x34373a,shaft,center,.041f,20);
+            var wheel=TwinWheel(s,flight,center,"757");
             Ball(0x35353b,center,V(.09f,.083f,.060f),20);
             for(int k=-1;k<=1;k+=2){
                 Vector3 hook=center+V(k*.128f,.005f,0),tip=hook+V(.028f*k,.104f,.012f);
@@ -160,10 +136,15 @@ internal sealed partial class Jet
                 Ball(0x292d32,tip,V(.025f,.037f,.024f),14);
                 Box(0x858a90,tip+V(-.009f*k,.014f,-.012f),V(.015f,.015f,.027f));
             }
+            ColumnPlate(center,.061f,.134f);
+            var disconnect=center+V(s*.155f,.119f,-.021f);
+            Ball(0x933b35,disconnect,V(.015f,.012f,.014f),14);
+            Hot(Command.Disconnect,"CMD disconnect",disconnect,V(.05f,.04f,.04f),wheel);
+            Begin("757 toe brakes "+s,flight,Vector3.zero);
             for(int k=-1;k<=1;k+=2){
                 var p=V(s*.533f+k*.144f,-.31f,21.904f);
                 CastPanel(0x656b6d,p,V(.106f,.222f,.039f),Quaternion.Euler(13,0,0),.01f);
-                for(int j=0;j<5;j++)Box(0x9d9e95,p+V(0,.082f-.037f*j,-.025f),V(.091f,.006f,.014f));
+                for(int j=0;j<5;j++)Box(0x9d9e95,p+Quaternion.Euler(13,0,0)*V(0,.082f-.037f*j,-.025f),V(.091f,.006f,.014f),Quaternion.Euler(13,0,0));
             }
         }
         wheelLever757=Begin("757 landing gear selector",flight,V(.305f,.189f,21.791f));
@@ -181,7 +162,7 @@ internal sealed partial class Jet
         Push757(V(.198f,.33f,21.083f),V(.061f,.049f,.068f),0xc1bdac,"FLAP",Command.FlapDown);
         Push757(V(.198f,.325f,20.994f),V(.059f,.031f,.052f),0x807c74,"UP",Command.FlapUp);
         Flush();
-        cockpitFinish=false;
+        cockpitFinish=flightDeckFinish=false;
         AddScreens(flight);
         if(long757){
             Vector3 offset=Vector3.forward*Boeing757Long.NoseShift;
@@ -227,8 +208,165 @@ internal sealed partial class Jet
     void Push757(Vector3 point,Vector3 size,int paint,string text,Command command)
     {
         CastPanel(paint,point,size,Quaternion.identity,.009f);
-        Legend(text,point+V(0,.002f,-size.z*.51f),.018f,0xd8d3c1);
+        Legend(text,point+V(0,.001f,-size.z*.52f),Mathf.Min(.015f,size.x*.91f/text.Length),Letter);
         Hot(command,text,point,size+V(.013f,.014f,.013f));
+    }
+
+    // The glareshield clears the upper CRTs along the pilot sightline.
+    // The two installations share controls but use their own bodies and Z station.
+    void TwinStandby(int side)
+    {
+        for(int i=0;i<2;i++){
+            var p=b767?V(side*.999f,.548f-i*.269f,25.217f):V(side*.868f,.520f-i*.267f,21.624f);
+            if(!b767)CastPanel(DeckBrown757,p+Vector3.forward*.151f,V(.195f,.199f,.185f),Quaternion.identity,.012f);
+            CastPanel(b767?Console763:Panel757,p+Vector3.forward*.053f,V(.204f,.202f,.095f),Quaternion.identity,.014f);
+            for(int u=-1;u<=1;u+=2)
+            for(int v=-1;v<=1;v+=2)
+                Fastener(p+V(u*.086f,v*.085f,.005f),.006f);
+            Rod(Bakelite,p+Vector3.forward*.008f,p-Vector3.forward*.001f,.094f,52);
+            Rod(Steel,p-Vector3.forward*.001f,p-Vector3.forward*.003f,.088f,52);
+            Rod(0x15191e,p-Vector3.forward*.003f,p-Vector3.forward*.008f,.084f,52);
+            Grid(0x11151a,56,3,(t,q)=>{
+                float r=q==0?.081f:q<.5f?.080f:q<.9f?.076f:.075f;
+                return p+V(r*Mathf.Cos(t*Tau),r*Mathf.Sin(t*Tau),q==0?-.007f:q<.8f?-.017f:-.010f);
+            },true);
+        }
+    }
+    void TwinRoundFaces(int knots,int vs)
+    {
+        for(int i=0;i<2;i++){
+            int x=i*164+82,y=407;
+            float value=i==0?Mathf.Clamp(knots,0,450):Mathf.Clamp(vs,-6000,6000)/1000f;
+            float Sweep(float v)=>i==0?(v*.72f-162)*Mathf.Deg2Rad:(v*25-90)*Mathf.Deg2Rad;
+            void Radial(float turn,float from,float to,int c){
+                float a=Mathf.Sin(turn),b=Mathf.Cos(turn);
+                Trace(x+a*from,y+b*from,x+a*to,y+b*to,c);
+            }
+            for(int k=0;k<=(i==0?45:24);k++){
+                float tick=i==0?k*10:(k-12)*.5f;
+                float a=Sweep(tick);
+                bool main=k%(i==0?5:2)==0;
+                Radial(a,main?61:66,70,Cw);
+                if(main){
+                    string t=Mathf.Abs(tick).ToString("0");
+                    Word(x+Mathf.RoundToInt(Mathf.Sin(a)*50)-4*t.Length,y+Mathf.RoundToInt(Mathf.Cos(a)*50)-4,t,Cw,2);
+                }
+            }
+            Word(x-18,y+23,i==0?"AIRSPEED":"V/S 1000",Cw);
+            Word(x-10,y-26,i==0?"KNOTS":"FT/MIN",Cw);
+            if(i==1){Word(x+9,y+31,"UP",Cw);Word(x+9,y-37,"DN",Cw);}
+            float pointer=Sweep(value);
+            for(int n=-2;n<=2;n++)Radial(pointer+n*.017f,-14,63,0xfff8df);
+            Arc(x,y,7,0,Tau,0xbcb6aa);
+            Fill(x-3,y-3,7,7,0x222428);
+        }
+    }
+
+    void ModePanelTwin()
+    {
+        float z=b767?25.149f:21.654f,y=b767?.839f:.827f;
+        var q=Quaternion.identity;
+        int body=b767?Console763:DeckBrown757;
+        var origin=V(0,y,z);
+        Vector3 Point(float x,float h,float depth=0)=>origin+V(x,h,-depth);
+        CastPanel(Bakelite,Point(0,.008f,-.112f),V(1.774f,.141f,.223f),q,.023f);
+        CastPanel(0x343332,Point(0,.072f,-.127f),V(1.841f,.044f,.278f),q,.019f);
+        Rod(Bakelite,Point(-.884f,.072f,.016f),Point(.884f,.072f,.016f),.011f,17);
+        // Recess the support behind the upper edge of the CRTs and slope
+        // the outboard pads down towards each windscreen post.
+        CastPanel(body,Point(0,-.078f,-.189f),V(1.768f,.082f,.130f),q,.017f);
+        for(int hand=-1;hand<=1;hand+=2){
+            CastPanel(body,Point(hand*(b767?1.012f:.935f),b767?-.115f:-.155f,-.193f),
+                V(b767?.449f:.340f,b767?.120f:.178f,.192f),Quaternion.Euler(0,0,-hand*17),.024f);
+            if(!b767)CastPanel(body,Point(hand*.937f,-.127f,-.061f),
+                V(.281f,.16f,.193f),Quaternion.Euler(0,0,-hand*10),.022f);
+            var end=Point(hand*(b767?1.244f:1.083f),-.112f,-.099f);
+            var start=Point(hand*.878f,.073f,.014f);
+            Grid(0x343332,14,5,(u,v)=>Vector3.Lerp(start,end,u)+V(0,.026f*Mathf.Sin(u*Mathf.PI),.219f*v),hand<0);
+            for(int j=0;j<12;j++){
+                Vector3 Edge(float t)=>Vector3.Lerp(start,end,t)+V(0,.026f*Mathf.Sin(t*Mathf.PI),0);
+                Rod(Bakelite,Edge(j/12f),Edge((j+1)/12f),.014f,14);
+            }
+        }
+        void Face(float x,float w)
+        {
+            CastPanel(body,Point(x,0,-.009f),V(w,.131f,.031f),q,.008f);
+            for(int i=-1;i<=1;i+=2)
+            for(int j=-1;j<=1;j+=2)
+                Fastener(Point(x+i*(w*.5f-.009f),j*.055f,.007f),.0046f);
+        }
+        void Key(float x,float h,string label,Command command,float w=.055f)
+        {
+            var p=Point(x,h,.012f);
+            CastPanel(Bakelite,p,V(w+.005f,.034f,.011f),q,.005f);
+            CastPanel(0x383b3c,p+Vector3.back*.011f,V(w,.027f,.016f),q,.004f);
+            if(command!=Command.AP)Legend(label,p+Vector3.back*.0194f,Mathf.Min(.011f,w*.97f/label.Length),Letter);
+            Hot(command,label,p+Vector3.back*.019f,V(w+.003f,.029f,.022f));
+        }
+        Face(0,1.046f);
+        for(int i=0;i<3;i++){
+            float x=(i-1)*.249f;
+            var p=Point(x,-.022f,.011f);
+            CastPanel(0x161818,Point(x,.022f,.010f),V(.096f,.031f,.009f),q,.005f);
+            string label=i==0?"SPD":i==1?"HDG":"ALT";
+            Legend(label,Point(x,.049f,.007f),.011f,Letter);
+            for(int tick=-3;tick<=3;tick++){
+                var a=tick*.37f;
+                var d=V(Mathf.Sin(a),Mathf.Cos(a),0);
+                Rod(0xcac9b5,p+d*.025f,p+d*.029f,.0009f,6);
+            }
+            Dial(p.x,p.y,p.z,.018f,0xaaa59a);
+            Hot(i==0?Command.Speed:i==1?Command.Heading:Command.Altitude,label,
+                p+Vector3.back*.021f,V(.049f,.052f,.049f));
+            Key(x+.078f,-.021f,"HOLD",i==0?Command.HoldGroundSpeed:i==1?Command.HoldHeading:Command.HoldAltitude,.063f);
+            Legend(i==0?"GS":i==1?"HDG":"ALT",Point(x+.078f,.008f,.008f),.009f,Letter);
+        }
+        Legend("AUTO PILOT",Point(.432f,.043f,.009f),.012f,Letter);
+        Key(.432f,.012f,"CMD",Command.AP,.094f);
+        Key(.432f,-.035f,"DISENGAGE",Command.Disconnect,.124f);
+        Legend("FLIGHT",Point(-.421f,.045f,.008f),.010f,Letter);
+        Key(-.421f,.013f,"STATUS",Command.Panel,.086f);
+        Key(-.421f,-.030f,"GUIDE",Command.Guide,.086f);
+        for(int hand=-1;hand<=1;hand+=2){
+            Face(hand*.696f,.337f);
+            var p=Point(hand*.615f,0,.013f);
+            CastPanel(Bakelite,p,V(.122f,.086f,.022f),q,.009f);
+            Hot(Command.Panel,"Warning and caution status",p+Vector3.back*.013f,V(.12f,.084f,.016f));
+            for(int row=-1;row<=1;row+=2)
+                CastPanel(0x2a1c19,p+V(0,row*.020f,-.015f),V(.112f,.038f,.013f),q,.005f);
+            for(int k=0;k<3;k++){
+                var place=Point(hand*.763f,(1-k)*.031f,.010f);
+                CastPanel(0x24272c,place,V(.117f,.029f,.013f),q,.005f);
+            }
+        }
+    }
+
+    void TwinModeReadouts(Action<Vector3,float,float,int,int,int,int,float> screen)
+    {
+        float z=b767?25.149f:21.654f,y=b767?.839f:.827f;
+        for(int side=-1;side<=1;side+=2)
+        for(int i=0;i<2;i++)
+            screen(b767?V(side*.999f,.548f-i*.269f,25.208f):V(side*.868f,.520f-i*.267f,21.615f),
+                .158f,.158f,i*164,325,164,164,0);
+        for(int i=0;i<3;i++)
+            screen(V((i-1)*.249f,y+.022f,z-.016f),.086f,.023f,84*(i+1),243,84,30,0);
+        screen(V(.432f,y+.012f,z-.032f),.084f,.023f,336,243,70,30,0);
+        for(int s=-1;s<=1;s+=2){
+            screen(V(s*.615f,y,z-.035f),.103f,.072f,1100,244,88,70,0);
+            for(int k=0;k<3;k++)
+                screen(V(s*.763f,y+(1-k)*.031f,z-.0175f),.108f,.020f,1190,290-k*22,86,21,0);
+        }
+    }
+
+    void TwinModeLights(bool warning,bool cautionOn,bool ap)
+    {
+        Fill(1100,281,88,33,warning?0xff3d20:0x1d1413);
+        Fill(1100,244,88,33,cautionOn?0xffad27:0x211b15);
+        Word(1104,290,"WARNING",warning?Cb:0x6a4341,3);
+        Word(1104,253,"CAUTION",cautionOn?Cb:0x715944,3);
+        Word(1196,295,"A/P CMD",ap?Cg:0x505457,2);
+        Word(1196,273,"GEAR",caution=="GEAR"?Ca:0x505457,2);
+        Word(1196,251,"DOORS",indicatedDoor>.01f?Ca:0x505457,2);
     }
 
     void Maps757(Action<Vector3,float,float,int,int,int,int,float> screen)
@@ -237,15 +375,15 @@ internal sealed partial class Jet
             screen(V(s*.603f,.569f,21.765f),.252f,.223f,s<0?0:960,0,320,240,0);
             screen(V(s*.603f,.293f,21.748f),.251f,.223f,640,0,320,240,0);
         }
-        screen(V(0,.529f,21.764f),.312f,.204f,492,6,145,194,0);
+        screen(V(0,.529f,21.764f),.312f,.204f,492,6,145,204,0);
         screen(V(0,.265f,21.746f),.312f,.204f,326,6,145,194,0);
         screen(V(-.307f,.585f,21.767f),.105f,.078f,95,70,130,139,0);
-        for(int i=0;i<3;i++)screen(V((i-1)*.279f,.768f,21.521f),.079f,.019f,84*(i+1),243,84,30,0);
+        TwinModeReadouts(screen);
     }
 
     void PoseDeck757(float pitch,float roll,float throttle,float gear)
     {
-        foreach(var node in columns757)if(node)node.localRotation=Quaternion.Euler(-12*pitch,0,-74*roll);
+        TwinColumnPose(columns757,Arm757,-12*pitch,-74*roll);
         if(lever757)lever757.localRotation=Quaternion.Euler(32*Mathf.Clamp01(throttle),0,0);
         if(wheelLever757)wheelLever757.localRotation=Quaternion.Euler(Mathf.Lerp(-32,32,gear),0,0);
     }

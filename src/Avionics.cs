@@ -50,11 +50,26 @@ internal sealed partial class Jet
         // One additional atlas column for the two independent CDU pages and
         // integrated standby display. No additional renderer or material.
         if(a388){W=1536;H=560;}
+        else if(dreamliner)W=1600;
+        else if(b767||sevenFiftySeven)H=492;
         else if(er||six||maxPanel)W=1440;
         var verts=new List<Vector3>();var uv=new List<Vector2>();var indices=new List<int>();
         void Surface(Vector3 p,float w,float h,int x,int y,int width,int height,Quaternion angle)
         {
             int start=verts.Count;
+            if((b767||sevenFiftySeven)&&y==325){
+                // Crop the two dials to the inside of the turned bezels.
+                const int segments=52;
+                verts.Add(p);uv.Add(new Vector2((x+width*.5f)/W,(y+height*.5f)/H));
+                for(int i=0;i<segments;i++){
+                    float a=Tau*i/segments;
+                    float u=Mathf.Sin(a)*.5f,v=Mathf.Cos(a)*.5f;
+                    verts.Add(p+V(w*u,h*v,0));
+                    uv.Add(new Vector2((x+width*(.5f+u))/W,(y+height*(.5f+v))/H));
+                    indices.Add(start);indices.Add(start+i+1);indices.Add(start+(i+1)%segments+1);
+                }
+                return;
+            }
             for(int i=0;i<4;i++){
                 int u=i/2,v=(i==1||i==2)?1:0;
                 verts.Add(p+angle*V((u-.5f)*w,(v-.5f)*h,0));
@@ -134,7 +149,6 @@ internal sealed partial class Jet
             atlas.SetPixels32(ink);atlas.Apply(false,false);
             return;
         }
-        if(dreamliner)UpdateHud789(pitch,bank);
         Fill(0,0,W,H,Cb);
         int kt=Mathf.RoundToInt(speed*1.943844f),ft=Mathf.RoundToInt(alt*3.28084f),rate=Mathf.RoundToInt(vs*196.85f);
         int bug=Mathf.RoundToInt(selectedHeading)%360;
@@ -159,6 +173,10 @@ internal sealed partial class Jet
         Word(866,253,"CAUTION",cautionOn?Cb:0xd59c70,3);
         Word(984,279,"FIRE",0xc38170,3);
         Word(984,253,"WARN",0xc38170,3);
+        if(sevenFiftySeven||b767){
+            TwinModeLights(warningOn,cautionOn,ap);
+            TwinRoundFaces(Mathf.RoundToInt(equivalentKnots),rate);
+        }
         Fill(1062,244,35,10,ap?Cg:0x343b40);
         float sin=Mathf.Sin(bank*Mathf.Deg2Rad),cos=Mathf.Cos(bank*Mathf.Deg2Rad);
         if(vintage){
@@ -168,6 +186,7 @@ internal sealed partial class Jet
             return;
         }
         for(int x=0;x<=(ng?0:960);x+=960){
+            int baro=dreamliner?Mathf.RoundToInt(Baro789(x/960,ft)):ft;
             int tape=a333||(sevenFiftySeven||b767||b777||dreamliner)||six||a318||neoSystems?Mathf.Clamp(Mathf.RoundToInt(equivalentKnots),0,999):kt;
             Word(x+15,218,"GS "+kt,Cw,2);Word(x+111,218,ap?"CMD    HDG    ALT":"FLT DIR   MANUAL",Cg,2);
             for(int y=-65;y<=65;y++)for(int i=-73;i<=73;i++){
@@ -187,7 +206,7 @@ internal sealed partial class Jet
                 int u=x+(k<0?26:238);
                 Fill(u,66,56,138,0x344457);
                 for(int j=-3;j<=3;j++){
-                    int value=k<0?tape+j*10:ft+j*100;
+                    int value=k<0?tape+j*10:baro+j*100;
                     if(k<0&&value<0)continue;
                     Word(u+5,132+j*20,value.ToString(),Cw,j==0?2:1);
                     Fill(u+46,135+j*20,9,2,Cw);
@@ -202,7 +221,7 @@ internal sealed partial class Jet
                 Trace(x+160+Mathf.Sin(a)*55,136+Mathf.Cos(a)*55,x+160+Mathf.Sin(a)*(55+length),136+Mathf.Cos(a)*(55+length),Cw);
             }
             Fill(x+16,126,63,18,Cb);Word(x+25,128,tape.ToString("000"),Cg,3);
-            Fill(x+241,126,69,18,Cb);Word(x+243,128,ft.ToString("00000"),Cg,3);
+            Fill(x+241,126,69,18,Cb);Word(x+243,128,baro.ToString("00000"),Cg,3);
             Word(x+21,44,(sevenFiftySeven||b767||b777||dreamliner)||xlr||a333?"CAS KT":six||a318||neoSystems?"EAS KT":"GS KT",Cc,2);Word(x+233,44,"ALT FT",Cc,2);
             Word(x+228,21,"VS "+rate,Cg,2);
             Arc(x+160,-32,87,.63f,2.52f,Cw);Word(x+146,27,hdg,Cw,2);
@@ -256,6 +275,7 @@ internal sealed partial class Jet
             if(a333)Ecam333();
             if(twinRmp)A319Readouts(frequency,ft,heading,pitch,sin,cos);
         }
+        if(dreamliner)Displays789(heading,kt,ft,frequency,ap);
         if(maxPanel)MaxVhfReadouts(frequency);
         if(er||six)ErReadouts(ft,pitch,sin,cos,frequency);
         atlas.SetPixels32(ink);atlas.Apply(false,false);

@@ -335,8 +335,8 @@ public sealed partial class RVJet
          "787 Dreamliner basics","Place the aircraft alone in the SPH and assign a pilot. There are two pilot stations and {0} passenger seats. Check brakes, doors and takeoff weight."},
         {"舱内漫游与调光","选择 Explore cabin，再点 Walk。WASD 移动，Q/E 调整视点高度，右键或中键拖动视角。驾驶舱门默认关闭。窗下按钮左击变暗、右击变亮，支持五档。点击座位、屏幕和行李架把手使用。",
          "Cabin, windows and flight deck","Select Explore cabin, then Walk. Use WASD, Q/E for eye height and right or middle drag to look. The flight deck door starts closed. Click a window switch with the left or right button to darken or lighten it across five levels. Click the seats, screens and bin handles to use them."},
-        {"发动机、襟翼与抬头显示","关闭舱门并收好滑梯后，用两侧燃油开关启动。两侧 HUD 键分别折叠对应的抬头显示器。稳定离地后可接通 AP，调整高度、航向和地速。787 的起飞襟翼含 5、10、15、17、18、20 档。",
-         "Engines, flaps and head-up displays","Close the doors and service any deployed slides before starting. Check both fuel switches. Each HUD key folds its own combiner. Engage AP in stable flight to hold altitude, heading and ground speed. The 787 includes flap 5, 10, 15, 17, 18 and 20 takeoff detents."},
+        {"发动机、襟翼与抬头显示","关闭舱门并收好滑梯后，用两侧燃油开关启动。点击 HUD 上臂锁扣收放反射镜。操纵盘外侧 HUD 键切换精简显示，头顶 HUD BRT 的中心切换自动亮度，左右键点外圈调亮或调暗。稳定离地后可接通 AP，调整高度、航向和地速。787 的起飞襟翼含 5、10、15、17、18、20 档。",
+         "Engines, flaps and head-up displays","Close the doors and service any deployed slides before starting. Check both fuel switches. Click the arm latch to fold the HUD. The wheel switch declutters it. Press the overhead HUD BRT centre for auto or manual and click the rim with left or right mouse to adjust. Engage AP in stable flight to hold altitude, heading and ground speed. The 787 includes flap 5, 10, 15, 17, 18 and 20 takeoff detents."},
         {"地面服务和灯具","停车、设刹车并等待风扇降速后，在 Ground services / slides 开门或布置滑梯。1 号门和 3 号门使用单道滑梯，2 号门和 4 号门使用双道滑梯。机场菜单可从 ReCivil 支持的停机坪和跑道出发。",
          "Ground services and lights","Park, set the brakes and wait for fan spool-down before operating the exits. Doors 1 and 3 have single-lane slides. Doors 2 and 4 have double-lane slides. The airport menu lists supported ReCivil runway and apron starts."}
     };

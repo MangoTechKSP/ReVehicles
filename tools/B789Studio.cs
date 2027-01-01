@@ -106,11 +106,49 @@ public static partial class Studio
         Night757(jet,new Vector3(-55,12,69),new Vector3(0,1.33f,0),34);
         jet.EnsureCabin();
         jet.ShowCabin(true);
+        CheckDreamlinerInputs(jet,title);
         jet.equivalentKnots=258;
         jet.N1757[0]=.63f;jet.N1757[1]=.64f;
         jet.DrawInstruments(140,9900,.65f,1.2f,-2,256,140,9900,257,true,.64f,121700);
         Shot("deck",new Vector3(-.12f,1.43f,26.67f),new Vector3(0,.871f,28.52f),81);
-        Shot("pilot",new Vector3(-.706f,1.019f,27.60f),new Vector3(-.480f,1.125f,28.74f),78);
+        var captain=Jet.Eye789(-1);
+        var firstOfficer=Jet.Eye789(1);
+        var hud=new Jet.HudSample{Velocity=new Vector3(4,-2.28f,140),GroundSpeed=272,Speed=258,
+            Altitude=32480,Radio=32000,Climb=128,Heading=256,Pitch=1.2f,Bank=-2,SelSpeed=272,
+            SelAlt=32480,SelHdg=257,Mach=.795f,Command=true,Ambient=.86f,TargetBank=-1};
+        jet.ShowHud789(captain,hud,0,true);
+        jet.DrawInstruments(140,9900,.65f,1.2f,-2,256,140,9900,257,true,.64f,121700);
+        if(!jet.Visible789(0)||jet.Visible789(1)||jet.Limit789(0)||
+           (jet.Marker789(0)-new Vector2(28.57143f,-16.28571f)).magnitude>.01f)throw new Exception(title+" HUD velocity");
+        CheckAperture789(jet,captain,hud);
+        Shot("pilot",captain,captain+new Vector3(.007f,-.13f,1),69);
+        Shot("hud",captain,captain+Vector3.forward,34);
+        Shot("forward",captain,captain+new Vector3(-.024f,-.035f,1),48);
+        var post=(jet.PostSocket789(-1,0)+jet.PostSocket789(-1,1))*.5f;
+        Shot("post",captain,post,27);
+        jet.HideHud789();
+        if(jet.Visible789(0)||jet.Visible789(1))throw new Exception(title+" HUD outside view");
+        Shot("efis",new Vector3(-1.141f,1.061f,27.875f),new Vector3(-.914f,.96f,28.43f),39);
+        Shot("rail",new Vector3(-.899f,.858f,28.254f),new Vector3(-.843f,.809f,28.540f),27);
+        Shot("combiner",new Vector3(-1.26f,1.242f,27.439f),new Vector3(-.698f,1.431f,28.251f),52);
+        hud.Velocity=new Vector3(25,-3,140);
+        jet.ShowHud789(captain,hud,0,true);
+        if(!jet.Limit789(0))throw new Exception(title+" HUD drift limit");
+        jet.AdjustHud789(Jet.Command.HudSimple789,0);
+        jet.ShowHud789(captain,hud,0,true);
+        if(jet.Limit789(0))throw new Exception(title+" HUD declutter limit");
+        hud.Approach=true;hud.Altitude=476;hud.Radio=268;hud.Pitch=2;hud.Bank=3;hud.Climb=-654;
+        hud.Velocity=new Vector3(3.5f,-6.1f,70);hud.Command=false;hud.Speed=137;hud.GroundSpeed=136;
+        hud.Heading=91;hud.Mach=.208f;
+        jet.ShowHud789(captain,hud,0,true);
+        Shot("approach",captain,captain+Vector3.forward,36);
+        jet.ShowHud789(firstOfficer,hud,0,true);
+        if(jet.Visible789(0)||!jet.Visible789(1))throw new Exception(title+" independent projection");
+        hud.Bank=-68;hud.Pitch=-24;
+        jet.ShowHud789(firstOfficer,hud,0,true);
+        Shot("recovery",firstOfficer,firstOfficer+Vector3.forward,36);
+        jet.ShowHud789(Vector3.zero,hud,0,true);
+        if(jet.Visible789(0)||jet.Visible789(1))throw new Exception(title+" HUD eye box");
         void CabinShot(string name,float a,float b,float x,float towards)
         {
             Shot(name,new Vector3(x,1.156f,Boeing789.Z(a)),new Vector3(towards,.859f,Boeing789.Z(b)),79);
@@ -121,10 +159,45 @@ public static partial class Studio
         CabinShot("galley",stretch?56.36f:shortBody?44.95f:50.83f,stretch?58.11f:shortBody?46.82f:52.69f,-1.035f,.174f);
         if(jet.JumboBinCount!=(stretch?144:shortBody?108:122))throw new Exception(title+" overhead bin inventory "+jet.JumboBinCount);
         jet.ToggleHud789(0);
+        var lens=jet.root.Find("Cabin/787 flight deck/787 HUD hinge -1/787 combiner -1/787 optical combiner -1");
+        var rim=lens.GetComponent<MeshFilter>().sharedMesh.vertices;
+        float nearest=1;
+        for(int step=0;step<114;step++){
+            jet.ShowHud789(captain,hud,.01f,true);
+            foreach(var v in rim){
+                var p=jet.root.InverseTransformPoint(lens.TransformPoint(v));
+                if(Mathf.Abs(p.x+.706f)<.16f&&p.z<28.119f&&p.z>27.533f)
+                    nearest=Mathf.Min(nearest,1.656f-p.y);
+            }
+        }
+        if(nearest<.025f||nearest>.99f)throw new Exception(title+" projection head clearance "+nearest);
+        Debug.Log("RVTEST HUD swept rim at 114 stops, clearance "+nearest);
+        jet.ToggleHud789(0);
+        jet.ShowHud789(captain,hud,1.2f,true);
+        jet.ToggleHud789(0);
+        jet.ShowHud789(captain,hud,.5f,true);
         var heading=jet.root.Find("Cabin/787 flight deck/787 HUD hinge -1/787 combiner -1");
+        if(!heading||jet.Visible789(0)||Quaternion.Angle(heading.localRotation,Quaternion.identity)>75||
+            Quaternion.Angle(heading.localRotation,Quaternion.identity)<25)throw new Exception(title+" HUD latch");
+        jet.ShowHud789(captain,hud,1,true);
+        Shot("stowed",captain,captain+new Vector3(.03f,.22f,1),74);
         if(!heading||Quaternion.Angle(heading.localRotation,Quaternion.identity)<87)
             throw new Exception(title+" HUD hinge");
         jet.ToggleHud789(0);
+        jet.ShowHud789(captain,hud,1.3f,true);
+        if(!jet.Visible789(0))throw new Exception(title+" HUD return");
+        jet.Select789(12,1);
+        jet.Select789(32+10,1);
+        jet.Select789(0,1);
+        for(int page=0;page<8;page++){
+            jet.Select789(page,1);
+            jet.Select789(32+7-page,1);
+            jet.DrawInstruments(140,9900,.65f,1.2f,-2,256,140,9900,257,true,.64f,121700);
+        }
+        jet.AdjustHud789(Jet.Command.HudManual789,0);
+        jet.AdjustHud789(Jet.Command.HudDim789,0,-1);
+        jet.HideHud789();
+        Debug.Log("RVTEST "+title+" HUD projection, drift, declutter, eye box, latch and independent stations");
 
         foreach(var m in jet.root.Find("Cabin").GetComponentsInChildren<MeshFilter>()){
             var local=jet.root.worldToLocalMatrix*m.transform.localToWorldMatrix;
@@ -172,5 +245,86 @@ public static partial class Studio
             " window dimmers and eight slides; cabin "+cabin+" distant "+far+" vertices");
         jet.Release();
         UnityEngine.Object.DestroyImmediate(host);
+    }
+    static void CheckAperture789(Jet jet,Vector3 eye,Jet.HudSample sample)
+    {
+        // Dimensions read from the projected lower edge, in units of the
+        // half-width. Reference points are relative to the optical axis.
+        float[] x={0,60,115,180,245,300,336,357,375,387,393,395};
+        float[] y={260,257,251,240,227,212,195,171,139,96,59,-6};
+        float largest=0;
+        for(int i=0;i<x.Length;i++){
+            Vector2 target=new Vector2(x[i],-y[i])/395f;
+            float nearest=1;
+            for(int j=0;j<=512;j++){
+                Vector2 p=Jet.CombinerSection789(1+j/256f);
+                var view=p*(.585f/(.219f*(.585f+p.y*.151f)));
+                nearest=Mathf.Min(nearest,(view-target).magnitude);
+            }
+            largest=Mathf.Max(largest,nearest);
+        }
+        if(largest>.006f)throw new Exception("787 lower edge fit "+largest);
+        for(float t=0;t<3;t++){
+            Vector2 p=Jet.CombinerSection789(t);
+            if(Vector2.Angle(p-Jet.CombinerSection789(t-.001f),Jet.CombinerSection789(t+.001f)-p)>.5f)
+                throw new Exception("787 glass tangent at "+t);
+        }
+        var screen=jet.root.Find("Cabin/787 flight deck/787 HUD hinge -1/787 combiner -1/787 optical combiner -1/787 collimated projector -1");
+        var mesh=screen.GetComponent<MeshFilter>().sharedMesh;
+        var edge789=Enumerable.Range(0,65).Select(j=>Jet.CombinerSection789(-1+j/16f)).ToArray();
+        int tested=0;
+        for(int u=-1;u<=1;u++)
+        for(int v=-1;v<=1;v++){
+            jet.ShowHud789(eye+new Vector3(.113f*u,.096f*v,.047f*v),sample,0,true);
+            if(!jet.Visible789(0)||mesh.vertexCount<4)throw new Exception("787 empty projected aperture");
+            foreach(var point in mesh.vertices){
+                Vector2 candidate=new Vector2(Mathf.Abs(point.x),point.y);
+                // The visible stroke corners must remain inside the actual
+                // perimeter even for an eye displaced towards either edge.
+                for(int j=0;j<64;j++){
+                    Vector2 a=edge789[j],e=edge789[j+1]-a;
+                    if(e.x*(candidate.y-a.y)-e.y*(candidate.x-a.x)>1e-7f)
+                        throw new Exception("787 projection escaped glass "+point);
+                }
+                tested++;
+            }
+        }
+        jet.ShowHud789(eye,sample,0,true);
+        Debug.Log("RVTEST HUD lower rim max sample error "+largest+" half widths, "+tested+" clipped vertices at nine eye positions");
+    }
+
+    static void CheckDreamlinerInputs(Jet jet,string title)
+    {
+        int invalid=0,verified=0;
+        var eyes=new[]{Jet.Eye789(-1),Jet.Eye789(1),new Vector3(0,1.13f,Boeing789Seats.PilotZ-.55f)};
+        for(int n=0;n<jet.switches.Count;n++){
+            var sw=jet.switches[n];
+            bool ok=false;
+            foreach(var eye in eyes){
+                if(ok)break;
+                for(int z=-1;z<=1&&!ok;z++)
+                for(int y=-1;y<=1&&!ok;y++)
+                for(int x=-1;x<=1&&!ok;x++){
+                    var offset=Vector3.Scale(sw.half,new Vector3(x,y,z))*.81f;
+                    var ray=new Ray(eye,sw.Center+offset-eye);
+                    float best=2.4f;
+                    int picked=-1;
+                    for(int j=0;j<jet.switches.Count;j++){
+                        var key=jet.switches[j];
+                        if(new Bounds(key.Center,key.half*2).IntersectRay(ray,out float distance)&&distance>=0&&distance<best){
+                            picked=j;best=distance;
+                        }
+                    }
+                    ok=picked==n;
+                }
+            }
+            if(ok)verified++;
+            else{
+                Debug.Log($"RVTEST unreachable {sw.name} {sw.action} {sw.channel} {sw.Center}");
+                invalid++;
+            }
+        }
+        if(invalid>0)throw new Exception(title+" flight controls obstructed "+invalid);
+        Debug.Log("RVTEST "+title+" "+verified+" cockpit targets reachable");
     }
 }

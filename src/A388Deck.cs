@@ -14,7 +14,7 @@ internal sealed partial class Jet
     void Deck388()
     {
         Begin("A380 permanent bulkhead and steps",cabin,Vector3.zero);
-        cockpitFinish=true;
+        cockpitFinish=flightDeckFinish=true;
         float f=Airbus380.PilotFloor;
         float wall=Airbus380.Bulkhead;
         foreach(int side in new[]{-1,1}){
@@ -107,7 +107,7 @@ internal sealed partial class Jet
             Ball(0xaa4047,cap,V(.020f,.016f,.012f),18);
             Hot(Command.Disconnect,"Sidestick autopilot disconnect",cap,V(.052f,.043f,.042f),stick);
         }
-        Flush();cockpitFinish=false;
+        Flush();cockpitFinish=flightDeckFinish=false;
         AddScreens(deck);
     }
 

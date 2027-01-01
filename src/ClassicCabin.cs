@@ -72,7 +72,7 @@ internal sealed partial class Jet
         BuildErTrays();
         var saved=cabin;
         cabin=Begin("A321 flight deck",saved,DeckOffset);
-        cockpitFinish=true;
+        cockpitFinish=flightDeckFinish=true;
         AirbusDeck();
         cabin=saved;
     }

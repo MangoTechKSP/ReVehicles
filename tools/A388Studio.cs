@@ -120,19 +120,125 @@ public static partial class Studio
         return vertices;
     }
 
+    static void CheckColumnMotion(Jet jet,Airliner type)
+    {
+        string prefix=jet.dreamliner?"787":jet.b777?"777":jet.b767?"767":jet.sevenFiftySeven?"757":"";
+        if(prefix.Length==0)return;
+        jet.ShowCabin(true);
+        var parts=jet.root.GetComponentsInChildren<Transform>(true);
+        var wheels=parts.Where(t=>t.name.StartsWith(prefix+" handwheel ")).ToArray();
+        if(wheels.Length!=2)throw new Exception("Missing handwheels "+type);
+        var foot=parts.First(t=>t.name==prefix+" toe brakes -1"||t.name==prefix+" footwell -1");
+        var centre=wheels[0].localPosition;
+        var feet=foot.localToWorldMatrix;
+        var neutral=wheels[0].localRotation;
+        var response=JetModel.WingResponse.Parked(type);
+        for(int i=-1;i<=1;i+=2){
+            jet.Pose(i,0,0,0,0,0,1,0,response,.02f);
+            if((wheels[0].localPosition-centre).sqrMagnitude>1e-7f||
+               Quaternion.Angle(neutral,wheels[0].localRotation)<68||foot.localToWorldMatrix!=feet)
+                throw new Exception(type+" incorrect handwheel axis");
+        }
+        jet.Pose(0,1,0,0,0,0,1,0,response,.02f);
+        if((wheels[0].localPosition-centre).sqrMagnitude<.003f||foot.localToWorldMatrix!=feet)
+            throw new Exception(type+" pitch column");
+        jet.Pose(0,0,0,0,0,0,1,0,response,.02f);
+        Debug.Log("RVTEST "+type+" independent wheel roll, column pitch and fixed pedals");
+    }
+
+    // Check the actual triangle surfaces. Bounding boxes cannot distinguish
+    // a free sight line through a frame from a screen hidden by an overhang.
+    static void CheckBoeingSightlines(Jet jet,Airliner type)
+    {
+        if(!(jet.sevenFiftySeven||jet.b767||jet.dreamliner))return;
+        string family=jet.dreamliner?"787":jet.b767?"767":"757";
+        var deck=jet.root.Find("Cabin/"+family+" flight deck");
+        if(!deck)throw new Exception(type+" missing deck");
+        var traces=new System.Collections.Generic.List<Ray>();
+        var target=new System.Collections.Generic.List<float>();
+        void Inspect(Vector3 eye,Vector3 point){
+            eye=jet.root.TransformPoint(eye);
+            point=deck.TransformPoint(point);
+            traces.Add(new Ray(eye,point-eye));
+            target.Add(Vector3.Distance(eye,point));
+        }
+        for(int s=-1;s<=1;s+=2){
+            if(jet.dreamliner){
+                for(int j=-1;j<=1;j+=2)
+                    Inspect(Jet.Eye789(s),new Vector3(s*(.832f+j*.011f),.803f,28.5304f));
+                for(int k=0;k<2;k++)
+                    Inspect(Jet.Eye789(s),jet.PostSocket789(s,k));
+            }else{
+                var eye=jet.b767?new Vector3(s*.618f,.94f,type==Airliner.B762?Boeing767Short.PilotZ:Boeing767Seats.PilotZ):
+                    new Vector3(s*.535f,.914f,Boeing757Seats.PilotZ+(type==Airliner.B753?Boeing757Long.NoseShift:0));
+                for(int k=-1;k<=1;k++){
+                    Inspect(eye,jet.b767?new Vector3(s*.711f+k*.121f,.669f,25.258f):new Vector3(s*.603f+k*.112f,.671f,21.765f));
+                    Inspect(eye,jet.b767?new Vector3(s*.999f+k*.053f,.577f,25.208f):new Vector3(s*.868f+k*.053f,.549f,21.615f));
+                    Inspect(eye,jet.b767?new Vector3(k*.142f,.629f,25.272f):new Vector3(k*.142f,.620f,21.764f));
+                }
+            }
+        }
+        float[] first=target.Select(d=>float.PositiveInfinity).ToArray();
+        foreach(var filter in deck.GetComponentsInChildren<MeshFilter>()){
+            var r=filter.GetComponent<Renderer>();
+            if(!r||!r.enabled||!r.sharedMaterial||r.sharedMaterial.renderQueue>2500)continue;
+            Vector3[] p=null;
+            int[] t=null;
+            for(int i=0;i<traces.Count;i++){
+                var ray=traces[i];
+                if(!r.bounds.IntersectRay(ray,out var bound)||bound>target[i]+.003f)continue;
+                if(p==null){
+                    p=filter.sharedMesh.vertices;t=filter.sharedMesh.triangles;
+                    var m=filter.transform.localToWorldMatrix;
+                    for(int k=0;k<p.Length;k++)p[k]=m.MultiplyPoint3x4(p[k]);
+                }
+                for(int k=0;k<t.Length;k+=3){
+                    var a=p[t[k]];var e1=p[t[k+1]]-a;var e2=p[t[k+2]]-a;
+                    var h=Vector3.Cross(ray.direction,e2);float det=Vector3.Dot(e1,h);
+                    if(Mathf.Abs(det)<1e-10f)continue;
+                    var q=ray.origin-a;float u=Vector3.Dot(q,h)/det;
+                    // Include shared triangle edges even when roundoff puts
+                    // a ray through a dial spoke just beyond barycentric zero.
+                    const float eps=.00003f;
+                    if(u< -eps||u>1+eps)continue;
+                    var v=Vector3.Cross(q,e1);float w=Vector3.Dot(ray.direction,v)/det;
+                    if(w< -eps||u+w>1+eps)continue;
+                    float d=Vector3.Dot(e2,v)/det;
+                    if(d>.02f&&d<first[i])first[i]=d;
+                }
+            }
+        }
+        for(int i=0;i<traces.Count;i++)
+            if(Mathf.Abs(first[i]-target[i])>.001f)
+                throw new Exception($"{type} sightline {i} expected {target[i]} first surface {first[i]} at {traces[i].GetPoint(first[i]).ToString("F5")}");
+        Debug.Log($"RVTEST {type} {first.Length} unobstructed deck sightlines");
+    }
+
     public static void GeometryFleet()
     {
+        if(Environment.GetEnvironmentVariable("RV_STUDY_787")=="1")Study789();
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+        bool cockpit=Environment.GetEnvironmentVariable("RV_DECK_STUDY")=="1";
+        if(cockpit)SetupScene().transform.position=Vector3.down*7.05f;
         int invalid=0,count=0;
-        foreach(Airliner type in Enum.GetValues(typeof(Airliner))){
+        var models=Enum.GetValues(typeof(Airliner)).Cast<Airliner>();
+        if(cockpit)models=models.OrderBy(m=>m==Airliner.B789?0:m==Airliner.B763?1:m==Airliner.B752?2:3);
+        foreach(Airliner type in models){
             var parent=new GameObject("Geometry "+type);
             var jet=new Jet(parent.transform,type);
             try{
                 jet.EnsureCabin();
                 jet.Pose(0,0,0,0,0,0,1,0,JetModel.WingResponse.Parked(type),.02f);
+                CheckColumnMotion(jet,type);
                 int vertices=InspectGeometry(jet);
                 if(vertices<=0)invalid++;
-                Debug.Log($"RVTEST geometry {type} {vertices}");
+                if(type!=Airliner.Concorde&&(jet.DeckPaintCount<3||jet.DeckPaintCount>8)){
+                    Debug.LogError($"RVTEST missing cockpit finish {type}");
+                    invalid++;
+                }
+                Debug.Log($"RVTEST geometry {type} {vertices}, coats {jet.DeckPaintCount}, switches {jet.switches.Count}");
+                if(cockpit)FleetCockpit(jet,type);
+                CheckBoeingSightlines(jet,type);
                 count++;
             }finally{
                 jet.Release();UnityEngine.Object.DestroyImmediate(parent);
@@ -141,6 +247,40 @@ public static partial class Studio
         }
         if(invalid>0)throw new Exception($"Invalid geometry on {invalid} aircraft");
         Debug.Log($"RVTEST finite geometry across {count} airframes");
+        if(Environment.GetEnvironmentVariable("RV_STUDY_787")=="1"){
+            Study788();
+            Study78X();
+        }
+    }
+
+    static void FleetCockpit(Jet jet,Airliner type)
+    {
+        jet.ConfigureView(true);
+        jet.equivalentKnots=227;
+        if(jet.sevenFiftySeven||jet.b767||jet.b777||jet.dreamliner){
+            jet.N1757[0]=.74f;jet.N1757[1]=.73f;
+            jet.FuelFlow757[0]=1685;jet.FuelFlow757[1]=1640;
+        }
+        jet.PanelState(0,0,0,0,true,true,false,"NORMAL");
+        if(jet.jumbo)jet.DrawJumbo(142,4876,.2f,1.5f,0,244,142,4876,244,true,.74f,120900);
+        else jet.DrawInstruments(142,4876,.2f,1.5f,0,244,142,4876,244,true,.74f,120900);
+        Vector3 eye;
+        if(jet.jumbo)eye=new Vector3(-.585f,3.42f,29.295f);
+        else if(jet.concorde)eye=new Vector3(-.674f,ConcordeSystems.Floor(ConcordeSystems.Pilot)+1.213f,ConcordeSystems.Pilot);
+        else if(jet.a388)eye=XForStudio388(-.824f,1.15f,4.58f);
+        else if(jet.a333)eye=new Vector3(-.727f,Airbus333.Floor(Airbus333Seats.PilotZ)+1.59f,Airbus333Seats.PilotZ);
+        else if(jet.dreamliner){
+            eye=Jet.Eye789(-1);
+            jet.ShowHud789(eye,new Jet.HudSample{Velocity=new Vector3(2,-3.5f,142),GroundSpeed=276,Speed=227,
+                Altitude=15997,Radio=14521,Heading=244,Pitch=1.5f,SelSpeed=276,SelAlt=15997,SelHdg=244,
+                Command=true,Ambient=.83f},0,true);
+        }
+        else if(jet.b777)eye=new Vector3(-.704f,1.033f,type==Airliner.B772?Boeing772.PilotZ:Boeing777Seats.PilotZ);
+        else if(jet.b767)eye=new Vector3(-.618f,.94f,type==Airliner.B762?Boeing767Short.PilotZ:Boeing767Seats.PilotZ);
+        else if(jet.sevenFiftySeven)eye=new Vector3(-.535f,.914f,Boeing757Seats.PilotZ+(type==Airliner.B753?Boeing757Long.NoseShift:0));
+        else eye=JetModel.IsAirbus(type)?new Vector3(-.53f,.45f,18.65f):new Vector3(-.52f,.79f,17.52f);
+        prefix="FlightDeck-";
+        Shot(type.ToString(),eye,eye+new Vector3(.264f,-.338f,1),74);
     }
 
     public static void Study380()

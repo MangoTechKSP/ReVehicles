@@ -552,7 +552,12 @@ public sealed partial class RVJet : ModuleCommand
         Airframe.Instruments(model, (float)vessel.horizontalSrfSpeed, (float)vessel.altitude, (float)vessel.verticalSpeed,
             JetModel.PitchDegrees(Vector3.Dot(model.forward, up)),
             JetModel.BankDegrees(Vector3.Dot(model.right, up), Vector3.Dot(model.up, up)));
-        if(walk.Active)walk.Render(part);
+        if(walk.Active){
+            if(Is787&&Airframe.Find(model,out var projected)){
+                try{walk.Render(part);}
+                finally{projected.HideHud789();}
+            }else walk.Render(part);
+        }
     }
     bool viewWasActive;
     JetModel.WingResponse wings;

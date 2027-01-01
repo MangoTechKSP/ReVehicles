@@ -28,7 +28,8 @@ internal sealed partial class Jet
         {58.25f,1.053f,1.056f,-.183f,2.027f},{60.19f,.623f,1.303f,.558f,1.847f},
         {61.55f,.354f,1.475f,1.132f,1.772f},{TemplateHullEnd787,.208f,1.502f,1.315f,1.681f}
     };
-    static readonly float[,] glass789={{0,.733f,1.472f},{2.239f,.785f,1.462f},{3.183f,.922f,1.509f}};
+    const float Crown789=1.885f;
+    static readonly float[,] glass789={{0,.811f,1.729f},{2.818f,.872f,1.769f},{3.815f,.960f,1.825f}};
 
     float Section789(float station,int column)
     {
@@ -72,17 +73,25 @@ internal sealed partial class Jet
 
     float GlassCenter789(float y)
     {
-        float a=.55f,b=2.2f;
+        float a=.55f,b=glass789[1,0];
         for(int j=0;j<20;j++){
             float p=(a+b)*.5f;
             if(Section789(p,4)<y)a=p;else b=p;
         }
         return b;
     }
+    // The side windscreen joint rakes aft as it rises. The panes, seal,
+    // wiper anchor and inner post all share this station at any given height.
+    static float Joint789(float height)
+    {
+        float t=Mathf.InverseLerp(glass789[1,1],glass789[1,2],height);
+        return Mathf.Lerp(1.884f,3.146f,t)-.194f*t*(1-t);
+    }
     Vector3 GlassPoint789(int side,int panel,float u,float y,float inset)
     {
-        float start=panel==0?GlassCenter789(y):glass789[panel,0];
-        var p=Skin789(side,Mathf.Lerp(start,glass789[panel+1,0],u),y,inset);
+        float joint=Joint789(y);
+        float start=panel==0?GlassCenter789(y):joint;
+        var p=Skin789(side,Mathf.Lerp(start,panel==0?joint:glass789[2,0],u),y,inset);
         if(panel==0&&u==0)p.x=0;
         return p;
     }
@@ -147,7 +156,7 @@ internal sealed partial class Jet
                 Band(SkinPaint,-1.595f,opening>=0?Boeing789.Sill(opening):WindowY789-WindowRise789,13);
                 if(opening>=0)Band(SkinPaint,Boeing789.Sill(opening)+Boeing789.DoorHeight+.052f,6,16);
                 else{
-                    float top=mid<glass789[2,0]?1.549f:WindowY789+WindowRise789;
+                    float top=mid<glass789[2,0]?Crown789:WindowY789+WindowRise789;
                     if(!window&&mid>=glass789[2,0])Band(SkinPaint,WindowY789-WindowRise789,top,8);
                     Band(SkinPaint,top,6,15);
                 }
@@ -216,16 +225,27 @@ internal sealed partial class Jet
                 return ShellNormal789(side,Boeing789.Station(p.z),p);
             }
             Grid(SkinPaint,18,9,(u,v)=>Border(u,Mathf.Lerp(WindowY789-WindowRise789,Point(u,0,0).y,v)),side<0);
-            Grid(SkinPaint,17,7,(u,v)=>Border(u,Mathf.Lerp(Point(u,1,0).y,1.549f,v)),side<0);
-            Grid(Glass,22,16,(u,v)=>Point(.030f+.94f*u,.037f+.926f*v,-.015f),side<0);
+            Grid(SkinPaint,17,7,(u,v)=>Border(u,Mathf.Lerp(Point(u,1,0).y,Crown789,v)),side<0);
+            Grid(Glass,34,26,(u,v)=>Point(.030f+.94f*u,.037f+.926f*v,-.015f),side<0);
             for(int edge=0;edge<2;edge++){
                 int direction=edge;
                 Grid(0x5d6669,3,17,(u,v)=>Point(direction==0?.032f*u:1-.032f*u,v,-.017f),side<0);
                 Grid(0x5d6669,20,3,(u,v)=>Point(u,direction==0?.041f*v:1-.041f*v,-.017f),side<0);
             }
             if(pane==0){
-                Rod(0x333e47,Point(.198f,.043f,-.039f),Point(.804f,.729f,-.04f),.010f,12);
-                Rod(0x212d35,Point(.709f,.609f,-.045f),Point(.826f,.802f,-.046f),.008f,9);
+                var hub=Point(.959f,.039f,-.038f);
+                var ankle=Point(.637f,.119f,-.062f);
+                var arm=Point(.531f,.102f,-.052f);
+                Rod(0x242a2e,hub,ankle,.011f,16);
+                Rod(0x333e47,ankle,arm,.009f,15);
+                Rod(0x454c53,hub,hub+Vector3.up*.026f,.025f,18);
+                Ball(0x24292e,arm,V(.021f,.013f,.018f),14);
+                for(int step=0;step<16;step++){
+                    Vector3 Blade(float u,float inset)=>Point(.265f+.532f*u,.082f+.020f*SectionRise(u,1),inset);
+                    Rod(0x18191c,Blade(step/16f,-.023f),Blade((step+1)/16f,-.023f),.006f,10);
+                    Rod(0x333e47,Blade(step/16f,-.037f),Blade((step+1)/16f,-.037f),.005f,10);
+                }
+                Rod(0x212d35,arm,Point(.531f,.102f,-.036f),.010f,10);
             }
         }
     }

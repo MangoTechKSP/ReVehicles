@@ -46,6 +46,15 @@ internal sealed partial class Jet
     {
         var q=Quaternion.Euler(tilt,0,0);
         var d=q*Vector3.back;
+        if(flightDeckFinish){
+            Rod(Bakelite,center,center+d*.00105f,radius*1.16f,18);
+            Rod(Steel,center+d*.00096f,center+d*.00182f,radius,20);
+            Rod(Trim,center+d*.0018f,center+d*.00245f,radius*.86f,20);
+            var angle=q*Quaternion.Euler(0,0,Mathf.Repeat((center.x*107+center.y*163),130)+14);
+            Box(0x0f1114,center+d*.00249f,V(radius*1.49f,radius*.205f,.00016f),angle);
+            Box(0x0f1114,center+d*.00250f,V(radius*.203f,radius*.96f,.00018f),angle);
+            return;
+        }
         Rod(Trim,center,center+d*.0018f,radius,8);
         Box(Bakelite,center+d*.0021f,V(radius*1.47f,radius*.28f,.00045f),q*Quaternion.Euler(0,0,39));
     }

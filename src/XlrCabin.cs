@@ -34,18 +34,18 @@ internal sealed partial class Jet
             // ordinary cabin mesh path rather than tessellating every box.
             cockpitFinish=true;
             Flush();
-            cockpitFinish=false;
+            cockpitFinish=flightDeckFinish=false;
         }
         Begin("A321 XLR service modules",cabin,Vector3.zero);
         XlrStations();
         cockpitFinish=true;
         Flush();
-        cockpitFinish=false;
+        cockpitFinish=flightDeckFinish=false;
         BuildCabinShades();
         BuildErTrays();
         var saved=cabin;
         cabin=Begin("A321 flight deck",saved,DeckOffset);
-        cockpitFinish=true;
+        cockpitFinish=flightDeckFinish=true;
         AirbusDeck();
         cabin=saved;
     }

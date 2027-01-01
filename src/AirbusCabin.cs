@@ -65,7 +65,7 @@ internal sealed partial class Jet
         var saved=cabin;
         var deck=Begin("A320 cockpit",saved,DeckOffset);
         cabin=deck;
-        cockpitFinish=true;
+        cockpitFinish=flightDeckFinish=true;
         AirbusDeck();
         cabin=saved;
     }

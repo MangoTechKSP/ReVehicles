@@ -4,6 +4,7 @@ using UnityEngine;
 internal sealed partial class Jet
 {
     const int Panel763=0x827161,Console763=0x69594d,Brow763=0x403835;
+    static readonly Vector3 Arm763=V(0,.67f,-.048f);
     readonly Transform[] controls763=new Transform[2];
     Transform throttle763,gearLever763,brakeLever763;
 
@@ -13,22 +14,10 @@ internal sealed partial class Jet
         var deck=Begin("767 flight deck",cabin,Vector3.zero);
         Vector3 shift=short767?Vector3.back*Boeing767Short.ForePlug:Vector3.zero;
         deck.localPosition=shift;
-        cockpitFinish=true;
+        cockpitFinish=flightDeckFinish=true;
         Box(0x414b50,V(0,-.474f,24.657f),V(2.63f,.047f,2.132f));
         for(int side=-1;side<=1;side+=2){
-            for(int i=0;i<3;i++){
-                int pane=i;
-                float start=pane763[pane,0],end=pane763[pane+1,0];
-                Vector3 TrimBand(float u,float v,bool upper)
-                {
-                    float d=Mathf.Lerp(start,end,u);
-                    float edge=Mathf.Lerp(pane763[pane,upper?2:1],pane763[pane+1,upper?2:1],u);
-                    float y=upper?Mathf.Lerp(edge,Profile763(d,4)-.121f,v):Mathf.Lerp(-.447f,edge,v);
-                    return DeckSkin763(side,d,y,.182f);
-                }
-                Grid(0x817971,12,12,(u,v)=>TrimBand(u,v,false),side>0);
-                Grid(0x9b8c79,12,9,(u,v)=>TrimBand(u,v,true),side>0);
-            }
+            TwinGlazing(side,true);
             Grid(0x817971,8,14,(u,v)=>DeckSkin763(side,Mathf.Lerp(3.64f,3.83f,u),Mathf.Lerp(-.447f,1.622f,v),.176f),side>0);
             CastPanel(0x7f786d,V(side*1.184f,-.052f,24.74f),V(.283f,.549f,1.404f),Quaternion.Euler(0,side*6,0),.044f);
             CastPanel(0x544e49,V(side*1.224f,.228f,24.589f),V(.203f,.045f,1.008f),Quaternion.Euler(0,side*5,0),.018f);
@@ -47,33 +36,6 @@ internal sealed partial class Jet
             }
         }
 
-        // Inner crown and thick insulated windshield surrounds.
-        for(int side=-1;side<=1;side+=2){
-            for(int i=0;i<3;i++){
-                float d=2.47f+.56f*i;
-                var low=DeckSkin763(side,d,.545f+.062f*i,.137f);
-                var high=DeckSkin763(side,d,1.037f+.032f*i,.108f);
-                var roof=high+V(-side*.096f,.082f,.005f);
-                Rod(Brow763,low,high,.032f,14);
-                Rod(0x867b69,low+V(-side*.032f,.021f,0),roof,.019f,12);
-            }
-            for(int i=0;i<4;i++){
-                var fastener=DeckSkin763(side,2.43f+.277f*i,1.108f,.148f);
-                Rod(0x7d7467,fastener,fastener+V(-side*.009f,-.007f,0),.012f,11);
-            }
-        }
-        for(int side=-1;side<=1;side+=2){
-            Vector3 Frame(float t)=>V(side*1.37f*t,1.299f-.188f*t*t,25.105f-.249f*t*t);
-            Grid(0x8b7e6d,25,14,(u,v)=>{
-                float a=Tau*v;
-                return Frame(u)+V(0,.056f*Mathf.Cos(a),.034f*Mathf.Sin(a));
-            },side>0);
-            Grid(0xa49883,21,10,(u,v)=>Vector3.Lerp(
-                Frame(u)+V(0,.048f,.012f),V(side*1.19f*u,1.733f-.115f*u*u,24.43f-.18f*u*u),v),side>0);
-            Rod(0x938571,Frame(1),V(side*1.48f,.746f,24.805f),.045f,15);
-            Rod(Brow763,V(0,.856f,25.52f),V(side*1.45f,.73f,24.805f),.041f,16);
-        }
-        Rod(0x968876,V(0,.853f,25.53f),V(0,1.307f,25.101f),.037f,18);
         CastPanel(0x4f4942,V(0,.074f,25.623f),V(2.49f,1.2f,.111f),Quaternion.identity,.08f);
         for(int side=-1;side<=1;side+=2){
             var wall=V(side*1.208f,.188f,25.371f);
@@ -83,45 +45,12 @@ internal sealed partial class Jet
                 Rod(0x65594f,wall+V(-side*.147f,h,-.183f),wall+V(-side*.147f,h,.14f),.010f,12);
             }
         }
-        CastPanel(Panel763,V(0,.389f,25.421f),V(2.586f,.867f,.258f),Quaternion.Euler(-4,0,0),.066f);
-        // Curved glare shield drops near the outboard trims to follow the
-        // lower edge of the forward windscreens.
-        for(int side=-1;side<=1;side+=2)
-            Grid(Brow763,27,11,(u,v)=>{
-                float x=side*1.306f*u;
-                return V(x,.851f-.206f*u*u+.037f*v,25.014f+.414f*v-.157f*u*u);
-            },side<0);
-        CastPanel(Brow763,V(0,.776f,25.09f),V(1.837f,.123f,.138f),Quaternion.identity,.028f);
-        for(int row=0;row<2;row++)for(int i=0;i<8;i++){
-            float x=(i<4?-1:1)*(.715f+(i%4)*.157f);
-            var p=V(x,.701f+.035f*row,25.151f);
-            CastPanel(0x494138,p,V(.146f,.029f,.036f),Quaternion.identity,.006f);
-            for(int j=-1;j<=1;j++)Box(j==0?0x8b8276:0x696053,p+V(j*.042f,0,-.021f),V(.024f,.018f,.011f));
-        }
-        for(int i=0;i<3;i++){
-            var p=V((i-1)*.301f,.769f,24.995f);
-            Dial(p.x,p.y,p.z,.027f,0xa7a399);
-            string label=i==0?"IAS":i==1?"HDG":"ALT";
-            Legend(label,p+V(0,.048f,-.006f),.018f,0xe8e3d4);
-            Hot(i==0?Command.Speed:i==1?Command.Heading:Command.Altitude,label,p+Vector3.back*.016f,V(.072f,.074f,.048f));
-        }
-        Push757(V(.529f,.772f,25.004f),V(.093f,.043f,.041f),0x638271,"CMD",Command.AP);
-        Push757(V(-.528f,.773f,25.003f),V(.091f,.04f,.043f),0x665b55,"DISENG",Command.Disconnect);
+        CastPanel(Panel763,V(0,.389f,25.446f),V(2.586f,.867f,.258f),Quaternion.Euler(-4,0,0),.066f);
+        ModePanelTwin();
         for(int s=-1;s<=1;s+=2){
             Bezel763(V(s*.711f,.567f,25.277f),.284f,.232f);
             Bezel763(V(s*.711f,.291f,25.257f),.284f,.234f);
-            for(int i=0;i<2;i++){
-                var p=V(s*.999f,.548f-i*.269f,25.259f);
-                Rod(0x453f3b,p,p+Vector3.back*.036f,.086f,35);
-                Rod(0x233038,p+Vector3.back*.036f,p+Vector3.back*.041f,.072f,32);
-                for(int j=0;j<14;j++){
-                    float a=Tau*j/14;
-                    var l=V(Mathf.Sin(a),Mathf.Cos(a),0);
-                    Rod(0xd8d6ca,p+l*.061f-Vector3.forward*.044f,p+l*.069f-Vector3.forward*.044f,.0019f,7);
-                }
-                Rod(0xdbd7c2,p+V(.039f,-.019f,-.047f),p+V(-.028f,.012f,-.047f),.0035f,9);
-            }
-            Push757(V(s*.938f,.718f,25.115f),V(.093f,.045f,.032f),0x9c7654,"CAUTION",Command.Panel);
+            TwinStandby(s);
         }
         Bezel763(V(0,.539f,25.291f),.322f,.212f);
         Bezel763(V(0,.268f,25.264f),.322f,.212f);
@@ -169,8 +98,9 @@ internal sealed partial class Jet
             chair.localPosition=V(.087f*s,.036f,Boeing767Seats.PilotZ-17.52f);
             var pivot=V(s*.618f,-.358f,25.008f);
             controls763[s<0?0:1]=Begin("767 column "+s,deck,pivot);
-            var grip=pivot+V(0,.67f,-.258f);
+            var grip=pivot+Arm763;
             Rod(0x394047,pivot,grip,.045f,19);
+            var wheel=TwinWheel(s,deck,grip,"767");
             Ball(0x272d31,grip,V(.071f,.063f,.06f),20);
             for(int k=-1;k<=1;k+=2){
                 var b=grip+V(.141f*k,.028f,0);
@@ -179,11 +109,14 @@ internal sealed partial class Jet
                 Rod(0x262c31,b,c,.031f,17);
                 Ball(0x303639,c,V(.029f,.043f,.031f),20);
             }
-            Hot(Command.Disconnect,"CMD disconnect",grip+V(.154f,.123f,-.037f),V(.062f,.052f,.044f),controls763[s<0?0:1]);
+            Hot(Command.Disconnect,"CMD disconnect",grip+V(.154f*s,.123f,-.037f),V(.062f,.052f,.044f),wheel);
+            ColumnPlate(grip,.061f,.132f);
+            Ball(0x973733,grip+V(s*.154f,.123f,-.034f),V(.014f,.013f,.016f),16);
+            Begin("767 toe brakes "+s,deck,Vector3.zero);
             for(int k=-1;k<=1;k+=2){
                 var p=V(s*.63f+k*.149f,-.29f,25.467f);
                 CastPanel(0x69747b,p,V(.119f,.253f,.033f),Quaternion.Euler(17,0,0),.011f);
-                for(int i=0;i<6;i++)Box(0x8f9288,p+V(0,.092f-.037f*i,-.025f),V(.108f,.007f,.013f));
+                for(int i=0;i<6;i++)Box(0x8f9288,p+Quaternion.Euler(17,0,0)*V(0,.092f-.037f*i,-.025f),V(.108f,.007f,.013f),Quaternion.Euler(17,0,0));
             }
         }
 
@@ -226,7 +159,7 @@ internal sealed partial class Jet
         Push757(V(-.103f,.274f,24.315f),V(.082f,.031f,.056f),0x876852,"BRAKE",Command.Brake);
         Push757(V(.114f,.267f,24.315f),V(.08f,.031f,.056f),0xa17a62,"ENG",Command.Engine);
         Flush();
-        cockpitFinish=false;
+        cockpitFinish=flightDeckFinish=false;
         AddScreens(deck);
         if(short767)for(int i=firstSwitch;i<switches.Count;i++){
             var button=switches[i];
@@ -239,10 +172,9 @@ internal sealed partial class Jet
     {
         CastPanel(0x81766c,p+Vector3.forward*.025f,V(w+.041f,h+.037f,.055f),Quaternion.identity,.025f);
         CastPanel(0x34383b,p,V(w+.016f,h+.015f,.031f),Quaternion.identity,.014f);
-        for(int side=-1;side<=1;side+=2){
-            Vector3 a=p+V(side*(w*.5f+.013f),.017f,-.016f);
-            Rod(Steel,a,a-Vector3.forward*.008f,.0053f,8);
-        }
+        for(int s=-1;s<=1;s+=2)
+        for(int t=-1;t<=1;t+=2)
+            Fastener(p+V(s*(w*.5f+.013f),t*(h*.5f-.009f),-.0026f),.0052f);
     }
 
     void Maps763(Action<Vector3,float,float,int,int,int,int,float> screen)
@@ -251,15 +183,15 @@ internal sealed partial class Jet
             screen(V(side*.711f,.567f,25.258f),.276f,.223f,side<0?0:960,0,320,240,0);
             screen(V(side*.711f,.291f,25.238f),.276f,.223f,640,0,320,240,0);
         }
-        screen(V(0,.539f,25.272f),.316f,.203f,492,6,145,194,0);
+        screen(V(0,.539f,25.272f),.316f,.203f,492,6,145,204,0);
         screen(V(0,.268f,25.245f),.316f,.203f,326,6,145,194,0);
         screen(V(-.322f,.596f,25.266f),.104f,.072f,96,72,128,123,0);
-        for(int i=0;i<3;i++)screen(V((i-1)*.301f,.807f,24.975f),.081f,.018f,84*(i+1),243,84,30,0);
+        TwinModeReadouts(screen);
     }
 
     void PoseDeck763(float pitch,float roll,float gear,float brake)
     {
-        foreach(var c in controls763)if(c)c.localRotation=Quaternion.Euler(-12*pitch,0,-74*roll);
+        TwinColumnPose(controls763,Arm763,-12*pitch,-74*roll);
         if(throttle763)throttle763.localRotation=Quaternion.Euler(33*leverThrust,0,0);
         if(gearLever763)gearLever763.localRotation=Quaternion.Euler(Mathf.Lerp(-39,34,gear),0,0);
         if(brakeLever763)brakeLever763.localRotation=Quaternion.Euler(-38*brake,0,0);

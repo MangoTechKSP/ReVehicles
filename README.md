@@ -1,5 +1,7 @@
 # ReVehicles
 
+[Flight deck gallery](docs/flight-decks.md) · [787 HUD and EFIS controls](docs/787-hud.md) · [Validation and limits](docs/validation.md)
+
 **[Download an install ZIP from Releases](https://github.com/MangoTechKSP/ReVehicles/releases)**. Choose the attached `ReVehicles-*.zip`. Extract it beside `KSP_x64.exe` to merge `GameData`. If you are already in `GameData`, copy only the `ReVehicles` folder. GitHub's automatic source archives do not contain the built plugin.
 
 Single-part airliners for Kerbal Space Program 1.12.5. The package includes engineering previews of the Boeing 737 MAX 9, Airbus A320neo (A320-251N), Boeing 737 MAX 8, Airbus A321neo (A321-251NX ACF), Boeing 737-800W, Airbus A320-214, Boeing 737-700, Airbus A319-112, Boeing 737-900ERW, Airbus A321-231, Boeing 737-300, Boeing 737-400, Boeing 737-500, Boeing 737-600, Boeing 737-200 Advanced, Airbus A318-112, Airbus A319neo (A319-151N), Airbus A321XLR (A321-253NY), Boeing 747-400, Boeing 747-8 Intercontinental, Boeing 757-200, Boeing 757-300, Boeing 767-300ER, Boeing 767-200ER, Boeing 777-300ER, Boeing 777-200ER, Boeing 787-9, Boeing 787-8, Boeing 787-10, Airbus A330-300, Concorde and Airbus A380-841.
@@ -64,7 +66,7 @@ The 56.72 m Dreamliner uses GEnx-1B70 engines, a 22.78 m wheelbase and a 243-pas
 
 [Flight deck](Pics/787-9-deck.png) · [Dimmable windows](Pics/787-9-dimming.png) · [Business cabin](Pics/787-9-business.png) · [GEnx intake](Pics/787-9-genx.png) · [Aircraft guide](docs/787-9.md)
 
-The first Dreamliner has two GEnx-1B74/75 engines, folding HUD combiners, a 257-passenger cabin and 140 individually controlled dimmable windows. Its ten flap positions drive an elastic wing.
+All three Dreamliners have independent head-up displays with moving combiners, pilot-specific brightness, declutter and flight guidance. The first Dreamliner has two GEnx-1B74/75 engines, a 257-passenger cabin and 140 individually controlled dimmable windows. Its ten flap positions drive an elastic wing.
 
 ## Boeing 777-200ER engineering preview
 

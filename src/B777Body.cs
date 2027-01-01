@@ -37,7 +37,7 @@ internal sealed partial class Jet
         {71.07f,.858f,1.298f,.348f,2.169f},{72.44f,.52f,1.487f,1.028f,2.012f},
         {73.08f,.339f,1.538f,1.297f,1.795f}
     };
-    static readonly float[,] glazing77w={{0,.57f,1.235f},{2.66f,.606f,1.277f},{3.41f,.66f,1.391f},{4.38f,.75f,1.405f}};
+    static readonly float[,] glazing77w={{0,.653f,1.485f},{2.722f,.707f,1.495f},{3.51f,.756f,1.526f},{4.38f,.798f,1.585f}};
 
     static float GlazingCenter77w(float height)
     {
@@ -175,7 +175,7 @@ internal sealed partial class Jet
                 if(door>=0)Strip(SkinPaint,ExitSill777(door)+Boeing777.DoorHeight+.062f,8,13);
                 else{
                     if(!windowsHere&&!cockpit)Strip(SkinPaint,.546f,1.434f,7);
-                    Strip(SkinPaint,windowsHere?1.136f:1.434f,8,13);
+                    Strip(SkinPaint,windowsHere?1.136f:cockpit?1.625f:1.434f,8,13);
                 }
             }
             foreach(float d in windows)Window77w(side,d);
@@ -246,15 +246,15 @@ internal sealed partial class Jet
                 return ShellFinish77w(side,Station777(point.z),point);
             }
             Grid(SkinPaint,14,6,(u,v)=>Border(u,Mathf.Lerp(.546f,Edge(u,0,0).y,v)),side<0);
-            Grid(SkinPaint,14,6,(u,v)=>Border(u,Mathf.Lerp(Edge(u,1,0).y,1.434f,v)),side<0);
+            Grid(SkinPaint,14,6,(u,v)=>Border(u,Mathf.Lerp(Edge(u,1,0).y,1.625f,v)),side<0);
             Grid(Glass,15,10,(u,v)=>Edge(.037f+.926f*u,.058f+.884f*v,-.02f),side<0);
             foreach(int boundary in new[]{0,1}){
                 Grid(0x4b5359,3,10,(u,v)=>Edge(boundary==0?.037f*u:1-.037f*u,v,-.022f),side<0);
                 Grid(0x4b5359,10,3,(u,v)=>Edge(u,boundary==0?.062f*v:1-.062f*v,-.022f),side<0);
             }
             if(i==0){
-                Rod(0x414950,Edge(.15f,.075f,-.044f),Edge(.69f,.823f,-.043f),.011f,11);
-                Rod(0x303840,Edge(.65f,.55f,-.047f),Edge(.741f,.905f,-.047f),.007f,9);
+                Rod(0x414950,Edge(.15f,.075f,-.044f),Edge(.69f,.109f,-.043f),.011f,11);
+                Rod(0x303840,Edge(.37f,.082f,-.047f),Edge(.872f,.129f,-.047f),.007f,9);
             }
         }
     }

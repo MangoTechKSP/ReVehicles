@@ -66,7 +66,7 @@ internal sealed partial class Jet
         BuildCabinShades();
         BuildErTrays();
         Begin("Flight deck",cabin,Vector3.zero);
-        cockpitFinish=true;
+        cockpitFinish=flightDeckFinish=true;
         FlightDeck();
         NGDetailPass();
     }

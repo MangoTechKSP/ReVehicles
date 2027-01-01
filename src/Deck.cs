@@ -36,7 +36,7 @@ internal sealed partial class Jet
         FiveMapL, FiveMapR, FiveChartL, FiveChartR, FiveTest,
         SixMainL, SixMainR, SixLowerL, SixLowerR, SixCardL, SixCardR,
         OriginalReverse, OriginalBugL, OriginalBugR, OriginalTest, SteepApproach,
-        Neo19TransferL, Neo19TransferR, Neo19EcamTransfer, XlrFuelPage, Hud789L, Hud789R, NoseCPrev, NoseCNext, ReheatC1, ReheatC2, ReheatC3, ReheatC4, TrimCForward, TrimCAuto, TrimCAft, ConcordeInstrumentDim, ConcordeFlood, ConcordeService, ConcordeAfcs, ConcordeWarningReset, MasterAcknowledge388, Key388, Panel388, Rotary388, Service388, Page388, Mode388 }
+        Neo19TransferL, Neo19TransferR, Neo19EcamTransfer, XlrFuelPage, Hud789L, Hud789R, HudDim789, HudManual789, HudSimple789, HudDirector789, Efis789Key, Efis789Dial, NoseCPrev, NoseCNext, ReheatC1, ReheatC2, ReheatC3, ReheatC4, TrimCForward, TrimCAuto, TrimCAft, ConcordeInstrumentDim, ConcordeFlood, ConcordeService, ConcordeAfcs, ConcordeWarningReset, MasterAcknowledge388, Key388, Panel388, Rotary388, Service388, Page388, Mode388, HoldGroundSpeed, HoldHeading, HoldAltitude }
     internal struct Switch
     {
         internal Command action;
@@ -55,12 +55,58 @@ internal sealed partial class Jet
         switches.Add(new Switch{action=action,name=name,center=p,half=size*.5f,moving=moving,shift=DeckOffset,
             pivot=moving?moving.localPosition:Vector3.zero,channel=channel});
     }
+    // Columns drive pitch around the floor pin. Handwheels turn around the
+    // moving hub. Both are deck children so moving switch pivots stay valid.
+    Transform[] twinWheels;
+    Transform TwinWheel(int hand,Transform deck,Vector3 grip,string name)
+    {
+        if(twinWheels==null)twinWheels=new Transform[2];
+        var node=twinWheels[hand<0?0:1]=Begin(name+" handwheel "+hand,deck,grip);
+        return node;
+    }
+    void TwinColumnPose(Transform[] shafts,Vector3 arm,float pitch,float roll)
+    {
+        if(twinWheels==null)return;
+        var rake=Quaternion.Euler(pitch,0,0);
+        var turn=rake*Quaternion.Euler(0,0,roll);
+        for(int i=0;i<2;i++){
+            if(!shafts[i]||!twinWheels[i])continue;
+            shafts[i].localRotation=rake;
+            twinWheels[i].localPosition=shafts[i].localPosition+rake*arm;
+            twinWheels[i].localRotation=turn;
+        }
+    }
+    void ColumnPlate(Vector3 hub,float depth,float width)
+    {
+        var p=hub+V(0,0,-depth);
+        CastPanel(0x20242a,p,V(width,.102f,.012f),Quaternion.identity,.006f);
+        for(int h=-1;h<=1;h+=2){
+            Fastener(p+V(h*(width*.5f-.008f),.043f,-.0062f),.004f);
+            Fastener(p+V(h*(width*.5f-.008f),-.043f,-.0062f),.004f);
+        }
+        CastPanel(0x46494b,p+V(0,.037f,-.010f),V(.061f,.015f,.007f),Quaternion.identity,.003f);
+        Rod(Al,p+V(-.025f,.037f,-.014f),p+V(.025f,.037f,-.014f),.0034f,12);
+        Box(0xbfbcae,p+V(0,-.004f,-.007f),V(width*.69f,.070f,.0016f));
+        for(int row=0;row<5;row++){
+            Box(0x343c42,p+V(0,.012f-.009f*row,-.008f),V(width*.59f,.0006f,.0004f));
+        }
+        Legend("CHECK",p+V(0,.019f,-.0084f),.008f,Bakelite);
+    }
     void Dial(float x,float y,float z,float r,int col=Knob)
     {
         var p=V(x,y,z);
-        Rod(Bakelite,p,p-V(0,0,.008f),r*1.29f,16);
-        Rod(col,p-V(0,0,.008f),p-V(0,0,.028f),r,12);
-        Box(Dark,p+V(.001f,r*.47f,-.029f),V(.002f,r,.002f));
+        Rod(Bakelite,p,p-V(0,0,.007f),r*1.26f,26);
+        Rod(Trim,p-V(0,0,.007f),p-V(0,0,.0085f),r*1.09f,24);
+        // Cut a fluted grip and a rolled edge into one continuous surface.
+        Grid(col,72,4,(u,v)=>{
+            float theta=u*Mathf.PI*2;
+            float cut=Mathf.Sin(18*theta);
+            float radius=r*(v>=1?.807f:v<=0?.936f:.977f+.045f*cut);
+            float depth=v<=0?.008f:v<=.25f?.010f:v<=.50f?.022f:v<1?.0256f:.028f;
+            return p+V(Mathf.Cos(theta)*radius,Mathf.Sin(theta)*radius,-depth);
+        },true);
+        Rod(col,p-V(0,0,.0276f),p-V(0,0,.0282f),r*.811f,32);
+        Box(Bakelite,p+V(0,r*.49f,-.0287f),V(.0024f,r*.79f,.0012f));
     }
     void FlightDeck()
     {

@@ -59,9 +59,9 @@ internal sealed partial class Jet
     void Deck333()
     {
         var deck=Begin("A330 flight deck",cabin,Vector3.zero);
-        cockpitFinish=true;
+        cockpitFinish=flightDeckFinish=true;
         float floor=Airbus333.Floor(Airbus333Seats.PilotZ);
-        Box(0x414958,V(0,floor-.035f,27.998f),V(3.62f,.069f,2.15f));
+        NoseInterior333(floor);
         for(int side=-1;side<=1;side+=2)
         for(int pane=0;pane<3;pane++){
             int k=pane;
@@ -133,11 +133,11 @@ internal sealed partial class Jet
             for(int k=-1;k<=1;k+=2){
                 var pedal=V(side*.761f+k*.144f,floor+.194f,29.247f);
                 CastPanel(0x7b878e,pedal,V(.169f,.238f,.036f),Quaternion.Euler(22,0,0),.017f);
-                for(int a=0;a<6;a++)Box(0x9ca9a8,pedal+V(0,.086f-a*.033f,-.023f),V(.139f,.009f,.017f));
+                for(int a=0;a<6;a++)Box(0x9ca9a8,pedal+Quaternion.Euler(22,0,0)*V(0,.086f-a*.033f,-.023f),V(.139f,.009f,.017f),Quaternion.Euler(22,0,0));
             }
         }
-        Display(V(0,.590f,29.192f),.425f,.338f,0x202b32);
-        Display(V(0,.269f,29.138f),.425f,.338f,0x203039);
+        Display(V(0,.512f,29.192f),.366f,.254f,0x202b32);
+        Display(V(0,.225f,29.138f),.366f,.245f,0x203039);
         Display(V(-.304f,.566f,29.187f),.116f,.117f,0x1e2d32);
         for(int i=0;i<3;i++){
             float x=(i-1)*.219f;
@@ -147,7 +147,8 @@ internal sealed partial class Jet
         }
         Push757(V(.279f,.292f,29.102f),V(.089f,.046f,.059f),0x544d49,"BRK",Command.Brake);
 
-        CastPanel(BlueGray333,V(0,-.150f,28.110f),V(.672f,.830f,1.868f),Quaternion.identity,.069f);
+        CastPanel(BlueGray333,V(0,-.150f,27.985f),V(.672f,.830f,1.620f),Quaternion.identity,.069f);
+        CastPanel(BlueGray333,V(0,-.242f,28.907f),V(.661f,.651f,.406f),Quaternion.identity,.046f);
         for(int side=-1;side<=1;side+=2){
             var pos=V(.175f*side,.278f,28.465f);
             var q=Quaternion.Euler(53,0,0);
@@ -220,7 +221,7 @@ internal sealed partial class Jet
         Rod(0xd0d1c2,gear+V(-.028f,-.013f,-.093f),gear+V(.028f,-.013f,-.093f),.031f,20);
         Hot(Command.Gear,"Landing gear",gear+V(0,-.018f,-.106f),V(.103f,.079f,.093f),gearLever333);
         Flush();
-        cockpitFinish=false;
+        cockpitFinish=flightDeckFinish=false;
         AddScreens(deck);
     }
 
@@ -269,8 +270,8 @@ internal sealed partial class Jet
             screen(V(side*.175f,.278f,28.465f)+Quaternion.Euler(53,0,0)*V(0,.094f,-.032f),
                 .177f,.116f,440,242,156,78,53);
         }
-        screen(V(0,.590f,29.173f),.411f,.326f,320,0,160,160,0);
-        screen(V(0,.269f,29.120f),.411f,.326f,480,0,160,160,0);
+        screen(V(0,.512f,29.173f),.358f,.248f,320,0,160,160,0);
+        screen(V(0,.225f,29.120f),.358f,.239f,480,0,160,160,0);
         screen(V(-.304f,.566f,29.172f),.108f,.108f,96,72,128,123,0);
         for(int i=0;i<3;i++)
             screen(V((i-1)*.219f,.877f,28.941f),.112f,.026f,84*(i+1),243,84,30,0);

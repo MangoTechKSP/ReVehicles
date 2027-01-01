@@ -80,6 +80,26 @@ public sealed partial class RVJet
     {
         if(!walk.Active)return;
         var camera=walk.ViewCamera.transform;
+        if(j.dreamliner){
+            Vector3 velocity=vessel.srf_velocity;
+            Vector3 localUp=vessel.upAxis;
+            var forward=Vector3.ProjectOnPlane(model.forward,localUp);
+            var track=Vector3.ProjectOnPlane(velocity,localUp);
+            var daylight=RenderSettings.sun;
+            float ambient=daylight?Mathf.Clamp01(.21f-Vector3.Dot(daylight.transform.forward,vessel.upAxis)*1.58f):
+                Mathf.Clamp01(RenderSettings.ambientLight.grayscale*2.5f);
+            j.ShowHud789(camera.localPosition,new Jet.HudSample{
+                Velocity=model.InverseTransformDirection(velocity),Drift=track.sqrMagnitude>1?Vector3.SignedAngle(forward,track,localUp):0,Speed=PanelAirKnots,GroundSpeed=speed*1.943844f,
+                Altitude=alt*3.28084f,Radio=grounded&&contact?0:Mathf.Max(0,(float)vessel.radarAltitude*3.28084f),
+                Climb=vs*196.85f,Heading=Mathf.Repeat(Vector3.SignedAngle(vessel.north,
+                    Vector3.ProjectOnPlane(model.forward,vessel.upAxis),vessel.upAxis),360),Pitch=pitch,Bank=bank,
+                SelSpeed=SelectedSpeed*1.943844f,SelAlt=SelectedAltitude*3.28084f,SelHdg=SelectedHeading,
+                Command=AutopilotOn,ManualCue=ManualCue789,TargetBank=Selections.BankCue,TargetPath=Selections.PathCue,Ground=grounded&&contact,
+                Ambient=ambient,Throttle=vessel.ctrlState.mainThrottle,
+                Mach=vessel.speedOfSound>0?(velocity-ambientWind).magnitude/(float)vessel.speedOfSound:0,
+                Approach=gear>.97f&&flap>.35f&&vs<0,Alert=alert=="STALL"||alert=="GEAR"||alert=="TAIL SKID"?alert:null
+            },Time.unscaledDeltaTime);
+        }
         if(j.concorde)j.ConcordePassengerInfo(alt,speed);
         if(j.a388)j.View388(camera.localPosition,(camera.localRotation*Vector3.forward).z>.82f);
         else j.ConfigureView(j.jumbo?camera.localPosition.y>2.26f&&camera.localPosition.z>26.35f&&
@@ -156,6 +176,14 @@ public sealed partial class RVJet
             case Jet.Command.Speed:AdjustSpeed(5*sign);break;
             case Jet.Command.Altitude:AdjustAltitude(100*sign);break;
             case Jet.Command.Heading:AdjustHeading(5*sign);break;
+            case Jet.Command.HoldGroundSpeed:case Jet.Command.HoldHeading:case Jet.Command.HoldAltitude:
+                if(AutopilotOn&&GuidanceAvailable()){
+                    var sample=ReadGuidance(vessel.ctrlState);
+                    if(action==Jet.Command.HoldGroundSpeed)AdjustSpeed(sample.Speed-SelectedSpeed);
+                    else if(action==Jet.Command.HoldHeading)AdjustHeading(Mathf.DeltaAngle(SelectedHeading,sample.Heading));
+                    else AdjustAltitude(sample.Height-SelectedAltitude);
+                }
+                break;
             case Jet.Command.AP:ToggleAutopilot();break;
             case Jet.Command.Landing:ToggleLandingLight();break;
             case Jet.Command.Taxi:ToggleTaxiLight();break;
@@ -168,6 +196,12 @@ public sealed partial class RVJet
                 break;
             case Jet.Command.Panel:Panel();break;
             case Jet.Command.Gear:Gear();break;
+            case Jet.Command.Efis789Key:case Jet.Command.Efis789Dial:
+                if(Is787&&Airframe.Find(model,out var efisJet))efisJet.Select789(channel,sign);
+                break;
+            case Jet.Command.HudDim789:case Jet.Command.HudManual789:case Jet.Command.HudSimple789:case Jet.Command.HudDirector789:
+                if(Is787&&Airframe.Find(model,out var hudJet))hudJet.AdjustHud789(action,channel,sign);
+                break;
             case Jet.Command.Hud789L:case Jet.Command.Hud789R:
                 if(Is787&&Airframe.Find(model,out var dreamliner))dreamliner.ToggleHud789(action==Jet.Command.Hud789L?0:1);
                 break;
@@ -652,7 +686,7 @@ public sealed partial class RVJet
         }
         if(label==null){pressedButton=-1;return;}
         int channel=target>=0&&target<jet.switches.Count?jet.switches[target].channel:0;
-        bool dial=action==Jet.Command.Rotary388||action==Jet.Command.Neo19EcamTransfer||action==Jet.Command.OriginalBugL||action==Jet.Command.OriginalBugR||
+        bool dial=action==Jet.Command.Efis789Dial||action==Jet.Command.HudDim789||action==Jet.Command.Rotary388||action==Jet.Command.Neo19EcamTransfer||action==Jet.Command.OriginalBugL||action==Jet.Command.OriginalBugR||
             action==Jet.Command.SixCardL||action==Jet.Command.SixCardR||
             action==Jet.Command.SixMainL||action==Jet.Command.SixMainR||
             action==Jet.Command.SixLowerL||action==Jet.Command.SixLowerR||
@@ -671,7 +705,7 @@ public sealed partial class RVJet
             if(seat>=2)label+="  /  "+JetModel.SeatLabel(aircraft,seat);
             else if(dial)label+="   L +   R -";
             else if(action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
-                label+=AutopilotOn?"   L +   R -":"   Engage CMD first";
+                label+=AutopilotOn||ManualCue789?"   L +   R -":Is787?"   Engage A/P or F/D":"   Engage CMD first";
             GUI.Box(new Rect(Mathf.Clamp(p.x+15,0,Mathf.Max(0,Screen.width-283)),Mathf.Max(0,p.y-33),280,28),label);
         }else if(e.button==0||e.button==1){
             // RMB drag looks around. Only a matching press/release adjusts a dial.

@@ -53,7 +53,7 @@ internal sealed partial class Jet
         Galley(-1,MaxEightSeats.RearGalley);
         EightPartitions();
         Begin("Flight deck",cabin,Vector3.zero);
-        cockpitFinish=true;
+        cockpitFinish=flightDeckFinish=true;
         FlightDeck();
         MaxDetailPass();
     }

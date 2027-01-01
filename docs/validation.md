@@ -1,5 +1,25 @@
 # Flight readiness
 
+## 0.1.2-alpha.1 - Fleet finishes and 787 flight deck
+
+The 787 studies exercise the production cockpit meshes and the actual head-up display drawing code in Unity 2019.4.18. The test script supplies a flight state. KSP was not launched.
+
+| Aircraft | Cockpit hit targets | Passenger displays | Opening bins | Window dimmers | Exit slides |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 787-8 | 96 | 243 | 108 | 120 | 8 |
+| 787-9 | 96 | 257 | 122 | 140 | 8 |
+| 787-10 | 96 | 318 | 144 | 164 | 8 |
+
+- For each 787, rays from the two seated positions and a central standing position found each target at least once. The test compares control hitboxes. Exact mouse feel and visibility against intervening objects still need play testing.
+- The flight path vector test uses a nonzero lateral and vertical velocity. Additional checks exercise lateral saturation, declutter, the two pilot eye boxes, suppression away from the glass and inhibition between detents. The sweep samples the glass rim at 114 steps against the projection housing clearance envelope. This is a local geometric check.
+- The Unity fleet sweep tested finite geometry on 32 airframes. On nine Boeing twinjets each handwheel was checked for independent roll about its moving hub, with the pedals fixed to the deck.
+- The 757 and 767 studies intersected mesh triangles from both seats toward the upper edges of the primary and engine displays and the outboard airspeed gauges. The 787 studies also checked both windshield screws and the centre pair on the display strip from each seat. These are finite samples of opaque surfaces.
+- The HUD study checked tangent continuity and compared the lower optical outline to 12 estimated positions on a single photograph. It checked projected stroke vertices against the contour from nine eye offsets, including the nominal position. The fit measures the apparent shape and cannot establish real manufacturing tolerances.
+- The A330 study checked 282 seats and displays, 132 stowage bins, eight slides, the closed cockpit door and the walking passage. The [gallery](flight-decks.md) uses the same generated cockpit assets as the plugin.
+- Release builds target .NET Framework 4.7.2 and the installed KSP assemblies. Model, guidance and link tests exercise flap, spoiler, wing, ground and guidance behaviour. The link test covers ReAtmo replacement and FAR precedence using test interfaces.
+
+The new flight director is a simulation aid. The control law holds ground speed, true heading and geometric altitude. The pressure knob changes the indication. Terrain clearance, pressure offset, warnings and visual approach markings have game-specific approximations. Remaining work includes KSP interaction and performance, full systems integration, further panel and interior detailing and comparison against specific aircraft configurations. See the [HUD guide](787-hud.md).
+
 ## 0.1.1-alpha.2 - A380 systems and interiors
 
 The Unity 2019.4.18 editor study exercised the original BA 38A layout and the production mesh and display builders. Screenshots in Pics use the same meshes and materials as the plugin. The scene supplies example flight and electrical states.

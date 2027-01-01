@@ -49,7 +49,11 @@ public static partial class Studio
         jet.N1757[0]=.713f;jet.N1757[1]=.720f;
         jet.DrawInstruments(143,9850,.44f,1.8f,-1.2f,247,143,9850,246,true,.72f,120900);
         Shot("deck",new Vector3(-.09f,1.31f,27.35f),new Vector3(0,.589f,29.172f),77);
-        Shot("pilot",new Vector3(-.727f,.971f,28.268f),new Vector3(-.481f,.705f,29.49f),78);
+        var captain=new Vector3(-.727f,Airbus333.Floor(Airbus333Seats.PilotZ)+1.59f,Airbus333Seats.PilotZ);
+        Shot("pilot",captain,captain+new Vector3(.264f,-.338f,1),74);
+        Shot("fcu",new Vector3(-.251f,.884f,28.236f),new Vector3(-.195f,.766f,29.057f),56);
+        Shot("pedestal",new Vector3(-.155f,1.259f,27.811f),new Vector3(.003f,.254f,28.317f),61);
+        Shot("footwell",new Vector3(-.744f,.147f,28.301f),new Vector3(-.744f,-.204f,29.242f),73);
         void CabinShot(string name,float from,float to,float x,float aim)
         {
             float z=Airbus333.Z(from),end=Airbus333.Z(to);

@@ -42,7 +42,7 @@ internal sealed partial class Jet
         SevenAttendantPair();
         NGStowage();
         Begin("Flight deck",cabin,Vector3.zero);
-        cockpitFinish=true;
+        cockpitFinish=flightDeckFinish=true;
         FlightDeck();
         NGDetailPass();
     }

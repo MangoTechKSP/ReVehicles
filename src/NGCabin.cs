@@ -38,7 +38,7 @@ internal sealed partial class Jet
             NGLavatory(s,NGSeats.RearPartition+.029f,NGSeats.RearLav,s<0?2:3);
         NGStowage();
         Begin("Flight deck",cabin,Vector3.zero);
-        cockpitFinish=true;
+        cockpitFinish=flightDeckFinish=true;
         FlightDeck();
         NGDetailPass();
     }

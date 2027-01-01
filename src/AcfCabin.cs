@@ -52,7 +52,7 @@ internal sealed partial class Jet
         Box(0xdbe1e6,V(0,1.537f,17.225f),V(1.37f,.195f,.039f));
         var saved=cabin;
         cabin=Begin("A321 flight deck",saved,DeckOffset);
-        cockpitFinish=true;
+        cockpitFinish=flightDeckFinish=true;
         AirbusDeck();
         cabin=saved;
     }

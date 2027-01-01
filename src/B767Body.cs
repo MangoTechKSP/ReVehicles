@@ -81,7 +81,7 @@ internal sealed partial class Jet
         for(int side=-1;side<=1;side+=2){
             var windows=Windows763(side);
             float bayStart=BodyStation763(24.53f),bayEnd=BodyStation763(29.41f),tail=BodyStation763(54.24f);
-            var cuts=new SortedSet<float>{0,1.93f,2.41f,2.95f,3.64f,2.66f,6.10f,bayStart,bayEnd,tail};
+            var cuts=new SortedSet<float>{0,1.93f,2.765f,3.207f,3.64f,2.66f,6.10f,bayStart,bayEnd,tail};
             for(int k=1;k*.29f<tail;k++)cuts.Add(k*.29f);
             for(int k=0;k<body763.GetLength(0);k++)cuts.Add(BodyStation763(body763[k,0]));
             foreach(float d in windows){cuts.Add(d-.218f);cuts.Add(d+.218f);}
@@ -115,7 +115,7 @@ internal sealed partial class Jet
                 int exit=-1;
                 for(int i=0;i<ExitCount763;i++)
                     if(ExitSide763(i)==side&&Mathf.Abs(station-ExitStation763(i))<Boeing767.DoorWidth(i)*.5f+.043f)exit=i;
-                bool glass=System.Array.Exists(windows,d=>Mathf.Abs(station-d)<.218f)||station>1.93f&&station<3.64f;
+                bool glass=System.Array.Exists(windows,d=>Mathf.Abs(station-d)<.218f)||station<3.64f;
                 bool well=station>2.66f&&station<6.10f||station>bayStart&&station<bayEnd;
                 Band(Belly,well?-2.492f:-8,-1.594f,14);
                 Band(StripePaint,-1.594f,-1.55f,2);
@@ -126,11 +126,11 @@ internal sealed partial class Jet
                 }else{
                     Band(SkinPaint,Boeing767.Sill(0),.51f,7);
                     if(!glass)Band(SkinPaint,.51f,1.12f,5);
-                    Band(SkinPaint,1.12f,9,13);
+                    Band(SkinPaint,station<3.64f?WindscreenLip767:1.12f,9,13);
                 }
             }
             foreach(float d in windows)PassengerWindow763(side,d);
-            Windshield763(side);
+            TwinGlazing(side,false);
             for(int i=0;i<ExitCount763;i++)if(ExitSide763(i)==side)Door763(i);
             Begin("767 titles and access plates "+side,root,Vector3.zero);
             Titles(side);
@@ -181,34 +181,7 @@ internal sealed partial class Jet
         Ring(0xd9dcda,1,.155f,true,.875f,.164f,true);
     }
 
-    static readonly float[,] pane763={{1.93f,.513f,.548f},{2.47f,.527f,1.026f},{3.03f,.581f,1.099f},{3.64f,.67f,1.101f}};
 
-    void Windshield763(int side)
-    {
-        var pane=pane763;
-        for(int i=0;i<3;i++){
-            float from=pane[i,0],to=pane[i+1,0];
-            Vector3 P(float u,float v,float inset){
-                float low=Mathf.Lerp(pane[i,1],pane[i+1,1],u);
-                float high=Mathf.Lerp(pane[i,2],pane[i+1,2],u);
-                return Skin763(side,Mathf.Lerp(from,to,u),Mathf.Lerp(low,high,v),inset);
-            }
-            Grid(SkinPaint,8,4,(u,v)=>Skin763(side,Mathf.Lerp(from,to,u),Mathf.Lerp(.51f,P(u,0,0).y,v)),side<0);
-            Grid(SkinPaint,8,4,(u,v)=>Skin763(side,Mathf.Lerp(from,to,u),Mathf.Lerp(P(u,1,0).y,1.12f,v)),side<0);
-            Grid(Glass,14,10,(u,v)=>P(.045f+.91f*u,.068f+.864f*v,-.009f),side<0);
-            for(int edge=0;edge<=1;edge++){
-                int e=edge;
-                Grid(0x37454e,3,11,(u,v)=>P(e==0?.045f*u:1-.045f*u,v,-.012f),side<0);
-                Grid(0x343e48,11,3,(u,v)=>P(u,e==0?.071f*v:1-.071f*v,-.013f),side<0);
-                Grid(0x6d716d,3,11,(u,v)=>P(e==0?.045f*u:1-.045f*u,v,.046f),side>0);
-            }
-            if(i==1){
-                Vector3 anchor=P(.09f,.034f,-.035f),tip=P(.708f,.744f,-.037f);
-                Rod(0x34404a,anchor,tip,.012f,11);
-                Rod(0x28343b,P(.56f,.55f,-.039f),P(.79f,.867f,-.039f),.008f,9);
-            }
-        }
-    }
 
     void Cargo763(float d,float width,float height)
     {

@@ -22,8 +22,8 @@ internal sealed partial class Jet
     static readonly float[,] body757={
         {0,.009f,-.956f,-.965f,-.944f},{.095f,.315f,-.934f,-1.115f,-.724f},
         {.284f,.508f,-.907f,-1.248f,-.527f},{.671f,.729f,-.798f,-1.457f,-.245f},
-        {1.13f,.981f,-.667f,-1.641f,.073f},{1.68f,1.159f,-.485f,-1.786f,.596f},
-        {2.30f,1.385f,-.270f,-1.873f,1.124f},{2.95f,1.572f,-.124f,-1.904f,1.657f},
+        {1.13f,.981f,-.667f,-1.641f,.326f},{1.68f,1.186f,-.377f,-1.786f,.986f},
+        {2.30f,1.408f,-.216f,-1.873f,1.491f},{2.95f,1.572f,-.124f,-1.904f,1.727f},
         {3.76f,1.711f,-.019f,-1.931f,1.833f},{4.70f,1.818f,.041f,-1.953f,1.954f},
         {6.15f,1.878f,.061f,-1.982f,2.014f},{8.2f,1.88f,.065f,-1.994f,2.016f},
         {35.25f,1.88f,.065f,-1.994f,2.016f},{37.56f,1.849f,.110f,-1.951f,2.016f},
@@ -81,7 +81,7 @@ internal sealed partial class Jet
         for(int s=-1;s<=1;s+=2){
             var windows=Windows757(s);
             float end=ShipStation757(46.965f),wellStart=ShipStation757(22.23f),wellEnd=ShipStation757(25.71f);
-            var cut=new SortedSet<float>{0,end,1.45f,1.73f,2.12f,2.51f,2.96f,3.45f,
+            var cut=new SortedSet<float>{0,end,1.45f,1.73f,2.12f,2.49f,2.994f,3.45f,
                 4.42f,6.6f,wellStart,wellEnd,ShipStation757(31.18f)};
             for(int n=1;n*.315f<end;n++)cut.Add(n*.315f);
             for(int n=0;n<body757.GetLength(0);n++)cut.Add(ShipStation757(body757[n,0]));
@@ -116,7 +116,7 @@ internal sealed partial class Jet
                 int door=-1;
                 for(int j=0;j<Doors757.Length;j++)if(DoorSide757(j)==s&&Mathf.Abs(DoorStation757(j)-d)<DoorWidth757(j)*.5f+.047f)door=j;
                 bool window=System.Array.Exists(windows,p=>Mathf.Abs(p-d)<.209f);
-                bool cockpit=d>1.73f&&d<3.45f;
+                bool cockpit=d<3.45f;
                 if(!(d>3.26f&&d<6.72f||d>wellStart&&d<wellEnd))Section(Belly,-9,-1.403f,12);
                 else Section(Belly,-1.694f,-1.403f,3);
                 Section(StripePaint,-1.403f,-1.352f,2);
@@ -128,11 +128,11 @@ internal sealed partial class Jet
                 else{
                     Section(SkinPaint,Boeing757.PressureSill,.477f,5);
                     if(!window&&!cockpit)Section(SkinPaint,.477f,1.035f,5);
-                    Section(SkinPaint,1.035f,8,12);
+                    Section(SkinPaint,cockpit?WindscreenLip757:1.035f,8,12);
                 }
             }
             foreach(float d in windows)Window757(s,d);
-            Windscreen757(s);
+            TwinGlazing(s,false);
             for(int n=0;n<Doors757.Length;n++)if(DoorSide757(n)==s)BuildDoor757(n);
             Begin("757 skin markings "+s,root,Vector3.zero);
             Markings757(s);
@@ -172,31 +172,83 @@ internal sealed partial class Jet
         Return(Glass,.728f,.033f,false,.001f,.043f,false);
     }
 
-    void Windscreen757(int s)
+    // The forward panes meet on the crown at a different body station
+    // at each height. Re-use the same intersection for the gasket, inner
+    // lining and the glazing so the design eye sees the outside world.
+    static readonly float[,] framing757={{0,.754f,1.336f},{2.49f,.764f,1.312f},{2.994f,.818f,1.373f},{3.45f,.873f,1.394f}};
+    static readonly float[,] framing767={{0,.745f,1.435f},{2.765f,.809f,1.455f},{3.207f,.829f,1.498f},{3.64f,.909f,1.526f}};
+    const float WindscreenLip757=1.424f,WindscreenLip767=1.563f;
+
+    void TwinGlazing(int side,bool inside)
     {
-        // Three separately framed panes. Lower rail follows the radome;
-        // the back pane turns inward with the taper above the door.
-        float[,] pane={{1.73f,.477f,.08f},{2.265f,.485f,1.036f},{2.908f,.561f,1.118f},{3.45f,.657f,1.035f}};
-        for(int j=0;j<3;j++){
-            float front=pane[j,0],aft=pane[j+1,0];
-            Vector3 P(float u,float v,float inset){
-                float d=Mathf.Lerp(front,aft,u);
-                float low=Mathf.Lerp(pane[j,1],pane[j+1,1],u);
-                float high=Mathf.Max(low+.035f,Mathf.Lerp(pane[j,2],pane[j+1,2],u));
-                return Skin757(s,d,Mathf.Lerp(low,high,v),inset);
+        bool wide=b767;
+        var panes=wide?framing767:framing757;
+        float lowBand=wide?.51f:.477f,highBand=wide?WindscreenLip767:WindscreenLip757;
+        float Crown(float d)=>wide?Profile763(d,4):Body757Value(d,4);
+        float Start(float y){
+            float a=.56f,b=panes[1,0];
+            for(int k=0;k<18;k++){
+                float d=(a+b)*.5f;
+                if(Crown(d)<y)a=d;else b=d;
             }
-            Grid(SkinPaint,5,3,(u,v)=>Skin757(s,Mathf.Lerp(front,aft,u),Mathf.Lerp(.477f,P(u,0,0).y,v)),s<0);
-            Grid(Glass,11,8,(u,v)=>P(.035f+.93f*u,.061f+.878f*v,-.005f),s<0);
-            foreach(int edge in new[]{0,1}){
-                Grid(0x23303a,3,9,(u,v)=>P(edge==0?u*.035f:1-u*.035f,v,-.009f),s<0);
-                Grid(0x25313c,8,2,(u,v)=>P(u,edge==0?v*.065f:1-v*.065f,-.011f),s<0);
+            return b;
+        }
+        Vector3 Skin(float station,float y,float inset){
+            var p=wide?(inside?DeckSkin763(side,station,y,inset):Skin763(side,station,y,inset)):Skin757(side,station,y,inset);
+            if(inside&&!wide&&long757)p.z-=Boeing757Long.NoseShift;
+            return p;
+        }
+        for(int i=0;i<3;i++){
+            float a=panes[i,0],b=panes[i+1,0];
+            float Bottom(float u)=>Mathf.Lerp(panes[i,1],panes[i+1,1],u);
+            float Top(float u)=>Mathf.Lerp(panes[i,2],panes[i+1,2],u);
+            Vector3 At(float u,float y,float inset){
+                var p=Skin(Mathf.Lerp(i==0?Start(y):a,b,u),y,inset);
+                if(i==0&&u==0)p.x=0;
+                return p;
             }
-            Vector3 arm=P(.21f,.018f,-.026f),wiper=P(.693f,.537f,-.028f);
-            if(j==1){Rod(Steel,arm,wiper,.012f,10);Rod(0x31353b,wiper,P(.844f,.712f,-.026f),.009f,8);}
-            Grid(SkinPaint,8,3,(u,v)=>Skin757(s,Mathf.Lerp(front,aft,u),Mathf.Lerp(P(u,1,0).y,1.035f,v)),s<0);
+            Vector3 P(float u,float v,float inset)=>At(u,Mathf.Lerp(Bottom(u),Top(u),v),inset);
+            if(inside){
+                Grid(0x65605b,22,15,(u,v)=>At(u,Mathf.Lerp(i==0?.391f:-.45f,Bottom(u),v),.113f),side>0);
+                Grid(0x756f66,22,12,(u,v)=>At(u,Mathf.Lerp(Top(u),i==0?highBand:Crown(Mathf.Lerp(a,b,u)),v),.109f),side>0);
+                if(i==0){
+                    float start=Start(highBand);
+                    Grid(0x756f66,22,15,(u,v)=>{
+                        float d=Mathf.Lerp(start,b,u);
+                        return Skin(d,Mathf.Lerp(highBand,Crown(d),Mathf.Sin(v*Mathf.PI*.5f)),.109f);
+                    },side>0);
+                }
+                for(int n=0;n<17;n++){
+                    float u=n/17f,v=(n+1)/17f;
+                    var bottom=P(1,u,.109f);var top=P(1,v,.109f);
+                    Rod(Bakelite,bottom,top,.046f,13);
+                    var off=V(-side*.022f,0,-.012f);
+                    Rod(0x544e49,bottom+off,top+off,.035f,13);
+                    if(i==0&&side>0)Rod(0x5c5751,P(0,u,.109f),P(0,v,.109f),.036f,16);
+                    for(int j=0;j<2;j++){
+                        var p=P(u,j,.111f);var q=P(v,j,.111f);
+                        Rod(Bakelite,p,q,.022f,12);
+                        var seam=V(-side*.007f,j==0?-.031f:.031f,-.013f);
+                        Rod(0x544e49,p+seam,q+seam,.026f,12);
+                    }
+                }
+            }else{
+                Grid(SkinPaint,21,10,(u,v)=>At(u,Mathf.Lerp(lowBand,Bottom(u),v),0),side<0);
+                Grid(SkinPaint,21,8,(u,v)=>At(u,Mathf.Lerp(Top(u),highBand,v),0),side<0);
+                Grid(Glass,21,14,(u,v)=>P(.026f+.948f*u,.042f+.916f*v,-.009f),side<0);
+                for(int e=0;e<2;e++){
+                    Grid(0x282c32,3,17,(u,v)=>P(e==0?.027f*u:1-.027f*u,v,-.011f),side<0);
+                    Grid(0x30363a,22,3,(u,v)=>P(u,e==0?.044f*v:1-.044f*v,-.013f),side<0);
+                }
+                if(i==0){
+                    var hub=P(.936f,.028f,-.019f);
+                    Rod(0x34404a,hub,P(.534f,.10f,-.046f),.010f,13);
+                    for(int j=0;j<12;j++)
+                        Rod(0x23272d,P(.246f+.048f*j,.092f,-.028f),P(.246f+.048f*(j+1),.092f,-.028f),.006f,9);
+                }
+            }
         }
     }
-
     void Markings757(int side)
     {
         Titles(side);

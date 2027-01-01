@@ -1,5 +1,15 @@
 # Change log
 
+## 0.1.2-alpha.1 - Flight deck finishes and Dreamliner guidance
+
+- Raised the 757 and 767 glareshields clear of the upper displays. Connected target capture keys and shared annunciators to the simulated flight state.
+- Give the fleet low-gloss cockpit coatings, fine-grained panels, recessed hardware and fluted knobs. Keep passenger trim, warning colours, seat textiles and the original Concorde palette separate.
+- Fit the 787 lower glass rim to the photographed curvature. Share its profile with the projected symbology, widen the partial compass rose and rake the windshield post with its insert, seals and recessed screws.
+- Rebuild the 787 combiner and projection for each pilot. Add moving support arms, independent declutter and brightness controls, air data, a drift-sensitive flight path vector, guidance and approach, rollout and recovery cues.
+- Add separate 787 EFIS selections, pressure and minimums references, navigation formats and status pages. Separate manual flight director cues from autopilot control authority.
+- Separate wheel roll from column pitch and fixed pedal mounts across the 757, 767, 777 and 787. Revise the A330 footwells, windscreen trim, screen spacing and pilot eye height.
+- Keep the existing single-part architecture and one top-level GameData directory. See the [HUD guide](docs/787-hud.md) and [validation notes](docs/validation.md) for simulation limits.
+
 ## 0.1.1-alpha.2 - A380 flight deck and double-deck cabin
 
 - Rework the flight deck with independent pilot displays, two retractable keyboards, flight entry, radio controls, fifteen system pages, integral lighting, textured crew seats and separate engine masters.

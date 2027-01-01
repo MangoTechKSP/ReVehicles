@@ -4,6 +4,7 @@ using UnityEngine;
 internal sealed partial class Jet
 {
     const int Panel77w=0x827264,Console77w=0x68584c,Shroud77w=0x3d3936;
+    static readonly Vector3 Arm77w=V(0,.746f,-.159f);
     readonly Transform[] columns77w=new Transform[2];
     Transform throttle77w,gearSelector77w,spoilerArm77w;
 
@@ -11,7 +12,7 @@ internal sealed partial class Jet
     {
         var deck=Begin("777 flight deck",cabin,Vector3.zero);
         deck.localPosition=DeckOffset;
-        cockpitFinish=true;
+        cockpitFinish=flightDeckFinish=true;
         float z=Boeing777Seats.PilotZ;
         Box(0x414951,V(0,Boeing777.Floor-.022f,33.106f),V(3.61f,.063f,2.46f));
         for(int side=-1;side<=1;side+=2){
@@ -21,13 +22,13 @@ internal sealed partial class Jet
                 Vector3 Liner(float u,float v,bool above)
                 {
                     float edge=Mathf.Lerp(glazing77w[k,above?2:1],glazing77w[k+1,above?2:1],u);
-                    if(k==0)return GlazingPoint77w(side,k,u,above?Mathf.Lerp(edge,1.434f,v):Mathf.Lerp(.37f,edge,v),.105f);
+                    if(k==0)return GlazingPoint77w(side,k,u,above?Mathf.Lerp(edge,1.625f,v):Mathf.Lerp(.37f,edge,v),.105f);
                     float station=Mathf.Lerp(start,end,u);
                     return Skin77w(side,station,above?Mathf.Lerp(edge,Profile77w(station,4)-.03f,v):
                         Mathf.Lerp(Boeing777.Floor,edge,v),.125f);
                 }
                 Grid(0xafa393,16,12,(u,v)=>Liner(u,v,false),side>0);
-                Grid(0xb3a58f,16,10,(u,v)=>Liner(u,v,true),side>0);
+                Grid(0x756f66,16,10,(u,v)=>Liner(u,v,true),side>0);
                 var bottom=Liner(1,1,false);
                 var top=Liner(1,0,true);
                 Rod(0x7e756b,bottom,top,.037f,17);
@@ -37,9 +38,9 @@ internal sealed partial class Jet
                     Rod(0xb1a491,p,p+V(-side*.012f,0,0),.01f,10);
                 }
             }
-            Grid(0xb3a58f,21,12,(u,v)=>{
-                float station=Mathf.Lerp(GlazingCenter77w(1.434f),glazing77w[1,0],u);
-                return Skin77w(side,station,Mathf.Lerp(1.434f,Profile77w(station,4),Mathf.Sin(v*Mathf.PI*.5f)),.105f);
+            Grid(0x756f66,21,12,(u,v)=>{
+                float station=Mathf.Lerp(GlazingCenter77w(1.625f),glazing77w[1,0],u);
+                return Skin77w(side,station,Mathf.Lerp(1.625f,Profile77w(station,4),Mathf.Sin(v*Mathf.PI*.5f)),.105f);
             },side>0);
             CastPanel(0x857e71,V(side*1.521f,-.067f,33.206f),V(.411f,.713f,1.88f),Quaternion.Euler(0,side*9,0),.061f);
             CastPanel(0x5d544b,V(side*1.544f,.31f,33.068f),V(.326f,.062f,1.415f),Quaternion.Euler(0,side*8,0),.024f);
@@ -80,7 +81,7 @@ internal sealed partial class Jet
             var p=V(x,.788f,33.654f);
             Dial(p.x,p.y,p.z,.032f,0xc0b5a6);
             string label=i==0?"IAS":i==1?"HDG":"ALT";
-            Legend(label,p+V(0,.059f,-.013f),.018f,0xe8e5d8);
+            Legend(label,p+V(0,.069f,-.027f),.0115f,Letter);
             Hot(i==0?Command.Speed:i==1?Command.Heading:Command.Altitude,label,
                 p+Vector3.back*.020f,V(.082f,.078f,.055f));
         }
@@ -138,8 +139,9 @@ internal sealed partial class Jet
             chair.localPosition=V(.173f*s,-.039f,z-17.52f);
             var axis=V(s*.704f,-.467f,z+.479f);
             columns77w[s<0?0:1]=Begin("777 control column "+s,deck,axis);
-            var grip=axis+V(0,.746f,-.493f);
+            var grip=axis+Arm77w;
             Rod(Shroud77w,axis,grip,.052f,22);
+            var wheel=TwinWheel(s,deck,grip,"777");
             Ball(0x3b4248,grip,V(.108f,.076f,.067f),21);
             for(int k=-1;k<=1;k+=2){
                 var elbow=grip+V(.164f*k,.041f,-.001f);
@@ -148,11 +150,14 @@ internal sealed partial class Jet
                 Rod(0x33383c,elbow,tip,.037f,16);
                 Ball(0x444548,tip,V(.035f,.063f,.039f),21);
             }
-            Hot(Command.Disconnect,"Autopilot disconnect",grip+V(s*.188f,.139f,-.038f),V(.058f,.065f,.053f),columns77w[s<0?0:1]);
+            Hot(Command.Disconnect,"Autopilot disconnect",grip+V(s*.188f,.139f,-.038f),V(.058f,.065f,.053f),wheel);
+            ColumnPlate(grip,.068f,.145f);
+            Ball(0x973733,grip+V(s*.188f,.139f,-.034f),V(.014f,.013f,.016f),16);
+            Begin("777 toe brakes "+s,deck,Vector3.zero);
             for(int f=-1;f<=1;f+=2){
                 var pedal=V(s*.709f+f*.152f,-.334f,34.235f);
                 CastPanel(0x68747c,pedal,V(.167f,.251f,.041f),Quaternion.Euler(19,0,0),.014f);
-                for(int j=0;j<6;j++)Box(0x90979b,pedal+V(0,.092f-.036f*j,-.032f),V(.145f,.010f,.023f));
+                for(int j=0;j<6;j++)Box(0x90979b,pedal+Quaternion.Euler(19,0,0)*V(0,.092f-.036f*j,-.032f),V(.145f,.010f,.023f),Quaternion.Euler(19,0,0));
             }
         }
         var pivot=V(0,.241f,33.634f);
@@ -177,7 +182,7 @@ internal sealed partial class Jet
         Push757(V(.254f,.335f,33.602f),V(.077f,.041f,.063f),0xc3bcae,"FLAP",Command.FlapDown);
         Push757(V(.256f,.322f,33.484f),V(.067f,.039f,.066f),0xa9a398,"UP",Command.FlapUp);
         Flush();
-        cockpitFinish=false;
+        cockpitFinish=flightDeckFinish=false;
         AddScreens(deck);
     }
 
@@ -195,7 +200,7 @@ internal sealed partial class Jet
 
     void PoseDeck77w(float pitch,float roll,float gear,float brake)
     {
-        foreach(var c in columns77w)if(c)c.localRotation=Quaternion.Euler(-11*pitch,0,-75*roll);
+        TwinColumnPose(columns77w,Arm77w,-11*pitch,-75*roll);
         if(throttle77w)throttle77w.localRotation=Quaternion.Euler(32*leverThrust,0,0);
         if(gearSelector77w)gearSelector77w.localRotation=Quaternion.Euler(Mathf.Lerp(-36,37,gear),0,0);
         if(spoilerArm77w)spoilerArm77w.localRotation=Quaternion.Euler(-41*brake,0,0);

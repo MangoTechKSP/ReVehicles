@@ -198,6 +198,7 @@ internal sealed partial class Jet
             lamp.renderMode=LightRenderMode.ForceVertex;
         }
         if(!a388&&!concorde&&!neo&&!jumbo&&!sevenFiftySeven&&!b767&&!b777&&!dreamliner)DeckMotion();
+        Flush();flightDeckFinish=false;
         BuildDeckDoor();
         Flush();cockpitFinish=false;
         if(!jumbo&&!a388&&JumboBinCount>0)JumboFinishBins(0,upperCabin?upperCabin:cabin);
@@ -274,6 +275,13 @@ internal sealed partial class Jet
         foreach(var f in faces){
             int key=f.Key;
             var material=cockpitFinish?InteriorCoat(key):Paint(key);
+            if(flightDeckFinish){
+                int existing=materials.IndexOf(material);
+                if(existing>=0&&existing!=matte){
+                    batches[existing].AddRange(f.Value);
+                    continue;
+                }
+            }
             if(faces.Count>1 && CanBatch(key,material)){
                 if(matte<0){
                     matte=batches.Count;
@@ -422,6 +430,8 @@ internal sealed partial class Jet
         if(atlas)ReleaseAsset(atlas);
         if(glassMat)ReleaseAsset(glassMat);
         if(hudGlass789)ReleaseAsset(hudGlass789);
+        if(optics789!=null)foreach(var projector in optics789)
+            if(projector!=null&&projector.Phosphor)ReleaseAsset(projector.Phosphor);
         foreach(var tint in tintMaterials789)if(tint)ReleaseAsset(tint);
         foreach(var m in mats.Values)ReleaseAsset(m);
         if(root)ReleaseAsset(root.gameObject);

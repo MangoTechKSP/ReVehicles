@@ -34,6 +34,8 @@ internal sealed class RVGuidance
     internal float Speed { get; private set; }
     internal string Status { get; private set; } = "Manual";
     internal Command Output { get; private set; }
+    internal float BankCue {get;private set;}
+    internal float PathCue {get;private set;}
     float throttleIntegral, heightIntegral,altitudeLimit;
     float floorSpeed, ceilingSpeed, safeAxial, requestedSpeed;
     internal static bool OverrideInput(float pitch, float roll, float yaw, float lever)
@@ -164,6 +166,8 @@ internal sealed class RVGuidance
         float sum = initial.Pitch + initial.Roll + initial.Yaw + initial.Throttle;
         if (float.IsNaN(sum) || float.IsInfinity(sum)) { Disconnect("Invalid controls"); return; }
         Output = initial;
+        BankCue = s.Bank;
+        PathCue = (float)Math.Atan2(s.Vertical,Math.Max(s.Speed,1))*Deg;
         altitudeLimit=s.Type==Airliner.Concorde?ConcordeSystems.MaxAltitude-125:12500;
         Altitude = Clip(s.Height, 45, altitudeLimit);
         Heading = Wrap(s.Heading);
@@ -215,6 +219,8 @@ internal sealed class RVGuidance
         // level flight takes precedence over chasing an unreachable target.
         climb = Math.Max(climb, Clip((65 - s.Clearance) * .075f, -9, 0));
         if (concorde||jumbo||a388||a333||dreamliner||b777||b767||b757?s.Speed>ceilingSpeed:s.Mach>.825f) climb = Math.Max(climb, 0);
+        BankCue = bank;
+        PathCue = (float)Math.Atan2(climb, Math.Max(s.Speed,1))*Deg;
         float airClimb = climb - s.UpWind;
         float path = (airClimb + .55f * (climb - s.Vertical)) * Deg / v;
         float pitchTarget = Clip(trim * Deg + path, -9, 15);
@@ -242,25 +248,50 @@ internal sealed class RVGuidance
 public sealed partial class RVJet
 {
     readonly RVGuidance director = new RVGuidance();
+    // A separate guidance computer can drive the 787 flight director without
+    // writing a single control axis. Its outputs are never copied to guided.
+    RVGuidance manualDirector789;
+    bool ManualCue789=>Is787&&!AutopilotOn&&manualDirector789!=null&&manualDirector789.Active;
+    RVGuidance Selections=>ManualCue789?manualDirector789:director;
+    void Cue789(FlightCtrlState raw)
+    {
+        if(AutopilotOn||!walk.Active||!GuidanceAvailable()||!Airframe.Find(model,out var jet)||!jet.DirectorRequested789){
+            if(manualDirector789!=null&&manualDirector789.Active)manualDirector789.Disconnect("Inactive");
+            return;
+        }
+        var state=ReadGuidance(raw);
+        // Normal hand flying is the purpose of this channel. Reject
+        // non-finite inputs even when no actuator can receive this command.
+        if(float.IsNaN(raw.pitch+raw.roll+raw.yaw+raw.mainThrottle)||
+           float.IsInfinity(raw.pitch+raw.roll+raw.yaw+raw.mainThrottle)){
+            manualDirector789?.Disconnect("Invalid controls");return;
+        }
+        state.Override=false;
+        if(manualDirector789==null)manualDirector789=new RVGuidance();
+        if(!manualDirector789.Active)
+            manualDirector789.Engage(state,new RVGuidance.Command{Throttle=raw.mainThrottle});
+        if(manualDirector789.Active)
+            manualDirector789.Step(state,TimeWarp.fixedDeltaTime,raw.mainThrottle);
+    }
     readonly FlightCtrlState guided = new FlightCtrlState();
     public bool AutopilotOn => director.Active;
-    public float SelectedAltitude => IsConcorde?concordeAfcs.Altitude:director.Altitude;
-    public float SelectedHeading => IsConcorde?concordeAfcs.Heading:director.Heading;
-    public float SelectedSpeed => IsConcorde?concordeAfcs.Ias/1.943844f:director.Speed;
+    public float SelectedAltitude => IsConcorde?concordeAfcs.Altitude:Selections.Altitude;
+    public float SelectedHeading => IsConcorde?concordeAfcs.Heading:Selections.Heading;
+    public float SelectedSpeed => IsConcorde?concordeAfcs.Ias/1.943844f:Selections.Speed;
     public void AdjustAltitude(float metres)
     {
         if(IsConcorde)concordeAfcs.AdjustAltitude(metres);
-        else director.Alt(metres);
+        else Selections.Alt(metres);
     }
     public void AdjustHeading(float degrees)
     {
         if(IsConcorde)concordeAfcs.AdjustHeading(degrees);
-        else director.Hdg(degrees);
+        else Selections.Hdg(degrees);
     }
     public void AdjustSpeed(float metresPerSecond)
     {
         if(IsConcorde&&vessel!=null)concordeAfcs.AdjustSpeed(metresPerSecond,(float)vessel.altitude);
-        else director.Spd(metresPerSecond);
+        else Selections.Spd(metresPerSecond);
     }
 
     bool GuidanceAvailable() => Application.isFocused && OwnsActiveCommand() &&
@@ -316,6 +347,7 @@ public sealed partial class RVJet
     FlightCtrlState GuidedControls(FlightCtrlState raw)
     {
         if(IsConcorde)return GuideConcorde(raw);
+        if(Is787)Cue789(raw);
         if (!AutopilotOn) return raw;
         if (!GuidanceAvailable()) { director.Disconnect("Unavailable"); return raw; }
         var s = ReadGuidance(raw);
