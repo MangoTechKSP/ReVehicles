@@ -22,6 +22,9 @@ internal static class ConcordeSystems
     internal static float Smooth(float x){x=Unit(x);return x*x*(3-2*x);}
     internal static float Step(float from,float to,float delta)=>from+Limit(to-from,-delta,delta);
     internal const float Inner593=4.74f,Outer593=6.28f,Axis593=-1.82f,BucketPivot=46.765f;
+    internal static float YawMoment(float[] force,JetModel.OriginalReverse buckets)=>
+        (buckets.Axial(force[0])-buckets.Axial(force[3]))*Outer593+
+        (buckets.Axial(force[1])-buckets.Axial(force[2]))*Inner593;
     internal static float Arm(int i)=>i==0||i==3?Outer593:Inner593;
     internal static float IntakeStation(float x)=>35.93f+.36f*(Math.Abs(x)-3.97f);
     internal static float BucketDegrees(float mach,float reverse)
@@ -116,6 +119,13 @@ internal static class ConcordeSystems
         return(a+b)*.5f;
     }
     internal static float Ramp(float mach)=>Smooth((mach-1.22f)/.78f);
+    // One HP valve per engine. Opening one with the aircraft cold requests
+    // the normal start guard and keeps the other three valves closed.
+    internal static int ValveMask(int mask,bool running,int channel)
+    {
+        int closed=running?mask&15:15;
+        return channel<0||channel>=4?closed:closed^(1<<channel);
+    }
     internal static bool Reheat(bool armed,float command,float rpm,float mach)=>armed&&command>.86f&&rpm>.82f
         &&(mach<.56f||mach>=.95f&&mach<1.70f);
     internal static float Thrust(float rpm,float rho,float mach,bool reheat)

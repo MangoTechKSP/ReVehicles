@@ -29,6 +29,10 @@ internal sealed partial class Jet
             char c=text[i];
             int k=c>='0'&&c<='9'?c-'0':c>='A'&&c<='Z'?c-'A'+10:c=='-'?36:c=='/'?37:c=='.'?38:c=='+'?39:-1;
             if(k<0)continue;
+            if(cockpitFinish||flightDeckFinish){
+                EngraveGlyph(k,first+dx*(i*6),dx,dy,color);
+                continue;
+            }
             for(int row=0;row<7;row++){
                 int mask=stencil[k][row];
                 for(int col=0;col<5;col++){

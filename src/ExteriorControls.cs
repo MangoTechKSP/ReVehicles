@@ -14,7 +14,9 @@ public sealed partial class RVJet
         Switch(RVText.T("Position"),ref positionLight);
         Switch(RVText.T("Anti-collision"),ref redBeacon);
         Switch(RVText.T("White strobe"),ref strobes);
-        Switch(RVText.T("Landing"),ref landingLight);
+        if(IsConcorde){
+            if(GUILayout.Button(RVText.T("Landing")+RVText.T(landingLight?" ON":" OFF")))ToggleLandingLight();
+        }else Switch(RVText.T("Landing"),ref landingLight);
         Switch(RVText.T("Taxi"),ref taxiLight);
         Switch(RVText.T("Runway turnoff"),ref turnoffs);
         Switch(RVText.T("Wing inspection"),ref inspection);

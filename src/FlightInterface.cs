@@ -129,7 +129,11 @@ public sealed partial class RVJet
     [KSPField(isPersistant=true)] public bool cabinLight=true;
     [KSPField(isPersistant=true)] public bool landingLight,taxiLight,redBeacon,positionLight;
     [KSPEvent(guiActive=true,guiName="Landing lights")]
-    public void ToggleLandingLight()=>landingLight=!landingLight;
+    public void ToggleLandingLight()
+    {
+        landingLight=!landingLight;
+        if(IsConcorde)landingExtendC=landingCircuitC=landingLight?3:0;
+    }
     [KSPEvent(guiActive=true,guiName="Taxi light")]
     public void ToggleTaxiLight()=>taxiLight=!taxiLight;
     [KSPEvent(guiActive=true,guiName="Navigation lights")]
@@ -188,6 +192,9 @@ public sealed partial class RVJet
                 break;
             case Jet.Command.AP:ToggleAutopilot();break;
             case Jet.Command.Landing:ToggleLandingLight();break;
+            case Jet.Command.LampC:
+                if(IsConcorde)SelectConcordeLamp(channel);
+                break;
             case Jet.Command.Taxi:ToggleTaxiLight();break;
             case Jet.Command.Beacon:ToggleBeacon();break;
             case Jet.Command.Navigation:ToggleNavigation();break;
@@ -198,6 +205,12 @@ public sealed partial class RVJet
                 break;
             case Jet.Command.Panel:Panel();break;
             case Jet.Command.Gear:Gear();break;
+            case Jet.Command.NeutralC:
+                if(IsConcorde&&!SlidesOut)gearNeutralC=!gearNeutralC;
+                break;
+            case Jet.Command.GearTestC:
+                if(IsConcorde&&Airframe.Find(model,out var gearRig))gearRig.GearLampTestC=Time.unscaledTime+1;
+                break;
             case Jet.Command.Efis789Key:case Jet.Command.Efis789Dial:
                 if((Is787||Is777)&&Airframe.Find(model,out var efisJet))efisJet.Select789(channel,sign);
                 break;
@@ -220,7 +233,10 @@ public sealed partial class RVJet
                 if(IsConcorde)AcknowledgeConcordeWarning(channel);
                 break;
             case Jet.Command.ConcordeAfcs:
-                if(IsConcorde)ChangeConcordeMode((ConcordeMode)channel,sign);
+                if(IsConcorde){
+                    if(Airframe.Find(model,out var afcsJet))afcsJet.PressAfcsC(channel,sign);
+                    ChangeConcordeMode((ConcordeMode)channel,sign);
+                }
                 break;
             case Jet.Command.NoseCNext:SelectNoseC(noseSelectorC+1);break;
             case Jet.Command.NoseCPrev:SelectNoseC(noseSelectorC-1);break;
@@ -236,6 +252,29 @@ public sealed partial class RVJet
             case Jet.Command.Brake:vessel.ActionGroups.ToggleGroup(KSPActionGroup.Brakes);break;
             case Jet.Command.Engine:Engines();break;
             case Jet.Command.MaxFuel:MaxFuelLever(channel);break;
+            case Jet.Command.ThrustRelease:
+                if(IsConcorde&&channel>=0&&channel<2&&Airframe.Find(model,out var thrustJet)){
+                    thrustJet.ButtonUntilC[channel]=Time.unscaledTime+.20f;
+                    ReleaseOlympusPower();
+                }
+                break;
+            case Jet.Command.ConcordeTest:
+                if(IsConcorde&&channel>=0&&channel<4&&Airframe.Find(model,out var checkJet))
+                    checkJet.TestTimeC[channel]=Time.unscaledTime+.72f;
+                break;
+            case Jet.Command.ConcordeTrim:
+                if(!IsConcorde||channel<0||channel>2||!CanDrag(AircraftInput.Grip.Column,0)||
+                    FlightInputHandler.state==null||channel==2&&InputLockManager.IsLocked(ControlTypes.YAW))break;
+                if(AutopilotOn||vessel.ActionGroups[KSPActionGroup.SAS]){
+                    ScreenMessages.PostScreenMessage(RVText.T("Release SAS and autopilot to trim"),2);
+                    break;
+                }
+                var trim=FlightInputHandler.state;
+                float delta=sign*.0125f;
+                if(channel==0)trim.pitchTrim=Mathf.Clamp(trim.pitchTrim+delta,-1,1);
+                else if(channel==1)trim.rollTrim=Mathf.Clamp(trim.rollTrim+delta,-1,1);
+                else trim.yawTrim=Mathf.Clamp(trim.yawTrim+delta,-1,1);
+                break;
             case Jet.Command.MaxTrim:
                 if(!IsMax||!CanDrag(AircraftInput.Grip.Column,channel)||FlightInputHandler.state==null)break;
                 if(AutopilotOn||vessel.ActionGroups[KSPActionGroup.SAS]){
@@ -785,7 +824,7 @@ public sealed partial class RVJet
             else if(!CanDrag(kind,channel))label="Control inhibited in the current configuration.";
             else if(!throttle&&AutopilotOn)label="Pull past 40% for manual override";
         }
-        bool dial=action==Jet.Command.MaxTrim||action==Jet.Command.Dial777||action==Jet.Command.Dial333||action==Jet.Command.Efis789Dial||action==Jet.Command.HudDim789||action==Jet.Command.Rotary388||action==Jet.Command.Neo19EcamTransfer||action==Jet.Command.OriginalBugL||action==Jet.Command.OriginalBugR||
+        bool dial=action==Jet.Command.ConcordeTrim||action==Jet.Command.MaxTrim||action==Jet.Command.Dial777||action==Jet.Command.Dial333||action==Jet.Command.Efis789Dial||action==Jet.Command.HudDim789||action==Jet.Command.Rotary388||action==Jet.Command.Neo19EcamTransfer||action==Jet.Command.OriginalBugL||action==Jet.Command.OriginalBugR||
             action==Jet.Command.SixCardL||action==Jet.Command.SixCardR||
             action==Jet.Command.SixMainL||action==Jet.Command.SixMainR||
             action==Jet.Command.SixLowerL||action==Jet.Command.SixLowerR||

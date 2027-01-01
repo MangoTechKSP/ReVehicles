@@ -12,6 +12,19 @@ public sealed partial class RVJet
     readonly ConcordeServices concordeServices=new ConcordeServices();
     readonly ConcordeAfcs concordeAfcs=new ConcordeAfcs();
     [KSPField(guiName="Nose / visor",guiActive=false)] public string noseStatusC;
+    [KSPField(isPersistant=true)] public bool gearNeutralC;
+    [KSPField(isPersistant=true)] public int landingExtendC=-1,landingCircuitC=-1;
+    void SelectConcordeLamp(int channel)
+    {
+        if(channel==7){tailLogo=!tailLogo;return;}
+        if(channel==12){turnoffs=!turnoffs;return;}
+        if(channel<0||channel>3)return;
+        if(landingExtendC<0)landingExtendC=landingLight?3:0;
+        if(landingCircuitC<0)landingCircuitC=landingLight?3:0;
+        if(channel<2)landingExtendC^=1<<channel;
+        else landingCircuitC^=1<<(channel-2);
+        landingLight=(landingCircuitC&3)!=0;
+    }
     int reheatActiveC;
     ConcordeSystems.NoseDrive noseDriveC;
     void LoadConcorde()
@@ -56,7 +69,7 @@ public sealed partial class RVJet
         GUILayout.Label(noseStatusC+"  M "+quadMach.ToString("F2"));
         GUILayout.BeginHorizontal();
         for(int i=0;i<4;i++)
-            if(GUILayout.Button((i+1)+RVText.T((quadCutoff&(1<<i))!=0?" CUT":" RUN")))QuadFuelSwitch(i);
+            if(GUILayout.Button((i+1)+RVText.T(!engine||(quadCutoff&(1<<i))!=0?" CUT":" RUN")))QuadFuelSwitch(i);
         GUILayout.EndHorizontal();
         GUILayout.BeginHorizontal();
         for(int i=0;i<4;i++){
@@ -85,11 +98,25 @@ public sealed partial class RVJet
     void SyncConcorde(Jet jet)
     {
         jet.NoseSelectC=noseSelectorC;
+        jet.GearUpC=retract;
+        jet.GearNeutralC=gearNeutralC;
+        jet.LandingExtendC=landingExtendC;
+        jet.LandingCircuitC=landingCircuitC;
+        jet.TurnSelectedC=turnoffs;
+        jet.CabinSelectedC=cabinLight;
+        jet.TaxiSelectedC=taxiLight;
+        jet.InspectionSelectedC=inspection;
+        jet.FloodSelectedC=concordeFlood;
         jet.NoseC=noseDriveC.Degrees;
         jet.VisorC=noseDriveC.Visor;
         jet.MachC=quadMach;
         jet.TrimC=trimFuelC;
         jet.ReheatC=reheatActiveC;
+        QuadSignals(jet);
+        jet.SelectedReheatC=reheatArmedC;
+        jet.ReversePowerC=reverse.Power;
+        var axes=vessel?.ctrlState;
+        if(axes!=null)jet.TrimAxesC=new Vector3(axes.pitchTrim,axes.rollTrim,axes.yawTrim);
         jet.ServicesC=concordeServices;
         jet.AfcsC=concordeAfcs;
         jet.ConcordeCaution(ConcordeAlertIndex(alert),acknowledgedConcordeAlert==alert);
@@ -98,11 +125,23 @@ public sealed partial class RVJet
         jet.concordeDoors[2]=doorR1;jet.concordeDoors[3]=doorR2;
         jet.concordeDoors[4]=doorL3;jet.concordeDoors[5]=doorR3;
     }
+    void ReleaseOlympusPower()
+    {
+        var axes=vessel?.ctrlState;
+        if(concordeAfcs.Throttles==0)return;
+        if(axes==null||!OwnsActiveCommand()||vessel.packed||!Application.isFocused){
+            concordeAfcs.ResetThrottles();
+            return;
+        }
+        float power=concordeAfcs.ReleaseThrottles(axes.mainThrottle);
+        // Respect a simultaneous physical cutoff or another mod's lock.
+        if(CanSetHandThrottle())FlightInputHandler.state.mainThrottle=axes.mainThrottle=power;
+    }
     void ChangeConcordeMode(ConcordeMode mode,int sign)
     {
         if(mode==ConcordeMode.Disconnect){
             concordeAfcs.ResetAutopilot();
-            concordeAfcs.ResetThrottles();
+            ReleaseOlympusPower();
             director.Disconnect("Manual");
             return;
         }
@@ -117,11 +156,12 @@ public sealed partial class RVJet
         bool thrustMode=mode==ConcordeMode.Autothrottle1||mode==ConcordeMode.Autothrottle2;
         int channel=mode==ConcordeMode.Autothrottle1?1:2;
         if(thrustMode&&(concordeAfcs.Throttles&channel)==0&&
-            (!sample.Powered||sample.Ground||sample.Clearance<45||sample.Mach<.28f)){
+            !ConcordeAfcs.CanManage(ConcordeInput(sample),quadCas,raw.mainThrottle,TimeWarp.fixedDeltaTime)){
             ScreenMessages.PostScreenMessage(RVText.T("Autothrottle is outside its operating envelope."),2);
             return;
         }
-        concordeAfcs.Configure(mode,ConcordeInput(sample),quadCas,raw.mainThrottle,sign);
+        if(thrustMode&&concordeAfcs.Throttles==channel)ReleaseOlympusPower();
+        else concordeAfcs.Configure(mode,ConcordeInput(sample),quadCas,raw.mainThrottle,sign);
         if(apMode&&concordeAfcs.Autopilot==0)director.Disconnect("Manual");
     }
 
@@ -154,8 +194,16 @@ public sealed partial class RVJet
                 guided.yaw=command.Yaw;
             }else concordeAfcs.ResetAutopilot();
         }
-        if(concordeAfcs.Throttles!=0)
-            guided.mainThrottle=concordeAfcs.Throttle(input,quadCas,raw.mainThrottle,dt);
+        if(concordeAfcs.Throttles!=0){
+            float demand=concordeAfcs.Throttle(input,quadCas,raw.mainThrottle,dt);
+            if(concordeAfcs.Throttles!=0)guided.mainThrottle=demand;
+            else if(CanSetHandThrottle()){
+                // Keep the last commanded thrust on an automatic dropout.
+                // Otherwise a stale pre-engagement lever can command reheat.
+                FlightInputHandler.state.mainThrottle=vessel.ctrlState.mainThrottle=demand;
+                guided.mainThrottle=demand;
+            }
+        }
         return guided;
     }
 
@@ -219,8 +267,8 @@ public sealed partial class RVJet
         if(demand>0&&fraction<.999f){engine=false;reheatActiveC=0;}
         if(supplied>0)part.AddThermalFlux(JetModel.HeatKw(supplied,dt));
         for(int i=0;i<4;i++)jet.jumboFlow[i]=JumboModel.FuelFlow(quadDemand[i]*fraction,dt);
-        body.AddTorque(model.up*(fraction*((quadForce[0]-quadForce[3])*ConcordeSystems.Arm(3)+
-                                          (quadForce[1]-quadForce[2])*ConcordeSystems.Arm(2))));
+        if(!engine)reverse.Cancel();
+        body.AddTorque(model.up*(fraction*ConcordeSystems.YawMoment(quadForce,reverse)));
         float fuel=(float)(5*(part.Resources["LiquidFuel"]?.amount??0d));
         trimFuelC=ConcordeSystems.TrimFuel(trimFuelC,fuel,quadMach,transferC,dt);
         var offset=part.CoMOffset;

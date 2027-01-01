@@ -329,9 +329,11 @@ internal sealed partial class Jet
     internal void SetLights(bool landing,bool taxi,bool beacon,bool nav,float gear)
     {
         bool down=gear>.985f;
+        if(concorde)DriveLandingC(landing,Application.isPlaying?Time.deltaTime:2);
         taxi&=lightsGround;
         if(landing!=landingOn||jumbo&&litGear!=down){
-            landingOn=landing;Luminous(LandingLens,landing,jumbo&&!down?.92f:2.1f);
+            landingOn=landing;
+            if(!concorde)Luminous(LandingLens,landing,jumbo&&!down?.92f:2.1f);
             if(jumbo)for(int i=0;i<2;i++)if(approach[i])approach[i].intensity=down?4.5f:1.95f;
         }
         if(taxiOn!=taxi||litGear!=down){
@@ -344,6 +346,7 @@ internal sealed partial class Jet
         }
         beaconOn=beacon;
         for(int i=0;i<approach.Length;i++){
+            if(concorde&&i<2)continue;
             bool on=!distant && (i>=2?taxiOn&&litGear:landingOn);
             if(approach[i]&&approach[i].enabled!=on)approach[i].enabled=on;
         }

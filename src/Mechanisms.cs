@@ -218,7 +218,7 @@ internal sealed partial class Jet
         }
         if(concorde){
             GearPoseC(gear,dt);PoseC(pitch,roll,yaw,wings,dt);
-            if(cabin&&cabin.gameObject.activeInHierarchy){ConcordeDeckPose(pitch,roll);StepTrays(dt);}
+            if(cabin&&cabin.gameObject.activeInHierarchy){ConcordeDeckPose(pitch,roll);MoveGearPanelC(gear,dt);MoveLightRailC(dt);StepTrays(dt);}
             return;
         }
         if(a333){

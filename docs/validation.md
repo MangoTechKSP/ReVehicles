@@ -1,5 +1,14 @@
 # Flight readiness
 
+## 0.1.2-alpha.6 - Concorde cockpit and power controls
+
+See the [illustrated guide](concorde-controls.md) and [pending flight checks](flight-acceptance.md). These are offline tests against the KSP 1.12.5 assemblies and Unity 2019.4.
+
+- The Unity geometry sweep verified 2,630 exposed control centres across 32 types at three viewport settings. Both pilot seats received travel tests across 108 steering targets and 72 thrust handles, with 624 moving-grip rays. The six camera tests covered the forward, throttle and steering views plus input release and cabin navigation.
+- Concorde exposed 117 selectable controls. The test scene exercised 16 HP valve and reheat masks and 132 actuator selections, including both outboard thrust release buttons, four reverse triggers and the three trim axes. Four AFCS channel keys, eleven mode strokes and four rotary selectors passed the movement checks. The wheel handle was selectable in up, neutral and down positions.
+- The test scene built twenty engine pointers and sixteen shared-mesh counters. The near model had 1,268,146 vertices in the geometry probe. Frame time requires measurement in the game. The exterior test exercised 20 switch, motion and supply states with a simulated cloud receiver. It checked the active beam transform against the submitted direction.
+- Release compilation, input, dynamics, guidance, provider, editor and package tests passed. Additional cases checked automatic throttle handoff, nonfinite samples, same-channel re-engagement, single-valve startup logic, signed wheel contact speed and reverse yaw. No KSP flight, live ReAtmo cloud rendering or GPU timing is claimed.
+
 ## 0.1.2-alpha.5 - Cockpit steering and power
 
 Read the [flight controls guide](flight-controls.md) and [acceptance matrix](flight-acceptance.md). The KSP 1.12.5 flight run remains pending.

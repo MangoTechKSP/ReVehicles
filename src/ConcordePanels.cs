@@ -45,50 +45,7 @@ internal sealed partial class Jet
                 Rod(SatinC,a,a+tilt*V(0,0,.188f),.004f,11);
             }
         }
-        string[] channels={"IAS","HDG","ALT"};
-        ConcordeMode[] dials={ConcordeMode.AirspeedSelector,ConcordeMode.HeadingSelector,ConcordeMode.AltitudeSelector};
-        for(int i=0;i<3;i++){
-            var p=V((i-1)*.267f,f+1.281f,z+.877f);
-            CastPanel(DialEdgeC,p,V(.181f,.059f,.020f),Quaternion.identity,.005f);
-            CastPanel(0x141912,p-Vector3.forward*.012f,V(.140f,.035f,.006f),Quaternion.identity,.003f);
-            afcsValuesC[i]=DigitsC(deck,p-Vector3.forward*.018f,.14f,"---");
-            Legend(channels[i],p+V(0,.043f,-.007f),.012f,ScaleC);
-            var knob=p+V(.094f,-.012f,-.017f);
-            Dial(knob.x,knob.y,knob.z,.018f,DialEdgeC);
-            Hot(Command.ConcordeAfcs,channels[i]+" selector",knob,V(.041f,.041f,.039f),null,(int)dials[i]);
-        }
-        void Key(float x,float y,float w,string label,ConcordeMode command)=>
-            KeyC(V(x,f+y,z+.876f),w,.029f,label,Command.ConcordeAfcs,(int)command);
-        Key(-.448f,1.274f,.079f,"A/T 1",ConcordeMode.Autothrottle1);
-        Key(-.448f,1.235f,.079f,"A/T 2",ConcordeMode.Autothrottle2);
-        Key(-.451f,1.192f,.099f,"IAS ACQ",ConcordeMode.IasAcquire);
-        Key(-.339f,1.192f,.103f,"IAS HOLD",ConcordeMode.IasHold);
-        Key(-.224f,1.192f,.109f,"MACH HOLD",ConcordeMode.MachHold);
-        Key(-.109f,1.192f,.107f,"HDG SEL",ConcordeMode.HeadingSelect);
-        Key(.008f,1.192f,.108f,"HDG HOLD",ConcordeMode.HeadingHold);
-        Key(.126f,1.192f,.102f,"ALT SEL",ConcordeMode.AltitudeSelect);
-        Key(.242f,1.192f,.106f,"ALT HOLD",ConcordeMode.AltitudeHold);
-        Key(.363f,1.192f,.099f,"V/S",ConcordeMode.VerticalSpeed);
-        var rate=V(.360f,f+1.230f,z+.873f);
-        Dial(rate.x,rate.y,rate.z,.014f,SatinC);
-        Hot(Command.ConcordeAfcs,"Vertical speed selector",rate,V(.040f,.032f,.043f),null,(int)ConcordeMode.VerticalSpeedSelector);
-        Key(-.452f,1.133f,.084f,"AP 1",ConcordeMode.Autopilot1);
-        Key(-.357f,1.133f,.084f,"AP 2",ConcordeMode.Autopilot2);
-        Key(.317f,1.133f,.082f,"ROLL",ConcordeMode.RollHold);
-        Key(.413f,1.133f,.084f,"PITCH",ConcordeMode.PitchHold);
-        Key(.464f,1.192f,.077f,"DISC",ConcordeMode.Disconnect);
-        var dimmer=V(.466f,f+1.242f,z+.872f);
-        Dial(dimmer.x,dimmer.y,dimmer.z,.020f,SatinC);
-        Legend("INST",dimmer+V(0,.035f,-.008f),.011f,ScaleC);
-        Hot(Command.ConcordeInstrumentDim,"Instrument lighting dimmer",dimmer,V(.058f,.056f,.054f));
-        for(int i=0;i<4;i++){
-            var p=V((i-1.5f)*.116f,f+1.130f,z+.878f);
-            int slot=0x7103927+i;
-            modeLampsC[i]=Paint(slot);
-            modeLampsC[i].EnableKeyword("_EMISSION");
-            CastPanel(slot,p,V(.099f,.024f,.017f),Quaternion.identity,.004f);
-            afcsModeC[i]=DigitsC(deck,p-Vector3.forward*.010f,.121f,i==0?"AT":i==1?"HDG":i==2?"ALT":"AP");
-        }
+        AfcsHardwareC(deck,f,z);
     }
 
     void ConcordePilotAuxiliary(Transform deck,float f,float z,int side)
@@ -97,7 +54,7 @@ internal sealed partial class Jet
         var lower=V(side*.705f,f+.538f,z+.914f);
         CastPanel(DeckPanelC,lower,V(.806f,.094f,.054f),Quaternion.identity,.015f);
         for(int i=0;i<4;i++){
-            var p=V(side*(.395f+i*.177f),f+.591f,z+.892f);
+            var p=V(side*((side>0?.455f:.395f)+i*.168f),f+.591f,z+.892f);
             CastPanel(FaceC,p,V(.153f,.062f,.021f),Quaternion.identity,.007f);
             Legend(i==0?"DME":i==1?"FD":i==2?"ADF":"NAV",p+V(-.016f,.011f,-.011f),.014f,ScaleC);
             Dial(p.x+.040f,p.y-.008f,p.z-.013f,.014f,SatinC);
@@ -152,29 +109,19 @@ internal sealed partial class Jet
         CastPanel(FaceC,brake,V(.096f,.098f,.023f),Quaternion.identity,.007f);
         Legend("BRAKES",brake+V(0,.034f,-.012f),.012f,ScaleC);
         Dial(brake.x,brake.y-.005f,brake.z-.019f,.027f,SatinC);
+        OlympusGauges(deck,f,z);
         for(int i=0;i<4;i++){
-            float x=(i-1.5f)*.118f;
-            for(int row=0;row<engineRowsC.Length;row++)
-                GaugeC(deck,V(x,f+.922f-.097f*row,z+.897f),.040f,engineRowsC[row],analogC,row==0?16+i:
-                    row==1?12+i:row==2?24+i:row==3?20+i:28+i,90);
+            float x=(i-1.5f)*.105f;
             Begin("Concorde thrust management lights "+(i+1),deck,Vector3.zero);
             AnnunciatorC(i,V(x-.020f,f+.999f,z+.894f),V(.035f,.024f,.018f),"CON");
             AnnunciatorC(4+i,V(x+.019f,f+.999f,z+.894f),V(.034f,.024f,.018f),"REV");
-            Legend((i+1).ToString(),V(x,f+.479f,z+.885f),.018f,ScaleC);
+            Legend((i+1).ToString(),V(x,f+.472f,z+.874f),.018f,ScaleC);
         }
     }
 
     void ConcordePedestal(Transform deck,float f,float z)
     {
         Begin("Concorde throttle quadrant and radio stack",deck,Vector3.zero);
-        var quadrant=V(0,f+.549f,z+.105f);
-        CastPanel(DeckTrimC,quadrant,V(.409f,.048f,.356f),Quaternion.Euler(-4,0,0),.012f);
-        for(int i=0;i<4;i++){
-            var track=quadrant+V((i-1.5f)*.091f,.027f,0);
-            CastPanel(FaceC,track,V(.038f,.008f,.286f),Quaternion.identity,.0028f);
-            for(int j=0;j<7;j++)
-                Box(j==5?LimitC:ScaleC,track+V(.027f,.005f,-.122f+j*.039f),V(j%3==0?.017f:.010f,.0017f,.0024f));
-        }
         var radio=V(0,f+.549f,z-.774f);
         var rotation=Quaternion.Euler(73,0,0);
         CastPanel(DeckPanelC,radio,V(.347f,.227f,.036f),rotation,.012f);
@@ -182,15 +129,6 @@ internal sealed partial class Jet
         radioDisplayC=DigitsC(deck,radio+rotation*V(0,.055f,-.027f),.20f,"118.000");
         radioDisplayC.transform.localRotation=rotation;
         Legend("VHF 1",radio+rotation*V(0,.091f,-.020f),.012f,ScaleC,73);
-        for(int side=-1;side<=1;side+=2){
-            var wheel=V(side*.225f,f+.560f,z-.094f);
-            Rod(FaceC,wheel-Vector3.right*.017f,wheel+Vector3.right*.017f,.068f,34);
-            for(int i=0;i<18;i++){
-                float a=Tau*i/18;
-                var t=wheel+V(0,Mathf.Sin(a)*.067f,Mathf.Cos(a)*.067f);
-                Rod(SatinC,t-Vector3.right*.018f,t+Vector3.right*.018f,.0021f,8);
-            }
-        }
     }
 
     void ConcordeOverhead(Transform deck,float f,float z)
@@ -204,6 +142,7 @@ internal sealed partial class Jet
                 CastPanel(DeckPanelC,group,V(.171f,.022f,.294f),Quaternion.identity,.010f);
                 for(int row=0;row<4;row++){
                     var p=group+V(0,-.015f,(row-1.5f)*.065f);
+                    if(p.z-z>.193f&&p.z-z<.379f)continue;
                     CastPanel(FaceC,p,V(.118f,.011f,.053f),Quaternion.identity,.004f);
                     Rod(DialEdgeC,p,p-Vector3.up*.010f,.014f,17);
                     Rod(0x939187,p-Vector3.up*.010f,p+V(.008f,-.027f,.006f),.0043f,12);
@@ -211,15 +150,8 @@ internal sealed partial class Jet
             }
         }
         ConcordeWarningPanel(deck,f,z);
-        Begin("Concorde overhead exterior lighting switches",deck,Vector3.zero);
-        string[] labels={"LAND","NAV","TAXI","BCN","STRB","CAB","FLOOD"};
-        Command[] keys={Command.Landing,Command.Navigation,Command.Taxi,Command.Beacon,Command.Strobe757,Command.Lights,Command.ConcordeFlood};
-        var rail=V(0,f+1.766f,z+.239f);
-        CastPanel(DeckShadeC,rail,V(.891f,.071f,.101f),Quaternion.identity,.008f);
-        for(int i=0;i<keys.Length;i++){
-            var p=rail+V((i-3)*.122f,0,-.059f);
-            KeyC(p,.107f,.040f,labels[i],keys[i]);
-        }
+        ConcordeLightRail(deck,f,z);
+        Begin("Concorde overhead side rails",deck,Vector3.zero);
         for(int side=-1;side<=1;side+=2){
             var p=V(side*.555f,f+1.832f,z-.147f);
             CastPanel(DeckTrimC,p,V(.129f,.158f,1.339f),Quaternion.Euler(3,0,side*12),.015f);

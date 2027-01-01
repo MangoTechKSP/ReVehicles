@@ -10,20 +10,10 @@ internal sealed partial class Jet
     internal readonly List<ReadoutC> readoutsC=new List<ReadoutC>();
     void CreateGlyphSheetC()
     {
-        glyphSheetC=new Texture2D(512,256,TextureFormat.RGBA32,true){
+        glyphSheetC=new Texture2D(1024,512,TextureFormat.RGBA32,true){
             name="Concorde luminous panel stencil",filterMode=FilterMode.Trilinear,
             anisoLevel=4,wrapMode=TextureWrapMode.Clamp};
-        var pixels=new Color32[512*256];
-        for(int row=0;row<256;row++){
-            Color32 lit=row<128?new Color32(255,203,114,255):new Color32(235,240,203,255);
-            for(int x=0;x<512;x++){
-                int code=x/32+16*((row%128)/32),u=(x%32-6)/4,v=(row%32-2)/4;
-                bool ink=code<stencil.Length&&x%32>=6&&u<5&&row%32>=2&&v<7&&
-                    (stencil[code][6-v]&(16>>u))!=0;
-                lit.a=(byte)(ink?255:0);
-                pixels[row*512+x]=lit;
-            }
-        }
+        var pixels=LuminousCharacters();
         glyphSheetC.SetPixels32(pixels);glyphSheetC.Apply(true,true);
         var shader=Shader.Find("Unlit/Transparent")??Shader.Find("Sprites/Default")??
             Shader.Find("KSP/Alpha/Translucent")??Shader.Find("Legacy Shaders/Transparent/Diffuse");

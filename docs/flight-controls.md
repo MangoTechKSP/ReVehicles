@@ -2,6 +2,8 @@
 
 **KSP 1.12.5 engineering preview.** Use a separate sandbox save. The examples show the aircraft camera running in a Unity test scene with synthetic instruments.
 
+For the four-engine cockpit, see [Concorde power controls and instruments](concorde-controls.md).
+
 ## Fly from either pilot seat
 
 1. Place the airliner first in the SPH. Assign the engine icon to a stage. On the runway, close exterior doors, stow slides and use the staging key (default **Space**) when the assigned stage is next.

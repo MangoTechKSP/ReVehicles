@@ -6,7 +6,7 @@ internal sealed partial class Jet
     const int ClothC=0x263a52,LeatherC=0x171818,FaceC=0x10110f,DeckTrimC=0x22231f,DeckPanelC=0x171815,DeckShadeC=0x10110e;
     const int DeckFloorC=0x24221e,SatinC=0x2d2c26,DialEdgeC=0x303029;
     const int ScaleC=0x9d9d0b9,NeedleC=0x9dad6c9,LimitC=0x9bc5840;
-    readonly Transform[] columnsC=new Transform[2],throttleC=new Transform[4];
+    readonly Transform[] columnsC=new Transform[2];
     readonly Transform[] analogC=new Transform[32],feC=new Transform[18],tapeC=new Transform[4];
     internal ConcordeServices ServicesC;
     internal ConcordeAfcs AfcsC;
@@ -303,24 +303,35 @@ internal sealed partial class Jet
                 Rod(0x242924,p-Vector3.forward*.026f,p+Vector3.forward*.027f,.0041f,9);
             }
         }
-        CastPanel(DeckShadeC,V(0,f+.271f,z+.014f),V(.527f,.548f,1.632f),Quaternion.Euler(-4,0,0),.027f);
+        // End the high console before the three INS boxes. The forward
+        // bridge sits below the lowest engine row, above the footwell.
+        CastPanel(DeckShadeC,V(0,f+.271f,z-.221f),V(.527f,.548f,1.157f),Quaternion.Euler(-4,0,0),.024f);
+        CastPanel(DeckShadeC,V(0,f+.227f,z+.578f),V(.505f,.449f,.565f),Quaternion.identity,.019f);
+        CastPanel(DeckPanelC,V(0,f+.479f,z+.486f),V(.474f,.103f,.218f),Quaternion.Euler(-21,0,0),.010f);
         ConcordePedestal(deck,f,z);
         Begin("Concorde inertial units",deck,Vector3.zero);
         for(int unit=-1;unit<=1;unit++){
-            var p=V(unit*.153f,f+.514f,z+.493f);
+            var p=V(unit*.153f,f+.541f,z+.493f);
             var q=Quaternion.Euler(56,0,0);
             CastPanel(FaceC,p,V(.143f,.210f,.034f),q,.009f);
             CastPanel(0x18241c,p+q*V(0,.065f,-.020f),V(.103f,.060f,.008f),q,.004f);
-            Legend("STBY",p+q*V(0,.063f,-.025f),.019f,ScaleC,56);
+            Legend("STBY",p+q*V(0,.063f,-.025f),.017f,ScaleC,56);
+            for(int i=0;i<4;i++){
+                var bolt=p+q*V(i%2==0?.062f:-.062f,i<2?.095f:-.094f,-.018f);
+                Rod(SatinC,bolt,bolt-q*V(0,0,.002f),.0042f,12);
+                Box(FaceC,bolt-q*V(0,0,.0024f),V(.0055f,.001f,.001f),q);
+            }
             for(int row=0;row<4;row++)
             for(int col=-1;col<=1;col++){
                 var key=p+q*V(col*.032f,-.083f+row*.028f,-.027f);
                 CastPanel(0x9e9f89,key,V(.024f,.020f,.015f),q,.003f);
+                string face=row==0?(col<0?"CLR":col>0?"INS":"0"):(3*row-1+col).ToString();
+                Legend(face,key-q*V(0,0,.008f),face.Length==1?.011f:.007f,0x1c2123,56);
             }
             Legend("INS "+(unit+2),p+q*V(0,.109f,-.020f),.016f,0xd9d4b8,56);
         }
         for(int side=-1;side<=1;side+=2)
-        for(int group=0;group<3;group++){
+        for(int group=1;group<3;group++){
             var p=V(side*.198f,f+.547f,z-.174f-.186f*group);
             CastPanel(0x3c453d,p,V(.113f,.026f,.152f),Quaternion.identity,.009f);
             for(int j=0;j<4;j++)
@@ -394,19 +405,7 @@ internal sealed partial class Jet
             }
         }
         ConcordeEnginePanel(deck,f,z);
-        for(int i=0;i<4;i++){
-            float x=(i-1.5f)*.091f;
-            var tack=V(x,f+.553f,z+.121f);
-            throttleC[i]=Begin("Olympus throttle "+(i+1),deck,tack);
-            ThrottleGrip(throttleC[i],tack+V(0,.154f,-.050f),V(.068f,.04f,.054f));
-            Rod(0xa8a79d,tack,tack+V(0,.158f,-.048f),.011f,20);
-            CastPanel(0x979487,tack+V(0,.154f,-.050f),V(.068f,.035f,.051f),Quaternion.Euler(-15,0,0),.015f);
-            Legend((i+1).ToString(),tack+V(0,.153f,-.078f),.018f,0x24231e);
-            var cut=V(x,f+.572f,z+.359f);
-            Begin("Olympus fuel cock "+(i+1),deck,Vector3.zero);
-            Push757(cut,V(.069f,.033f,.059f),0x9d422a,(i+1).ToString(),(Command)((int)Command.JumboFuel1+i));
-            Push757(cut+V(0,.008f,.108f),V(.068f,.035f,.053f),FaceC,"RH",(Command)((int)Command.ReheatC1+i));
-        }
+        OlympusConsole(deck,f,z);
         var selector=V(.315f,f+1.040f,z+.874f);
         Begin("Concorde nose and visor selector plate",deck,Vector3.zero);
         CastPanel(DeckShadeC,selector+V(0,.005f,.007f),V(.097f,.136f,.034f),Quaternion.identity,.011f);
@@ -417,13 +416,8 @@ internal sealed partial class Jet
         Hot(Command.NoseCNext,"Nose and visor down",selector+V(0,.053f,-.069f),V(.081f,.069f,.059f),droopSelectorC);
         Begin("Concorde control selectors",deck,Vector3.zero);
         KeyC(selector+V(0,-.086f,-.013f),.088f,.026f,"NOSE UP",Command.NoseCPrev);
-        var gear=V(.315f,f+.680f,z+.895f);
-        CastPanel(DialEdgeC,gear,V(.096f,.237f,.052f),Quaternion.identity,.013f);
-        Rod(Al,gear,gear+V(0,-.034f,-.065f),.010f,17);
-        CastPanel(0xc7b9a2,gear+V(0,-.040f,-.067f),V(.067f,.035f,.037f),Quaternion.identity,.013f);
-        Legend("GEAR",gear+V(0,.083f,-.027f),.012f,ScaleC);
-        Hot(Command.Gear,"Landing gear",gear+V(0,-.037f,-.045f),V(.103f,.125f,.074f));
-        Push757(V(-.168f,f+.558f,z-.336f),V(.079f,.036f,.066f),FaceC,"PARK",Command.Brake);
+        GearPanelC(deck,V(.315f,f+.684f,z+.886f));
+        Begin("Concorde communications keys",deck,Vector3.zero);
         Push757(V(-.109f,f+.530f,z-.535f),V(.089f,.032f,.077f),FaceC,"COM-",Command.RadioDown);
         Push757(V(.109f,f+.530f,z-.535f),V(.089f,.032f,.077f),FaceC,"COM+",Command.RadioUp);
         Push757(V(0,f+.529f,z-.642f),V(.089f,.034f,.072f),FaceC,"SEND",Command.Send);
@@ -610,23 +604,7 @@ internal sealed partial class Jet
             horizonC[i].localRotation=Quaternion.Euler(0,0,roll);
             ladderC[i].localPosition=V(0,Mathf.Clamp(-pitch*.0012f,-.036f,.036f),0);
         }
-        for(int i=0;i<4;i++)
-            if(analogC[12+i]){
-                analogC[12+i].localRotation=Quaternion.Euler(0,0,136-267*jumboN1[i]);
-                annunciatorsC[i].SetColor("_EmissionColor",(ReheatC&(1<<i))!=0?new Color(.66f,.35f,.047f):Color.black);
-                bool reverseUp=ReverseC>.89f||ReverseC>.014f&&Mathf.Repeat(Time.unscaledTime,1)<.5f;
-                annunciatorsC[4+i].SetColor("_EmissionColor",reverseUp?new Color(.098f,.227f,.441f):Color.black);
-            }
-        for(int row=0;row<4;row++)
-        for(int i=0;i<4;i++){
-            var needle=analogC[16+4*row+i];
-            if(!needle)continue;
-            float rpm=jumboN1[i];
-            bool reheat=(ReheatC&(1<<i))!=0;
-            float value=row==0?Mathf.Sqrt(rpm):row==1?.78f*rpm+(reheat?.17f:0):row==2?
-                Mathf.Clamp01(jumboFlow[i]/35000f):ConcordeSystems.NozzleArea(rpm,ConcordeSystems.Ramp(MachC),reheat,ReverseC);
-            needle.localRotation=Quaternion.Euler(0,0,143-286*value);
-        }
+        ShowOlympusC();
         if(annunciatorsC[8])annunciatorsC[8].SetColor("_EmissionColor",VisorC>.001f&&VisorC<.999f?new Color(.69f,.069f,.035f):Color.black);
         int engineReadouts=jumboN1.Length;
         for(int i=0;i<engineReadouts;i++)
@@ -639,7 +617,8 @@ internal sealed partial class Jet
     void ConcordeDeckPose(float pitch,float roll)
     {
         TwinColumnPose(columnsC,ColumnArmC,-13*pitch,-68*roll);
-        foreach(var throttle in throttleC)throttle.localRotation=Quaternion.Euler(Mathf.Lerp(-18,43,leverThrust),0,0);
+        OlympusPose();
+        MoveAutoflightC();
         droopSelectorC.localRotation=Quaternion.Euler(0,0,-19*NoseSelectC);
     }
 }

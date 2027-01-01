@@ -1,5 +1,14 @@
 # Change log
 
+## 0.1.2-alpha.6 - Concorde cockpit and power controls
+
+- Rebuild Concorde's pedestal with a shared throttle shaft, moving reverse triggers, separate reheat paddles, THROT lamp tests, three-axis trim and parking brake. Move the four HP valve switches to the aft overhead. Support individual starts and shutdowns from cold.
+- Add movable AP and AT channel keys, pressable mode buttons and rotary selectors. Preserve current thrust on an automatic exit while the pilot has input authority. Clear AFCS channels on vessel change.
+- Add independent extension and power for both wing landing lights. Move the projectors with the lamp heads and supply the same poses to the cloud interface. Animate the gear selector and neutral control independently of gear travel.
+- Replace block lettering in the cockpit engraving path. Add twenty calibrated engine pointers and one shared dynamic mesh for sixteen drum windows. N2 and EGT are model estimates.
+- Separate tyre overspeed from signed wheel speeds for reverse interlocks. Apply the reverser state to asymmetric Concorde and A330 yaw torque. Check the fastest engine on deployment and recovery.
+- Expand the English and Chinese tutorial and add an [illustrated Concorde guide](docs/concorde-controls.md). The [KSP flight matrix](docs/flight-acceptance.md) is still pending.
+
 ## 0.1.2-alpha.5 - Fly from the cockpit
 
 - Add draggable wheel grips, sidesticks and linked thrust handles to 32 aircraft. Hand back steering on release, preserve the new stock throttle setting and respect the active pilot station and input locks.

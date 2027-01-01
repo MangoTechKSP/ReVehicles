@@ -108,7 +108,7 @@ internal sealed partial class Jet
         if(key!=DeckCasting388&&key!=Panel388&&key!=Glare388&&key!=Key388&&key!=JWalnut&&key!=JUmber&&key!=JSand&&key!=BusBlue&&key!=BusFrame&&key!=BusTrim&&key!=Slate&&key!=Guard&&key!=Plate&&
             key!=Panel763&&key!=Console763&&key!=Brow763&&key!=0x9b8c79&&
             key!=Panel77w&&key!=Console77w&&key!=Shroud77w&&key!=0xafa393&&
-            key!=DeckTrimC&&key!=DeckPanelC&&key!=DeckShadeC&&key!=LeatherC&&key!=FaceC&&
+            key!=Olympic&&key!=PlateOlympic&&key!=AfcsPlate&&key!=DeckTrimC&&key!=DeckPanelC&&key!=DeckShadeC&&key!=LeatherC&&key!=FaceC&&
             key!=DeckFloorC&&key!=SatinC&&key!=DialEdgeC&&
             key!=Bakelite&&key!=Trim&&key!=Knob&&key!=0x34424d&&key!=0x2d3842&&key!=0x626975&&
             key!=0x4e5966&&key!=0x435e73&&key!=0x343a41&&key!=0x363d44)return Paint(key);
@@ -123,7 +123,7 @@ internal sealed partial class Jet
         }
         if(coat.HasProperty("_Glossiness")){
             bool concordeMatte=concorde&&(key==DeckShadeC||key==DeckPanelC||key==FaceC||key==DeckTrimC||key==DeckFloorC);
-            coat.SetFloat("_Glossiness",concordeMatte?.145f:key==Bakelite?.41f:.27f);
+            coat.SetFloat("_Glossiness",concorde&&key==Olympic?.56f:concordeMatte?.145f:key==Bakelite?.41f:.27f);
         }
         deckSurfaces.Add(key,coat);
         return coat;

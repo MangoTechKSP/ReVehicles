@@ -76,17 +76,20 @@ public sealed partial class RVJet : ModuleCommand
     }
 
     int loadedMains;
-    float runwaySpeed;
+    float runwaySpeed,reverseWheelSpeed;
+    float ReverseSpool=>IsConcorde||Is388?
+        Mathf.Max(Mathf.Max(quadN1A,quadN1B),Mathf.Max(quadN1C,quadN1D)):
+        Is333?Mathf.Max(spool757L,spool757R):spool;
     // Never re-arm reverse on load. Discard reverse RPM before enabling forward thrust.
     [KSPField(isPersistant=true)] public bool reverseWasActive;
     [KSPField(guiName="Reversers")] public string reverseStatus="STOWED";
-    bool ReversePermitted=>JetModel.ReverseAllowed(loadedMains,gear>=.999f&&!retract,engine&&(!IsMax||maxCutoff==0),
+    bool ReversePermitted=>JetModel.ReverseAllowed(loadedMains,gear>=.999f&&!retract,engine&&(!IsMax||maxCutoff==0)&&(!IsConcorde||quadCutoff==0&&concordeAfcs.Throttles==0),
         door==0&&!open,!AutopilotOn&&Application.isFocused&&OwnsActiveCommand()&&!vessel.packed);
     [KSPEvent(guiActive=false,guiName="Toggle reverse thrust")]
     public void ToggleReverse()
     {
         if(!IsMax&&aircraft!=Airliner.B732&&!Is333&&!IsConcorde&&!Is388||!vessel)return;
-        if(!reverse.Toggle(ReversePermitted,runwaySpeed,vessel.ctrlState.mainThrottle))
+        if(!reverse.Toggle(ReversePermitted,reverseWheelSpeed,vessel.ctrlState.mainThrottle))
             ScreenMessages.PostScreenMessage(RVText.T("Reverse requires both mains loaded, 18 m/s forward, idle throttle, engines on and CMD off."),4);
         reverseStatus=reverse.Status;
     }
@@ -242,7 +245,7 @@ public sealed partial class RVJet : ModuleCommand
     }
     protected override void OnDestroy()
     {
-        if (AutopilotOn)director.Disconnect("Unload");
+        RevokeGuidance("Unload");
         DisposeWarnings();
         GameEvents.onPartWillDie.Remove(WreckageOnDeath);
         if(IsConcorde||Is388||concordeControls)DisposeConcordeAudio();
@@ -261,13 +264,19 @@ public sealed partial class RVJet : ModuleCommand
     {
         if (active != vessel) ReleaseCabinControls();
     }
+    void RevokeGuidance(string reason)
+    {
+        if(AutopilotOn)director.Disconnect(reason);
+        // Authority is gone. Do not write to the active craft's throttle.
+        if(IsConcorde)concordeAfcs.LoseAuthority();
+    }
     void ReleaseCabinControls()
     {
         CancelPointer();
         if(concordeControls)concordeControls.Stop();
         CancelReverse();
         SilenceWarnings();
-        if(AutopilotOn)director.Disconnect("Control released");
+        RevokeGuidance("Control released");
         walk.Close(true);
         CloseTutorial();
     }
@@ -435,7 +444,11 @@ public sealed partial class RVJet : ModuleCommand
     }
     bool CanOpen() => (!UsesTwinJet||(spool757L<.02f&&spool757R<.02f)) && JetModel.SafeDoor(contact, vessel.srfSpeed, spool, vessel.ctrlState.mainThrottle);
     [KSPEvent(guiActive = true, guiName = "Toggle landing gear")]
-    public void Gear() { if (retract || (!contact && !vessel.Landed && !open && door == 0)) retract = !retract; }
+    public void Gear()
+    {
+        if(IsConcorde&&gearNeutralC){gearNeutralC=false;return;}
+        if(retract||(!contact&&!vessel.Landed&&!open&&door==0))retract=!retract;
+    }
     [KSPEvent(guiActive = true, guiName = "Toggle speed brakes")]
     public void SpeedBrakes() { if(!WingSlides)spoilers=!spoilers; }
     [KSPEvent(guiActive = true, guiName = "Extend flaps")]
@@ -561,7 +574,7 @@ public sealed partial class RVJet : ModuleCommand
         }
         bool allowed = Application.isFocused && OwnsActiveCommand() && !vessel.packed;
         if(!allowed)CancelReverse();
-        if (!allowed && AutopilotOn) director.Disconnect("Control unavailable");
+        if(!allowed)RevokeGuidance("Control unavailable");
         walk.InputStep(model, allowed, viewKeys);
         StepCockpitPointer();
         UpdateWarnings(allowed);
@@ -659,7 +672,7 @@ public sealed partial class RVJet : ModuleCommand
         if(Is333&&Airframe.Find(model,out var active333))Tick333(active333,TimeWarp.fixedDeltaTime);
         float dt = TimeWarp.fixedDeltaTime;
         if (dt <= 0) return;
-        if(SlidesOut){engine=false;retract=false;vessel.ActionGroups.SetGroup(KSPActionGroup.Brakes,true);}
+        if(SlidesOut){engine=false;retract=false;gearNeutralC=false;vessel.ActionGroups.SetGroup(KSPActionGroup.Brakes,true);}
         if(WingSlides){spoilers=false;surfaceRoll=0;}
         Vector3 v = vessel.srf_velocity;
         Vector3 f = model.forward, r = model.right, u = model.up;
@@ -673,7 +686,8 @@ public sealed partial class RVJet : ModuleCommand
         }
         contact = grounded = false;
         loadedMains=0;
-        runwaySpeed=IsQuad||UsesTwinJet||aircraft==Airliner.A321Xlr?0:float.PositiveInfinity;
+        runwaySpeed=0;
+        reverseWheelSpeed=float.PositiveInfinity;
         if(Airframe.Find(model,out var rig)){
             rig.ResetContacts(dt);
             if(Is78X)rig.SemiLeverTilt78X=semiLeverTilt;
@@ -742,7 +756,7 @@ public sealed partial class RVJet : ModuleCommand
         if(Is757Long)SkidContact753(rig,rb,v,u,dt);
         ReportGroundContact();
         AdvanceEntries(dt);
-        if(!IsConcorde||concordeServices.Gear(retract))
+        if(!IsConcorde||!gearNeutralC&&concordeServices.Gear(retract))
             gear = JetModel.Approach(gear, retract ? 0 : 1, dt, Is388?16.8f:IsConcorde?12.6f:IsJumbo?14:UsesTwinJet?11:8);
         float rho = (float)vessel.atmDensity;
         if(IsQuad||UsesTwinJet||JetModel.HasSlatsOnly(aircraft)||JetModel.Vintage(aircraft)||JetModel.PlainNg(aircraft)||aircraft==Airliner.B739)
@@ -777,7 +791,7 @@ public sealed partial class RVJet : ModuleCommand
         if (!vessel.mainBody.atmosphereContainsOxygen || rho < .02f) engine = false;
         float throttle=c.mainThrottle;
         if(IsMax||aircraft==Airliner.B732||Is333||IsConcorde||Is388){
-            throttle=reverse.Step(ReversePermitted,runwaySpeed,throttle,spool,dt);
+            throttle=reverse.Step(ReversePermitted,reverseWheelSpeed,throttle,ReverseSpool,dt);
             reverseWasActive=reverse.Active;
         }
         float thrust;
@@ -837,7 +851,7 @@ public sealed partial class RVJet : ModuleCommand
         // aerodynamic forces and flow angles are relative to the airmass.
         v-=ambientWind;
         if(atmosphere.Conflict){
-            if(AutopilotOn)director.Disconnect("Aero conflict");
+            RevokeGuidance("Aero conflict");
             alert=airSource;
             rb.AddForce(f*thrust);
             wings.Step(0,0,dt,aircraft);
@@ -1063,10 +1077,8 @@ public sealed partial class RVJet : ModuleCommand
         if((group>0||IsConcorde||UsesTwinJet||IsMax||aircraft==Airliner.B732||aircraft==Airliner.A318||aircraft==Airliner.A321Xlr)&&x!=0){
             loadedMains|=x<0?1:2;
             float rolling=Vector3.Dot(local,ahead);
-            // XLR tyre limits apply to either loaded wheel. The reverse gate
-            // on the earlier aircraft needs the lower signed wheel speed.
-            runwaySpeed=group>0||IsConcorde||UsesTwinJet||aircraft==Airliner.A321Xlr?Mathf.Max(runwaySpeed,Mathf.Abs(rolling)):
-                Mathf.Min(runwaySpeed,rolling);
+            runwaySpeed=Mathf.Max(runwaySpeed,Mathf.Abs(rolling));
+            reverseWheelSpeed=JetModel.SlowestMain(reverseWheelSpeed,rolling);
         }
         if(Airframe.Find(model,out var rig)){
             float speed=Vector3.Dot(local,ahead)/scale;

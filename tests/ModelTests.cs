@@ -451,6 +451,21 @@ internal static class ModelTests
         CheckConcorde();
         CheckConcordeServices();
         CheckConcordeAfcs();
+        foreach(float wheel in new[]{-25f,0f,11f,17.9f,20f,float.NaN,float.PositiveInfinity}){
+            var buckets=new JetModel.OriginalReverse();
+            float roll=JetModel.SlowestMain(JetModel.SlowestMain(float.PositiveInfinity,wheel),28);
+            Check(buckets.Toggle(true,roll,0)==(wheel==20),"both mains moving forward");
+        }
+        {
+            var buckets=new JetModel.OriginalReverse();
+            float[] rated={80,64,41,19};
+            float yaw=ConcordeSystems.YawMoment(rated,buckets);
+            Check(yaw>0&&buckets.Toggle(true,48,0),"Olympus asymmetric thrust");
+            for(int n=0;n<100;n++)buckets.Step(true,48,0,.18f,.02f);
+            Near(ConcordeSystems.YawMoment(rated,buckets),-.42*yaw,.001,"Olympus reverse torque sign");
+            buckets.Cancel();
+            Near(ConcordeSystems.YawMoment(rated,buckets),0,.001,"Olympus no residual torque on stow");
+        }
         CheckConcordeSound();
         CheckAirframeImpact();
         for(int row=1;row<28;row++)Near(NGSeats.Row(row-1)-NGSeats.Row(row),row<=3?.9144:.8128,.00001,"737-800W seat pitch");
@@ -566,13 +581,42 @@ internal static class ModelTests
         float below=afcs.Throttle(simulated,281,.65f,.02f);
         float above=afcs.Throttle(simulated,312,.65f,.02f);
         Check(afcs.Throttles==3&&afcs.ActiveThrottle==1&&below>.65f&&above<below,"Concorde dual throttle CAS feedback");
+        Near(afcs.ReleaseThrottles(.14f),above,.0001,"A/T release holds the last demand");
+        Check(afcs.Autopilot==2&&afcs.Throttles==0,"A/T release preserves autopilot");
+        Near(afcs.ReleaseThrottles(.14f),.14,.0001,"idle A/T release leaves manual demand alone");
+        for(int i=0;i<4;i++){
+            int single=ConcordeSystems.ValveMask(0,false,i);
+            Check(single==(15^(1<<i))&&ConcordeSystems.ValveMask(single,true,i)==15,"HP valve single start and stop");
+            for(int mask=0;mask<16;mask++)
+                Check((ConcordeSystems.ValveMask(mask,true,i)^mask)==(1<<i),"HP isolation");
+        }
+        Select(ConcordeMode.Autothrottle1);
+        Select(ConcordeMode.Autothrottle2);
+        Select(ConcordeMode.IasHold,300);
         Select(ConcordeMode.Autothrottle1);
         Select(ConcordeMode.MachHold);
         simulated.Mach=.84f;
         float mach=afcs.Throttle(simulated,270,.65f,.02f);
         Check(afcs.ActiveThrottle==2&&mach<above,"Concorde Mach hold and autothrottle switchover");
         simulated.Ground=true;
-        Near(afcs.Throttle(simulated,0,.21f,.02f),.21,.0001,"Concorde autothrottle disengages on ground");
+        Near(afcs.Throttle(simulated,0,.21f,.02f),mach,.0001,"Concorde ground release retains managed thrust");
+        Check(afcs.Throttles==0,"Concorde A/T disconnect on ground");
+        simulated.Ground=false;
+        for(int fault=0;fault<7;fault++){
+            var input=simulated;
+            afcs.Configure(ConcordeMode.Autothrottle1,simulated,250,.2f,1);
+            if(fault==0)input.Clearance=44;
+            if(fault==1)input.Mach=float.NaN;
+            if(fault==2)input.Powered=false;
+            if(fault==3)input.Alpha=float.PositiveInfinity;
+            float hold=afcs.Throttle(input,fault==4?float.NaN:210,fault==5?float.NaN:1,fault==6?.09f:.02f);
+            Check(afcs.Throttles==0&&Math.Abs(hold-.2f)<.0001f,"Concorde no power jump on dropout "+fault);
+        }
+        Select(ConcordeMode.Autothrottle1);
+        afcs.LoseAuthority();
+        Check(afcs.Throttles==0&&afcs.Autopilot==0,"Concorde clears A/T and A/P together");
+        Select(ConcordeMode.Autopilot2);
+        Check(afcs.Autopilot==2,"same channel engages after vessel change");
         Select(ConcordeMode.Disconnect);
         Check(afcs.Autopilot==0&&afcs.Throttles==0,"Concorde all channels disconnect");
         Console.WriteLine("PASS Concorde independent AP and AT channels, altitude capture, IAS and Mach feedback");

@@ -361,10 +361,7 @@ internal sealed partial class Jet
         Ball(side<0?RedLens:GreenLens,tip+V(side*.010f,.020f,0),V(.060f,.043f,.100f),18);
         Ball(WingStrobe,tip+V(0,.014f,-.112f),V(.046f,.037f,.065f),17);
         var light=FoilC(side,2.96f,.082f,-1)+V(0,-.06f,.035f);
-        Begin("Concorde retractable landing lamp "+side,root,light);
-        CastPanel(0x758083,light,V(.236f,.171f,.129f),Quaternion.identity,.027f);
-        Ball(LandingLens,light+V(0,0,.092f),V(.093f,.067f,.029f),19);
-        Beam(index,root,light+V(0,0,.118f),4.09f,0,178,23);
+        MainLampC(index,origin,light);
         EnginesC(side);
     }
 

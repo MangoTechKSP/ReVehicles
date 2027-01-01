@@ -10,14 +10,14 @@ public sealed partial class RVJet
     {
         if(!walk.CanPoint||walk.Seat<0||walk.Seat>1||!OwnsActiveCommand()||!vessel.IsControllable||
            vessel.packed||tutorialVisible||atmosphere.Conflict)return false;
-        if(kind==AircraftInput.Grip.Throttle)
-            return !ThrottleManaged&&FlightInputHandler.state!=null&&
-                !InputLockManager.IsLocked(ControlTypes.THROTTLE|ControlTypes.THROTTLE_CUT_MAX)&&
-                !GameSettings.THROTTLE_CUTOFF.GetKey(false)&&!GameSettings.THROTTLE_FULL.GetKey(false)&&
-                !GameSettings.THROTTLE_UP.GetKey(false)&&!GameSettings.THROTTLE_DOWN.GetKey(false);
+        if(kind==AircraftInput.Grip.Throttle)return !ThrottleManaged&&CanSetHandThrottle();
         return (!airbus||walk.Seat==station)&&
             !InputLockManager.IsLocked(ControlTypes.PITCH|ControlTypes.ROLL);
     }
+    static bool CanSetHandThrottle()=>FlightInputHandler.state!=null&&
+                !InputLockManager.IsLocked(ControlTypes.THROTTLE|ControlTypes.THROTTLE_CUT_MAX)&&
+                !GameSettings.THROTTLE_CUTOFF.GetKey(false)&&!GameSettings.THROTTLE_FULL.GetKey(false)&&
+                !GameSettings.THROTTLE_UP.GetKey(false)&&!GameSettings.THROTTLE_DOWN.GetKey(false);
     void CancelPointer(){grip.Cancel();pointerPress.Cancel();}
     void PauseFlightControls()
     {

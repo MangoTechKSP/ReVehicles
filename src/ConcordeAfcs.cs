@@ -17,6 +17,15 @@ internal sealed class ConcordeAfcs
         internal float Pitch,Bank,Heading,Height,Vertical,Clearance,Mach,Alpha,PitchRate,RollRate,Gear;
         internal bool Powered,Ground;
     }
+    static bool Finite(float x)=>!float.IsNaN(x)&&!float.IsInfinity(x);
+    static float SafePower(float value)=>Finite(value)?ConcordeSystems.Unit(value):0;
+    internal static bool CanManage(Input input,float cas,float power,float dt)
+    {
+        return input.Powered&&!input.Ground&&input.Clearance>=45&&input.Mach>=.28f&&
+            input.Mach<=ConcordeSystems.Mmo&&input.Alpha<=ConcordeSystems.Stall-.027f&&dt>0&&dt<=.081f&&
+            Finite(input.Mach+input.Alpha+input.Gear+input.Height+input.Clearance+cas+power)&&
+            cas>=0&&power>=0&&power<=1;
+    }
     static float Wrap(float degrees)=>(degrees%360+360)%360;
     internal void AdjustAltitude(float metres)=>Altitude=ConcordeSystems.Limit(Altitude+metres,45,18165);
     internal void AdjustHeading(float degrees)=>Heading=Wrap(Heading+degrees);
@@ -40,10 +49,19 @@ internal sealed class ConcordeAfcs
     internal ConcordeVerticalControl Vertical { get; private set; }
     float throttle,baseThrottle,trim;
 
+    internal void LoseAuthority(){ResetAutopilot();ResetThrottles();}
     internal void ResetAutopilot()=>Autopilot=0;
     internal void ResetThrottles(){Throttles=0;trim=0;}
+    internal float ReleaseThrottles(float manual)
+    {
+        float handoff=Throttles!=0?throttle:manual;
+        ResetThrottles();
+        return SafePower(handoff);
+    }
     internal void Configure(ConcordeMode action,Input input,float cas,float lever,int sign)
     {
+        if(action!=ConcordeMode.Disconnect&&
+            !Finite(input.Pitch+input.Bank+input.Heading+input.Height+input.Vertical+input.Mach+cas+lever))return;
         switch(action){
             case ConcordeMode.Autopilot1:
             case ConcordeMode.Autopilot2:
@@ -89,16 +107,13 @@ internal sealed class ConcordeAfcs
 
     internal float Throttle(Input input,float cas,float manual,float dt)
     {
-        if(Throttles==0)return manual;
-        if(!input.Powered||input.Ground||input.Clearance<45||input.Mach<.28f||input.Mach>ConcordeSystems.Mmo||
-           input.Alpha>ConcordeSystems.Stall-.027f||!(dt>0)||dt>.081f){
-            ResetThrottles();
-            return manual;
-        }
+        if(Throttles==0)return SafePower(manual);
+        if(!CanManage(input,cas,manual,dt))return ReleaseThrottles(manual);
         float ceiling=input.Gear>.01f?246:ConcordeSystems.Vmo(input.Height)-7;
         float error=SpeedMode==ConcordeSpeedControl.MachHold?
             Math.Min((Mach-input.Mach)*192,(ceiling-cas)*.83f):Math.Min(Ias,ceiling)-cas;
         float raw=baseThrottle+error*.019f+trim,demand=ConcordeSystems.Unit(raw);
+        if(!Finite(raw))return ReleaseThrottles(manual);
         if((raw>.003f||error>0)&&(raw<.997f||error<0))
             trim=ConcordeSystems.Limit(trim+error*dt*.0028f,-.70f,.70f);
         throttle=ConcordeSystems.Step(throttle,demand,dt*.31f);

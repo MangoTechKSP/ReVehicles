@@ -21,9 +21,10 @@ public sealed partial class RVJet
     void RestoreQuad(Jet jet)
     {
         quadCutoff&=15;
+        if(IsConcorde&&quadCutoff==15){engine=false;quadCutoff=0;}
         float Safe(float n)=>float.IsNaN(n)?0:Mathf.Clamp01(n);
-        jet.jumboN1[0]=Safe(quadN1A);jet.jumboN1[1]=Safe(quadN1B);
-        jet.jumboN1[2]=Safe(quadN1C);jet.jumboN1[3]=Safe(quadN1D);
+        jet.jumboN1[0]=quadN1A=Safe(quadN1A);jet.jumboN1[1]=quadN1B=Safe(quadN1B);
+        jet.jumboN1[2]=quadN1C=Safe(quadN1C);jet.jumboN1[3]=quadN1D=Safe(quadN1D);
         doorL3=Safe(doorL3);doorL4=Safe(doorL4);doorL5=Safe(doorL5);
         doorR3=Safe(doorR3);doorR4=Safe(doorR4);doorR5=Safe(doorR5);
         if(IsJumbo)AdvanceQuadExits(0);
@@ -37,7 +38,7 @@ public sealed partial class RVJet
     }
     void QuadSignals(Jet jet)
     {
-        jet.jumboCutoff=quadCutoff;
+        jet.jumboCutoff=IsConcorde&&!engine?15:quadCutoff;
         jet.jumboLever=detent;
         jet.jumboMach=quadMach;
         jet.jumboExtraTravel[0]=doorL3;jet.jumboExtraTravel[1]=doorL4;jet.jumboExtraTravel[2]=doorL5;
@@ -58,6 +59,24 @@ public sealed partial class RVJet
     void QuadFuelSwitch(int index)
     {
         if(!IsQuad||index<0||index>3)return;
+        if(IsConcorde){
+            int next=ConcordeSystems.ValveMask(quadCutoff,engine,index);
+            if(!engine){
+                RequestStart();
+                if(!engine)return;
+            }
+            if(next==15)engine=false;
+            quadCutoff=engine?next:0;
+            if(next!=0){
+                CancelReverse();
+                if(concordeAfcs.Throttles!=0)ReleaseOlympusPower();
+                if(AutopilotOn){
+                    concordeAfcs.ResetAutopilot();
+                    director.Disconnect("Fuel switch");
+                }
+            }
+            return;
+        }
         quadCutoff^=1<<index;
         if(AutopilotOn&&quadCutoff!=0)director.Disconnect("Fuel switch");
     }

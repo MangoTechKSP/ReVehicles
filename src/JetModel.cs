@@ -369,6 +369,10 @@ internal static class JetModel
 
     // Model assumptions: 1.4 s bucket travel, 42% reverse effectiveness.
     // Do not carry high reverse RPM into forward thrust after cancellation.
+    // Tyre overspeed uses absolute peak speed. Reverser deployment needs
+    // forward travel on every loaded main axle, including during a turn.
+    internal static float SlowestMain(float current,float sample)=>
+        float.IsInfinity(sample)||float.IsNaN(sample)?0:Math.Min(current,sample);
     internal struct OriginalReverse
     {
         internal bool Requested {get;private set;}

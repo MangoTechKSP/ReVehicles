@@ -294,10 +294,190 @@ public static partial class Studio
                 Command=true,Ambient=.83f},0,true);
         }
         if(jet.maxPanel)CheckMaxLevers(jet,type,eye);
+        if(jet.concorde)CheckOlympus(jet);
         CheckPilotInput(jet,type,eye);
         CheckFlightGrips(jet,type);
         prefix="FlightDeck-";
         Shot(type.ToString(),eye,eye+new Vector3(.264f,-.338f,1),74);
+    }
+
+    static void CheckOlympus(Jet jet)
+    {
+        const Airliner type=Airliner.Concorde;
+        prefix="Olympus-";
+        var w=JetModel.WingResponse.Parked(type);
+        float z=ConcordeSystems.Pilot,f=ConcordeSystems.Floor(z);
+        Vector3 C(float x,float h,float dz)=>new Vector3(x,f+h,z+dz);
+        void Pose(float thrust,int cut,int rht,float reverse,bool brake){
+            jet.leverThrust=thrust;
+            jet.jumboCutoff=cut;
+            jet.SelectedReheatC=rht;
+            jet.ReverseC=reverse;
+            jet.ReversePowerC=reverse*.8f;
+            jet.PanelState(1,0,0,0,true,true,brake,"RUN");
+            jet.Pose(0,0,0,0,0,0,1,.6f,w,.02f);
+        }
+        void Frame(string name)=>Shot(name,C(-.055f,1.232f,-.229f),C(0,.613f,.087f),44);
+        Pose(0,0,0,0,true);
+        Frame("idle");
+        Pose(.77f,4,5,0,false);
+        Frame("climb");
+        Shot("valves",C(-.058f,1.238f,-.178f),C(0,1.696f,-.035f),35);
+        Shot("controls",DeckStation.Eye(type,0),C(-.048f,.634f,.091f),46);
+        Pose(0,0,0,1,false);
+        Frame("reverse");
+        Pose(0,0,0,0,true);
+        Jet.Switch[] Controls(Jet.Command start)=>jet.switches
+            .Where(k=>(int)k.action>=(int)start&&(int)k.action<(int)start+4).ToArray();
+        var hp=Controls(Jet.Command.JumboFuel1);
+        var rh=Controls(Jet.Command.ReheatC1);
+        if(hp.Length!=4||rh.Length!=4)throw new Exception("Olympus engine switch count");
+        var openings=hp.Select(k=>k.Center.z).ToArray();
+        var idle=rh.Select(k=>k.Center.z).ToArray();
+        int hits=0;
+        for(int n=0;n<16;n++){
+            Pose(0,n,n,0,false);
+            for(int i=0;i<4;i++){
+                bool set=(n&(1<<i))!=0;
+                if((openings[i]-hp[i].Center.z>.02f)!=set||(rh[i].Center.z-idle[i]>.02f)!=set)
+                    throw new Exception("Olympus independent HP / RHT travel "+i+" mask "+n);
+            }
+        }
+        for(int step=0;step<6;step++){
+            Pose(step<3?.5f*step:0,step%2==0?5:10,step%2==0?10:5,step<3?0:(step-3)*.5f,step%2==0);
+            for(int k=0;k<jet.switches.Count;k++){
+                var key=jet.switches[k];
+                if(key.action!=Jet.Command.ThrustRelease&&key.action!=Jet.Command.Brake&&key.action!=Jet.Command.OriginalReverse&&
+                    key.action!=Jet.Command.ConcordeTest&&key.action!=Jet.Command.ConcordeTrim&&
+                    !hp.Any(x=>x.action==key.action)&&!rh.Any(x=>x.action==key.action))continue;
+                bool found=false;
+                for(int side=0;side<2;side++){
+                    var from=DeckStation.Eye(type,side);
+                    float limit=2.45f;
+                    if(FlightDeckPointer.Pick(jet,new Ray(from,key.Center-from),ref limit)==k)found=true;
+                }
+                if(!found)throw new Exception("Olympus unreachable "+key.action+" #"+key.channel+" step "+step);
+                hits++;
+            }
+        }
+        var keys=jet.switches.Where(k=>k.action==Jet.Command.ConcordeAfcs).OrderBy(k=>k.channel).ToArray();
+        if(keys.Length!=19||keys.Select(k=>k.channel).Distinct().Count()!=19)throw new Exception("AFCS control inventory");
+        Pose(.41f,0,0,0,false);
+        var rest=keys.Select(k=>k.Center).ToArray();
+        Vector3 ap=C(0,1.236f,.842f);
+        Shot("afcs-off",C(.007f,1.266f,-.084f),ap,43);
+        jet.jumboFuelKg=42512;
+        var computer=jet.AfcsC=new ConcordeAfcs();
+        var frame=new ConcordeAfcs.Input{Mach=.77f,Powered=true,Height=3048,Heading=259,Clearance=3000};
+        void Select(ConcordeMode mode)=>computer.Configure(mode,frame,295,.41f,1);
+        Select(ConcordeMode.Autopilot1);
+        Select(ConcordeMode.Autothrottle1);
+        Select(ConcordeMode.Autothrottle2);
+        Select(ConcordeMode.IasHold);
+        Select(ConcordeMode.HeadingSelect);
+        Select(ConcordeMode.AltitudeHold);
+        Pose(.41f,0,0,0,false);
+        jet.DrawInstruments(150,3048,.2f,1.5f,0,259,295/1.943844f,3048,259,true,.55f,120900);
+        float[] rpm={.37f,.43f,.71f,.89f};
+        for(int i=0;i<4;i++){
+            jet.jumboN1[i]=rpm[i];
+            jet.jumboFlow[i]=1000*(i+1)*3.75f;
+        }
+        jet.DrawInstruments(150,3048,.2f,1.5f,0,259,295/1.943844f,3048,259,true,.55f,120900);
+        var counters=jet.root.GetComponentsInChildren<MeshFilter>(true)
+            .Single(t=>t.name=="Olympus sixteen drum counters").sharedMesh;
+        if(counters.vertexCount!=320||!counters.uv.Any(uv=>uv.x>0))throw new Exception("Olympus engine counters");
+        if(Jet.PointerAngleC(0,100)!=-90||Jet.PointerAngleC(2,15)!=0||Jet.PointerAngleC(4,0)!=120)
+            throw new Exception("Olympus dial axes");
+        Shot("engines",C(-.01f,1.063f,.235f),C(0,.721f,.88f),49);
+        Shot("core",C(-.118f,.889f,.54f),C(-.105f,.841f,.879f),43);
+        Debug.Log("RVTEST Olympus instruments 20 pointers and 16 live drums");
+        Shot("afcs",C(.007f,1.266f,-.084f),ap,43);
+        Shot("latch",C(-.22f,1.192f,.441f),C(-.283f,1.228f,.824f),48);
+        for(int i=0;i<4;i++){
+            bool moved=(keys[i].Center-rest[i]).magnitude>.025f;
+            if(moved!=(i!=3))throw new Exception("Concorde AP/AT piano key "+i);
+        }
+        Select(ConcordeMode.Autopilot2);
+        Pose(.41f,0,0,0,false);
+        if((keys[2].Center-rest[2]).magnitude>.001f||(keys[3].Center-rest[3]).magnitude<.025f)
+            throw new Exception("AP transfer");
+        for(int i=4;i<19;i++){
+            jet.PressAfcsC(i,1);
+            Pose(.41f,0,0,0,false);
+            if(i>=14&&i<=17){
+                if(Quaternion.Angle(keys[i].moving.localRotation,Quaternion.identity)<15)throw new Exception("Selector rotation "+i);
+            }else if(keys[i].Center.z-rest[i].z<.005f)throw new Exception("Key press "+i);
+        }
+        computer.LoseAuthority();
+        jet.AfcsC=null;
+        Debug.Log("RVTEST AFCS 4 channel keys, 11 button strokes, 4 dial turns and channel transfer");
+        var gear=jet.switches.Single(k=>k.action==Jet.Command.Gear);
+        var up=Vector3.zero;
+        var down=Vector3.zero;
+        for(int i=0;i<3;i++){
+            jet.GearNeutralC=i==1;
+            jet.GearUpC=i==0;
+            jet.Pose(0,0,0,0,0,0,.5f*i,.25f,w,.02f);
+            if(i==0)up=gear.Center;
+            if(i==2)down=gear.Center;
+            if(i==1&&up.y-gear.Center.y<.032f)throw new Exception("Concorde gear neutral travel");
+            float reach=2.45f;
+            var ray=new Ray(DeckStation.Eye(type,1),gear.Center-DeckStation.Eye(type,1));
+            int index=FlightDeckPointer.Pick(jet,ray,ref reach);
+            if(index<0||jet.switches[index].action!=Jet.Command.Gear)
+                throw new Exception("Concorde gear selection "+i);
+            Shot(i==0?"gear-up":i==1?"gear-travel":"gear-down",C(.393f,.807f,.354f),C(.316f,.734f,.858f),45);
+        }
+        if(up.y-down.y<.085f)throw new Exception("Concorde gear selector travel");
+        Debug.Log("RVTEST gear selector up, neutral and down picks");
+        var lamps=jet.root.GetComponentsInChildren<Light>(true)
+            .Where(l=>l.name=="Landing beam").OrderBy(l=>l.transform.position.x).ToArray();
+        if(lamps.Length!=2)throw new Exception("Olympus wing lamp count");
+        int cases=0;
+        void CheckLights(int expected){
+            int mask=0;
+            jet.SubmitCloudLights((anchor,slot,position,direction,color,strength,range,angle)=>{
+                if(slot<0||slot>1)return false;
+                if(lamps[slot].transform!=anchor||anchor.TransformDirection(direction)!=lamps[slot].transform.forward||
+                    strength<=0||range<=0||angle<=0)throw new Exception("Olympus cloud projector pose "+slot);
+                mask|=1<<slot;
+                return true;
+            });
+            if(mask!=expected)throw new Exception("Olympus light mask "+mask+" expected "+expected);
+            cases++;
+        }
+        jet.LandingCircuitC=3;
+        jet.LandingExtendC=0;
+        jet.DriveLandingC(true,2);
+        CheckLights(0);
+        var off=lamps[0].transform.position;
+        jet.LandingExtendC=1;
+        jet.DriveLandingC(true,.4f);
+        CheckLights(0);
+        jet.DriveLandingC(true,2);
+        CheckLights(1);
+        if((off-lamps[0].transform.position).magnitude<.09f)throw new Exception("Lamp remained fixed");
+        var beam=jet.root.InverseTransformPoint(lamps[0].transform.position);
+        Shot("landing",beam+new Vector3(-.82f,-.46f,1.12f),beam,26);
+        for(int extend=0;extend<4;extend++)
+        for(int lit=0;lit<4;lit++){
+            jet.LandingCircuitC=lit;
+            jet.LandingExtendC=extend;
+            jet.SetLights(lit!=0,false,false,false,1);
+            CheckLights(extend&lit);
+        }
+        jet.DriveLandingC(true,2);
+        jet.Pose(0,0,0,0,0,0,1,.23f,w,.02f);
+        Shot("lamps",C(-.03f,1.035f,-.175f),C(0,1.692f,.276f),46);
+        jet.LandingExtendC=0;
+        jet.DriveLandingC(true,.04f);
+        CheckLights(0);
+        jet.LandingCircuitC=jet.LandingExtendC=-1;
+        jet.SetLights(false,false,false,false,1);
+        Debug.Log("RVTEST Concorde wing lights "+cases+" masks and motion with simulated cloud submission");
+        Debug.Log("RVTEST Olympus 16 individual masks and "+hits+" actuator selections");
+        Pose(0,0,0,0,false);
     }
 
     static void CheckMaxLevers(Jet jet,Airliner type,Vector3 eye)
