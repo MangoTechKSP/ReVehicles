@@ -2,6 +2,12 @@
 
 **Pending. No in-game sign-off.** Use a clean sandbox with a licensed KSP 1.12.5 installation on a host where game execution is permitted. Use this engineering preview only in a separate test save. Record the exact commit and ZIP checksum with each test result.
 
+## Alpha 25 gear and carriers
+
+1. Inspect unloaded, loaded and retracting struts on the 757s, 767s, 777s and 787s. Watch the torque links from behind and compare the lower pin to the truck beam throughout the cycle. Check the 787-10 separately.
+2. Verify taxi and turnoff lamps, wheel spin and steering. Check that the steering gear and wheels clear the doors. Confirm stable idle, roll, rotation, liftoff, gear cycle, approach, braking and return to a full stop.
+3. Watch each 777 door during lift and translation. Verify that the upper and lower links follow the pin without sudden movement and remain clear of the interior.
+
 ## Alpha 24 787 forward vestibule
 
 1. Try all three variants with and without a crew member available for EVA. Leave at least 13 m clear of the centreline to port. Shut down, set idle with X, wait for N1 to stop, brake and open 1L. Look at the door mechanism from outside and inside. Close it and repeat.

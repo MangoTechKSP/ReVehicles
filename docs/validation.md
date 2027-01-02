@@ -1,5 +1,15 @@
 # Flight readiness
 
+## 0.1.2-alpha.25 - Gear and door linkages
+
+**Offline preview.** Unity ran the rendered aircraft and a separate PhysX runway harness with synthetic inputs. Live KSP 1.12.5, installed add-ons, player controls and frame cost on a graphics card remain unverified.
+
+- The gear test measured the centres of mesh pins for each of three legs at 101 travel positions and three suspension states. Across nine variants this covered 8,181 leg positions. The largest measured joint mismatch was about 0.0025 mm. The test checks internal mesh alignment, not real-world dimensions.
+- An initial sweep found the lower 787-10 clevis overlapping the truck by 24.8 mm at its distinct stow angle. Its attachment moved 66 mm up the collar. Final sampled clearance above the beam, allowing for the lug radius, was 39.7 mm on the -10, 36.5 mm on the other two 787s, 48.5 mm on both 777s and at least 69 mm on the 757s and 767s. This is a local plane check. It cannot rule out every possible intersection.
+- Measured crank and carrier endpoints on 18 moving 777 doors at 80 visible positions each. Both pin pairs followed the rotated leaf. The 777-200ER has eight doors and the 777-300ER has ten.
+- The nine aircraft plus the MAX 9 and Concorde completed 11 keyboard departures and 22 arrival tests. The 20 ms departure runs reported 0.000 m initial rise. The MAX 9 used 1,632 m and Concorde 1,750 m in this scenario. Both reported 0.00 m rebound on the 20 ms and 40 ms approaches. These are test conditions, not performance guarantees.
+- The .NET release build, input, model, guidance, provider, 32 editor assets and reproducible ZIP checks passed.
+
 ## 0.1.2-alpha.24 - 787 boarding and forward lavatory
 
 **Offline preview.** Unity 2019.4 rendered the three 787 variants with the Microsoft Basic Render Driver. Tests used simulated keys, pointer rays and a stand-in for KSP crew services. Live EVA, reboarding, user controls, third-party suits, audio playback and performance remain unverified.

@@ -698,6 +698,22 @@ public static partial class Studio
         if(jet.dreamliner)jet.PoseEntry789(0,0);else jet.SetEntries(0,0,0,0);
         jet.Pose(0,0,0,0,0,0,1,0,JetModel.WingResponse.Parked(jet.type),.02f);
     }
+    static void InspectGear(Jet jet)
+    {
+        if(!jet.sevenFiftySeven&&!jet.b767&&!jet.b777&&!jet.dreamliner)return;
+        prefix=JetModel.Title(jet.type)+"-";
+        var pt=jet.LegReference(true);
+        var main=jet.LegReference(false);
+        Shot("steering",pt+new Vector3(-1.77f,.66f,2.019f),pt+new Vector3(0,.49f,0),49);
+        Shot("scissors",main+new Vector3(-1.16f,1.104f,-1.972f),main+new Vector3(0,.673f,-.207f),37);
+        Shot("gearbox",main+new Vector3(-2.789f,.443f,-3.57f),main+new Vector3(0,1.02f,0),43);
+        if(jet.b777){
+            jet.PoseEntry77w(0,1);
+            var door=jet.EntrySill(0);
+            Shot("carriage",door+new Vector3(-1.92f,1.489f,-1.81f),door+new Vector3(0,1.041f,.507f),44);
+            jet.PoseEntry77w(0,0);
+        }
+    }
     public static void GearChecks()=>TestCabin(true);
     public static void SeatChecks()=>TestCabin(true,true);
     static void TestCabin(bool gearOnly,bool seatsOnly=false)
@@ -753,6 +769,7 @@ public static partial class Studio
                     CheckBoarding(jet);
                     ground.transform.position=Vector3.down*7.05f;
                 }
+                if(gearOnly&&!seatsOnly){jet.CheckTorqueGeometry();InspectGear(jet);}
                 DeckTest.Check.Run(jet,cam,gearOnly,seatsOnly);tested++;
             }catch(Exception ex){
                 if(!gearOnly)throw;
@@ -764,5 +781,137 @@ public static partial class Studio
             Debug.Log($"RVTEST {(seatsOnly?"seat":"gear")} checks {tested} passed, {failures} failed");
             if(failures>0||tested==0)throw new Exception(seatsOnly?"Seat sound regressions":"Gear view regressions");
         }
+    }
+}
+
+// Exercise the rendered pins. Only the Unity editor harness compiles this partial.
+internal sealed partial class Jet
+{
+    internal Vector3 LegReference(bool front){
+        if(dreamliner){
+            foreach(var g in legs789)if(g.Side==(front?0:-1))return g.Wheel;
+        }else if(b777){
+            foreach(var g in trucks77w)if(g.Side==(front?0:-1))return g.Wheel;
+        }else{
+            foreach(var g in legs757)if(g.Side==(front?0:-1))return g.WheelCenter;
+        }
+        throw new Exception("unsupported view");
+    }
+    internal void CheckTorqueGeometry()
+    {
+        if(!sevenFiftySeven&&!b767&&!b777&&!dreamliner)return;
+        var ends=new System.Collections.Generic.Dictionary<Transform,Vector3[]>();
+        Vector3 End(Transform part,int n,bool fork=false){
+            if(!ends.TryGetValue(part,out var v)){
+                var points=part.GetComponent<MeshFilter>().sharedMesh.vertices;
+                // Fork pin rods have 16 sides, two centres and four vertices per side.
+                v=fork?new[]{(points[0]+points[1])*.5f,(points[66]+points[67])*.5f}:new[]{points[0],points[1]};
+                ends.Add(part,v);
+            }
+            return part.localPosition+part.localRotation*Vector3.Scale(part.localScale,v[n]);
+        }
+        int count=0;
+        float max=0;
+        void Same(Vector3 p,Vector3 q,string name){
+            float gap=(p-q).magnitude;
+            if(!(gap<.0002f))throw new Exception(name+" gap "+gap+" "+p+" "+q);
+            max=Mathf.Max(max,gap);
+        }
+        void Pair(Transform top,Transform bottom,Vector3 a,Vector3 b,float length){
+            var elbow=End(top,1,true);
+            Same(End(top,0,true),a,top.name);
+            Same(elbow,End(bottom,0,true),bottom.name);
+            Same(End(bottom,1,true),b,bottom.name);
+            if(Mathf.Abs((a-elbow).magnitude-length)>.0002f||Mathf.Abs((b-elbow).magnitude-length)>.0002f||
+                elbow.z>=Mathf.Min(a.z,b.z))throw new Exception("inverted or stretched fork "+top.name);
+            count++;
+        }
+        float minSpace=1;
+        void BeamTop(Transform lower,Transform truck,float roof,float radius){
+            var pin=lower.parent.TransformPoint(End(lower,1,true));
+            float gap=truck.InverseTransformPoint(pin).y-roof-radius;
+            if(!(gap>.004f))throw new Exception("hidden lower pin "+truck.name+" "+gap);
+            minSpace=Mathf.Min(minSpace,gap);
+        }
+        void Ram(Transform[] pair,Vector3 a,Vector3 b){
+            Same(End(pair[0],0),a,pair[0].name);
+            Same(End(pair[1],0),b,pair[1].name);
+            Same(End(pair[1],1),a,pair[1].name);
+            var v=End(pair[0],1)-a;
+            if(v.magnitude<.001f||v.magnitude>(a-b).magnitude||
+                Vector3.Dot(v.normalized,(b-a).normalized)<.99999f)throw new Exception(pair[0].name+" ram alignment");
+        }
+        for(int load=-1;load<=1;load++)for(int i=0;i<=100;i++){
+            float travel=i*.01f;
+            if(dreamliner){
+                foreach(var g in legs789)g.Compression[0]=g.Compression[1]=load<0?-.13f:load*.269f;
+                PoseGear789(travel,0);
+                foreach(var g in legs789){
+                    var a=g.Wheel-g.Pivot+V(0,.929f,-.297f);
+                    var b=g.Barrel.localPosition+V(0,type==Airliner.B78X&&g.Side!=0?.46f:.394f,-.248f);
+                    Pair(g.Upper,g.Lower,a,b,Fork789);
+                    if(g.Side!=0)BeamTop(g.Lower,g.Truck,.3015f,.056f);
+                    if(g.SemiLever!=null)Ram(g.SemiLever,g.Wheel-g.Pivot+V(g.Side*.066f,1.074f,.088f),
+                        g.Barrel.localPosition+g.Truck.localRotation*V(g.Side*.061f,.145f,.574f));
+                }
+            }else if(b777){
+                foreach(var g in trucks77w)g.Compression[0]=g.Compression[1]=g.Compression[2]=load<0?-.17f:load*.26f;
+                PoseGear77w(travel,0);
+                foreach(var g in trucks77w){
+                    Pair(g.UpperLink,g.LowerLink,g.Wheel-g.Pivot+V(0,.974f,-.353f),
+                        g.Oleo.localPosition+V(0,.427f,-.276f),Fork777);
+                    if(g.Side!=0)BeamTop(g.LowerLink,g.Bogie,.3095f,.069f);
+                    if(g.Lever){
+                        Same(End(g.Lever,0),g.LeverLug-g.Pivot,"777 barrel");
+                        Same(End(g.Lever,1),End(g.Rod,0),"777 piston");
+                        Same(End(g.Rod,1),g.Oleo.localPosition+g.Bogie.localRotation*V(0,.365f,1.06f),"777 truck");
+                    }
+                }
+            }else{
+                foreach(var g in legs757)g.Stroke=load<0?-.16f:load*.20f;
+                PoseGear757(travel,0);
+                foreach(var g in legs757){
+                    Pair(g.Links[0],g.Links[1],g.WheelCenter+V(0,.786f,-.228f)-g.Trunnion,
+                        g.Slide.localPosition+V(0,.333f,-.209f),Fork757);
+                    if(g.Side!=0)BeamTop(g.Links[1],g.Truck,.1825f,.049f);
+                    Ram(g.Actuator,g.RamAnchor,g.Trunnion+g.Arm.localRotation*(g.ActuatorLug-g.Trunnion));
+                }
+            }
+        }
+        if(count!=909)throw new Exception("missing legs");
+        if(dreamliner){
+            foreach(var g in legs789)g.Compression[0]=g.Compression[1]=0;
+            PoseGear789(1,0);
+        }else if(b777){
+            foreach(var g in trucks77w)g.Compression[0]=g.Compression[1]=g.Compression[2]=0;
+            PoseGear77w(1,0);
+            int tested=0;
+            for(int i=0;i<10;i++){
+                if(!entry77w[i])continue;
+                Vector3 prev=Vector3.zero;
+                for(int k=21;k<=100;k++){
+                    PoseEntry77w(i,k*.01f);
+                    var crank=link77w[i];
+                    var elbow=End(crank,1);
+                    Same(doorPivot77w[i],End(crank,0),"777 door root");
+                    var pin=entry77w[i].localPosition+entry77w[i].localRotation*DoorPin77w(ExitSide777(i));
+                    foreach(int side in new[]{-1,1}){
+                        var link=side<0?doorLower77w[i]:doorUpper77w[i];
+                        var rise=side*Vector3.up*.092f;
+                        Same(End(link,0),elbow+rise,"777 door carrier");
+                        Same(End(link,1),pin+rise,"777 door pin");
+                    }
+                    if(k>21&&Vector3.Distance(prev,elbow)>.124f)throw new Exception("777 elbow flip "+i+" "+k);
+                    prev=elbow;tested++;
+                }
+                PoseEntry77w(i,0);
+            }
+            if(tested<640)throw new Exception("777 doors");
+            Debug.Log("RVTEST door geometry "+type+" "+tested);
+        }else{
+            foreach(var g in legs757)g.Stroke=0;
+            PoseGear757(1,0);
+        }
+        Debug.Log("RVTEST torque "+type+" "+count+" maxGap_mm "+(max*1000).ToString("F4")+" minTrunnionClear_mm "+(minSpace*1000).ToString("F2"));
     }
 }

@@ -2,6 +2,7 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
+    const float Fork757=.316f;
     sealed class GearUnit757
     {
         internal int Side;
@@ -35,9 +36,10 @@ internal sealed partial class Jet
             for(int k=0;k<3;k++){
                 var ring=Vector3.Lerp(pivot,hub+V(0,.87f,0),.36f+.164f*k);
                 Rod(0x606d78,ring,ring+V(0,.026f,0),nose?.158f:.231f,22);
-                Rod(0x252c32,ring+V(.116f,0,.05f),ring+V(.092f,-.422f,.063f),.009f,9);
             }
             Vector3 collar=hub+V(0,nose?.782f:1.066f,0);
+            StrutPipes(pivot,hub+V(0,.608f,0),nose?.116f:.197f);
+            ForkMount(hub,V(0,.786f,-.228f),nose?.032f:.049f,false);
             leg.Slide=Begin(family+(nose?" nose oleo":" main oleo "+side),leg.Arm,hub,pivot);
             Rod(Al,collar,hub+V(0,.13f,0),nose?.088f:.133f,26);
             Rod(Steel,hub+V(0,.175f,0),hub+V(0,.25f,0),nose?.146f:.202f,24);
@@ -53,6 +55,7 @@ internal sealed partial class Jet
                 Beam(2,leg.Slide,p-hub+V(0,0,.049f),7,0,71,38);
                 GearTurnoffs(leg.Slide,hub,p);
             }
+            ForkMount(hub,V(0,.333f,-.209f),nose?.032f:.049f,true);
             leg.Yoke=Begin(family+(nose?" steerable collar":" truck yoke "+side),leg.Slide,hub,hub);
             Rod(Al,hub+V(0,-.056f,.016f),hub+V(0,.314f,0),nose?.091f:.146f,16);
             leg.Truck=Begin(family+" bogie "+side,leg.Yoke,hub,hub);
@@ -72,11 +75,9 @@ internal sealed partial class Jet
             }
             for(int j=0;j<2;j++){
                 leg.Links[j]=Begin("757 torque link "+side+" "+j,leg.Arm,Vector3.zero,pivot);
-                Rod(Al,Vector3.zero,Vector3.right,.051f,12);
-                Rod(Steel,V(0,0,-.061f),V(0,0,.061f),.066f,12);
-                Rod(Steel,V(1,0,-.061f),V(1,0,.061f),.066f,12);
+                TorqueFork(Vector3.zero,Fork757,nose?.032f:.049f,j!=0);
                 leg.Actuator[j]=Begin("757 retract ram "+side+" "+j,root,Vector3.zero);
-                Rod(j==0?0x7b8993:Al,Vector3.zero,Vector3.right,j==0?.081f:.046f,16);
+                Rod(j==0?0x7b8993:Al,Vector3.zero,Vector3.forward,j==0?.081f:.046f,16);
             }
             leg.RamAnchor=pivot+V(nose?-.53f:-side*.61f,.34f,nose?.51f:-.71f);
             leg.ActuatorLug=Vector3.Lerp(pivot,hub,.41f)+V(0,.02f,-.071f);
@@ -93,15 +94,8 @@ internal sealed partial class Jet
         Rod(Steel,center-V(half+.143f,0,0),center+V(half+.143f,0,0),nose?.088f:.122f,26);
         for(int s=-1;s<=1;s+=2){
             Vector3 p=center+Vector3.right*s*half;
-            float[] x={-band,-band*.95f,-band*.76f,-band*.59f,band*.59f,band*.76f,band*.95f,band};
-            float[] roll={.66f,.82f,.947f,1,1,.947f,.82f,.66f};
             Vector3 Rim(float xx,float r,float angle)=>p+V(xx,radius*r*Mathf.Cos(angle),radius*r*Mathf.Sin(angle));
-            for(int i=0;i<roll.Length-1;i++){
-                float a=x[i],b=x[i+1],r0=roll[i],r1=roll[i+1];
-                Grid(i==3?0x202125:Rubber,48,2,(u,v)=>Rim(Mathf.Lerp(a,b,v),Mathf.Lerp(r0,r1,v),Tau*u),true);
-            }
-            for(int i=-2;i<=2;i++)Grid(0x101114,48,1,
-                (u,v)=>Rim(band*(i*.237f-.012f+.024f*v),1.0007f,Tau*u),true);
+            GroovedTire(p,radius,band,.66f,nose);
             for(int f=-1;f<=1;f+=2){
                 Grid(0x23272a,48,3,(u,v)=>Rim(f*(band+.008f*v),Mathf.Lerp(.66f,.487f,v),Tau*u),f<0);
                 Rod(0x34404d,p+V(f*(band-.028f),0,0),p+V(f*(band+.011f),0,0),radius*.586f,32);
@@ -175,11 +169,9 @@ internal sealed partial class Jet
             g.Spin=Mathf.Repeat(g.Spin+g.Speed*dt,360);
             g.Speed=Mathf.MoveTowards(g.Speed,0,(travel<.82f?4700f:160f)*Mathf.Max(0,dt));
             for(int j=0;j<(nose?1:2);j++)g.Wheels[j].localRotation=Quaternion.Euler(g.Spin,0,0);
-            var a=g.WheelCenter+V(0,.674f,-.181f)-g.Trunnion;
-            var b=g.Slide.localPosition+V(0,.225f,-.184f);
-            var joint=(a+b)*.5f-V(0,0,Mathf.Sqrt(Mathf.Max(0,.31f*.31f-(a-b).sqrMagnitude*.25f)));
-            JumboAim(g.Links[0],a,joint,true);
-            JumboAim(g.Links[1],joint,b,true);
+            var a=g.WheelCenter+V(0,.786f,-.228f)-g.Trunnion;
+            var b=g.Slide.localPosition+V(0,.333f,-.209f);
+            PoseTorqueFork(g.Links[0],g.Links[1],a,b,Fork757);
             JumboRamPose(g.Actuator,g.RamAnchor,g.Trunnion+rotation*(g.ActuatorLug-g.Trunnion),.693f);
         }
     }

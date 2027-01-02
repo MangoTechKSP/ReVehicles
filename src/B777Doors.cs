@@ -7,6 +7,8 @@ internal sealed partial class Jet
     internal Vector3 DoorPanel77w(int index)=>entry77w[index].localPosition;
     internal Vector3 EntrySill77w(int index)=>BodySkin777(ExitSide777(index),ExitStation777(index),ExitSill777(index));
 
+    const float DoorLink777=.592f;
+    static Vector3 DoorPin77w(int side)=>V(-side*.107f,.021f,-.071f);
     void Door77w(int index)
     {
         int side=ExitSide777(index);
@@ -67,14 +69,22 @@ internal sealed partial class Jet
         Rod(0x849197,handle,handle-V(side*.063f,.011f,0),.025f,14);
         CastPanel(0x943c31,handle-V(side*.067f,.007f,0),V(.041f,.074f,.199f),Quaternion.identity,.019f);
 
-        var anchor=doorPivot77w[index]=Point(-.439f,.994f,.117f);
+        var socket=pivot+DoorPin77w(side);
+        CastPanel(0x737c7e,socket+V(side*.038f,0,0),V(.093f,.294f,.14f),Quaternion.identity,.021f);
+        Rod(Steel,socket-Vector3.up*.147f,socket+Vector3.up*.147f,.039f,20);
+        var anchor=doorPivot77w[index]=Point(-.39f,1.022f,.069f);
         var link=link77w[index]=Begin("777 plug crank "+name,root,anchor);
-        Rod(Al,anchor,anchor+Vector3.right,.036f,16);
-        Rod(0x71828a,anchor+V(.17f,.041f,.014f),anchor+V(.85f,.041f,.014f),.026f,13);
-        doorUpper77w[index]=Begin("777 upper carrier "+name,root,anchor);
-        Rod(0x64727a,anchor,anchor+Vector3.right,.031f,14);
-        doorLower77w[index]=Begin("777 lower carrier "+name,root,anchor);
-        Rod(0x677880,anchor,anchor+Vector3.right,.027f,14);
+        var end=anchor+Vector3.forward*DoorLink777;
+        Rod(Al,anchor,end,.045f,18);
+        Rod(0x71828a,anchor+V(.049f,0,.045f),end+V(.049f,0,-.045f),.023f,15);
+        Rod(Steel,end-Vector3.right*.123f,end+Vector3.right*.123f,.031f,20);
+        for(int k=-1;k<=1;k+=2){
+            var arm=Begin(k>0?"777 upper carrier "+name:"777 lower carrier "+name,root,anchor);
+            if(k>0)doorUpper77w[index]=arm;else doorLower77w[index]=arm;
+            Rod(k>0?0x64727a:0x677880,anchor,end,.029f,16);
+            foreach(var joint in new[]{anchor,end})
+                Rod(Al,joint-Vector3.up*.031f,joint+Vector3.up*.031f,.043f,20);
+        }
         Flush();
         link.gameObject.SetActive(false);
         doorUpper77w[index].gameObject.SetActive(false);doorLower77w[index].gameObject.SetActive(false);
@@ -96,11 +106,18 @@ internal sealed partial class Jet
         leaf.localRotation=Quaternion.Euler(0,-side*(9*swing-4*forward),0);
         grip77w[index].localRotation=Quaternion.Euler(side*72*unlatch,0,0);
         var anchor=doorPivot77w[index];
-        var joint=anchor+V(side*.312f*swing,.045f*unlatch,.562f*forward);
-        var pin=leaf.localPosition+V(-side*.04f,.086f,.377f);
-        JumboAim(link77w[index],anchor,joint,true);
-        JumboAim(doorUpper77w[index],joint+Vector3.up*.141f,pin+Vector3.up*.09f,true);
-        JumboAim(doorLower77w[index],joint-Vector3.up*.142f,pin-Vector3.up*.092f,true);
+        var pin=leaf.localPosition+leaf.localRotation*DoorPin77w(side);
+        var span=pin-anchor;
+        var flat=V(span.x,0,span.z);
+        // Both arms have a fixed length. The first swings horizontally,
+        // the parallel pair at the knuckle absorbs the rise of the plug.
+        float along=span.sqrMagnitude/(2*Mathf.Max(.0001f,flat.magnitude));
+        float offset=Mathf.Sqrt(Mathf.Max(0,DoorLink777*DoorLink777-along*along));
+        var joint=anchor+flat.normalized*along+Vector3.Cross(Vector3.up,flat).normalized*(side*offset);
+        var gap=Vector3.up*.092f;
+        JumboAim(link77w[index],anchor,joint,false,Vector3.up);
+        JumboAim(doorUpper77w[index],joint+gap,pin+gap,false);
+        JumboAim(doorLower77w[index],joint-gap,pin-gap,false);
         link77w[index].gameObject.SetActive(travel>.20f);
         doorUpper77w[index].gameObject.SetActive(travel>.20f);
         doorLower77w[index].gameObject.SetActive(travel>.20f);

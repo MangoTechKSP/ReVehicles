@@ -2,6 +2,7 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
+    const float Fork789=.406f;
     sealed class GearLeg789
     {
         internal Transform Strut,Barrel,Steering,Truck,Upper,Lower;
@@ -25,6 +26,9 @@ internal sealed partial class Jet
         return -2.937f+.62f*Mathf.Pow(span,2.40f)-(stretch?.14f*Mathf.Sin(span*2.54f):0);
     }
 
+    // The -10 stows its truck at a different angle. Move the clevis up
+    // the sliding collar so the rear of the beam clears the pin.
+    Vector3 SliderLug789(bool nose)=>V(0,stretch787&&!nose?.46f:.394f,-.248f);
     void BuildGear789()
     {
         for(int side=-1;side<=1;side+=2)Bay789(side);
@@ -99,8 +103,33 @@ internal sealed partial class Jet
         leg.Strut=Begin("787 trunnion "+side,root,pivot);
         Rod(Al,pivot-V(.287f,0,0),pivot+V(.287f,0,0),nose?.134f:.253f,26);
         Rod(0x848e94,pivot,wheel+Vector3.up*.726f,nose?.127f:.242f,32);
-        Rod(Al,pivot+V(.209f,-.09f,.06f),wheel+V(.106f,.601f,.192f),nose?.032f:.053f,17);
-        Rod(0x565e67,pivot+V(-.160f,-.146f,-.077f),wheel+V(-.077f,.709f,-.117f),.028f,18);
+        var clamp=wheel+V(0,.79f,.009f);
+        float sleeve=nose?.138f:.251f;
+        Rod(Steel,clamp-Vector3.up*.069f,clamp+Vector3.up*.085f,sleeve,32);
+        Rod(Al,clamp-Vector3.up*.074f,clamp-Vector3.up*.036f,sleeve+.016f,32);
+        Rod(Al,clamp+Vector3.up*.043f,clamp+Vector3.up*.078f,sleeve+.013f,32);
+        Rod(0x313435,clamp-Vector3.up*.083f,clamp-Vector3.up*.073f,sleeve-.014f,30);
+        for(int s=-1;s<=1;s+=2){
+            var upper=pivot+V(s*(nose?.187f:.229f),-.09f,.052f);
+            var lug=clamp+V(s*(sleeve-.016f),.011f,.061f);
+            Rod(Al,upper,lug,nose?.027f:.041f,16);
+            Rod(Steel,lug-Vector3.right*.047f,lug+Vector3.right*.047f,.044f,16);
+            Rod(Al,lug,lug+Vector3.right*(.056f*s),.023f,6);
+            // Clipped hydraulic pipes and harness on the non-sliding barrel.
+            var feed=pivot+V(s*(sleeve+.024f),-.091f,.122f);
+            var socket=clamp+V(s*(sleeve+.026f),.118f,.072f);
+            for(int j=0;j<2;j++){
+                var d=V(s*j*.018f,0,-j*.033f);
+                var a=feed+d;var b=socket+d;
+                Rod(j==0?0x2d3233:0x657074,a,b,.0095f,10);
+                Rod(Al,b,b+Vector3.down*.061f,.016f,12);
+                Rod(Steel,b+Vector3.down*.061f,lug+V(0,.016f,0),.012f,10);
+                for(int k=0;k<3;k++){
+                    var c=Vector3.Lerp(a,b,.26f+.315f*k);
+                    Rod(j==0&&k==1?0xb87534:Al,c,c+Vector3.up*.026f,.013f,12);
+                }
+            }
+        }
         if(!nose){
             var door=pivot+V(side*.294f,-.502f,-.132f);
             CastPanel(Belly,door,V(.071f,1.018f,1.032f),Quaternion.Euler(4,0,-side*5),.034f);
@@ -112,17 +141,36 @@ internal sealed partial class Jet
                 Rod(Al,b,b-V(0,.072f,0),.019f,12);
             }
         }
+        ForkMount(wheel,V(0,.929f,-.297f),nose?.035f:.056f,false);
         leg.Barrel=Begin("787 chrome shock strut "+side,leg.Strut,wheel,pivot);
         Rod(Steel,wheel+Vector3.up*.840f,wheel+Vector3.up*.098f,nose?.092f:.176f,33);
         Rod(Al,wheel+Vector3.up*.379f,wheel+Vector3.up*.269f,nose?.143f:.223f,25);
         if(nose){
-            var mount=wheel+V(0,.818f,.242f);
-            CastPanel(0x7c8689,mount,V(.367f,.156f,.117f),Quaternion.identity,.025f);
-            Ball(TaxiLens,mount+V(0,0,.064f),V(.143f,.073f,.048f),21);
-            Beam(2,leg.Barrel,mount-wheel+V(0,0,.087f),1.55f,0,91,36);
+            var mount=wheel+V(0,.698f,.274f);
+            // The light carrier moves with the sliding collar. A pair of
+            // stays ties the housing into the collar above the two tyres.
+            Rod(Al,wheel+Vector3.up*.349f,wheel+Vector3.up*.38f,.158f,34);
+            Rod(0x363f42,wheel+Vector3.up*.31f,wheel+Vector3.up*.33f,.148f,34);
+            for(int s=-1;s<=1;s+=2){
+                var basePin=wheel+V(s*.088f,.338f,.113f);
+                var ear=mount+V(s*.105f,-.022f,-.048f);
+                Rod(Al,basePin,ear,.023f,14);
+                Rod(Steel,basePin-Vector3.right*.044f,basePin+Vector3.right*.044f,.029f,14);
+                Rod(0x353a3d,basePin+V(0,0,.025f),ear+V(0,0,.017f),.008f,10);
+            }
+            CastPanel(0x58646c,mount,V(.303f,.144f,.102f),Quaternion.identity,.019f);
+            Rod(Steel,mount+V(0,0,.039f),mount+V(0,0,.086f),.094f,32);
+            Rod(0x25292d,mount+V(0,0,.086f),mount+V(0,0,.091f),.082f,32);
+            Ball(TaxiLens,mount+V(0,0,.093f),V(.072f,.072f,.023f),24);
+            for(int k=0;k<8;k++){
+                var ring=mount+V(.087f*Mathf.Cos(Tau*k/8),.087f*Mathf.Sin(Tau*k/8),.086f);
+                Rod(Al,ring,ring+Vector3.forward*.006f,.004f,6);
+            }
+            Beam(2,leg.Barrel,mount-wheel+V(0,0,.123f),1.55f,0,91,36);
             GearTurnoffs(leg.Barrel,wheel,mount);
         }
 
+        ForkMount(wheel,SliderLug789(nose),nose?.035f:.056f,true);
         leg.Steering=Begin("787 steer axis "+side,leg.Barrel,wheel,wheel);
         leg.Truck=Begin("787 truck beam "+side,leg.Steering,wheel,wheel);
         if(!nose){
@@ -136,9 +184,9 @@ internal sealed partial class Jet
             BuildWheelPair(axle,radius,nose,nose?Boeing789.NoseHalfWheels:MainWheels787,nose?.2032f:MainTireWidth787);
         }
         leg.Upper=Begin("787 upper torque link "+side,leg.Strut,pivot,pivot);
-        Rod(Al,pivot,pivot+Vector3.right,.050f,18);
+        TorqueFork(pivot,Fork789,nose?.035f:.056f,false);
         leg.Lower=Begin("787 lower torque link "+side,leg.Strut,pivot,pivot);
-        Rod(Al,pivot,pivot+Vector3.right,.044f,18);
+        TorqueFork(pivot,Fork789,nose?.035f:.056f,true);
         if(stretch787&&!nose){
             leg.SemiLever=new Transform[2];
             leg.SemiLever[0]=Begin("787-10 SLG hydraulic barrel "+side,leg.Strut,pivot,pivot);
@@ -158,23 +206,42 @@ internal sealed partial class Jet
         for(int side=-1;side<=1;side+=2){
             var w=axle+V(side*half,0,0);
             Vector3 Ring(float u,float x,float r)=>w+V(x,r*Mathf.Cos(Tau*u),r*Mathf.Sin(Tau*u));
-            Vector3 Tread(float u,float v)=>Ring(u,Mathf.Lerp(-width,width,v),
-                radius*(.828f+.172f*Mathf.Sin(Mathf.PI*v)));
-            Grid(Rubber,52,16,Tread);
-            for(int k=-2;k<=2;k++)
-                Grid(0x252729,52,2,(u,v)=>Tread(u,.5f+k*.091f+.008f*v)+
-                    V(0,.0013f*Mathf.Cos(Tau*u),.0013f*Mathf.Sin(Tau*u)));
+            GroovedTire(w,radius,width,.828f,nose);
             foreach(int face in new[]{-1,1}){
                 Grid(0x1b1d22,52,7,(u,v)=>Ring(u,face*(width+.026f*Mathf.Sin(Mathf.PI*v)),
                     radius*Mathf.Lerp(.552f,.828f,v)),face>0);
                 var cap=w+Vector3.right*face*(width+.001f);
-                Rod(0x707a82,w,cap,radius*.554f,40);
-                Rod(0x9ca8af,cap,cap+V(face*.038f,0,0),radius*.211f,25);
-                if(!nose){
-                    for(int j=0;j<9;j++){
-                        float a=Tau*j/9,r=.431f*radius;
-                        var point=cap+V(face*.016f,r*Mathf.Cos(a),r*Mathf.Sin(a));
-                        Rod(face==side?Al:0x4b565c,point,point+V(face*.031f,0,0),face==side?.011f:.023f,10);
+                var axis=Vector3.right*face;
+                bool outside=face==side;
+                Rod(Steel,w,cap,radius*.554f,44);
+                // A turned rim, recessed web and hub cap with a keeper ring.
+                Grid(Al,56,7,(u,v)=>Ring(u,face*(width+.001f+.023f*Mathf.Sin(Mathf.PI*v*.92f)),
+                    radius*Mathf.Lerp(.477f,.556f,v)),face>0);
+                Rod(0x96a0a4,cap,cap+axis*.008f,radius*.478f,44);
+                Rod(0x464e57,cap+axis*.008f,cap+axis*.015f,radius*.211f,30);
+                Rod(Al,cap+axis*.015f,cap+axis*.056f,radius*.185f,30);
+                Rod(0x526170,cap+axis*.056f,cap+axis*.063f,radius*.137f,26);
+                Rod(Al,cap+axis*.063f,cap+axis*.074f,radius*.097f,20);
+                int bolts=nose?10:14;
+                for(int j=0;j<bolts;j++){
+                    float a=Tau*j/bolts,r=.401f*radius;
+                    var stud=cap+axis*.008f+V(0,r*Mathf.Cos(a),r*Mathf.Sin(a));
+                    Rod(0x424d54,stud,stud+axis*.009f,.018f,12);
+                    Rod(Steel,stud+axis*.009f,stud+axis*.021f,.012f,6);
+                    if(!outside)continue;
+                    float t=a+Mathf.PI/bolts;
+                    var well=cap+axis*.008f+V(0,.304f*radius*Mathf.Cos(t),.304f*radius*Mathf.Sin(t));
+                    Rod(0x667178,well,well+axis*.004f,.057f*radius,16);
+                    Rod(0x2b3237,well+axis*.004f,well+axis*.006f,.044f*radius,14);
+                }
+                if(outside){
+                    var valve=cap+axis*.009f+V(0,radius*.304f,0);
+                    Rod(0x313434,valve,valve+axis*.027f,.009f,10);
+                    Rod(0xb7974c,valve+axis*.027f,valve+axis*.041f,.006f,10);
+                }else if(!nose){
+                    for(int j=0;j<6;j++){
+                        var p=cap+axis*(.011f+j*.016f);
+                        Rod(j%2==0?0x34363b:0x646970,p,p+axis*.014f,radius*.434f,32);
                     }
                 }
             }
@@ -225,10 +292,9 @@ internal sealed partial class Jet
                 gear.Axle[i].localRotation=Quaternion.Euler(gear.Spin[i],0,0);
                 gear.Rolling[i]=Mathf.MoveTowards(gear.Rolling[i],0,dt*(travel<.84f?62:2.4f));
             }
-            var fixedPin=gear.Wheel-gear.Pivot+V(0,.809f,-.129f);
-            var slider=gear.Barrel.localPosition+V(0,.201f,-.144f);
-            var mid=(fixedPin+slider)*.5f+V(0,0,-Mathf.Sqrt(Mathf.Max(0,.406f*.406f-.25f*(fixedPin-slider).sqrMagnitude)));
-            JumboAim(gear.Upper,fixedPin,mid,true);JumboAim(gear.Lower,mid,slider,true);
+            var fixedPin=gear.Wheel-gear.Pivot+V(0,.929f,-.297f);
+            var slider=gear.Barrel.localPosition+SliderLug789(nose);
+            PoseTorqueFork(gear.Upper,gear.Lower,fixedPin,slider,Fork789);
         }
     }
 }

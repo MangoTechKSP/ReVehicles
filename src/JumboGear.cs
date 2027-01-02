@@ -155,6 +155,112 @@ internal sealed partial class Jet
         part.localRotation=u.sqrMagnitude>1e-9f?Quaternion.LookRotation(v,u):Quaternion.FromToRotation(Vector3.forward,v);
         if(scale)part.localScale=V(1,1,Mathf.Max(.0001f,v.magnitude));
     }
+    // A continuous meridian with real recessed rain grooves. Preserve
+    // the outside tyre radius used by the existing wheel contact model.
+    void GroovedTire(Vector3 centre,float radius,float width,float shoulder,bool nose)
+    {
+        int count=nose?4:5;
+        float halfSlot=nose?.024f:.021f,depth=nose?.010f:.014f;
+        float Height(float x){
+            float a=Mathf.Abs(x);
+            return radius*(1-(1-shoulder)*a*a*a*a);
+        }
+        float at=-1,y=Height(-1);
+        void To(float x,float drop=0){
+            float top=Height(x)-drop;
+            Grid(Rubber,56,1,(u,v)=>{
+                float r=Mathf.Lerp(y,top,v);
+                return centre+V(width*Mathf.Lerp(at,x,v),r*Mathf.Cos(Tau*u),r*Mathf.Sin(Tau*u));
+            });
+            at=x;y=top;
+        }
+        To(-.945f);To(-.834f);To(-.692f);
+        for(int i=0;i<count;i++){
+            float x=(i-(count-1)*.5f)*(nose?.293f:.246f);
+            if(at<0&&x>0)To(0);
+            To(x-halfSlot*1.5f);
+            To(x-halfSlot,.0018f);
+            To(x-halfSlot*.74f,depth);
+            To(x+halfSlot*.74f,depth);
+            To(x+halfSlot,.0018f);
+            To(x+halfSlot*1.5f);
+        }
+        To(.692f);To(.834f);To(.945f);To(1);
+    }
+
+    void ForkMount(Vector3 hub,Vector3 pin,float r,bool lower)
+    {
+        var p=hub+pin;
+        // Lugs on the fixed sleeve and the sliding collar move with
+        // their respective parents. Leave the clevis in the middle clear.
+        float sign=lower?-1:1;
+        for(int s=-1;s<=1;s+=2){
+            var tip=p+V(s*r*.66f,0,0);
+            var foot=hub+V(s*r*.66f,pin.y+sign*r*.48f,pin.z*.46f);
+            Rod(0x88959c,foot,tip,r*.65f,12);
+            Rod(Steel,tip-Vector3.right*(r*.28f),tip+Vector3.right*(r*.28f),r*.88f,18);
+        }
+    }
+    void StrutPipes(Vector3 pivot,Vector3 bottom,float radius)
+    {
+        var dir=(pivot-bottom).normalized;
+        for(int end=0;end<=1;end++){
+            var ring=bottom+dir*(.023f+end*.102f);
+            Rod(Al,ring,ring+dir*.023f,radius+.012f,28);
+            Rod(0x4a5459,ring-dir*.011f,ring,radius+.003f,28);
+        }
+        for(int s=-1;s<=1;s+=2){
+            for(int j=0;j<2;j++){
+                var d=V(s*(radius+.025f),0,-.038f-j*.035f);
+                var a=pivot+d-dir*.095f;
+                var b=bottom+d+dir*.191f;
+                Rod(j==0?0x464e50:0x2c3031,a,b,.011f,10);
+                for(int n=0;n<4;n++){
+                    var at=Vector3.Lerp(a,b,.127f+n*.278f);
+                    Rod(n==3?0x966941:Al,at,at+dir*.027f,.016f,12);
+                    if(j==0)Rod(0x86949a,at,at-V(s*.066f,0,.024f),.013f,10);
+                }
+                Rod(Al,b,b-dir*.049f,.015f,12);
+                Rod(Steel,b-dir*.049f,b-dir*.049f-V(s*.071f,0,0),.012f,10);
+            }
+        }
+    }
+
+    // A rigid fork pivots around the pin across local X. The second pin
+    // sits along local Z, the axis that JumboAim points at the other pivot.
+    void TorqueFork(Vector3 basePin,float length,float gauge,bool lower)
+    {
+        var last=basePin+Vector3.forward*length;
+        float width=gauge*1.88f;
+        float inner=lower?.55f:1f,outer=lower?1f:1.25f;
+        var widthA=Vector3.right*width*(lower?inner:outer);
+        var widthB=Vector3.right*width*(lower?outer:inner);
+        Rod(Steel,basePin-widthA,basePin+widthA,gauge*.73f,16);
+        Rod(Steel,last-widthB,last+widthB,gauge*.73f,16);
+        for(int i=-1;i<=1;i+=2){
+            var a=basePin+widthA*(i*.78f);
+            var b=last+widthB*(i*.78f);
+            Rod(Al,a,b,gauge*.46f,14);
+            foreach(var end in new[]{a,b}){
+                var pin=Vector3.right*(gauge*.39f);
+                Rod(Al,end-pin,end+pin,gauge,20);
+                Rod(0x525e62,end+pin*i,end+pin*(1.25f*i),gauge*.69f,18);
+                Rod(Steel,end+pin*(1.25f*i),end+pin*(1.54f*i),gauge*.49f,6);
+            }
+        }
+        var cross=Vector3.Lerp(widthA,widthB,.29f);
+        var brace=Vector3.Lerp(basePin,last,.29f);
+        Rod(0x7c8789,brace-cross*.79f,brace+cross*.79f,gauge*.37f,12);
+    }
+    static void PoseTorqueFork(Transform upper,Transform lower,Vector3 fixedPin,Vector3 slider,float length)
+    {
+        var travel=slider-fixedPin;
+        float offset=Mathf.Sqrt(Mathf.Max(0,length*length-travel.sqrMagnitude*.25f));
+        var elbow=(fixedPin+slider)*.5f+Vector3.Cross(Vector3.right,travel).normalized*offset;
+        JumboAim(upper,fixedPin,elbow,false);
+        JumboAim(lower,elbow,slider,false);
+    }
+
     static void JumboRamPose(Transform[] pair,Vector3 a,Vector3 b,float barrel)
     {
         float run=(b-a).magnitude;

@@ -1,5 +1,11 @@
 # Change log
 
+## 0.1.2-alpha.25 - Gear and door linkages
+
+- Fix sideways torque links on the 757, 767, 777 and 787. Use rigid forks and move the pins with the sliding oleo. Allow for the 787-10 truck's stow angle.
+- Align retraction rams and the 777-300ER semi-lever actuator. Add pipework, clamps and recessed tread grooves. Detail the 787 wheel hubs, brakes and nose light carrier. Wheel forces and the ground retraction guard are unchanged.
+- Keep the 777 crank connected to both carriers as the plug door rises, rotates and slides. Check all eight 777-200ER and ten 777-300ER passenger doors.
+
 ## 0.1.2-alpha.24 - 787 boarding and forward lavatory
 
 - Add walkable covered stairs at 1L on the 787-8, 787-9 and 787-10. Fit 24 steps, a translucent canopy and apron controls. Keep the door open while the walker is outside.
