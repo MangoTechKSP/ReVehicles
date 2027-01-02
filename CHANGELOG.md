@@ -1,5 +1,11 @@
 # Change log
 
+## 0.1.2-alpha.27 - 737 flight deck and nose
+
+- Move both eyes back 181 mm, widen the normal field of view and center the overhead view ahead of the door. Fit a paneled windshield header, vents, handles and lighting.
+- Add 77 selectable overhead controls per 737, animated in one shared mesh. Link the engine selectors, exterior lights, call chime and separate wipers. Show local power, hydraulic, bleed and temperature feedback.
+- Rebuild the 737 radome profile, rear window corners, gaskets, center post and wiper assemblies across ten variants.
+
 ## 0.1.2-alpha.26 - 777 boarding
 
 - Fit covered 27-step mobile stairs at the left forward passenger door of both 777 variants. Stop the cabin ledge at the door frames. Narrow the central 777-200ER galley by one cart position and move the front footrest shells and screens back to clear the passage.

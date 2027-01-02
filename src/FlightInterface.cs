@@ -140,6 +140,31 @@ public sealed partial class RVJet
     public void ToggleNavigation()=>positionLight=!positionLight;
     [KSPEvent(guiActive=true,guiName="Anti-collision beacon")]
     public void ToggleBeacon()=>redBeacon=!redBeacon;
+    void OperateRoof737(Jet jet,int channel,int sign)
+    {
+        var panel=jet.roof737;
+        panel.Turn(channel,sign);
+        var id=(RoofId)channel;
+        switch(id){
+            case RoofId.StartL:case RoofId.StartR:
+                int side=id==RoofId.StartL?0:1;
+                if(panel[id]==0||panel[id]==3){
+                    if(IsMax){
+                        if(!engine||(maxCutoff&(1<<side))!=0)MaxFuelLever(side);
+                    }else if(!engine)RequestStart();
+                }
+                break;
+            case RoofId.Nav:positionLight=panel.On(id);break;
+            case RoofId.Strobe:strobes=panel.On(id);break;
+            case RoofId.TurnL:case RoofId.TurnR:
+                turnoffs=panel.On(RoofId.TurnL)||panel.On(RoofId.TurnR);break;
+            case RoofId.Att:case RoofId.Grd:case RoofId.Belt:case RoofId.Smoke:
+                CabinSound(jet.RoofSpeaker737,ConcordeAcoustics.Layer.Call,.41f);
+                ScreenMessages.PostScreenMessage(panel.Hint(channel,RVText.Chinese),2,ScreenMessageStyle.UPPER_CENTER);
+                break;
+        }
+    }
+
     void Act(Jet.Command action,int sign,int channel=0)
     {
         if(GatedStand&&!CanUseStand&&(action==Jet.Command.FlapDown||action==Jet.Command.FlapUp||
@@ -262,6 +287,10 @@ public sealed partial class RVJet
             case Jet.Command.Brake:vessel.ActionGroups.ToggleGroup(KSPActionGroup.Brakes);break;
             case Jet.Command.Engine:Engines();break;
             case Jet.Command.MaxFuel:MaxFuelLever(channel);break;
+            case Jet.Command.Roof737:
+                if(Airframe.Find(model,out var panel737)&&panel737.roof737!=null)
+                    OperateRoof737(panel737,channel,sign);
+                break;
             case Jet.Command.MaxMode:
                 if(IsMax&&Airframe.Find(model,out var maxJet))OperateMax(maxJet,(MaxKey)channel,sign);
                 break;
@@ -580,7 +609,8 @@ public sealed partial class RVJet
         if(label==null){if(repeat)pointerPress.Cancel();return;}
         int channel=target>=0&&target<jet.switches.Count?jet.switches[target].channel:0;
         bool throttle=action==Jet.Command.DragThrottle;
-        bool scroll=jet.HasEncoder(target)||action==Jet.Command.YokeTrim||
+        bool roofDial=action==Jet.Command.Roof737&&jet.roof737.Dial(channel);
+        bool scroll=roofDial||jet.HasEncoder(target)||action==Jet.Command.YokeTrim||
             action==Jet.Command.MaxMode&&MaxModes.Dial((MaxKey)channel);
         if(repeat){
             if(!scroll||
@@ -609,7 +639,7 @@ public sealed partial class RVJet
             else if(!CanDrag(kind,channel))label="Control inhibited in the current configuration.";
             else if(!throttle&&AutopilotOn)label="Pull past 40% for manual override";
         }
-        bool dial=action==Jet.Command.Tune789||action==Jet.Command.YokeTrim||action==Jet.Command.MaxMode&&MaxModes.Dial((MaxKey)channel)||
+        bool dial=roofDial||action==Jet.Command.Tune789||action==Jet.Command.YokeTrim||action==Jet.Command.MaxMode&&MaxModes.Dial((MaxKey)channel)||
             action==Jet.Command.ConcordeTrim||action==Jet.Command.MaxTrim||action==Jet.Command.Dial777||action==Jet.Command.Dial333||action==Jet.Command.Efis789Dial||action==Jet.Command.HudDim789||action==Jet.Command.Rotary388||action==Jet.Command.Neo19EcamTransfer||action==Jet.Command.OriginalBugL||action==Jet.Command.OriginalBugR||
             action==Jet.Command.SixCardL||action==Jet.Command.SixCardR||
             action==Jet.Command.SixMainL||action==Jet.Command.SixMainR||
@@ -626,7 +656,7 @@ public sealed partial class RVJet
             action==Jet.Command.ConcordeService&&channel==(int)ConcordeControl.CabinAltitude||
             action==Jet.Command.ConcordeAfcs&&channel>=(int)ConcordeMode.AirspeedSelector&&channel<=(int)ConcordeMode.VerticalSpeedSelector;
         if(button<0){
-            label=RVText.T(label);
+            label=action==Jet.Command.Roof737?jet.roof737.Hint(channel,RVText.Chinese):RVText.T(label);
             if(action==Jet.Command.Gear){
                 string reason=GearInputBlock()??(!retract?GearBlocked():null);
                 label=reason!=null?RVText.T(reason):GearReadout+" | "+

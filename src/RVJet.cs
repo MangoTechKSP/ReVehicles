@@ -682,6 +682,16 @@ public sealed partial class RVJet : ModuleCommand
             else airframe.SetEntries(doorL1,doorL2,doorR1,doorR2,entryMask);
             if(!FlightDriver.Pause)airframe.EvacPose(slideMask,Time.deltaTime);
             if(Is787)airframe.SetLighting789(redBeacon,positionLight,inspection,tailLogo,strobes,landingLight,turnoffs,taxiLight,cabinLight);
+            if(airframe.roof737!=null&&!FlightDriver.Pause){
+                var panel=airframe.roof737;
+                panel.Set(RoofId.Nav,positionLight);
+                panel.Set(RoofId.Strobe,strobes);
+                if(turnoffs!=(panel.On(RoofId.TurnL)||panel.On(RoofId.TurnR))){
+                    panel.Set(RoofId.TurnL,turnoffs);panel.Set(RoofId.TurnR,turnoffs);
+                }
+                panel.Step(Time.deltaTime,IsMax?maxLeftN1:spool,IsMax?maxRightN1:spool,
+                    (float)vessel.altitude,door>.01f);
+            }
             airframe.ExtendedLights(strobes,turnoffs,inspection,tailLogo,gear,grounded&&contact);
             airframe.SetLights(landingLight,taxiLight,redBeacon,positionLight,gear);
             airframe.SyncCabinLight(cabinLight&&(!IsConcorde||concordeServices.MainAc));

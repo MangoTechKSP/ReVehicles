@@ -4,7 +4,7 @@ public sealed partial class RVJet
 {
     [KSPField(isPersistant=true,guiName="Concorde sound effects",guiActive=false)]
     [UI_Toggle(enabledText="On",disabledText="Off")] public bool concordeSound=true;
-    readonly AudioClip[] concordeClips=new AudioClip[(int)ConcordeAcoustics.Layer.Vacuum+1];
+    readonly AudioClip[] concordeClips=new AudioClip[(int)ConcordeAcoustics.Layer.Call+1];
     readonly AudioSource[,] olympusSound=new AudioSource[4,3];
     AudioSource concordeAir,concordePump,concordeMechanical,concordeControls;
     AudioLowPassFilter concordeCabinFilter;

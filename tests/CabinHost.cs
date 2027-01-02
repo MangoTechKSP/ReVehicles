@@ -231,6 +231,10 @@ namespace DeckTest
                 var fov=camera.fieldOfView;
                 for(int station=0;station<=1;station++){
                     Require(view.Show(model,station),"pilot seat");Frame();
+                    if(!gearOnly&&JetModel.Is737(jet.type)){
+                        Require(camera.fieldOfView>=86&&view.Eye.z<17.4f,"737 pilot room");
+                        if(station==1){view.Render(null);CheckImage(camera,jet.type,"Copilot");}
+                    }
                     var gear=jet.switches.Find(k=>k.action==Jet.Command.Gear);
                     Require(gear.moving!=null,"gear switch missing");
                     int shots=0;
@@ -398,8 +402,87 @@ namespace DeckTest
                             overhead++;
                         }
                         Require(overhead==9,"787 overhead count");
-                        if(station==0){view.Render(null);CheckImage(camera,jet.type,"Overhead");}
+                        var roof=jet.roof737;
+                        int reached=0;
+                        for(int i=0;i<jet.switches.Count;i++){
+                            var key=jet.switches[i];if(key.action!=Jet.Command.Roof737)continue;
+                            var q=camera.WorldToViewportPoint(model.TransformPoint(key.Center));
+                            var pixel=new Vector2(Screen.width*q.x,Screen.height*(1-q.y));
+                            float reach=view.SightLimit(view.LocalRay(pixel));
+                            int hit=FlightDeckPointer.Pick(jet,view.LocalRay(pixel),ref reach);
+                            Require(FlightDeckPointer.OnDeck(jet,view.Eye)&&key.Center.z>jet.passage.Wall+.055f&&
+                                q.z>0&&view.WorldContains(pixel)&&hit==i,
+                                "roof target "+key.name+" got "+hit+" wanted "+i+" pixel "+pixel);
+                            var control=roof.items[key.channel];
+                            int initial=control.value;
+                            roof.Turn(key.channel,1);
+                            Require(initial!=control.value&&jet.PoseRoof737(.04f),"roof movement "+key.name);
+                            control.value=initial;control.pulse=0;
+                            jet.PoseRoof737(0);
+                            reached++;
+                        }
+                        Require(reached==(int)RoofId.Oxygen&&!jet.PoseRoof737(.1f),"roof idle");
+                        if(station==0){
+                            roof.Turn((int)RoofId.Apu,1);roof.Turn((int)RoofId.Start,1);
+                            for(int j=0;j<200;j++)roof.Step(.1f,0,0,0,false);
+                            Require(roof.ApuSpeed==1&&roof.Left&&roof.Right&&!roof.On(RoofId.Start),"APU sequence");
+                            roof.Turn((int)RoofId.BleedA,1);roof.Turn((int)RoofId.ElecA,1);
+                            for(int j=0;j<40;j++)roof.Step(.1f,0,0,0,false);
+                            Require(roof.PressureA==3000&&roof.PressureB==0&&roof.Air>28,"APU services");
+                            jet.PoseRoof737(0);view.Render(null);CheckImage(camera,jet.type,"Overhead");
+                            var arm=jet.root.Find("737 wiper arm -1");
+                            var other=jet.root.Find("737 wiper arm 1");
+                            roof.Turn((int)RoofId.WipeL,1);jet.Wipers737(.6f);
+                            Require(Quaternion.Angle(arm.localRotation,Quaternion.identity)>20&&
+                                other.localRotation==Quaternion.identity,"independent windscreen wiper");
+                            roof.Turn((int)RoofId.WipeL,-1);jet.Wipers737(.9f);
+                            Require(arm.localRotation==Quaternion.identity,"park at sill");
+                        }
+                        Debug.Log("RVTEST roof "+jet.type+" seat "+station+" hits "+reached);
                         Debug.Log("RVTEST overhead focus "+jet.type+" seat "+station+" "+overhead);
+                    }
+                    if(JetModel.Is737(jet.type)){
+                        int sounds=seatSounds;
+                        view.FocusControls();Frame();
+                        Require(view.CanPoint&&view.Eye!=seatEye,"737 roof view");
+                        var roof=jet.roof737;
+                        int reached=0;
+                        for(int i=0;i<jet.switches.Count;i++){
+                            var key=jet.switches[i];if(key.action!=Jet.Command.Roof737)continue;
+                            var q=camera.WorldToViewportPoint(model.TransformPoint(key.Center));
+                            var pixel=new Vector2(Screen.width*q.x,Screen.height*(1-q.y));
+                            float reach=view.SightLimit(view.LocalRay(pixel));
+                            int hit=FlightDeckPointer.Pick(jet,view.LocalRay(pixel),ref reach);
+                            Require(FlightDeckPointer.OnDeck(jet,view.Eye)&&key.Center.z>jet.passage.Wall+.055f&&
+                                q.z>0&&view.WorldContains(pixel)&&hit==i,
+                                "roof target "+key.name+" got "+hit+" wanted "+i+" pixel "+pixel);
+                            var control=roof.items[key.channel];
+                            int initial=control.value;
+                            roof.Turn(key.channel,1);
+                            Require(initial!=control.value&&jet.PoseRoof737(.04f),"roof movement "+key.name);
+                            control.value=initial;control.pulse=0;
+                            jet.PoseRoof737(0);
+                            reached++;
+                        }
+                        Require(reached==(int)RoofId.Oxygen&&!jet.PoseRoof737(.1f),"roof idle");
+                        if(station==0){
+                            roof.Turn((int)RoofId.Apu,1);roof.Turn((int)RoofId.Start,1);
+                            for(int j=0;j<200;j++)roof.Step(.1f,0,0,0,false);
+                            Require(roof.ApuSpeed==1&&roof.Left&&roof.Right&&!roof.On(RoofId.Start),"APU sequence");
+                            roof.Turn((int)RoofId.BleedA,1);roof.Turn((int)RoofId.ElecA,1);
+                            for(int j=0;j<40;j++)roof.Step(.1f,0,0,0,false);
+                            Require(roof.PressureA==3000&&roof.PressureB==0&&roof.Air>28,"APU services");
+                            jet.PoseRoof737(0);view.Render(null);CheckImage(camera,jet.type,"Overhead");
+                            var arm=jet.root.Find("737 wiper arm -1");
+                            var other=jet.root.Find("737 wiper arm 1");
+                            roof.Turn((int)RoofId.WipeL,1);jet.Wipers737(.6f);
+                            Require(Quaternion.Angle(arm.localRotation,Quaternion.identity)>20&&
+                                other.localRotation==Quaternion.identity,"independent windscreen wiper");
+                            roof.Turn((int)RoofId.WipeL,-1);jet.Wipers737(.9f);
+                            Require(arm.localRotation==Quaternion.identity,"park at sill");
+                        }
+                        Debug.Log("RVTEST roof "+jet.type+" seat "+station+" hits "+reached);
+                        Require(seatSounds==sounds,"no seat sound on panel focus");
                     }
                     view.FocusControls();Frame();
                     Require(view.Eye==seatEye&&Quaternion.Angle(forward,camera.transform.localRotation)<.05f,"look ahead");
@@ -753,7 +836,10 @@ public static partial class Studio
         var subset=Environment.GetEnvironmentVariable("RV_DECK_FOCUS");
         var fleet=gearOnly?(Airliner[])Enum.GetValues(typeof(Airliner)):
             new[]{Airliner.Max9,Airliner.A320Neo,Airliner.Concorde,Airliner.B789,Airliner.B788,Airliner.B78X,Airliner.A333,Airliner.A388,Airliner.B772,Airliner.B77W};
+        bool family737=Environment.GetEnvironmentVariable("RV_737_ONLY")=="1";
+        if(family737)fleet=(Airliner[])Enum.GetValues(typeof(Airliner));
         foreach(var type in fleet){
+            if(family737&&!JetModel.Is737(type))continue;
             if(Environment.GetEnvironmentVariable("RV_STAIRS_ONLY")=="1"&&!PassengerStair.Supported(type))continue;
             if(!string.IsNullOrEmpty(subset)&&Array.IndexOf(subset.Split(','),type.ToString())<0)continue;
             if(runway&&type!=Airliner.Max9&&type!=Airliner.A320Neo&&type!=Airliner.Concorde&&type!=Airliner.B789&&type!=Airliner.A388)continue;
@@ -772,6 +858,12 @@ public static partial class Studio
                     jet.PanelState(1,0,0,0,true,true,true,"NORMAL");
                     jet.DrawInstruments(0,69,0,0,0,90,80,1600,90,false,.18f,118000);
                 }else if(!gearOnly)FleetCockpit(jet,type);
+                if(family737){
+                    prefix=type+"-";
+                    Shot("nose",new Vector3(-8,.19f,22.8f),new Vector3(0,.07f,18.26f),32);
+                    Shot("profile",new Vector3(-18,-.06f,18.6f),new Vector3(0,-.06f,18.6f),15);
+                    Shot("windscreen",new Vector3(-2,1.4f,22.8f),new Vector3(0,.71f,18.92f),32);
+                }
                 if(!gearOnly&&!runway&&jet.stair!=null&&!jet.concorde){
                     ground.transform.position=Vector3.up*(jet.stair.Ground-.012f);
                     CheckBoarding(jet);

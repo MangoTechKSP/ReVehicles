@@ -5,11 +5,11 @@ using System;
 internal static class ConcordeAcoustics
 {
     internal const int Rate=24000;
-    internal enum Layer { Compressor,Jet,Reheat,Cabin,Hydraulic,GearLock,Latch,Switch,Impact,Cushion,Vacuum }
+    internal enum Layer { Compressor,Jet,Reheat,Cabin,Hydraulic,GearLock,Latch,Switch,Impact,Cushion,Vacuum,Call }
     internal static float[] Build(Layer layer)
     {
         bool transient=layer>=Layer.GearLock;
-        int count=layer==Layer.Vacuum?Rate*49/20:layer==Layer.Cushion?Rate*3/5:layer==Layer.GearLock?Rate/3:layer==Layer.Latch?Rate/6:layer==Layer.Switch?Rate/16:layer==Layer.Impact?Rate:Rate*3;
+        int count=layer==Layer.Call?Rate:layer==Layer.Vacuum?Rate*49/20:layer==Layer.Cushion?Rate*3/5:layer==Layer.GearLock?Rate/3:layer==Layer.Latch?Rate/6:layer==Layer.Switch?Rate/16:layer==Layer.Impact?Rate:Rate*3;
         var result=new float[count];
         var noise=new float[count];
         uint seed=0x5930621u+3761u*(uint)layer;
@@ -54,6 +54,9 @@ internal static class ConcordeAcoustics
                     break;
                 case Layer.Latch:
                     value=Math.Exp(-41*t)*(.33*sin(185)+.19*sin(493)+.31*(mid-low));
+                    break;
+                case Layer.Call:
+                    value=Math.Min(1,t*90)*Math.Exp(-4.8*t)*(.53*sin(725)+.19*sin(1453)+.08*sin(2221));
                     break;
                 case Layer.Vacuum:
                     // Latch, water rinse, pressure transient and a closing clack.

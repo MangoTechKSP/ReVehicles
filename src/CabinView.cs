@@ -440,7 +440,12 @@ internal sealed class CabinView
         elevation=DeckStation.Pitch(aircraft,seat);
         camera.fieldOfView=DeckStation.Field(aircraft,seat);
         Position();
-        if(entering)Seated?.Invoke(eye-Vector3.up*.66f);
+        if(entering){
+            // The cushion stays at the chair even as the player changes views.
+            var cushion=JetModel.Is737(aircraft)&&seat<=1
+                ?new Vector3(eye.x,.012f,17.397f):eye-Vector3.up*.66f;
+            Seated?.Invoke(cushion);
+        }
         return true;
     }
 
@@ -600,12 +605,18 @@ internal sealed class CabinView
     internal void FocusControls()
     {
         if(!Active||Seat<0||Seat>1||!Airframe.Find(owner,out var jet))return;
-        int next=(focusStep+1)%(dreamliner?8:a380||b777?5:jet.maxPanel||wideAirbus?4:3);
+        int next=(focusStep+1)%(dreamliner?8:JetModel.Is737(aircraft)?(jet.maxPanel?5:4):a380||b777?5:wideAirbus?4:3);
         if(next==0){
             eye=DeckStation.Eye(aircraft,Seat);
             heading=DeckStation.Heading(aircraft,Seat);
             elevation=DeckStation.Pitch(aircraft,Seat);
             camera.fieldOfView=DeckStation.Field(aircraft,Seat);
+        }else if(JetModel.Is737(aircraft)&&next==(jet.maxPanel?4:3)){
+            // Centre the view under the roof so neither chair nor the
+            // glare shield hides the switch rows. Forward is screen down.
+            eye=jet.DeckOffset+new Vector3(0,.498f,jet.RoofStation737);
+            heading=0;elevation=-90;
+            camera.fieldOfView=75;
         }else if(next==7&&dreamliner){
             eye=Jet.LightCentre789+jet.DeckOffset+new Vector3(0,-.726f,-.157f);
             heading=0;elevation=-78;
@@ -820,6 +831,18 @@ internal sealed class CabinView
         Rect rect = ViewRect;
         GUI.DrawTexture(rect,target,ScaleMode.StretchToFill,false);
         var jet = RVJet.ActiveAircraft;
+        if(JetModel.Is737(aircraft)&&focusStep==(JetModel.IsMax(aircraft)?4:3)&&
+            Airframe.Find(owner,out var deck737)&&deck737.roof737!=null&&rect.width>=950){
+            var panel=deck737.roof737;
+            bool zh=RVText.Chinese;
+            GUI.Box(new Rect(rect.x+8,rect.y+12,184,130),
+                (zh?"辅助动力  ":"APU  ")+panel.ApuSpeed.ToString("P0")+"   "+panel.BusVolts.ToString("0")+" V\n"+
+                (zh?"交流汇流条  ":"AC BUS  ")+(panel.Left?"L ":"– ")+(panel.Right?"R":"–")+"   "+panel.Load.ToString("0.0")+" kW\n"+
+                (zh?"液压  ":"HYD  ")+panel.PressureA.ToString("0")+" / "+panel.PressureB.ToString("0")+" psi\n"+
+                (zh?"引气  ":"AIR  ")+panel.Air.ToString("0")+" psi    "+panel.Temperature.ToString("0.0")+" °C\n"+
+                (zh?"座舱  ":"CAB  ")+panel.Level.ToString("0")+" ft\n"+
+                (zh?"燃油  ":"FUEL  ")+panel.Fuel.ToString("0")+" psi");
+        }
         bool enabled = GUI.enabled;
         GUI.enabled = enabled && CanPoint && jet && !jet.GuideCapturesInput && !jet.PanelContains(Event.current.mousePosition);
         GUILayout.BeginArea(new Rect(rect.x, rect.yMax-BarHeight, rect.width, BarHeight), GUI.skin.box);
@@ -831,7 +854,7 @@ internal sealed class CabinView
         if (GUILayout.Button(passage.Waiting?RVText.T("Step clear"):passage.Requested?RVText.T("Shut door"):RVText.T("Open door"))) passage.Toggle();
         if(Seat>=0&&Seat<2&&rect.width>=800&&GUILayout.Button(RVText.T(
             focusStep==0?"Throttles":focusStep==1?(airbus?"Sidestick":"Yoke"):focusStep==2&&(JetModel.IsMax(aircraft)||b777||dreamliner)?"MCP":
-            focusStep==2&&(a380||wideAirbus)?"FCU":focusStep==3&&a380?"Light switches":focusStep==3&&(b777||dreamliner)?"Pedestal":focusStep==4&&dreamliner?"Radios":focusStep==5&&dreamliner?"CDU":focusStep==6&&dreamliner?"Light switches":"Look ahead")))FocusControls();
+            focusStep==2&&(a380||wideAirbus)?"FCU":JetModel.Is737(aircraft)&&focusStep==(JetModel.IsMax(aircraft)?3:2)?"Overhead panel":focusStep==3&&a380?"Light switches":focusStep==3&&(b777||dreamliner)?"Pedestal":focusStep==4&&dreamliner?"Radios":focusStep==5&&dreamliner?"CDU":focusStep==6&&dreamliner?"Light switches":"Look ahead")))FocusControls();
         if(Seat>=0&&Seat<2&&rect.width>=940&&GUILayout.Button(RVText.T("Gear view")))FocusGear();
         if (GUILayout.Button(RVText.T("Zoom +"))) Zoom(-5);
         if (GUILayout.Button(RVText.T("Zoom -"))) Zoom(5);

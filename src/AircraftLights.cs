@@ -250,10 +250,12 @@ internal sealed partial class Jet
         separateStrobes=true;strobesSelected=strobe;logoSelected=logo;
         for(int i=0;i<6;i++){
             bool wanted=!distant&&(i<2?turn&&lightsGround&&gear>.985f:i<4?inspect:logo);
+            if(i<2&&roof737!=null)wanted&=roof737.On(i==0?RoofId.TurnL:RoofId.TurnR);
             var l=extraBeams[i];
             if(!l||l.enabled==wanted)continue;
             l.enabled=wanted;
-            if(i%2==0)Luminous(i==0?TurnLens:i==2?InspectLens:LogoLamp,wanted,1.95f);
+            if(i<2&&roof737!=null)Luminous(TurnLens,wanted||extraBeams[1-i]&&extraBeams[1-i].enabled,1.95f);
+            else if(i%2==0)Luminous(i==0?TurnLens:i==2?InspectLens:LogoLamp,wanted,1.95f);
         }
     }
     internal int SubmitCloudLights(CloudEmitter emit)
@@ -367,7 +369,15 @@ internal sealed partial class Jet
             if(wingFlash!=pulse){wingFlash=pulse;Luminous(WingStrobe,pulse,3.1f);}
         }
         if(a318||a319n)A318TailLights();
+        if(roof737!=null)Wipers737(dt);
         if(!cabin||!cabin.gameObject.activeInHierarchy)return;
+        if(roof737!=null){
+            PoseRoof737(dt);
+            if(dome737){
+                dome737.enabled=roof737[RoofId.Dome]!=0||roof737[RoofId.Panel]!=0;
+                dome737.intensity=.66f*roof737[RoofId.Dome]+.15f*roof737[RoofId.Panel]+.04f*roof737[RoofId.Circuit];
+            }
+        }
         Indicate(0,landingOn,dt);Indicate(1,lampsOn,dt);Indicate(2,taxiOn,dt);
         Indicate(3,indicatedDoor>.001f,dt);Indicate(4,beaconOn,dt);
         Indicate(5,enginesOn,dt);Indicate(6,navigationOn,dt);

@@ -10,14 +10,17 @@ internal sealed partial class Jet
     {
         Rod(Guard,p,p-Vector3.up*.006f,.012f,10);
         Rod(Chrome,p-Vector3.up*.006f,p-Vector3.up*.009f,.009f,10);
-        Rod(Trim,p-Vector3.up*.008f,p+V(0,-.026f,.01f),.0036f,7);
-        Rod(Knob,p+V(0,-.02f,.007f),p+V(0,-.033f,.014f),.005f,9);
+        if(nextRoof>=0)RegisterRoof(p,false);
+        else{
+            Rod(Trim,p-Vector3.up*.008f,p+V(0,-.026f,.01f),.0036f,7);
+            Rod(Knob,p+V(0,-.02f,.007f),p+V(0,-.033f,.014f),.005f,9);
+        }
         if(guarded){
             for(int a=-1;a<=1;a+=2)Box(Guard,p+V(a*.013f,-.018f,0),V(.003f,.036f,.038f));
             Box(0x8f392b,p+V(0,-.036f,-.011f),V(.03f,.005f,.02f));
         }
     }
-    void CeilingDial(Vector3 p,bool instrument)
+    void CeilingDial(Vector3 p,bool instrument,RoofId meter=RoofId.Count)
     {
         float r=instrument?.03f:.019f;
         Rod(Trim,p,p-V(0,.006f,0),r*1.12f,24);
@@ -26,6 +29,10 @@ internal sealed partial class Jet
             float a=i*.57f;
             Box(Letter,p+V(r*.81f*Mathf.Sin(a),-.012f,-r*.81f*Mathf.Cos(a)),
                 V(.0013f,.0011f,.004f),Quaternion.Euler(0,-a*Mathf.Rad2Deg,0));
+        }
+        if(nextRoof>=0){
+            RegisterRoof(p,true,meter);
+            return;
         }
         if(instrument){
             Rod(0xffb669,p-V(0,.013f,0),p+V(.016f,-.013f,-.013f),.0015f,6);
@@ -47,7 +54,7 @@ internal sealed partial class Jet
             Box(0xabb6c1,p+V(a*(width*.5f-.004f),-.0004f,0),V(.001f,.001f,depth-.025f));
         }
         if(style==4){
-            CeilingDial(p+V(0,0,.009f),true);
+            CeilingDial(p+V(0,0,.009f),true,RoofId.Oxygen);
             return;
         }
         int cols=style==2?3:2;
@@ -66,33 +73,16 @@ internal sealed partial class Jet
     }
     void Overhead()
     {
-        Box(Guard,V(0,1.216f,17.298f),V(.796f,.104f,1.24f));
-        for(int s=-1;s<=1;s+=2){
-            Box(Slate,V(s*.403f,1.201f,17.298f),V(.017f,.131f,1.25f));
-            Rod(Guard,V(.43f*s,1.179f,17.538f),V(.43f*s,1.179f,17.825f),.012f);
-            Rod(Trim,V(.43f*s,1.179f,17.538f),V(.405f*s,1.213f,17.538f),.009f);
-            Rod(Trim,V(.43f*s,1.179f,17.825f),V(.405f*s,1.213f,17.825f),.009f);
-        }
-        if(ng||vintage)NGOverhead();
-        else{
-            string[,] names={
-                {"FLT CONTROL","NAV TRANSFER","FUEL PUMPS","CROSSFEED","FUEL"},
-                {"AC DC","BATTERY","STANDBY PWR","BUS TRANS","GEN 1  APU  2"},
-                {"EQUIP COOL","EMER EXIT","CALL","WINDOW HEAT","WIPERS"},
-                {"PROBE HEAT","ANTI ICE","HYD PUMPS","DOORS","AIR TEMP"},
-                {"CABIN ALT","CABIN RATE","AIR COND","PACKS","BLEED AIR"}};
-            int[,] kinds={{3,0,2,1,2},{1,3,3,0,2},{0,3,0,2,1},{0,0,0,0,4},{4,4,1,1,2}};
-            for(int i=0;i<5;i++)for(int j=0;j<5;j++)
-                CeilingPanel((i-2)*.157f,16.963f+j*.144f,.153f,.140f,names[i,j],kinds[i,j]);
-            CeilingPanel(-.295f,16.786f,.192f,.198f,"IRS MODE",1);
-            CeilingPanel(-.098f,16.786f,.194f,.198f,"OXYGEN",4);
-            CeilingPanel(.098f,16.786f,.194f,.198f,"RECORDER",3);
-            CeilingPanel(.295f,16.786f,.192f,.198f,"SERVICE",2);
-            CeilingPanel(-.296f,17.676f,.192f,.126f,"RUNWAY TURNOFF",0);
-            CeilingPanel(-.099f,17.676f,.192f,.126f,"APU",3);
-            CeilingPanel(.099f,17.676f,.192f,.126f,"ENGINE START",1);
-            CeilingPanel(.296f,17.676f,.192f,.126f,"POSITION",0);
-        }
+        Header737();
+        var parent=current;
+        var panel=Begin("737 P5 panels",parent,Vector3.zero);
+        FitRoof(panel);
+        Box(Guard,V(0,1.216f,17.298f),V(.805f,.104f,1.24f));
+        roof737=new Overhead737(original);
+        nextRoof=0;
+        NGOverhead();
+        CanopyRails();
+        nextRoof=-1;
         // Clickable utility row. Each moving switch is tied to its own state.
         Box(Plate,RoofPoint(0,17.827f,-.009f),V(.784f,.018f,.15f));
         string[] caps={"LAND","CABIN","TAXI","DOOR","BEACON","ENGINE","NAV"};
@@ -104,13 +94,18 @@ internal sealed partial class Jet
             Legend("ON",p+V(0,-.001f,.045f),.006f,Letter,-90);
             Rod(Guard,p,p-V(0,.005f,0),.019f,16);
             Rod(Al,p-V(0,.005f,0),p-V(0,.009f,0),.014f,12);
-            Hot(commands[i],new[]{"Landing lights","Cabin lighting","Taxi light","Boarding doors","Anti-collision beacon","Engine start / cutoff","Position lights"}[i],p-V(0,.02f,0),V(.099f,.076f,.123f));
+            Hot(commands[i],new[]{"Landing lights","Cabin lighting","Taxi light","Boarding doors","Anti-collision beacon","Engine start / cutoff","Position lights"}[i],RoofMap(p-V(0,.02f,0)),V(.099f,.076f,.08f));
         }
+        Begin("737 pedestal",parent,Vector3.zero);
     }
     void OverheadMotion(Transform parent)
     {
+        if(roof737!=null){
+            BuildRoofMotion(parent);
+        }
         for(int i=0;i<7;i++){
             var p=RoofPoint((i-3)*.108f,neo?17.703f:17.823f,.01f);
+            if(roof737!=null)p=RoofMap(p);
             rockers[i]=Begin("Utility "+i,parent,p);
             Rod(Chrome,p,p-V(0,.028f,0),.005f,10);
             Rod(Knob,p-V(0,.019f,0),p-V(0,.042f,0),.008f,12);

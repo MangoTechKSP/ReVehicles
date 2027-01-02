@@ -243,6 +243,7 @@ internal static class RVText
         {"Dim all windows","全舱调暗"},
         {"Clear all windows","全舱调亮"},
         {"Dispense soap","挤洗手液"},
+        {"Overhead panel","顶板"},
         {"Take hand towel","取纸巾"},
         {"Towel taken. Use WASTE below the basin.","已取纸巾，可投入洗手盆下方的废纸口。"},
         {"Discard towel","丢弃纸巾"},

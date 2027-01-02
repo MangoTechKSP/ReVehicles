@@ -94,10 +94,11 @@ internal sealed partial class Jet
 internal static class DeckStation
 {
     internal static float Heading(Airliner type,int seat)=>seat<0?180:
-        type==Airliner.Concorde?(seat==2?90:0):JetModel.Is787(type)?0:seat==0?5:-5;
+        type==Airliner.Concorde?(seat==2?90:0):JetModel.Is787(type)?0:JetModel.Is737(type)?(seat==0?7:-7):seat==0?5:-5;
     internal static float Pitch(Airliner type,int seat)=>seat<0?0:
-        type==Airliner.Concorde?(seat==2?9:7):JetModel.Is787(type)?12:JetModel.Is737(type)?19:13;
-    internal static float Field(Airliner type,int seat)=>seat<0?66:JetModel.Is787(type)?76:79;
+        type==Airliner.Concorde?(seat==2?9:7):JetModel.Is787(type)?12:JetModel.Is737(type)?22:13;
+    internal static float Field(Airliner type,int seat)=>seat<0?66:JetModel.Is787(type)?76:
+        JetModel.Is737(type)?(Screen.width<Screen.height*1.5f?92:87):79;
 
     internal static Vector3 Eye(Airliner aircraft,int seat)
     {
@@ -129,7 +130,7 @@ internal static class DeckStation
             eye=seat<0?new Vector3(0,.93f,Boeing757.Z(5.05f)+shift):
                 new Vector3(seat==0?-.535f:.535f,.914f,Boeing757Seats.PilotZ+shift);
         }
-        else eye = seat < 0 ? new Vector3(0, 1, 13) : airbus ? new Vector3(seat==0?-.53f:.53f,.45f,18.65f) : new Vector3(seat == 0 ? -.52f : .52f, .79f, 17.52f);
+        else eye = seat < 0 ? new Vector3(0, 1, 13) : airbus ? new Vector3(seat==0?-.53f:.53f,.45f,18.65f) : new Vector3(seat == 0 ? -.52f : .52f, .817f, 17.339f);
         return eye;
     }
 }

@@ -144,7 +144,7 @@ internal sealed partial class Jet
             return;
         }
         Begin("Pressure vessel",root,Vector3.zero);
-        if(neo)AirbusBody();else Shell();
+        if(neo)AirbusBody();else{Shell();BuildWipers737();Begin("737 wings and gear",root,Vector3.zero);}
         foreach(int s in new[]{-1,1}) {
             if(neo){AirbusWing(s);if(a318||a319n)A318Tail(s);else AirbusTail(s);}
             else if(vintage){ClWing(s);if(original)OriginalTail(s);else ClTail(s);}
@@ -205,6 +205,11 @@ internal sealed partial class Jet
                 lamp.range=2.28f;
                 lamp.intensity=.44f;
                 lamp.color=new Color(1,.799f,.538f);
+            }
+            if(roof737!=null&&i==lightCount-1){
+                dome737=lamp;
+                lamp.transform.localPosition=V(0,.95f,17.5f);
+                lamp.range=2.2f;
             }
             lamp.renderMode=LightRenderMode.ForceVertex;
         }
@@ -411,6 +416,7 @@ internal sealed partial class Jet
         current.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
         current.gameObject.AddComponent<MeshRenderer>().sharedMaterials=materials.ToArray();
         if(writingSheet!=null)writingSheet.Attach(mesh,vertices);
+        else if(roofBatch&&current==roofBatch)mesh.MarkDynamic();
         else if(Application.isPlaying)mesh.UploadMeshData(true);
         vertices.Clear();faces.Clear();
     }

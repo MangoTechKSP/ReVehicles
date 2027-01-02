@@ -9,9 +9,10 @@ internal sealed partial class Jet
         {-21.06f,.14f,.14f,1.19f},{-20,.40f,.45f,1.09f},{-18,.94f,1.01f,.74f},
         {-16,1.48f,1.52f,.35f},{-14,1.81f,1.85f,.07f},{-12,1.88f,1.94f,0},
         {15,1.88f,1.94f,0},{16.6f,1.83f,1.90f,0},{17.5f,1.73f,1.81f,-.03f},
-        {18.2f,1.60f,1.6f,-.15f},{18.95f,1.43f,1.26f,-.35f},
-        {19.52f,1.17f,1.004f,-.434f},{19.78f,1.066f,.895f,-.45f},{20.3f,.795f,.657f,-.49f},
-        {20.55f,.638f,.536f,-.508f},{20.79f,.471f,.399f,-.52f},{20.92f,.343f,.29f,-.52f},{21,.231f,.197f,-.52f},{21.045f,.116f,.098f,-.52f},{21.06f,.002f,.002f,-.52f}};
+        {18.2f,1.605f,1.618f,-.14f},{18.95f,1.416f,1.283f,-.347f},
+        {19.52f,1.189f,1.036f,-.447f},{19.78f,1.086f,.94f,-.461f},{20.3f,.847f,.753f,-.494f},
+        {20.55f,.704f,.628f,-.512f},{20.79f,.531f,.472f,-.529f},{20.92f,.392f,.35f,-.54f},
+        {21,.267f,.238f,-.546f},{21.045f,.135f,.12f,-.549f},{21.06f,0,0,-.55f}};
     float LoftAt(int j,int col,float t)
     {
         int l=j-1,p=Mathf.Max(0,l-1),n=Mathf.Min(j+1,loft.GetLength(0)-1);
@@ -28,10 +29,13 @@ internal sealed partial class Jet
         float t=Mathf.InverseLerp(loft[j-1,0],loft[j,0],z);
         float x=LoftAt(j,1,t), h=LoftAt(j,2,t);
         if(z>20.55f){
-            float k=Mathf.Sqrt(Mathf.Max(0,(21.06f-z)/.51f));
-            x=.638f*k;h=.536f*k;
+            // Fit the square-root cap to the last full section and its
+            // longitudinal gradient, avoiding a cone point at the radar tip.
+            float u=Mathf.Clamp01((21.06f-z)/.51f);
+            float k=Mathf.Sqrt(u*(1.16f-.16f*u));
+            x=.704f*k;h=.628f*k;
         }
-        float y=Mathf.Lerp(loft[j-1,3],loft[j,3],t)+(h+dr)*Mathf.Sin(a);
+        float y=(z>=17.5f?LoftAt(j,3,t):Mathf.Lerp(loft[j-1,3],loft[j,3],t))+(h+dr)*Mathf.Sin(a);
         if(er&&z< -6.8f)y+=ErRise(z,a);
         if(cl400)y+=FourRise(z,a);
         return V(side*(x+dr)*Mathf.Cos(a),y,z);
@@ -50,6 +54,7 @@ internal sealed partial class Jet
             // The tail cone wall tapers to the thickness of the APU ring.
             // Keeping the full cabin liner here blocks the exhaust opening.
             float liner=original||six||cl400||cl500?Mathf.Lerp(.008f,.055f,Mathf.InverseLerp(-21.06f,-20.61f,z-AftShift)):.055f;
+            if(!neo&&z>20.55f)liner*=Mathf.Clamp01((21.06f-z)*18);
             return Skin(s,z,Mathf.Lerp(a,b,v),-liner);
         },s<0);
     }

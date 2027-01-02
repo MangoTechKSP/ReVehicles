@@ -101,7 +101,12 @@ internal sealed partial class Jet
         CeilingPanel(.295f,16.786f,.192f,.198f,"SERVICE",2);
         void PlateAt(float x,float z,float w,float h,string title){
             var p=RoofPoint(x,z);
-            Box(Slate,p+V(0,.009f,0),V(w,.018f,h));
+            Box(Guard,p+V(0,.011f,0),V(w,.018f,h));
+            Box(0x4b545d,p+V(0,.003f,0),V(w-.003f,.006f,h-.004f));
+            for(int i=-1;i<=1;i+=2){
+                Box(0x87939d,p+V(i*(w*.5f-.004f),-.0006f,0),V(.0012f,.001f,h-.032f));
+                Fastener(p+V(i*(w*.5f-.009f),-.0006f,-(h*.5f-.009f)*i),.0032f,-90);
+            }
             Legend(title,p+V(0,-.0012f,-h*.5f+.013f),.007f,Letter,-90);
             for(int i=-1;i<=1;i+=2)
                 Fastener(p+V(i*(w*.5f-.009f),-.0006f,(h*.5f-.009f)*i),.0032f,-90);
@@ -127,7 +132,7 @@ internal sealed partial class Jet
         Lights(left,17.091f,.045f,3);
         CeilingPanel(left,17.206f,.166f,.155f,"NAVIGATION",0);
         PlateAt(left,17.446f,.166f,.315f,"FUEL");
-        CeilingDial(RoofPoint(left,17.353f),true);
+        CeilingDial(RoofPoint(left,17.353f),true,RoofId.Fuel);
         CeilingDial(RoofPoint(left,17.428f),false);
         Legend("CROSSFEED",RoofPoint(left,17.391f,.001f),.006f,Letter,-90);
         Lights(left,17.472f,.036f,4);
@@ -166,6 +171,7 @@ internal sealed partial class Jet
             Switches(service,z,.04f,i==1?1:2,i==1);
             if(i==0||i==3)Lights(service,z+.039f,.035f,2);
         }
+        Legend("DOME",RoofPoint(service,17.532f,.001f),.006f,Letter,-90);
         CeilingDial(RoofPoint(service,17.565f),false);
 
         PlateAt(heat,16.979f,.157f,.174f,"WINDOW HEAT");
@@ -180,22 +186,22 @@ internal sealed partial class Jet
         Legend("ENG 1 ELEC  ELEC ENG 2",RoofPoint(heat,17.329f,.001f),.006f,Letter,-90);
         PlateAt(heat,17.483f,.157f,.241f,"DOORS");
         for(int i=0;i<4;i++)Lights(heat,17.406f+i*.031f,.039f,3);
-        CeilingDial(RoofPoint(heat,17.548f),true);
+        CeilingDial(RoofPoint(heat,17.548f),true,RoofId.Diff);
 
         PlateAt(air,17.015f,.212f,.246f,"AIR TEMP");
-        CeilingDial(RoofPoint(air-.048f,16.972f),true);
+        CeilingDial(RoofPoint(air-.048f,16.972f),true,RoofId.Temp);
         CeilingDial(RoofPoint(air+.048f,16.972f),false);
         Legend("CONT CAB    FWD    AFT",RoofPoint(air,17.031f,.0012f),.0068f,Letter,-90);
         for(int i=-1;i<=1;i++)CeilingDial(RoofPoint(air+.061f*i,17.077f),false);
         PlateAt(air,17.275f,.212f,.266f,"PACKS   DUCT PRESS");
-        CeilingDial(RoofPoint(air,17.209f),true);
+        CeilingDial(RoofPoint(air,17.209f),true,RoofId.Duct);
         Switches(air,17.27f,.062f,3);
         Lights(air,17.315f,.057f,3);
         Switches(air,17.352f,.062f,3);
         Legend("ENG 1  APU  ENG 2",RoofPoint(air,17.394f,.0012f),.0068f,Letter,-90);
         PlateAt(air,17.508f,.212f,.191f,"CABIN PRESS");
-        CeilingDial(RoofPoint(air-.054f,17.48f),true);
-        CeilingDial(RoofPoint(air-.054f,17.558f),true);
+        CeilingDial(RoofPoint(air-.054f,17.48f),true,RoofId.Feet);
+        CeilingDial(RoofPoint(air-.054f,17.558f),true,RoofId.Rate);
         CeilingDial(RoofPoint(air+.051f,17.538f),false);
         if(vintage)ClPressureRollers(air+.046f);
         else Box(Guard,RoofPoint(air+.046f,17.469f,.004f),V(.076f,.009f,.026f));
@@ -205,5 +211,11 @@ internal sealed partial class Jet
         CeilingPanel(-.099f,17.676f,.192f,.126f,"APU",3);
         CeilingPanel(.099f,17.676f,.192f,.126f,"ENGINE START",1);
         CeilingPanel(.296f,17.676f,.192f,.126f,"POSITION",0);
+        string[] ids={"L","R","MASTER","START","1","2","NAV","STROBE"};
+        for(int i=0;i<8;i++){
+            float x=(i/2-1.5f)*.197f+(i%2==0?-.042f:.042f);
+            Legend(ids[i],RoofPoint(x,17.73f,.001f),.006f,Letter,-90);
+        }
+        Legend("ARM",RoofPoint(left+.05f,17.01f,.002f),.0058f,0xffbd76,-90);
     }
 }

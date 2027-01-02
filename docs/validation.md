@@ -1,5 +1,12 @@
 # Flight readiness
 
+## 0.1.2-alpha.27 - 737 flight deck and nose
+
+- Unity 2019.4.18f1 batch rendering on the Microsoft Basic Render Driver. Tested MAX 8, MAX 9 and 737-200 through -900ER across ten models. Each pilot station reached all 77 added roof targets in the dedicated view. The host exercised switch travel, return to rest, independent wipers, APU, left electric pump and air supply. Both MAX variants exposed 151 of 151 registered targets to the existing ray test.
+- Independent departure harness, 10 keyboard departures and 20 arrivals. MAX 9 showed 0.000 m initial rise and 1,632 m takeoff roll under the host settings.
+- .NET release build passed without warnings. Input, model, guidance and link tests passed, along with 32 editor candidates and 68 packaged files. ZIP SHA-256 `12b3ec88dad28a2345f8680201ecbb6579ff14c3ee585beb967d869b95e53f23`.
+- Limitations include live IVA input routing, external camera mods, stock staging callbacks and ship volume in KSP. No KSP runtime was started. Cockpit-only selections and outstanding work are listed in [737 controls](737-controls.md).
+
 ## 0.1.2-alpha.26 - 777 boarding
 
 **Offline preview.** Unity 2019.4 checked the real walkthrough and door meshes with simulated keys, pointer input and KSP crew services. The active game's EVA permissions, reboarding, suits, camera tools and audio still need testing in KSP 1.12.5.

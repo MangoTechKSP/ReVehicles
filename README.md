@@ -4,7 +4,7 @@
 
 **[Download an install ZIP from Releases](https://github.com/MangoTechKSP/ReVehicles/releases)**. Choose the attached `ReVehicles-*.zip`. Extract it beside `KSP_x64.exe` to merge `GameData`. If you are already in `GameData`, copy only the `ReVehicles` folder. GitHub's automatic source archives do not contain the built plugin.
 
-**[0.1.2 Alpha 26](https://github.com/MangoTechKSP/ReVehicles/releases/tag/v0.1.2-alpha.26)** adds [covered stairs and an interactive forward lavatory to the 777-200ER and 777-300ER](docs/boarding.md#777-forward-vestibule). See also [Boeing gear details](docs/landing-gear.md).
+**[0.1.2 Alpha 27](https://github.com/MangoTechKSP/ReVehicles/releases/tag/v0.1.2-alpha.27)** widens the 737 view and adds a [working overhead panel](docs/737-controls.md), independent wipers and new nose geometry across the 737 fleet.
 
 **Concorde still parked?** Select **One-click cold start** on the first tutorial page for idle with brakes set. Alternatively, use **Space** on the engine stage to retain your brake and power settings. If the stage was already used, clear the fault before using the cold start. Tap and release **X** to idle. After about five seconds check four N1 readings near 21.5%. Wait for any trim countdown to finish. Click **5° nose + arm four reheats**, wait for 5°, then select **Release brakes + 15% power**. Use **X** for idle and hold **B** to brake.
 

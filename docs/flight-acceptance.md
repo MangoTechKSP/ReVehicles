@@ -2,6 +2,12 @@
 
 **Pending. No in-game sign-off.** Use a clean sandbox with a licensed KSP 1.12.5 installation on a host where game execution is permitted. Use this engineering preview only in a separate test save. Record the exact commit and ZIP checksum with each test result.
 
+## Alpha 27 737 overhead
+
+1. Check the pilot and observer perspectives with a narrow and a wide display. Cycle the 737 controls through the overhead panel and back. Verify that the cabin door does not obscure the last bank of switches.
+2. Check the APU and meter sequence in [737 controls](737-controls.md). Cycle both wipers individually and compare turnoff beams. Verify that GRD never cuts off a running engine.
+3. Compare the MAX and older 737 variants from the side. Check the radome, screen seals and center post at several daylight angles.
+
 ## Alpha 26 777 cabin and stairs
 
 1. Load each 777 variant. Stop on level ground and keep at least 14 m clear to port. Set idle, shut down and wait for N1 to stop. Brake and use Walk to door 1L. Open the door and hold W to reach the apron. Back up with S. Try a blocked EVA, a permitted EVA and reboarding.
