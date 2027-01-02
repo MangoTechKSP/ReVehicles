@@ -2,6 +2,12 @@
 
 **Pending. No in-game sign-off.** Use a clean sandbox with a licensed KSP 1.12.5 installation on a host where game execution is permitted. Use this engineering preview only in a separate test save. Record the exact commit and ZIP checksum with each test result.
 
+## Alpha 26 777 cabin and stairs
+
+1. Load each 777 variant. Stop on level ground and keep at least 14 m clear to port. Set idle, shut down and wait for N1 to stop. Brake and use Walk to door 1L. Open the door and hold W to reach the apron. Back up with S. Try a blocked EVA, a permitted EVA and reboarding.
+2. Inspect the window ledges and first-row clearance from the cabin. Open the port forward lavatory, walk through the doorway, close the leaves and use the fixtures. Check both sides of the threshold.
+3. Check 1L interlocks, slide deployment, closure and a clean departure.
+
 ## Alpha 25 gear and carriers
 
 1. Inspect unloaded, loaded and retracting struts on the 757s, 767s, 777s and 787s. Watch the torque links from behind and compare the lower pin to the truck beam throughout the cycle. Check the 787-10 separately.

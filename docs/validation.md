@@ -1,5 +1,13 @@
 # Flight readiness
 
+## 0.1.2-alpha.26 - 777 boarding
+
+**Offline preview.** Unity 2019.4 checked the real walkthrough and door meshes with simulated keys, pointer input and KSP crew services. The active game's EVA permissions, reboarding, suits, camera tools and audio still need testing in KSP 1.12.5.
+
+- Both 777s passed 101 opening positions, a blocked walk without stairs, a round trip of 392 frames per direction, a landing height check, 24 crew transfer guards and simulated refusal, retry, hand-off and restoration.
+- The initial 777-200ER layout placed the central cart counter in the route. The counter now holds two carts. Shorten the first-row footrest housings and move the four screens closer to the seats to clear the route. An interior view exposed window trim extending across the door opening. The trim stops at each jamb. The portal test now includes the active interior view.
+- Tested room entry, privacy, pinch prevention, faucet, soap, lid, timed flush, towels, mirror and disposal on both variants. Ran the .NET release build, input, model, guidance, provider, editor and package checks.
+
 ## 0.1.2-alpha.25 - Gear and door linkages
 
 **Offline preview.** Unity ran the rendered aircraft and a separate PhysX runway harness with synthetic inputs. Live KSP 1.12.5, installed add-ons, player controls and frame cost on a graphics card remain unverified.

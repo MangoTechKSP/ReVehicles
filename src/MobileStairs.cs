@@ -6,7 +6,7 @@ internal sealed partial class Jet
     internal void SetMobileStairsC(bool parked,bool slide)
     {
         if(stair==null)return;
-        float travel=concorde?exitTravelC[0]:dreamliner?doors789[0].Travel:entryTravel[0];
+        float travel=concorde?exitTravelC[0]:dreamliner?doors789[0].Travel:b777?entryTravel77w[0]:entryTravel[0];
         stair.Deploy(parked,travel,slide);
         ShowStairs();
     }
@@ -43,7 +43,7 @@ internal sealed partial class Jet
         for(int side=-1;side<=1;side+=2){
             Vector3 At(float offset,float h)=>V(-offset,h,z+side*.534f);
             // The forward rail begins outboard of the open door leaf.
-            float start=side>0?(concorde?2.24f:dreamliner?edge+.81f:2.41f):edge+.192f;
+            float start=side>0?(concorde?2.24f:dreamliner||b777?edge+.81f:2.41f):edge+.192f;
             Rod(frame,At(top,y-.128f),At(foot-.19f,ground+.062f),.072f,12);
             for(int k=0;k<3;k++){
                 float h=k==0?.24f:k==1?.574f:1.002f;
@@ -83,7 +83,7 @@ internal sealed partial class Jet
             var p=V(-centre,ground+.316f,z);
             Box(frame,p,V(.13f,.095f,1.07f));
         }
-        if(dreamliner)BuildStairCanopy();
+        if(dreamliner||b777)BuildStairCanopy();
         else Flush();
     }
 

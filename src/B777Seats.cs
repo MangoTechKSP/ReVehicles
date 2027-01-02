@@ -157,7 +157,7 @@ internal sealed partial class Jet
         float angle=JetModel.SeatYaw(type,i),width=first?.665f:suite?.489f:i<JetModel.FirstEconomy(type)?.279f:.233f;
         Quaternion yaw=Quaternion.Euler(0,angle,0);
         float floor=a333?Airbus333.Floor(z):dreamliner?Floor787(z):Floor777(z,short777);
-        Vector3 center=V(x,floor+(first?1.112f:suite?.983f:.881f),z)+yaw*V(0,0,first?1.046f:suite?.804f:.415f);
+        Vector3 center=V(x,floor+(first?1.112f:suite?.983f:.881f),z)+yaw*V(0,0,first?1.046f:short777&&i<6?.655f:suite?.804f:.415f);
         for(int j=i-1;!suite&&j>=business;j--){
             SeatPosition777(j,out float from,out float prior);
             if(prior-z>1.24f)break;

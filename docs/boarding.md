@@ -1,6 +1,6 @@
 # Passenger stairs at 1L
 
-Use the left front passenger door on the **737 MAX 9**, **Concorde** or **787-8/-9/-10**. Allow roughly 9 m, 12 m or 13 m of clear, level apron to the left of the aircraft centreline respectively. Keep this area clear of jet bridges and vehicles. Other aircraft and exits retain their own door and slide controls.
+Use the left front passenger door on the **737 MAX 9**, **Concorde**, **787-8/-9/-10** or **777-200ER/-300ER**. Allow roughly 9 m, 12 m, 13 m or 14 m of clear, level apron to the left of the aircraft centreline respectively. Keep this area clear of jet bridges and vehicles. Other aircraft and exits retain their own door and slide controls.
 
 1. Stop on all wheels, shut down and tap **X** for idle. Wait for the spools to stop. Stow the evacuation slides.
 2. Select **Flight → Walk to door 1L**. This places the walkthrough camera facing the door. You can also reach it by walking from the cabin.
@@ -46,3 +46,15 @@ The tap and soap pump work separately. Take a towel and drop it in the waste ope
 | ![Sink](../Pics/787-9-basin.png) | ![Vanity](../Pics/787-9-mirror.png) | ![Lid](../Pics/787-9-lid.png) |
 
 The dark counter, white bowl, lit mirror and amenities take cues from the [United 787-9 lavatory photographed by Zach Honig](https://thepointsguy.com/airline/reviews/united-polaris-787-9). The fittings and room dimensions were adapted to the mod. See also [electronic passenger windows](787-windows.md).
+
+## 777 forward vestibule
+
+Allow 14 m to port of the centreline. The 777s use the same controls as the 787 with 27 steps. From the doorway, move toward the nose and click the lavatory handle on the left. Use the controls described above. The blue panel, white basin and darker vanity take cues from [this United 777-300ER cabin report](https://thepointsguy.com/airline/reviews/ua-77w-polaris-hkg-sfo-review). This is a fitted layout for the mod.
+
+| View | 777-200ER | 777-300ER |
+| --- | --- | --- |
+| Apron | ![200ER steps](../Pics/777-200ER-steps.png) | ![300ER steps](../Pics/777-300ER-steps.png) |
+| Doorway | ![200ER exit](../Pics/777-200ER-exit.png) | ![300ER exit](../Pics/777-300ER-exit.png) |
+| Top landing | ![200ER landing](../Pics/777-200ER-landing.png) | ![300ER landing](../Pics/777-300ER-landing.png) |
+| Folding door | ![200ER washroom](../Pics/777-200ER-washroom.png) | ![300ER washroom](../Pics/777-300ER-washroom.png) |
+| Basin | ![200ER basin](../Pics/777-200ER-basin.png) | ![300ER basin](../Pics/777-300ER-basin.png) |

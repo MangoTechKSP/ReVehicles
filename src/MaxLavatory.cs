@@ -5,9 +5,10 @@ internal sealed partial class Jet
     // The folding pair and its fixtures use the same room-local frame.
     // Fixing the origin to each airframe keeps the handle, sight lines,
     // folding clearance and mirror together in a different vestibule.
-    internal bool HasForwardLav=>type==Airliner.Max9||dreamliner;
-    internal Vector3 LavCentre9=>dreamliner?V(-.92f,Boeing789.Floor+.48f,Boeing789.Z(5.555f)):V(0,0,15.865f);
-    string LavName=>dreamliner?"787":"MAX 9";
+    internal bool HasForwardLav=>type==Airliner.Max9||dreamliner||b777;
+    internal Vector3 LavCentre9=>b777?V(-.92f,Boeing777.Floor+.48f,Z777(5.79f)):
+        dreamliner?V(-.92f,Boeing789.Floor+.48f,Boeing789.Z(5.555f)):V(0,0,15.865f);
+    string LavName=>b777?"777":dreamliner?"787":"MAX 9";
     const float LavHinge9=-.379f,LavWidth9=.267f;
     readonly Transform[] lavLeaf9=new Transform[2];
     Transform lavCover9,lavFlow9,lavHandle9,lavFlag9,lavCycle9,lavFlush9;
@@ -105,7 +106,7 @@ internal sealed partial class Jet
 
     void BuildLav9()
     {
-        int shell=dreamliner?0xe3e4e5:0xd9d5c9,trim=dreamliner?0x828f9b:0x929794;
+        int shell=b777?0xe9e6dc:dreamliner?0xe3e4e5:0xd9d5c9,trim=b777?0x989997:dreamliner?0x828f9b:0x929794;
         const int china=0xf0ece0,floor=0x353a41,edge=0x626a70;
         var p=Lav9(0,0);
         void Case(int rgb,float x,float y,float z,float w,float h,float d,float corner=.008f)
@@ -142,7 +143,7 @@ internal sealed partial class Jet
         // the fixed jamb, also accessible with the two leaves nested.
         Case(0x324153,.725f,.887f,-.344f,.388f,.119f,.013f);
         Legend("LAVATORY",Lav9(.725f,.89f,-.352f),.045f,0xf3f6f5);
-        if(dreamliner){
+        if(dreamliner||b777){
             // A curved return above the compact room meets the higher cabin liner.
             Case(shell,.887f,1.518f,0,1.024f,.344f,.667f,.065f);
             Case(trim,.364f,1.389f,0,.037f,.039f,.639f);
@@ -186,7 +187,28 @@ internal sealed partial class Jet
             .022f*Mathf.Sin(Tau*v)),true);
         Rod(trim,Lav9(1.507f,.005f,-.158f),Lav9(1.507f,.005f,.135f),.019f,20);
         // Compact vanity, a concave basin and a touch tap.
-        Case(shell,.783f,-.074f,.232f,.445f,.723f,.156f,.039f);
+        Case(b777?0x46464a:shell,.783f,-.074f,.232f,.445f,.723f,.156f,.039f);
+        if(b777){
+            Case(0x193670,.934f,.574f,.299f,.816f,.437f,.023f);
+            Case(0x48484a,1.166f,-.074f,.265f,.334f,.713f,.091f,.019f);
+            Case(china,1.164f,.319f,.224f,.332f,.056f,.172f,.018f);
+            for(int j=0;j<67;j++){
+                float y=-.411f+j*.01f;
+                int grain=j%7==0?0x323236:j%3==0?0x3b3b40:0x535356;
+                Box(grain,Lav9(.781f,y,.153f),V(.386f,.0025f,.003f));
+                Box(grain,Lav9(1.169f,y,.219f),V(.252f,.0025f,.002f));
+            }
+            for(int s=-1;s<=1;s+=2){
+                Case(china,.805f+s*.243f,.874f,.275f,.031f,.731f,.062f);
+                Case(Diffuser,.805f+s*.243f,.874f,.24f,.021f,.646f,.009f);
+            }
+            Case(trim,1.175f,.842f,.258f,.236f,.704f,.097f,.026f);
+            Case(Diffuser,1.175f,.486f,.25f,.187f,.011f,.06f);
+            Case(0x343439,1.175f,.587f,.209f,.162f,.039f,.008f);
+            Case(china,1.175f,.566f,.2f,.149f,.041f,.02f);
+            Case(0x284d96,1.317f,.781f,0,.021f,.211f,.203f);
+            Legend("NO WASTE",Lav9(1.304f,.782f),.023f,china,0,-90);
+        }
         // The counter and recessed basin share a rounded opening. The
         // drain sits below the rim and the jet lands on its metal strainer.
         var sink=Lav9(.779f,.379f,.194f);
@@ -197,9 +219,9 @@ internal sealed partial class Jet
         }
         Grid(dreamliner?0x343639:trim,64,4,(u,v)=>Round(u,.224f+.012f*Mathf.Sin(Mathf.PI*v*.86f),
             .112f+.008f*Mathf.Sin(Mathf.PI*v*.86f),-.059f+.059f*v,5),true);
-        Grid(dreamliner?0x222527:china,64,2,(u,v)=>Vector3.Lerp(Round(u,.2291f,.1154f,0,5),Round(u,.185f,.091f,.003f),v),true);
+        Grid(dreamliner?0x222527:china,64,2,(u,v)=>Vector3.Lerp(Round(u,.2291f,.1154f,0,5),Round(u,.185f,.091f,.003f,b777?5:2),v),true);
         Grid(dreamliner?0x24272a:0xdadad1,64,12,(u,v)=>Round(u,.026f+.159f*Mathf.Cos(v*1.5708f),
-            .023f+.068f*Mathf.Cos(v*1.5708f),.003f-.082f*Mathf.Sin(v*1.5708f)),true);
+            .023f+.068f*Mathf.Cos(v*1.5708f),.003f-.082f*Mathf.Sin(v*1.5708f),b777?5:2),true);
         var drain=Lav9(.779f,.299f,.194f);
         Rod(Al,drain,drain+V(0,.003f,0),.029f,28);
         for(int k=0;k<9;k++){
@@ -416,6 +438,7 @@ internal sealed partial class Jet
             Check(3,ray,Lav9(1.3f,.308f,-.222f),V(.104f,.124f,.161f));
             Check(4,ray,Lav9(.951f,.481f,.217f),V(.083f,.206f,.104f));
             Check(5,ray,Lav9(.748f,.954f,-.274f),V(.309f,.219f,.069f));
+            if(b777)Check(5,ray,Lav9(1.175f,.576f,.199f),V(.193f,.092f,.051f));
             Check(6,ray,Lav9(.812f,.245f,.126f),V(.231f,.102f,.037f));
         }
         if(choice<0)return false;

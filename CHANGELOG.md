@@ -1,5 +1,11 @@
 # Change log
 
+## 0.1.2-alpha.26 - 777 boarding
+
+- Fit covered 27-step mobile stairs at the left forward passenger door of both 777 variants. Stop the cabin ledge at the door frames. Narrow the central 777-200ER galley by one cart position and move the front footrest shells and screens back to clear the passage.
+- Add a working port forward lavatory. Fit a blue splashback, contrasting cabinet, mirror light strips and towel dispenser. Keep the lid, faucet, soap, towels, waste, flush, occupancy and folding door controls.
+- Extend the Chinese and English walkthrough notes and offline door clearance tests.
+
 ## 0.1.2-alpha.25 - Gear and door linkages
 
 - Fix sideways torque links on the 757, 767, 777 and 787. Use rigid forks and move the pins with the sliding oleo. Allow for the 787-10 truck's stow angle.

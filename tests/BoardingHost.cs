@@ -94,7 +94,7 @@ namespace BoardingTest
             void Assert(bool ok,string why){if(!ok)throw new Exception("1L "+why);}
             var pad=new GameObject("Runway").AddComponent<BoxCollider>();
             pad.gameObject.layer=15;
-            pad.size=new Vector3(40,1,60);
+            pad.size=new Vector3(40,1,80);
             pad.transform.position=Vector3.up*(jet.stair.Ground-.5f);
             walk.Eye=new Vector3(-jet.stair.Foot-.32f,jet.stair.Ground+1.32f,jet.stair.DoorZ);
             var block=new GameObject("Obstacle").AddComponent<BoxCollider>();

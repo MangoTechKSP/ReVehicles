@@ -5,14 +5,14 @@ internal sealed partial class Jet
     void Cabin772()
     {
         BuildFloor777(99);
-        Begin("777-200ER galleys and service partitions",cabin,Vector3.zero);
+        BuildLav9();
+        Begin("777-200ER galley and service stations",cabin,Vector3.zero);
         Galley77w(1.85f,5.71f,3,90);
-        Galley77w(0,7.25f,3,180);
+        Galley77w(0,7.25f,2,180);
         Galley77w(0,18.26f,3,180);
         Galley77w(-1.94f,50.72f,3,-90);
         Galley77w(1.94f,50.72f,3,90);
         Galley77w(0,51.95f,4,180);
-        Lav77w(-1.82f,5.62f,-90,false);
         Lav77w(-1.99f,16.14f,-90,false);
         Lav77w(1.99f,16.14f,90,false);
         Lav77w(-2.04f,35.36f,-90,false);
@@ -93,7 +93,8 @@ internal sealed partial class Jet
         CastPanel(0x505963,P(0,.836f,-.345f),V(.684f,1.345f,.116f),q,.052f);
         CastPanel(0x6b747a,P(-table*.284f,.841f,-.174f),V(.071f,1.205f,.433f),q,.034f);
         Legend(JetModel.SeatLabel(type,index),P(0,1.398f,-.410f),.038f,0xf2f0e5,0,JetModel.SeatYaw(type,index));
-        CastPanel(0x838681,P(0,.231f,.737f),V(.635f,.471f,.316f),q,.046f);
+        bool entryRow=short777&&index<6;
+        CastPanel(0x838681,P(0,.231f,entryRow?.654f:.737f),V(.635f,.471f,entryRow?.229f:.316f),q,.046f);
         WovenPad(0x465269,P(0,.242f,.557f),q,.459f,.273f,.199f,.044f,.009f,.065f);
     }
 }

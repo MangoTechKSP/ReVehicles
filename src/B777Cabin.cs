@@ -70,6 +70,7 @@ internal sealed partial class Jet
             }
         }
 
+        BuildLav9();
         Begin("777 galleys, bar and lavatories",cabin,Vector3.zero);
         Galley77w(1.86f,5.63f,3,90);
         Galley77w(-2.11f,17.92f,3,-90);
@@ -77,7 +78,6 @@ internal sealed partial class Jet
         Galley77w(0,33.52f,3,180);
         Galley77w(1.927f,45.38f,4,90);
         Galley77w(0,62.85f,4,180);
-        Lav77w(-1.76f,5.64f,-90,false);
         Lav77w(-1.98f,16.44f,-90,false);
         Lav77w(1.98f,16.44f,90,false);
         Lav77w(-2.06f,33.95f,-90,false);
@@ -142,7 +142,18 @@ internal sealed partial class Jet
             for(int s=-1;s<=1;s+=2){
                 Box(Cove,V(s*1.503f,1.753f,z-.2415f),V(.109f,.041f,.482f));
                 Box(Diffuser,V(s*1.551f,1.724f,z-.2415f),V(.060f,.017f,.481f));
-                Box(0xc5c4bb,V(s*2.79f,.274f,z-.2415f),V(.171f,.048f,.483f));
+                // The window ledge ends at each door jamb, including
+                // the partial segments at the front of the cabin.
+                float from=d,to=d+.483f;
+                const float gap=Boeing777.DoorWidth*.5f+.042f;
+                for(int k=0;k<(short777?8:10);k++){
+                    if(ExitSide777(k)!=s)continue;
+                    float station=ExitStation777(k);
+                    if(from>=station+gap||to<=station-gap)continue;
+                    if(from<station-gap)to=station-gap;
+                    else from=station+gap;
+                }
+                if(to-from>.002f)Box(0xc5c4bb,V(s*2.79f,.274f,Z777((from+to)*.5f)),V(.171f,.048f,to-from));
             }
         }
     }
