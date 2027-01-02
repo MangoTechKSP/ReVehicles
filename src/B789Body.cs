@@ -115,7 +115,7 @@ internal sealed partial class Jet
     void Body789()
     {
         for(int side=-1;side<=1;side+=2){
-            var cuts=new SortedSet<float>{0,glass789[1,0],glass789[2,0],HullEnd789,3.77f,7.04f,MainWingStation787(29.71f),MainWingStation787(34.01f)};
+            var cuts=new SortedSet<float>{NoseBayFore789,NoseBayAft789,0,glass789[1,0],glass789[2,0],HullEnd789,MainWingStation787(MainBayFore789),MainWingStation787(MainBayAft789)};
             for(int i=1;i*.38f<HullEnd789;i++)cuts.Add(i*.38f);
             for(int i=0;i<sections789.GetLength(0);i++)cuts.Add(ShellStation787(sections789[i,0]));
             foreach(float d in Windows789){cuts.Add(d-WindowHalf789);cuts.Add(d+WindowHalf789);}
@@ -138,7 +138,8 @@ internal sealed partial class Jet
                     {
                         float st=NoseSample(a,next,u);
                         float baseY=Section789(st,3),cap=Section789(st,4);
-                        float bottom=Mathf.Max(low,baseY),top=Mathf.Min(high,cap);
+                        float start=rgb==Belly&&mid>NoseBayFore789&&mid<NoseBayAft789?LowerHullAt(st,NoseBayHalf789):low;
+                        float bottom=Mathf.Max(start,baseY),top=Mathf.Min(high,cap);
                         float y=bottom==baseY?top-(top-bottom)*Mathf.Cos(v*Mathf.PI*.5f):
                             top==cap?bottom+(top-bottom)*Mathf.Sin(v*Mathf.PI*.5f):Mathf.Lerp(bottom,top,v);
                         var p=Skin789(side,st,y,inset);
@@ -152,8 +153,8 @@ internal sealed partial class Jet
                 for(int i=0;i<8;i++)if(Boeing789.Side(i)==side&&
                     Math.Abs(mid-EntryStation787(i))<Boeing789.DoorWidth*.5f+.036f)opening=i;
                 bool window=Array.Exists(Windows789,w=>Math.Abs(mid-w)<WindowHalf789);
-                bool bay=mid>3.77f&&mid<7.04f||mid>MainWingStation787(29.71f)&&mid<MainWingStation787(34.01f);
-                Band(Belly,bay?-2.667f:-6,-1.637f,13);
+                bool bay=mid>MainWingStation787(MainBayFore789)&&mid<MainWingStation787(MainBayAft789);
+                if(!bay)Band(Belly,-6,-1.637f,13);
                 Band(StripePaint,-1.637f,-1.595f,2);
                 Band(SkinPaint,-1.595f,opening>=0?Boeing789.Sill(opening):WindowY789-WindowRise789,13);
                 if(opening>=0)Band(SkinPaint,Boeing789.Sill(opening)+Boeing789.DoorHeight+.052f,6,16);
@@ -219,9 +220,16 @@ internal sealed partial class Jet
         }
         Seal(SkinPaint,1,.914f,0,0,true,false);
         Seal(0x70777a,.914f,.858f,-.004f,.037f,false,false);
-        Seal(Glass,.858f,.002f,.038f,.048f,false,false);
+        Seal(PassengerGlazing,.858f,.002f,.038f,.048f,false,false);
         Seal(0xdddcd6,1,.958f,.146f,.148f,true,true);
         Seal(0x9a9792,.958f,.951f,.148f,.148f,false,true);
+        // Integrate the sill into each surround so it follows the skin and
+        // stops at the jambs instead of crossing the seats and doorways.
+        Grid(0xc3c9c8,12,6,(u,v)=>{
+            float d=station+(u-.5f)*.369f;
+            float ridge=.024f*Mathf.Sin(Mathf.PI*u)*Mathf.Sin(Mathf.PI*v);
+            return Skin789(side,d,WindowY789-WindowRise789-.047f+.035f*v,.148f+ridge);
+        },side>0);
         Grid(0xe9e7e1,48,3,(u,v)=>v<.15f?P(u,.951f,.148f):
             v<.49f?P(u,.901f,.151f):v<.82f?P(u,.861f,.142f):P(u,.823f,.054f),side>0);
     }

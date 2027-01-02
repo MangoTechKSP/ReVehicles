@@ -43,7 +43,7 @@ public sealed partial class RVJet
         // Pausing or spending a long wall-clock interval at low FPS
         // cannot consume the physics-time departure window.
         elapsedRun+=dt;
-        climbingFor=ConcordeSystems.ClimbTime(climbingFor,!contact&&!grounded&&!vessel.Landed,
+        climbingFor=ConcordeSystems.ClimbTime(climbingFor,!GearSupported(),
             (float)vessel.verticalSpeed,dt);
         if((forwardEas<2&&contact)||climbingFor>18||elapsedRun>=120){
             runActive=runArmed=false;

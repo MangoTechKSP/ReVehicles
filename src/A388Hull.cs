@@ -104,6 +104,10 @@ internal sealed partial class Jet
     {
         var cuts=new SortedSet<float>{0,2.43f,2.55f,3.17f,3.62f,4.07f,4.56f,Airbus380.Length};
         for(float d=.278f;d<Airbus380.Length;d+=.429f)cuts.Add(d);
+        foreach(int i in new[]{0,1,3}){
+            cuts.Add(Airbus380.Station(BayFore388(i)));
+            cuts.Add(Airbus380.Station(BayAft388(i)));
+        }
         foreach(var row in windowStations388)
         foreach(float d in row){cuts.Add(d-WindowX388);cuts.Add(d+WindowX388);}
         for(int i=0;i<Airbus380.ExitCount;i++){
@@ -168,7 +172,14 @@ internal sealed partial class Jet
                 Func<float,float> lowTop=s=>low>=0?Airbus380.Sill(low)+Airbus380.DoorHeight(low):groundWin+WindowY388;
                 Func<float,float> highBottom=s=>front?DeckGlassLower388(2.43f):deck?DeckGlassLower388(s):high>=0?Airbus380.Sill(high):topWin-WindowY388;
                 Func<float,float> highTop=s=>front?DeckGlassUpper388(2.43f):deck?DeckGlassUpper388(s):high>=0?Airbus380.Sill(high)+Airbus380.DoorHeight(high):topWin+WindowY388;
-                Band388(side,from,to,SkinPaint,_=>-8,lowBottom,21);
+                if(BetweenBayEnds388(d,0)){
+                    Band388(side,from,to,SkinPaint,s=>LowerHullAt(s,NoseBayHalf388),lowBottom,21);
+                }else if(BetweenBayEnds388(d,3)||BetweenBayEnds388(d,1)){
+                    bool body=BetweenBayEnds388(d,3);
+                    float inner=body?BodyBayInner388:WingBayInner388,outer=body?BodyBayOuter388:WingBayOuter388;
+                    Band388(side,from,to,SkinPaint,_=>-8,s=>LowerHullAt(s,inner),15);
+                    Band388(side,from,to,SkinPaint,s=>Mathf.Min(lowBottom(s),LowerHullAt(s,outer)),lowBottom,12);
+                }else Band388(side,from,to,SkinPaint,_=>-8,lowBottom,21);
                 if(low<0&&!Window388(false,d))Band388(side,from,to,SkinPaint,lowBottom,lowTop,5);
                 Band388(side,from,to,SkinPaint,lowTop,highBottom,8);
                 if(!front&&high<0&&!Window388(true,d))Band388(side,from,to,deck?DeckGlazing:SkinPaint,highBottom,highTop,deck?14:5);
@@ -212,7 +223,7 @@ internal sealed partial class Jet
         }
         Grid(SkinPaint,28,4,(u,v)=>Vector3.Lerp(Pane(u,1.028f,0,true),Pane(u,1.005f,-.0005f),v),side<0);
         Grid(0x7f929c,28,6,(u,v)=>Pane(u,1-.17f*v,Mathf.Lerp(-.004f,.065f,v)),side<0);
-        Grid(Glass,31,6,(u,v)=>Pane(u,.827f*(1-v)+.001f,.057f),side<0);
+        Grid(PassengerGlazing,31,6,(u,v)=>Pane(u,.827f*(1-v)+.001f,.057f),side<0);
     }
 
     void Build388Door(int index)
@@ -297,15 +308,35 @@ internal sealed partial class Jet
     void Build388Fairing()
     {
         Begin("A380 blended center wing fairing",root,Vector3.zero);
-        foreach(int side in new[]{-1,1})
-        for(int face=-1;face<=1;face+=2){
-            int f=face;
-            Grid(SkinPaint,104,38,(u,v)=>{
-                float d=Mathf.Lerp(14.37f,50.78f,u);
-                float fullness=SectionRise(u,1.46f),a=Mathf.PI*v*.5f;
-                float y=-2.61f+f*.692f*fullness*Mathf.Cos(a);
-                return X388(side*(2.169f*Mathf.Sin(a)+4.12f*fullness*Mathf.Sin(a)),y,d);
-            },side*f<0);
+        var breaks=new SortedSet<float>{14.37f,50.78f};
+        for(int i=1;i<105;i++)breaks.Add(Mathf.Lerp(14.37f,50.78f,i/105f));
+        foreach(int i in new[]{1,3}){
+            breaks.Add(Airbus380.Station(BayFore388(i)));
+            breaks.Add(Airbus380.Station(BayAft388(i)));
+        }
+        foreach(int side in new[]{-1,1}){
+            float from=14.37f;
+            foreach(float to in breaks){
+                if(from==to)continue;
+                float d0=from;
+                float d=(to+from)*.5f;
+                from=to;
+                void SkinStrip(int face,float lo,float hi){
+                    Grid(SkinPaint,1,25,(u,v)=>{
+                        float station=Mathf.Lerp(d0,to,u),span=FairingSpan388(station);
+                        float x=Mathf.Lerp(Mathf.Min(lo,span),Mathf.Min(hi,span),v);
+                        float fullness=SectionRise(Mathf.InverseLerp(14.37f,50.78f,station),1.46f);
+                        return X388(side*x,-2.61f+face*.692f*fullness*
+                            Mathf.Sqrt(Mathf.Max(0,1-x*x/(span*span))),station);
+                    },side*face<0);
+                }
+                SkinStrip(1,0,8);
+                bool body=BetweenBayEnds388(d,3);
+                if(body||BetweenBayEnds388(d,1)){
+                    SkinStrip(-1,0,body?BodyBayInner388:WingBayInner388);
+                    SkinStrip(-1,body?BodyBayOuter388:WingBayOuter388,8);
+                }else SkinStrip(-1,0,8);
+            }
         }
     }
 }

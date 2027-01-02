@@ -49,6 +49,9 @@ public sealed partial class RVJet
     {
         if(xlrFuel!=null&&HighLogic.LoadedSceneIsEditor&&part)PreviewXlrLoad();
         if(a333Fuel!=null&&HighLogic.LoadedSceneIsEditor&&part){a333Fuel.Sync(FuelMass333());Balance333();}
+        walk.Follow();
+        if(model&&part&&!cargoView&&(HighLogic.LoadedSceneIsEditor||HighLogic.LoadedSceneIsFlight&&vessel))
+            walk.UpdateCrew(part,model,aircraft);
         SubmitExteriorLights();
     }
 

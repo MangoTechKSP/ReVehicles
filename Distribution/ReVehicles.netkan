@@ -1,0 +1,19 @@
+identifier: ReVehicles
+$kref: '#/ckan/github/MangoTechKSP/ReVehicles'
+x_netkan_version_edit: ^v?(?<version>.+)$
+name: ReVehicles
+abstract: Single-part airliners with interactive flight decks and furnished cabins.
+description: >-
+  Fly 32 Boeing, Airbus and Concorde airliners in Kerbal Space Program.
+  The aircraft have interactive cockpit controls, walkable cabins,
+  animated landing gear and flexible wings. This is an engineering preview.
+ksp_version: 1.12.5
+tags:
+  - parts
+  - crewed
+  - plugin
+depends:
+  - name: ReCam
+install:
+  - file: GameData/ReVehicles
+    install_to: GameData

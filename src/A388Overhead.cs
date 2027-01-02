@@ -133,7 +133,6 @@ internal sealed partial class Jet
             Rod(Seal388,P(x,y,.037f),P(x,y,.039f),.017f,24);
             Label("OFF",x,y-.045f,.009f);
             Lamp388(P(x+.050f,y,.020f),.017f,.010f,tilt,55+i);
-            Hot(lights[i],names[i],P(x,y,.067f),V(.071f,.092f,.071f));
         }
         Keycap388(P(.538f,-.494f,.019f),.139f,.060f,"ENTRANCES",Command.Door,0,tilt,16);
         for(int j=0;j<3;j++)
@@ -142,6 +141,7 @@ internal sealed partial class Jet
             float x=i<6?(i%3-1)*.186f:.529f,y=i<3?-.684f:i<6?-.806f:-.327f;
             var pivot=P(x,y,.038f);
             toggles388[i]=Begin("A380 toggle "+names[i],deck,pivot);
+            Hot(lights[i],names[i],P(x,y,i==4||i==5?.085f:.092f),V(.043f,.047f,.046f),toggles388[i]);
             Ball(Guard,pivot,V(.012f,.012f,.012f),20);
             Rod(Steel,pivot,P(x,y,.080f),.0068f,16);
             Rod(0x242628,P(x,y,.067f),P(x,y,.087f),.0104f,18);

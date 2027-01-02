@@ -298,7 +298,7 @@ internal sealed partial class Jet
             else if(cl300)SevenSeats.Seat(id,out x,out z);
             else if(classic)ClassicSeats.Seat(id,out x,out z);
             else ErSeats.Seat(id,out x,out z);
-            trayStates[id].pivot=concorde?V(x,ConcordeSystems.Floor(z)+.544f,z-.267f):ErPivot(x,z);
+            trayStates[id].pivot=concorde?TablePivotC(x,z):ErPivot(x,z);
             trayStates[id].start=TrayCount++*trayRest.Length;
         }
         tablePoints=new Vector3[TrayCount*trayRest.Length];

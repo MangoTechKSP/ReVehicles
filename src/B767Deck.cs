@@ -18,7 +18,7 @@ internal sealed partial class Jet
         Box(0x414b50,V(0,-.474f,24.657f),V(2.63f,.047f,2.132f));
         for(int side=-1;side<=1;side+=2){
             TwinGlazing(side,true);
-            Grid(0x817971,8,14,(u,v)=>DeckSkin763(side,Mathf.Lerp(3.64f,3.83f,u),Mathf.Lerp(-.447f,1.622f,v),.176f),side>0);
+            Grid(0x817971,9,14,(u,v)=>DeckSkin763(side,Mathf.Lerp(3.64f,3.83f,u),Mathf.Lerp(-.447f,WindscreenLip767,v),Mathf.Lerp(.176f,.109f,v)),side>0);
             CastPanel(0x7f786d,V(side*1.184f,-.052f,24.74f),V(.283f,.549f,1.404f),Quaternion.Euler(0,side*6,0),.044f);
             CastPanel(0x544e49,V(side*1.224f,.228f,24.589f),V(.203f,.045f,1.008f),Quaternion.Euler(0,side*5,0),.018f);
             for(int i=0;i<8;i++){
@@ -78,17 +78,7 @@ internal sealed partial class Jet
             Push757(V(s*.12f,.189f,24.104f),V(.084f,.032f,.066f),0x627178,s<0?"TUNE":"SEND",s<0?Command.RadioUp:Command.Send);
         }
 
-        CastPanel(Console763,V(0,1.559f,24.608f),V(.681f,.129f,1.028f),Quaternion.Euler(12,0,0),.045f);
-        for(int row=0;row<7;row++)for(int col=-1;col<=1;col++){
-            float z=24.182f+.131f*row;
-            var p=V(col*.166f,1.498f-.022f*row,z);
-            CastPanel(0x4f514e,p,V(.142f,.021f,.115f),Quaternion.Euler(12,0,0),.009f);
-            Rod(Al,p-V(.034f,.014f,0),p-V(.041f,.064f,.026f),.008f,11);
-            Box(0xbbb7aa,p-V(.04f,.064f,.027f),V(.024f,.019f,.021f));
-        }
-        Push757(V(-.158f,1.450f,24.264f),V(.091f,.043f,.066f),0x655b54,"BEACON",Command.Beacon);
-        Push757(V(.158f,1.451f,24.264f),V(.095f,.045f,.065f),0x665a54,"STROBE",Command.Strobe757);
-        Push757(V(.160f,1.431f,24.408f),V(.092f,.043f,.066f),0x676365,"WING",Command.Inspect757);
+        TwinOverhead(true);
         Flush();
 
         for(int s=-1;s<=1;s+=2){

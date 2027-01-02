@@ -11,7 +11,7 @@ function Invoke-RVStudio([string]$options,[string]$log) {
     $offline=if($env:RV_OFFLINE_PREVIEW -eq '1'){'-noUpm'}else{''}
     $job=Start-Process -FilePath $Unity -WindowStyle Hidden -ArgumentList "-batchmode $offline -force-d3d11 -quit $options -logFile `"$root\.work\$log.log`"" -PassThru
     $job.WaitForExit()
-    Select-String -Path "$root\.work\$log.log" -Pattern 'error CS|Exception:|RVTEST|Aborting batchmode|Renderer:' | Select-Object -Last 48 | ForEach-Object {$_.Line}
+    Select-String -Path "$root\.work\$log.log" -Pattern 'error CS|Exception:|RVTEST|FITPANEL|FITOUT|FITMISS|FITCREW|Aborting batchmode|Renderer:' | Select-Object -Last 48 | ForEach-Object {$_.Line}
     if ($job.ExitCode -ne 0) {throw "Unity exit $($job.ExitCode)"}
 }
 if (!(Test-Path "$studio\Assets")) {Invoke-RVStudio "-createProject `"$studio`"" "unity-init"}
@@ -26,7 +26,7 @@ Copy-Item "$root\tools\Neo19Studio.cs" "$folder\Neo19Studio.cs" -Force
 Copy-Item "$root\tools\Studio.cs" "$folder\Studio.cs" -Force
 Copy-Item "$root\tools\XlrStudio.cs" "$folder\XlrStudio.cs" -Force
 Get-ChildItem "$root\src\Jumbo*.cs" | Copy-Item -Destination $folder -Force
-Get-ChildItem "$root\src\B757*.cs" | Where-Object Name -notlike '*Controller.cs' | Copy-Item -Destination $folder -Force
+Get-ChildItem "$root\src\B757*.cs","$root\src\WheelBay.cs" | Where-Object Name -notlike '*Controller.cs' | Copy-Item -Destination $folder -Force
 Get-ChildItem "$root\src\Boeing757*.cs" | Copy-Item -Destination $folder -Force
 Get-ChildItem "$root\src\B767*.cs" | Copy-Item -Destination $folder -Force
 Get-ChildItem "$root\src\Boeing767*.cs" | Copy-Item -Destination $folder -Force
@@ -73,9 +73,13 @@ $boardingSource=[IO.File]::ReadAllText("$root\src\SupersonicEgress.cs").Replace(
 Copy-Item "$root\tests\BoardingHost.cs" "$folder\BoardingHost.cs" -Force
 # Wrap the unmodified view source in the editor test namespace to inject
 # deterministic input and substitute only unavailable game services.
+$crewSource=[IO.File]::ReadAllText("$root\src\NativeCrew.cs").Replace('Object.Destroy(', 'Object.DestroyImmediate(')
+[IO.File]::WriteAllText("$folder\CrewUnderTest.cs","namespace CrewTest {`n$crewSource`n}")
+Copy-Item "$root\tests\CrewHost.cs" "$folder\CrewHost.cs" -Force
 $viewSource=[IO.File]::ReadAllText("$root\src\CabinView.cs")
 [IO.File]::WriteAllText("$folder\CabinUnderTest.cs","namespace DeckTest {`n$viewSource`n}")
 Copy-Item "$root\tests\BayHost.cs" "$folder\BayHost.cs" -Force
+Copy-Item "$root\tests\FleetFit.cs" "$folder\FleetFit.cs" -Force
 Copy-Item "$root\tests\CabinHost.cs" "$folder\CabinHost.cs" -Force
 $method=if($CloudLightSource){'CloudProbe.Run'}elseif($BayChecks){'Studio.BayChecks'}elseif($SeatChecks){'Studio.SeatChecks'}elseif($GearChecks){'Studio.GearChecks'}elseif($TaxiChecks){'RunwayHost.TaxiChecks'}elseif($PilotChecks){'RunwayHost.PilotChecks'}elseif($ConcordeChecks){'RunwayHost.ConcordeChecks'}elseif($DepartureChecks){'RunwayHost.Departures'}elseif($StageChecks){'RunwayHost.Keyboard'}elseif($HullChecks){'RunwayHost.Hulls'}elseif($LandingChecks){'RunwayHost.Landings'}elseif($FlightChecks){'RunwayHost.Flights'}elseif($RunwayChecks){'RunwayHost.Run'}elseif($CabinChecks){'Studio.CabinChecks'}elseif($GeometryFleet){'Studio.GeometryFleet'}elseif($Study757){'Studio.Study757'}elseif($Study753){'Studio.Study753'}elseif($Study763){'Studio.Study763'}elseif($Study762){'Studio.Study762'}elseif($Study77w){'Studio.Study77w'}elseif($Study772){'Studio.Study772'}elseif($Study789){'Studio.Study789'}elseif($Study788){'Studio.Study788'}elseif($Study78X){'Studio.Study78X'}elseif($Study333){'Studio.Study333'}elseif($StudyConcorde){'Studio.StudyConcorde'}elseif($Study380){'Studio.Study380'}elseif($IntercontinentalStudy){'Studio.IntercontinentalStudy'}elseif($JumboOnly){'Studio.JumboOnly'}elseif($DoorFleet){'Studio.DoorFleet'}elseif($XlrOnly){'Studio.XlrOnly'}elseif($XlrChecksOnly){'Studio.XlrChecksOnly'}elseif($SeatStudy){'Studio.SeatStudy'}elseif($Neo19Only){'Studio.Neo19Only'}elseif($Neo19AndChecks){'Studio.Neo19AndChecks'}elseif($Neo19ChecksOnly){'Studio.Neo19ChecksOnly'}elseif($A318Only){'Studio.A318Only'}elseif($A318AndChecks){'Studio.A318AndChecks'}elseif($A318ChecksOnly){'Studio.A318ChecksOnly'}elseif($ClFamily){'Studio.ClFamily'}elseif($OriginalOnly){'Studio.OriginalOnly'}elseif($OriginalChecksOnly){'Studio.OriginalChecksOnly'}elseif($OriginalAndChecks){'Studio.OriginalAndChecks'}elseif($SixOnly){'Studio.SixOnly'}elseif($SixChecksOnly){'Studio.SixChecksOnly'}elseif($SixAndChecks){'Studio.SixAndChecks'}elseif($FiveOnly){'Studio.FiveOnly'}elseif($FiveChecksOnly){'Studio.FiveChecksOnly'}elseif($FiveAndChecks){'Studio.FiveAndChecks'}elseif($FourOnly){'Studio.FourOnly'}elseif($FourChecksOnly){'Studio.FourChecksOnly'}elseif($FourAndChecks){'Studio.FourAndChecks'}elseif($ClOnly){'Studio.ClOnly'}elseif($ClChecksOnly){'Studio.ClChecksOnly'}elseif($ClAndChecks){'Studio.ClAndChecks'}elseif($ClassicOnly){'Studio.ClassicOnly'}elseif($ClassicAndChecks){'Studio.ClassicAndChecks'}elseif($ClassicChecksOnly){'Studio.ClassicChecksOnly'}elseif($ErOnly){'Studio.ErOnly'}elseif($ErAndChecks){'Studio.ErAndChecks'}elseif($ErChecksOnly){'Studio.ErChecksOnly'}elseif($A319ChecksOnly){'Studio.A319ChecksOnly'}elseif($A319Only){'Studio.A319Only'}elseif($A319AndChecks){'Studio.A319AndChecks'}elseif($SevenAndChecks){'Studio.SevenAndChecks'}elseif($SevenOnly){'Studio.SevenOnly'}elseif($CeoOnly){'Studio.CeoOnly'}elseif($NgOnly){'Studio.NgOnly'}elseif($AcfOnly){'Studio.AcfOnly'}elseif($EightOnly){'Studio.EightOnly'}else{'Studio.Run'}
 Invoke-RVStudio "-projectPath `"$studio`" -executeMethod $method" 'render'

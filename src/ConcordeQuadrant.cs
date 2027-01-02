@@ -64,7 +64,7 @@ internal sealed partial class Jet
             CastPanel(EdgeOlympic,origin+V(x,.115f,-.024f),V(.002f,.084f,.001f),Quaternion.identity,.0004f);
             Rod(0x182331,handle-V(.023f,0,0),handle+V(.023f,0,0),.019f,22);
             OlympusGrip(handle,.044f,.031f,i);
-            ThrottleGrip(gripRailC,handle,V(.044f,.054f,.054f));
+            ThrottleGrip(gripRailC,handle,V(.046f,.064f,.064f));
             if(i==0||i==3){
                 Rod(Olympic,handle+V(side*.022f,0,0),handle+V(side*.036f,0,0),.021f,30);
                 Rod(EdgeOlympic,handle+V(side*.036f,0,0),handle+V(side*.048f,0,0),.016f,24);

@@ -22,17 +22,27 @@ internal sealed partial class Jet
     {
         forward=aft=Vector3.zero;
         bool flap=key.action==Command.FlapUp||key.action==Command.FlapDown;
-        if(!(b777||dreamliner||JetModel.Is737(type))||!key.moving||!flap&&key.action!=Command.Spoilers)return false;
+        if(!key.moving)return false;
         var arm=key.center-key.pivot;
-        arm.z=0;
         var pivot=key.shift+key.moving.localPosition;
-        if(b777||dreamliner){
-            forward=pivot+Quaternion.Euler(HandleAngle777(flap,0),0,0)*arm;
-            aft=pivot+Quaternion.Euler(HandleAngle777(flap,flap?StandNotches.Length-1:3),0,0)*arm;
-            return true;
+        float first,last;
+        if(key.action==Command.DragThrottle){
+            first=concorde?-26:jumbo?-19:b777||dreamliner?-14:a333||a388||b767||sevenFiftySeven?0:neo?-32:-31;
+            last=concorde?34:jumbo?28:b777||dreamliner?23:a333?29:a388?31:b767?33:sevenFiftySeven?32:neo?36:32;
+        }else if(!flap&&key.action!=Command.Spoilers)return false;
+        else if(b777||dreamliner){
+            arm.z=0;
+            first=HandleAngle777(flap,0);
+            last=HandleAngle777(flap,flap?StandNotches.Length-1:3);
+        }else if(a388){first=62;last=-23;}
+        else if(a333||b767){first=0;last=flap||b767?-38:-41;}
+        else{
+            arm.z=0;
+            first=jumbo?(flap?32:31):neo?36:flap?32:29;
+            last=jumbo?(flap?-32:-28):neo?-36:flap?-36:-39;
         }
-        forward=pivot+Quaternion.Euler(flap?32:29,0,0)*arm;
-        aft=pivot+Quaternion.Euler(flap?-36:-39,0,0)*arm;
+        forward=pivot+Quaternion.Euler(first,0,0)*arm;
+        aft=pivot+Quaternion.Euler(last,0,0)*arm;
         return true;
     }
     Transform[] trim737,disc737;

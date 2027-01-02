@@ -30,7 +30,7 @@ internal sealed partial class Jet
             Panel(Al,X388(side*2.11f,2.10f,57.5f),X388(side*15.185f,3.18f,68.85f),
                 X388(side*15.185f,3.18f,72.57f),X388(side*2.11f,2.1f,66.84f),true);
             float tip=Airbus380.Ground+Airbus380.Height;
-            Panel(Fin,X388(.018f*side,3.48f,53.94f),X388(.015f*side,tip,68.02f),
+            Panel(Fin,X388(.018f*side,FinRoot388(53.94f),53.94f),X388(.015f*side,tip,68.02f),
                 X388(.015f*side,tip,72.66f),X388(.018f*side,3.48f,65.93f),true);
         }
         for(int i=0;i<4;i++){

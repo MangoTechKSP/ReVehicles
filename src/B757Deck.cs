@@ -16,8 +16,8 @@ internal sealed partial class Jet
         Box(0x42494d,V(0,-.483f,21.11f),V(2.24f,.06f,2.31f));
         for(int s=-1;s<=1;s+=2){
             TwinGlazing(s,true);
-            Grid(Panel757,12,17,(u,v)=>{
-                var p=Skin757(s,Mathf.Lerp(3.45f,3.68f,u),Mathf.Lerp(-.456f,1.654f,v),.129f);
+            Grid(Panel757,9,17,(u,v)=>{
+                var p=Skin757(s,Mathf.Lerp(3.45f,3.68f,u),Mathf.Lerp(-.456f,WindscreenLip757,v),Mathf.Lerp(.129f,.109f,v));
                 if(long757)p.z-=Boeing757Long.NoseShift;
                 return p;
             },s>0);
@@ -100,32 +100,7 @@ internal sealed partial class Jet
                 Box(0xaba79b,p+V(.005f,.019f,.006f),V(.006f,.003f,.009f));
             }
         }
-        const float roof=1.435f;
-        CastPanel(DeckBrown757,V(0,roof,21.32f),V(.595f,.134f,.984f),Quaternion.Euler(-7,0,0),.046f);
-        for(int k=0;k<8;k++){
-            float z=20.967f+k*.103f;
-            for(int j=-1;j<=1;j++){
-                var p=V(j*.137f,roof-.082f,z);
-                Box(0x515154,p,V(.109f,.026f,.071f));
-                Rod(Al,p,p+V(0,-.053f,.018f),.0068f,9);
-                Box(0xa5a291,p+V(.005f,-.052f,.017f),V(.022f,.018f,.024f));
-            }
-        }
-        for(int i=0;i<5;i++){
-            var p=V(0,roof-.087f,21.02f+i*.153f);
-            CastPanel(0x5b5149,p,V(.383f,.018f,.011f),Quaternion.identity,.004f);
-            Rod(0x323940,p+V(-.213f,-.006f,0),p+V(-.214f,-.031f,0),.012f,10);
-            Rod(0x323940,p+V(.214f,-.006f,0),p+V(.214f,-.031f,0),.012f,10);
-        }
-        for(int i=0;i<2;i++){
-            var p=V(i==0?-.217f:.217f,roof-.108f,21.647f);
-            Rod(0x403f3c,p,p-Vector3.up*.024f,.034f,16);
-            Box(0xbeb2a1,p-V(0,.029f,.008f),V(.038f,.009f,.015f));
-        }
-        Push757(V(-.135f,roof-.083f,21.174f),V(.088f,.045f,.056f),0x6f645a,"STROBE",Command.Strobe757);
-        Push757(V(.134f,roof-.085f,21.174f),V(.085f,.046f,.056f),0x6f645a,"WING",Command.Inspect757);
-        Push757(V(-.138f,roof-.082f,21.07f),V(.088f,.048f,.055f),0x746f67,"BCN",Command.Beacon);
-        Push757(V(.135f,roof-.081f,21.076f),V(.084f,.049f,.056f),0x71544b,"CAB",Command.Lights);
+        TwinOverhead(false);
         Flush();
 
         for(int s=-1;s<=1;s+=2){
@@ -214,6 +189,44 @@ internal sealed partial class Jet
             mesh.vertices=points;
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
+        }
+    }
+
+    void TwinOverhead(bool wide)
+    {
+        // Keep the forward lip behind the steep windscreen shoulder. Each
+        // switch, legend and hit centre shares a single mounting datum.
+        var centre=wide?V(0,1.471f,24.445f):V(0,1.390f,20.855f);
+        CastPanel(DeckBrown757,centre+V(0,.049f,0),V(.656f,.102f,.970f),Quaternion.identity,.038f);
+        string[] names={"GEN L","GEN R","BAT","APU","PUMP L","PUMP R","BLEED L","BLEED R","PACK L","PACK R","HEAT","ICE","BCN","CAB","STROBE","WING"};
+        Command[] actions={Command.Beacon,Command.Lights,Command.Strobe757,Command.Inspect757};
+        if(wide){
+            names[13]="STROBE";names[14]="PANEL";
+            actions[1]=Command.Strobe757;
+        }
+        for(int bank=-1;bank<=1;bank++){
+            var datum=centre+V(.201f*bank,0,0);
+            CastPanel(0x554d46,datum-V(0,.009f,0),V(.193f,.024f,.894f),Quaternion.identity,.012f);
+            for(int k=0;k<8;k++){
+                var p=datum+V(0,-.022f,(k-3.5f)*.108f);
+                int idx=k*2+(bank>0?1:0);
+                CastPanel(0x383638,p-V(0,.005f,0),V(.167f,.013f,.101f),Quaternion.identity,.006f);
+                if(bank==0){
+                    Rod(Trim,p,p-V(0,.015f,0),.031f,24);
+                    Rod(0x191e20,p-V(0,.015f,0),p-V(0,.023f,0),.026f,24);
+                    Box(0xc2bfb1,p-V(0,.024f,.010f),V(.004f,.003f,.018f));
+                    continue;
+                }
+                Legend(names[idx],p+V(0,-.013f,-.033f),.013f,Letter,-90);
+                var key=p+V(0,-.024f,.009f);
+                Rod(Al,p,key,.014f,12);
+                Rod(0x878580,key,key-V(0,.019f,0),.006f,10);
+                var cap=key-V(0,.021f,0);
+                bool active=k>=6&&(!wide||idx!=14);
+                CastPanel(active?0xded7bf:Knob,cap,V(.025f,.016f,.022f),Quaternion.identity,.006f);
+                if(active)Hot(actions[idx-12],names[idx],cap,V(.046f,.032f,.041f));
+                for(int t=-1;t<=1;t+=2)Rod(Steel,p+V(.071f*t,-.011f,0),p+V(.071f*t,-.014f,0),.0036f,10);
+            }
         }
     }
 

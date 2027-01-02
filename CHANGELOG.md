@@ -1,5 +1,34 @@
 # Change log
 
+## 0.1.2-alpha.32 - Landing gear bays and 747 wings
+
+- Refit the 757, 767 and 777 main and nose bays. Match the doors to the belly contours, open paired leaves out of the way of the struts and close the main bays after extension.
+- Fit the 787 and A330 wheel wells to their wing roots. Recess the well roofs and clear the stowed nose wheels. Correct A380 gear bay openings and make the body gear retract rearwards.
+- Extend shaped main wheel bays across the A320 family, seal the strut fairing edges and pair the 747-8 brace anchors with the stretched airframe. Keep the open outer wheel faces on the 737.
+- Form the 747 leading edge around fixed nose skins and deploy the Krueger panels from below. Join the fixed spar skins through wing flex and close the structure behind the spoilers. Shape the A380 spar nose behind the slats.
+- Add CKAN metadata for KSP 1.12.5 with ReCam as a required dependency.
+
+## 0.1.2-alpha.31 - Concorde gear and cockpit clipping (local build)
+
+- Fit the Concorde main wheel wells, doors and fairings to the swept wing. The main doors reseat after extension and the linked secondary doors follow the struts.
+- Release the gear lever interlock after lift-off even if the stock landed state lingers. Retain the lock while the wheels or aircraft have ground support.
+- Keep the cockpit near clip on the stock flight camera when Physics Range Extender updates it. Restore the external setting on exit.
+
+## 0.1.2-alpha.30 - Fleet cockpit and cabin fit (local build)
+
+- Correct the selectable positions of controls across the fleet. Track moving 737 overhead switches and A380 light controls, refit the 757 and 767 overheads, and give the 777 and 767 pilots a clearer line of sight.
+- Close gaps around cockpit liners, window surrounds, the 787 plug doors and the A380 rear stairs. Keep the A380 fin root above the stairwell.
+- Restore seat pitch ahead of the 757-300 overwing exits. Level the A330 passenger deck and keep outboard seats inside the taper of the A380. Allow for the 747 flight deck crown when fitting crew.
+- Refit rear service compartments, supports for personal screens, stairwell trim and table pivots. Test control selection against the rendered meshes, the cabin envelope with equipment open and closed, and occupied seats on all 32 aircraft.
+
+## 0.1.2-alpha.29 - Flight camera, persistent cabins and Concorde (local build)
+
+- Use the existing KSP flight camera for the C-key view. Preserve screen resolution, synchronize scaled-space zoom and restore the external camera on exit.
+- Keep the fitted cabin in view through the windows in flight, the SPH and the VAB. Read crew assignments in both scenes and remove the proximity and nearest-seat limits.
+- Align control selection with the camera and moving grips. Drag a control column from the hub or either hand grip. The throttle follows the projected lever travel.
+- Refit Concorde's main instrument and overhead panels, engineer switches, quadrant, seats, tables, overhead bins, service panels, windows and galleys. Fit the nose collar, visor, wheel wells and sequenced gear doors to the surrounding skin.
+- Revise Concorde's inlet recovery, reheat thrust and drag through the transonic range. Add regression tests for acceleration, cabin fit, switch positions, nose travel and gear clearance.
+
 ## 0.1.2-alpha.28 - Fleet nose profiles and forward visibility
 
 - Complete the family-by-family forebody pass after the Alpha 27 737 update. Refit the A320 family, 747, 757, 767, 777, 787, A330, A380 and Concorde noses using original geometry.

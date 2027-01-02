@@ -96,7 +96,11 @@ internal sealed partial class Jet
             // The wing anchor is 29 mm forward of the moving joint. Fold in
             // the plane normal to d so both rigid links keep their length.
             var forward=Vector3.ProjectOnPlane(Vector3.forward,d).normalized;
-            bend=keelDoors?bend*.70710678f+forward*.70710678f:bend*.4226183f+forward*.9063078f;
+            if(keelDoors){
+                float fold=Quaternion.Angle(Quaternion.identity,q);
+                float cant=Mathf.Lerp(45f,107f,JumboEase(36f,81f,fold))*Mathf.Deg2Rad;
+                bend=bend*Mathf.Cos(cant)+forward*Mathf.Sin(cant);
+            }else bend=bend*.4226183f+forward*.9063078f;
         }
         var knee=(a+b)*.5f+bend*rise;
         var pinAxis=vintage||NgWell||keelDoors?Vector3.Cross(d,bend).normalized:Vector3.forward;

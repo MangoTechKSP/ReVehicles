@@ -28,13 +28,14 @@ internal sealed partial class Jet
     }
 
 
+    const float UpperEnd388=54.21f,RearWall388=56.63f;
     void Cabin388()
     {
         CabinMaterials388();
         displays=new SeatDisplay[A388Seats.Capacity];
         for(int d=0;d<2;d++){
             bool upper=d==1;
-            float floor=Airbus380.Floor(upper),start=upper?11.30f:6.55f,end=upper?54.21f:56.63f;
+            float floor=Airbus380.Floor(upper),start=upper?11.30f:6.55f,end=upper?UpperEnd388:RearWall388;
             decks388[d]=Begin(upper?"A380 upper passenger deck":"A380 main passenger deck",cabin,Vector3.zero);
             for(float a=start;a<end-.0001f;a=Mathf.Min(a+.69f,end)){
                 float b=Mathf.Min(a+.69f,end),mid=.5f*(a+b);
@@ -60,8 +61,8 @@ internal sealed partial class Jet
                         if(Airbus380.Upper(i)==upper&&Airbus380.Side(i)==side&&
                             Mathf.Abs(mid-Airbus380.DoorStation(i))<Airbus380.DoorWidth(i)*.5f+.33f){doorway=true;break;}
                     if(doorway)continue;
-                    Grid(Trim388,6,hatchEnd,(u,v)=>Skin388(side,Mathf.Lerp(a,b,u),Mathf.Lerp(floor+.011f,lowerY,v),.108f),side>0);
-                    Grid(Liner388,6,hatchEnd,(u,v)=>Skin388(side,Mathf.Lerp(a,b,u),Mathf.Lerp(upperY,floor+2.21f,v),.125f),side>0);
+                    Grid(Trim388,6,hatchEnd,(u,v)=>Skin388(side,Mathf.Lerp(a,b,u),Mathf.Lerp(floor+.011f,lowerY,v),.130f),side>0);
+                    Grid(Liner388,6,hatchEnd,(u,v)=>Skin388(side,Mathf.Lerp(a,b,u),Mathf.Lerp(upperY,floor+2.21f,v),.130f),side>0);
                     Box(Diffuser,X388(side*(strip+.262f),floor+2.083f,mid),V(.084f,.023f,b-a-.015f));
                     Box(0x737f85,X388(side*(outer-.093f),floor+.118f,mid),V(.042f,.049f,b-a));
                     if(upper&&mid>=14.21f&&mid<=52.39f)
@@ -83,6 +84,10 @@ internal sealed partial class Jet
                     Vault(-edgeX,centre-w);Vault(centre+w,edgeX);
                 }
             }
+            // A common rear pressure partition spans both decks. The
+            // stairwell rises through the intermediate floor ahead of it.
+            if(!upper)AftPartition388(end);
+            else AftCrown388(end,RearWall388);
             seating388[d]=Begin("A380 passenger furnishings",decks388[d],Vector3.zero);
             int firstBin=JumboBinCount;
             for(int side=-1;side<=1;side+=2){
@@ -116,6 +121,59 @@ internal sealed partial class Jet
         Service388();
         Deck388();
         Flush();
+    }
+
+    // Close the crown above the curved stairs without bridging the opening.
+    void AftCrown388(float start,float end)
+    {
+        Vector3 Edge(float s,float t){
+            float x=s*Mathf.Lerp(2.28f,1.70f,t);
+            return X388(x,Airbus380.UpperFloor+2.407f-.082f*x*x,Mathf.Lerp(start,end,t));
+        }
+        Grid(Liner388,12,12,(u,v)=>Edge(2*u-1,v),true);
+        for(int side=-1;side<=1;side+=2){
+            Vector3 Side(float u,float v){
+                float d=Mathf.Lerp(start,end,u);
+                var top=Edge(side,u);
+                var wall=Skin388(side,d,Mathf.Lerp(.63f,top.y,v),.134f);
+                return Vector3.Lerp(wall,top,v*v*v*v);
+            }
+            Grid(Trim388,12,16,Side,side>0);
+            // Turn the curved liner back into the window belt at the joint.
+            Grid(Liner388,3,16,(u,v)=>{
+                var lip=Side(0,v);
+                var skin=Skin388(side,start,lip.y,.07f);
+                return Vector3.Lerp(lip,X388(skin.x,lip.y,start-.032f),u);
+            },side<0);
+            Rod(Cove,Edge(side*.705f,0)-Vector3.up*.017f,Edge(side*.705f,1)-Vector3.up*.017f,.038f,16);
+        }
+    }
+
+    void AftPartition388(float end)
+    {
+        float low=Airbus380.MainFloor-.025f,high=Shell388(end,4)-.103f;
+        Grid(Liner388,12,72,(u,v)=>{
+            float y=Mathf.Lerp(low,high,v);
+            return X388((2*u-1)*Skin388(1,end,y,.064f).x,y,end);
+        });
+        var landing=X388(.73f,2.18f,end-.026f);
+        CastPanel(0x435669,landing,V(1.048f,.262f,.047f),Quaternion.identity,.022f);
+        Legend("MAIN DECK",landing+V(.064f,0,.026f),.081f,0xe3e7dd,0,180);
+        var arrow=landing+V(-.371f,0,.028f);
+        Rod(Reading,arrow+Vector3.up*.066f,arrow-Vector3.up*.066f,.010f,12);
+        for(int s=-1;s<=1;s+=2){
+            Rod(Reading,arrow-Vector3.up*.066f,arrow+V(.042f*s,-.019f,0),.010f,12);
+            var p=X388(s*1.17f,low+1.102f,end-.024f);
+            CastPanel(Trim388,p,V(.876f,2.143f,.052f),Quaternion.identity,.024f);
+            for(int k=0;k<3;k++){
+                var front=p+V(0,.605f-k*.634f,.033f);
+                CastPanel(0xb9bdbb,front,V(.798f,.572f,.038f),Quaternion.identity,.019f);
+                Rod(Al,front+V(-.133f,-.168f,.035f),front+V(.133f,-.168f,.035f),.013f,12);
+                for(int i=-1;i<=1;i+=2)
+                    Rod(Al,front+V(.114f*i,-.168f,.035f),front+V(.114f*i,-.168f,.015f),.010f,10);
+                Legend("STOWAGE "+(k+1),front+V(0,.117f,.020f),.030f,0x44505b,0,180);
+            }
+        }
     }
 
     static int StairGap388(bool upper,float station)
@@ -157,7 +215,7 @@ internal sealed partial class Jet
         }
         Grid(Liner388,32,6,(u,v)=>Vector3.Lerp(Edge(u,1.34f,.130f,true),Edge(u,.91f,.066f),v),side>0);
         Grid(0x969a90,25,4,(u,v)=>Edge(u,.92f-.092f*v,Mathf.Lerp(.075f,.056f,v)),side>0);
-        Grid(0x6d8a9c,25,6,(u,v)=>Edge(u,.83f*(1-v)+.001f,.056f),side>0);
+        // The exterior already carries the transparent pane. Keep the reveal open.
         var handle=Skin388(side,station,height+.236f,.172f);
         Rod(Trim388,handle+V(0,0,-.074f),handle+V(0,0,.074f),.012f,13);
     }
@@ -260,8 +318,16 @@ internal sealed partial class Jet
         int cloth=suite?0x222d39:club?0x293a51:premium?0x404960:SeatBlue388;
         for(int side=-1;side<=1;side+=2){
             float x=side*width*.446f;
-            Rod(Al,P(x,.029f,-.279f),P(x,.028f,.326f),.019f,12);
-            Rod(0x606c73,P(x,.032f,.185f),P(x,.388f,.109f),.024f,13);
+            // The lower deck narrows rapidly at the aft economy rows.
+            // Keep the rail inboard of the lining at both ends of the foot.
+            float rail=x;
+            if(!seat.Upper&&Mathf.Abs(seat.X)>2.6f&&Airbus380.Station(seat.Z)>46){
+                float room=Skin388(1,Airbus380.Station(seat.Z)+.30f,seat.Y,.135f).x;
+                rail=Mathf.Sign(seat.X)*((side*seat.X>0?room:room-.30f)-Mathf.Abs(seat.X));
+                if(Mathf.Abs(seat.X)+.23f<room)rail=x;
+            }
+            Rod(Al,P(rail,.029f,-.279f),P(rail,.028f,.326f),.019f,12);
+            Rod(0x606c73,P(rail,.032f,.185f),P(x,.388f,.109f),.024f,13);
             CastPanel(Shell388Seat,P(x,.537f,.070f),V(.055f,.124f,.458f),rotation,.019f);
             CastPanel(0x2e3944,P(x,.605f,.091f),V(.064f,.033f,.428f),rotation,.017f);
         }
@@ -365,7 +431,6 @@ internal sealed partial class Jet
         Kitchen(false,0,32.01f,180,4);
         Kitchen(true,0,38.38f,0,4);
         for(int i=0;i<Airbus380.ExitCount;i++){
-            var point=EntrySill388(i);
             var deck=decks388[Airbus380.Upper(i)?1:0];
             int s=Airbus380.Side(i);
             Begin("A380 boarding threshold "+Airbus380.Doors[i],deck,Vector3.zero);
@@ -374,9 +439,18 @@ internal sealed partial class Jet
             CastPanel(0xc6c8bb,jamb-V(s*.006f,.017f,0),V(.018f,.054f,.088f),Quaternion.identity,.009f);
             Legend("CLOSE",jamb+V(-s*.007f,.062f,0),.018f,0xfffada,0,s*90);
             Legend(Airbus380.Doors[i],jamb+V(-s*.007f,-.079f,0),.018f,0xfffada,0,s*90);
-            var threshold=point-V(s*.26f,.013f,0);
-            CastPanel(0xa3aaaa,threshold,V(.536f,.044f,.998f),Quaternion.identity,.016f);
-            Legend("EXIT",point+V(-s*.18f,1.99f,0),.05f,0xb9e4c1,0,s*90);
+            float station=Airbus380.DoorStation(i),height=Airbus380.Sill(i);
+            // Follow the sill along the curved fuselage. At the upper deck
+            // the lintel is considerably farther inboard than the floor.
+            for(int k=0;k<10;k++){
+                float d=station+(.1f*k-.45f)*Airbus380.DoorWidth(i);
+                var lip=Skin388(s,d,height-.013f);
+                CastPanel(0xa3aaaa,lip-V(s*.292f,0,0),V(.532f,.044f,Airbus380.DoorWidth(i)*.10f),Quaternion.identity,.003f);
+            }
+            var sign=Skin388(s,station,height+Airbus380.DoorHeight(i)+.072f);
+            sign.x-=s*.169f;
+            CastPanel(0x334541,sign,V(.027f,.10f,.263f),Quaternion.identity,.012f);
+            Legend("EXIT",sign-V(s*.014f,0,0),.046f,0xb9e4c1,0,s*90);
         }
     }
 }

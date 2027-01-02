@@ -79,7 +79,9 @@ internal sealed partial class Jet
             const float leadingHinge=.115f,trailingHinge=.716f,spoilerHinge=.558f;
             float Range(float u)=>Mathf.Lerp(start,end,u);
             for(int f=-1;f<=1;f+=2){
-                Grid(i==8?Tip:f>0?0xc6cdd0:0xb8bfc7,18,23,
+                if(i==0&&f<0)OpenLowerWingBay(side,0xb8bfc7,start,end,TwinMainOuter,TwinBayZ(TwinMainFore),TwinBayZ(TwinMainAft),
+                    leadingHinge,trailingHinge,(x,chordwise)=>FoilFinish777(side,x,chordwise,-1));
+                else Grid(i==8?Tip:f>0?0xc6cdd0:0xb8bfc7,18,23,
                     (u,v)=>FoilFinish777(side,Range(u),Mathf.Lerp(active?leadingHinge:0,
                         active?f>0&&spoiler?spoilerHinge:trailingHinge:1,v),f),side!=f);
                 if(active&&f>0)

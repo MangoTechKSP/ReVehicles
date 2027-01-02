@@ -29,59 +29,72 @@ internal sealed partial class Jet
 
     void ConcordeEngineerServices(Transform deck,float floor,float z)
     {
-        var wall=Quaternion.Euler(0,90,0);
         Begin("Concorde flight engineer systems panels",deck,Vector3.zero);
-        CastPanel(DeckShadeC,V(1.004f,floor+1.174f,z-.137f),V(1.786f,1.249f,.101f),wall,.033f);
+        // A rectangular backing forced against the curved crown used to
+        // cut straight across the forward switches. Step the upper row
+        // inboard and follow the same section with the support panel.
+        Grid(DeckShadeC,44,48,(u,v)=>{
+            float h=Mathf.Lerp(.54f,1.76f,v);
+            float support=Mathf.Lerp(.958f,.826f,Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.48f,1.535f,h)));
+            return V(support,floor+h,z+.680f-u*1.636f);
+        },true);
         for(int i=0;i<4;i++)
-            GaugeC(deck,V(.941f,floor+1.223f,z+.562f-i*.120f),.042f,"N1",feC,i,0);
+            GaugeC(deck,V(.941f,floor+1.223f,z+.59f-i*.120f),.042f,"N1",feC,i,0);
         GaugeC(deck,V(.941f,floor+.911f,z+.346f),.057f,"TRIM",feC,4,0);
         for(int i=0;i<3;i++)
-            GaugeC(deck,V(.941f,floor+1.410f,z-.356f-i*.139f),.050f,i==0?"G":i==1?"B":"Y",feC,5+i,0);
+            GaugeC(deck,V(.941f,floor+1.426f,z-.356f-i*.139f),.050f,i==0?"G":i==1?"B":"Y",feC,5+i,0);
         GaugeC(deck,V(.941f,floor+1.437f,z+.580f),.046f,"CAB",feC,8,0);
         GaugeC(deck,V(.941f,floor+1.437f,z+.453f),.046f,"DP",feC,9,0);
 
-        const float x=.927f;
-        ServicePlateC(deck,"Cabin-pressure control",x,floor+1.646f,z+.445f,.413f,.219f);
-        WallSwitchC(deck,V(x,floor+1.638f,z+.596f),"SYS 1/2",ConcordeControl.PressSystem);
-        WallSwitchC(deck,V(x,floor+1.638f,z+.488f),"FWD VALVE",ConcordeControl.ForwardDischarge);
-        WallSwitchC(deck,V(x,floor+1.638f,z+.372f),"AFT VALVE",ConcordeControl.AftDischarge);
-        WallSwitchC(deck,V(x,floor+1.638f,z+.270f),"GND RLIEF",ConcordeControl.GroundRelief);
-        var target=V(x-.026f,floor+1.582f,z+.553f);
-        WallSwitchC(deck,target+V(0,-.007f,-.084f),"ALT SEL",ConcordeControl.CabinAltitude);
+        const float x=.788f;
+        ServicePlateC(deck,"Cabin-pressure control",x,floor+1.641f,z+.445f,.413f,.219f);
+        WallSwitchC(deck,V(x,floor+1.65f,z+.596f),"SYS 1/2",ConcordeControl.PressSystem);
+        WallSwitchC(deck,V(x,floor+1.65f,z+.488f),"FWD VALVE",ConcordeControl.ForwardDischarge);
+        WallSwitchC(deck,V(x,floor+1.65f,z+.372f),"AFT VALVE",ConcordeControl.AftDischarge);
+        WallSwitchC(deck,V(x,floor+1.65f,z+.270f),"GND RLIEF",ConcordeControl.GroundRelief);
+        var target=V(x-.026f,floor+1.570f,z+.562f);
+        WallSwitchC(deck,target+V(.026f,0,-.167f),"ALT SEL",ConcordeControl.CabinAltitude);
         Begin("Concorde cabin pressure indicators",deck,Vector3.zero);
-        servicePressureC=WallDigitsC(deck,V(x,floor+1.382f,z+.579f),.108f,"0000");
-        serviceDifferentialC=WallDigitsC(deck,V(x,floor+1.382f,z+.439f),.093f,"0.0");
+        servicePressureC=WallDigitsC(deck,V(x,floor+1.348f,z+.579f),.108f,"0000");
+        serviceDifferentialC=WallDigitsC(deck,V(x,floor+1.348f,z+.439f),.093f,"0.0");
         serviceTargetC=WallDigitsC(deck,target,.104f,"6500");
 
-        ServicePlateC(deck,"Air conditioning and crossbleed",x,floor+1.646f,z-.049f,.558f,.219f);
+        ServicePlateC(deck,"Air conditioning and crossbleed",x,floor+1.641f,z-.049f,.558f,.219f);
         for(int i=0;i<4;i++)
-            WallSwitchC(deck,V(x,floor+1.638f,z+.142f-i*.128f),"BLEED "+(i+1),
+            WallSwitchC(deck,V(x,floor+1.65f,z+.142f-i*.128f),"BLEED "+(i+1),
                 (ConcordeControl)((int)ConcordeControl.Bleed1+i));
         WallSwitchC(deck,V(x,floor+1.561f,z+.067f),"X BLEED L",ConcordeControl.CrossBleedLeft);
         WallSwitchC(deck,V(x,floor+1.561f,z-.188f),"X BLEED R",ConcordeControl.CrossBleedRight);
 
-        ServicePlateC(deck,"Engine hydraulic pumps",x,floor+1.646f,z-.650f,.582f,.219f);
+        ServicePlateC(deck,"Engine hydraulic pumps",x,floor+1.641f,z-.650f,.582f,.219f);
         string[] pumps={"GREEN 1","GREEN 2","BLUE 3","BLUE 4","YEL 2","YEL 4"};
         for(int i=0;i<6;i++)
-            WallSwitchC(deck,V(x,floor+1.660f-.089f*(i/3),z-.465f-.177f*(i%3)),pumps[i],
+            WallSwitchC(deck,V(x,floor+1.65f-.089f*(i/3),z-.465f-.177f*(i%3)),pumps[i],
                 (ConcordeControl)((int)ConcordeControl.Green1+i));
 
+        EngineerRoutingC(deck,floor,z);
+        LowerSystemsC(deck,floor,z);
+    }
+
+    void LowerSystemsC(Transform deck,float floor,float z)
+    {
+        const float x=.927f;
         ServicePlateC(deck,"Ground hydraulics",x,floor+1.288f,z-.601f,.468f,.152f);
         WallSwitchC(deck,V(x,floor+1.259f,z-.448f),"GROUND G",ConcordeControl.GroundGreen);
         WallSwitchC(deck,V(x,floor+1.259f,z-.602f),"GROUND Y",ConcordeControl.GroundYellow);
         WallSwitchC(deck,V(x,floor+1.259f,z-.756f),"RAT",ConcordeControl.Rat);
 
-        ServicePlateC(deck,"Electrical services and transfer",x,floor+.986f,z-.428f,.973f,.340f);
+        ServicePlateC(deck,"Electrical services and transfer",x,floor+.986f,z-.522f,.845f,.340f);
         for(int i=0;i<4;i++)
-            WallSwitchC(deck,V(x,floor+1.046f,z-.082f-i*.153f),"GEN "+(i+1),
+            WallSwitchC(deck,V(x,floor+1.046f,z-.154f-i*.153f),"GEN "+(i+1),
                 (ConcordeControl)((int)ConcordeControl.Generator1+i));
-        WallSwitchC(deck,V(x,floor+.916f,z-.088f),"BAT",ConcordeControl.Battery);
-        WallSwitchC(deck,V(x,floor+.916f,z-.243f),"EXT PWR",ConcordeControl.GroundPower);
-        WallSwitchC(deck,V(x,floor+.916f,z-.403f),"BUS TIE 1",ConcordeControl.BusTieLeft);
-        WallSwitchC(deck,V(x,floor+.916f,z-.563f),"BUS TIE 2",ConcordeControl.BusTieRight);
+        WallSwitchC(deck,V(x,floor+.916f,z-.154f),"BAT",ConcordeControl.Battery);
+        WallSwitchC(deck,V(x,floor+.916f,z-.307f),"EXT PWR",ConcordeControl.GroundPower);
+        WallSwitchC(deck,V(x,floor+.916f,z-.460f),"BUS TIE 1",ConcordeControl.BusTieLeft);
+        WallSwitchC(deck,V(x,floor+.916f,z-.613f),"BUS TIE 2",ConcordeControl.BusTieRight);
         Begin("Concorde main and essential bus indication",deck,Vector3.zero);
         serviceBusC=WallDigitsC(deck,V(x,floor+.986f,z-.782f),.196f,"GND");
-        ServicePlateC(deck,"Fuel transfer",x,floor+1.095f,z+.017f,.341f,.154f);
+        ServicePlateC(deck,"Fuel transfer",x,floor+1.012f,z+.079f,.342f,.137f);
     }
 
     void ServicePlateC(Transform deck,string title,float x,float y,float z,float width,float height)
@@ -89,6 +102,11 @@ internal sealed partial class Jet
         Begin("Concorde "+title,deck,Vector3.zero);
         var p=V(x+.018f,y,z);
         CastPanel(DeckTrimC,p,V(.026f,height,width),Quaternion.identity,.008f);
+        for(int i=-1;i<=1;i+=2)
+            for(int j=-1;j<=1;j+=2){
+                var bolt=p+V(-.014f,(height*.5f-.012f)*i,(width*.5f-.012f)*j);
+                Rod(SatinC,bolt,bolt-Vector3.right*.003f,.0041f,12);
+            }
         Legend(title.ToUpperInvariant(),p+V(-.017f,height*.5f-.016f,0),.011f,ScaleC,0,90);
     }
 
@@ -120,7 +138,7 @@ internal sealed partial class Jet
         Rod(SatinC,p,p-Vector3.right*.019f,.014f,21);
         Rod(0xa5a194,p-Vector3.right*.013f,p-Vector3.right*.049f+Vector3.up*.011f,.005f,15);
         Ball(control==ConcordeControl.Rat?GuardC:0x9a9589,p-Vector3.right*.051f+Vector3.up*.011f,V(.010f,.008f,.008f),16);
-        Hot(Command.ConcordeService,label,p-Vector3.right*.023f,V(.079f,.062f,.079f),null,channel);
+        Hot(Command.ConcordeService,label,p+V(-.046f,.010f,0),V(.055f,.044f,.054f),serviceHandleC[channel],channel);
     }
 
     void ConcordeStandbyControls(Transform deck,float f,float z)

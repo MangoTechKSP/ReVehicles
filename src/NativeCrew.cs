@@ -4,23 +4,20 @@ using System.Reflection;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-// Only a renderer snapshot crosses from the KSP internal space to the walk
-// camera. Never reparent a live Kerbal, clone a portrait camera or assign a
+// Only a renderer snapshot crosses from the KSP internal space to the
+// aircraft. Never reparent a live Kerbal, clone a portrait camera or assign a
 // second KerbalRef to a roster entry.
 internal sealed class NativeCrew
 {
-    const int Limit=12;
     readonly SeatMap<ProtoCrewMember> seats=new SeatMap<ProtoCrewMember>();
-    readonly List<Snapshot> active=new List<Snapshot>(Limit);
+    readonly Snapshot[] active=new Snapshot[JetModel.MaxCapacity];
     readonly float[] retry=new float[JetModel.MaxCapacity];
-    readonly float[] distances=new float[JetModel.MaxCapacity];
-    readonly int[] nearest=new int[Limit];
-    readonly Plane[] planes=new Plane[6];
+    float nextEditorPoll;
+    int hiddenSeat=-1;
     readonly List<Material> materials=new List<Material>();
     readonly MaterialPropertyBlock properties=new MaterialPropertyBlock();
     static bool warned;
     GameObject group;
-    int count;
     internal bool Occupied(int index)=>seats[index]!=null;
 
     sealed class Snapshot
@@ -124,6 +121,7 @@ internal sealed class NativeCrew
         var root=k.transform;
         var target=snapshot.model.transform;
         target.localScale=root.localScale;
+        var occupied=new Bounds(Vector3.zero,Vector3.zero);
         foreach(var r in root.GetComponentsInChildren<Renderer>(true)){
             if(!r.enabled||!Enabled(r.transform,root)||r.shadowCastingMode==UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly)continue;
             if(k.helmetTransform&&r.transform.IsChildOf(k.helmetTransform))continue;
@@ -141,6 +139,14 @@ internal sealed class NativeCrew
             }else continue;
             if(mesh.vertexCount==0)continue;
             var rel=root.worldToLocalMatrix*r.transform.localToWorldMatrix;
+            // Measure the captured mesh, including alternate heads and
+            // suits. Fit about the seat pin, never the live crew transform.
+            var size=mesh.bounds;
+            for(int n=0;n<8;n++){
+                var corner=new Vector3((n&1)==0?size.min.x:size.max.x,
+                    (n&2)==0?size.min.y:size.max.y,(n&4)==0?size.min.z:size.max.z);
+                occupied.Encapsulate(Vector3.Scale(root.localScale,rel.MultiplyPoint3x4(corner)));
+            }
             var t=new GameObject("IVA mesh").transform;
             t.gameObject.layer=target.gameObject.layer;
             t.SetParent(target,false);
@@ -160,6 +166,28 @@ internal sealed class NativeCrew
                 }
             }
         }
+        bool pilot=snapshot.index<(aircraft==Airliner.Concorde?3:2);
+        float width=Mathf.Max(-occupied.min.x,occupied.max.x);
+        float fit=1;
+        void Fit(float extent,float room){if(extent>room)fit=Mathf.Min(fit,room/extent);}
+        Fit(width,pilot?.238f:.202f);
+        Fit(-occupied.min.y,.423f);
+        Fit(occupied.max.y,aircraft==Airliner.Concorde?.914f:1.04f);
+        Fit(occupied.max.z,pilot?.465f:.507f);
+        if(pilot&&JetModel.IsJumbo(aircraft)){
+            // The upper deck crown curves down towards the windscreens.
+            Fit(occupied.max.y,.758f);
+            Fit(occupied.max.z,.292f);
+        }
+        if(!pilot&&aircraft==Airliner.Concorde){
+            // Outboard head clearance decreases rapidly above the sill.
+            float side=Mathf.Abs(target.localPosition.x);
+            if(side>.9f){
+                Fit(occupied.max.y,.762f);
+                Fit(width,.172f);
+            }
+        }
+        target.localScale*=fit;
         return snapshot.copied>0;
     }
     Snapshot Capture(Part part,int index,ProtoCrewMember person,Kerbal live)
@@ -204,100 +232,68 @@ internal sealed class NativeCrew
         }
     }
 
-    void Select(Camera camera,Transform root,int hidden)
+    internal void HideSeat(int index)
     {
-        GeometryUtility.CalculateFrustumPlanes(camera,planes);
-        count=0;
-        int capacity=JetModel.Capacity(aircraft);
-        var eye=camera.transform.position;
-        bool jumbo=JetModel.IsJumbo(aircraft);
-        bool doubleAirbus=aircraft==Airliner.A388;
-        var local=jumbo||doubleAirbus?camera.transform.localPosition:Vector3.zero;
-        float station388=Airbus380.Station(local.z);
-        bool stair388=doubleAirbus&&(station388<12.42f||station388>53.17f);
-        float station=JumboSeats.Nose-local.z;
-        if(aircraft==Airliner.B748)station=Intercontinental.ReferenceStation(station);
-        // While climbing, the stair opening can expose people on either
-        // level. Elsewhere the intervening floor blocks their line of sight.
-        bool stairs=jumbo&&Mathf.Abs(local.x-JumboSeats.StairX)<.455f&&
-            station>=JumboSeats.StairStart-.18f&&station<=JumboSeats.StairEnd+.48f;
-        bool upper=local.y>JumboSeats.Upper;
-        for(int i=0;i<capacity;i++){
-            distances[i]=float.PositiveInfinity;
-            if(i==hidden||!Occupied(i))continue;
-            if(doubleAirbus&&!stair388&&i>=2&&
-                (local.y>Airbus380.UpperFloor)!=A388Seats.Seat(i).Upper)continue;
-            if(jumbo&&!stairs&&upper!=(i<2||i>=(aircraft==Airliner.B748?IntercontinentalSeats.UpperStart:JumboSeats.UpperStart)))continue;
-            var seat=Place(i);
-            var center=root.TransformPoint(seat+Vector3.up*.31f);
-            float d=(center-eye).sqrMagnitude;
-            if(d>64||!GeometryUtility.TestPlanesAABB(planes,new Bounds(center,new Vector3(.68f,1.05f,.68f))))continue;
-            distances[i]=d;
-            int j=count;
-            while(j>0&&distances[nearest[j-1]]>d){
-                if(j<Limit)nearest[j]=nearest[j-1];
-                j--;
-            }
-            if(j<Limit){nearest[j]=i;if(count<Limit)count++;}
-        }
+        if(index==hiddenSeat)return;
+        if(hiddenSeat>=0&&active[hiddenSeat]?.model)active[hiddenSeat].model.SetActive(true);
+        hiddenSeat=index;
+        if(index>=0&&active[index]?.model)active[index].model.SetActive(false);
     }
-    internal void Prepare(Part part,Transform root,Camera camera,int hidden,Airliner type)
+
+    internal void Prepare(Part part,Transform root,int hidden,Airliner type)
     {
         aircraft=type;
-        var crew=part.protoModuleCrew;
-        seats.Assign(crew,p=>p.seatIdx,JetModel.Capacity(aircraft));
-        if(!group){
-            group=new GameObject("ReVehicles native IVA visuals");
-            group.layer=root.gameObject.layer;
-            group.SetActive(false);
-            group.transform.SetParent(root,false);
-        }
-        Select(camera,root,hidden);
-        Snapshot refresh=null;
-        for(int i=active.Count-1;i>=0;i--){
+        int capacity=JetModel.Capacity(type);
+        float now=Time.unscaledTime;
+        if(HighLogic.LoadedSceneIsEditor){
+            if(now<nextEditorPoll)return;
+            nextEditorPoll=now+.25f;
+            // In the VAB the assignment dialog owns seat order. Roster
+            // seatIdx can still refer to a previous launch.
+            var manifest=ShipConstruction.ShipManifest?.GetPartCrewManifest(part.craftID);
+            var roster=manifest?.GetPartCrew();
+            seats.AssignSlots(roster,capacity);
+        }else seats.Assign(part.protoModuleCrew,p=>p.seatIdx,capacity);
+        HideSeat(hidden);
+        bool refreshed=false;
+        for(int i=0;i<capacity;i++){
+            var person=seats[i];
             var a=active[i];
-            if(!ReferenceEquals(seats[a.index],a.person)||Array.IndexOf(nearest,a.index,0,count)<0||
-               a.suit!=a.person.suit||a.texture!=a.person.SuitTexturePath||
-               (!ReferenceEquals(a.live,null)&&!a.live)||a.live!=Source(part,a.person)){
-                a.Release();active.RemoveAt(i);
-            }else if(a.live&&Time.unscaledTime>=a.refresh)refresh=a;
+            if(person==null){
+                if(a!=null){a.Release();active[i]=null;}
+                retry[i]=0;
+                continue;
+            }
+            var live=Source(part,person);
+            if(a!=null&&ReferenceEquals(a.person,person)&&a.suit==person.suit&&
+                a.texture==person.SuitTexturePath&&ReferenceEquals(a.live,live)&&a.model){
+                if(!live||now<a.refresh||refreshed)continue;
+                refreshed=true;
+            }else if(a!=null){
+                a.Release();
+                active[i]=null;
+                retry[i]=0;
+            }
+            if(now<retry[i])continue;
+            if(!group){
+                group=new GameObject("ReVehicles seated crew");
+                group.layer=root.gameObject.layer;
+                group.transform.SetParent(root,false);
+            }
+            // Keep the previous mesh visible until a pose refresh succeeds.
+            var next=Capture(part,i,person,live);
+            if(next==null){retry[i]=now+4;continue;}
+            active[i]?.Release();
+            active[i]=next;
+            if(i==hiddenSeat)next.model.SetActive(false);
         }
-        // Budget at most one new appearance or resample per rendered frame.
-        for(int j=0;j<count;j++){
-            int index=nearest[j];
-            if(Time.unscaledTime<retry[index])continue;
-            bool found=false;
-            foreach(var a in active)if(a.index==index){found=true;break;}
-            if(found)continue;
-            Add(part,index);
-            return;
-        }
-        if(refresh!=null){
-            int index=refresh.index;
-            active.Remove(refresh);
-            refresh.Release();
-            Add(part,index);
-        }
-    }
-    void Add(Part part,int index)
-    {
-        var p=seats[index];
-        var a=Capture(part,index,p,Source(part,p));
-        if(a!=null)active.Add(a);
-        else retry[index]=Time.unscaledTime+4;
-    }
-    internal void Render(Camera camera)
-    {
-        if(group&&active.Count>0)group.SetActive(true);
-        try{camera.Render();}
-        finally{if(group)group.SetActive(false);}
     }
     internal void Clear()
     {
-        foreach(var a in active)a.Release();
-        active.Clear();
-        // Destroy is deferred. Detach now so Jet.Release cannot visit and
-        // destroy any borrowed MeshFilter.sharedMesh on this frame.
+        foreach(var a in active)a?.Release();
+        Array.Clear(active,0,active.Length);
+        hiddenSeat=-1;
+        // Detach borrowed meshes before Jet.Release visits the hierarchy.
         if(group){group.transform.SetParent(null,false);Object.Destroy(group);}
         group=null;
         seats.Clear();

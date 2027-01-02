@@ -123,6 +123,10 @@ public sealed partial class RVJet
             GearAction(new KSPActionParam{group=KSPActionGroup.Gear,type=down?KSPActionType.Activate:KSPActionType.Deactivate});
         }
         walk.Seat=0;walk.Revision=12;
+        vessel.Landed=true;
+        Gear();
+        Require(!retract,"initial stock protection before the first wheel sample");
+        vessel.Landed=false;
         CheckRetention();
         SyncGearGroup();
         Require(vessel.ActionGroups.Down,"initial stock indication");
@@ -136,8 +140,25 @@ public sealed partial class RVJet
         Stock(false);
         Require(!retract&&vessel.ActionGroups.Down,"reject G and reset indicator");
         contact=false;
+        vessel.Landed=true;
+        Stock(false);
+        Require(retract&&!vessel.ActionGroups.Down,"stock UP with stale landed flag after lift-off");
+        Stock(true);
+        Require(!retract&&vessel.ActionGroups.Down,"stock DOWN with stale landed flag");
+        vessel.Landed=false;
+        var deckPart=new Part();
+        var deckCollision=new Part.Hit();
+        deckPart.currentCollisions.Add(deckCollision);
+        vessel.GroundContacts.Add(deckPart);
+        Stock(false);
+        Require(!retract&&vessel.ActionGroups.Down,"attached part still on external support");
+        deckCollision.owner=part;
+        Stock(false);
+        Require(retract,"same-vessel collision cannot keep weight lock");
+        Stock(true);
+        vessel.GroundContacts.Remove(deckPart);
         foreach(Action<bool> inhibit in new Action<bool>[]{
-            v=>vessel.Landed=v,v=>vessel.Splashed=v,v=>SlidesOut=v,v=>door=v?.8f:0,v=>open=v}){
+            v=>vessel.Splashed=v,v=>SlidesOut=v,v=>door=v?.8f:0,v=>open=v}){
             inhibit(true);Gear();Require(!retract&&vessel.ActionGroups.Down,"protected");inhibit(false);
         }
         for(int s=0;s<2;s++){

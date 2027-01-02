@@ -59,7 +59,9 @@ internal sealed partial class Jet
             const float slat=.113f,hinge=.718f;
             float Span(float u)=>Mathf.Lerp(start,end,u);
             for(int f=-1;f<=1;f+=2){
-                Grid(f>0?0xbec8ce:0xadb8be,15,18,
+                if(i==0&&f<0)OpenLowerWingBay(side,0xadb8be,start,end,TwinMainOuter,TwinBayZ(TwinMainFore),TwinBayZ(TwinMainAft),
+                    slat,hinge,(x,chordwise)=>Foil763(side,x,chordwise,-1));
+                else Grid(f>0?0xbec8ce:0xadb8be,15,18,
                     (u,v)=>Foil763(side,Span(u),Mathf.Lerp(slat,f>0&&spoilerPanels>0?.547f:hinge,v),f),side!=f);
                 if(f>0)Grid(0x707d85,15,2,(u,v)=>Foil763(side,Span(u),.405f+.002f*v,1)+V(0,.003f,0),side<0);
             }

@@ -237,7 +237,6 @@ public sealed partial class RVJet : ModuleCommand
     [KSPField(isPersistant = true, guiActive = true, guiName = "View numpad keys")]
     [UI_Toggle(enabledText = "On", disabledText = "Off")]
     public bool viewKeys = true;
-    float nextRefresh;
     [KSPEvent(guiActive=true,guiName="Open / close flight deck door")]
     public void FlightDeckDoor()
     {
@@ -262,6 +261,7 @@ public sealed partial class RVJet : ModuleCommand
         GameEvents.onVesselChange.Remove(ReleaseCabinOnVesselChange);
         CloseTutorial();
         walk.Close(true);
+        walk.ClearCrew();
         CloseCargoView();
         Airframe.Remove(model);
         base.OnDestroy();
@@ -468,7 +468,8 @@ public sealed partial class RVJet : ModuleCommand
         else spoilers=!spoilers;
     }
     [KSPEvent(guiActive = true, guiName = "Extend flaps")]
-    public void Extend() => SelectFlapDetent(Math.Min(IsConcorde?0:Is787?Boeing789.LastFlap:IsJumbo||IsTwinBoeing?6:airbus?4:8,detent+1));
+    public void Extend() => SelectFlapDetent(Math.Min(LastFlapDetent,detent+1));
+    int LastFlapDetent=>IsConcorde?0:Is787?Boeing789.LastFlap:IsJumbo||IsTwinBoeing?6:airbus?4:8;
     [KSPEvent(guiActive = true, guiName = "Retract flaps")]
     public void RetractFlaps() => SelectFlapDetent(Math.Max(0,detent-1));
 
@@ -620,13 +621,13 @@ public sealed partial class RVJet : ModuleCommand
         walk.InputStep(model, allowed, viewKeys);
         StepCockpitPointer();
         UpdateWarnings(allowed);
-        if (Time.unscaledTime >= nextRefresh || (walk.Active && !viewWasActive))
-        {
-            nextRefresh = Time.unscaledTime + .4f;
-            Airframe.Refresh(model, walk.Active);
-        }
-        viewWasActive = walk.Active;
         if(Airframe.Find(model,out var airframe)){
+            // The pilot moves the column even without hydraulic pressure.
+            // Only the flight surfaces follow the actuator authority and lag.
+            airframe.handOnColumn=grip.Kind==AircraftInput.Grip.Column&&grip.Moved;
+            airframe.handPitch=grip.Pitch;
+            airframe.handRoll=grip.Roll;
+            airframe.AirbusPilotSide=walk.Seat==1?1:0;
             if(airframe.maxPanel){
                 airframe.maxModes=maxMcp;
                 airframe.maxTrim=Mathf.Clamp(vessel.ctrlState.pitchTrim,-1,1);
@@ -711,14 +712,7 @@ public sealed partial class RVJet : ModuleCommand
         Airframe.Instruments(model, (float)vessel.horizontalSrfSpeed, (float)vessel.altitude, (float)vessel.verticalSpeed,
             JetModel.PitchDegrees(Vector3.Dot(model.forward, up)),
             JetModel.BankDegrees(Vector3.Dot(model.right, up), Vector3.Dot(model.up, up)));
-        if(walk.Active){
-            if(Is787&&Airframe.Find(model,out var projected)){
-                try{walk.Render(part);}
-                finally{projected.HideHud789();}
-            }else walk.Render(part);
-        }
     }
-    bool viewWasActive;
     JetModel.WingResponse wings;
     float surfaceRoll,surfacePitch,surfaceYaw,semiLeverTilt;
 

@@ -146,6 +146,17 @@ internal sealed partial class Jet
         }
     }
 
+    // Invert the actual keel rise, including the non-elliptical aft stations.
+    float BarrelEdge(float z,float y)
+    {
+        float lo=-Mathf.PI*.5f,hi=Mathf.PI*.5f;
+        for(int i=0;i<18;i++){
+            float a=(lo+hi)*.5f;
+            if(Skin(1,z,a).y<y)lo=a;else hi=a;
+        }
+        return Skin(1,z,(lo+hi)*.5f).x;
+    }
+
     void NGLavatory(int s,float low,float high,int number)
     {
         float mid=(low+high)*.5f,depth=high-low;
@@ -155,6 +166,7 @@ internal sealed partial class Jet
         Vector3 End(float u,float v,float d){
             float y=-.48f+1.926f*v;
             float edge=1.805f*Mathf.Sqrt(1-y*y/(1.855f*1.855f));
+            if(original)edge=Mathf.Min(edge,BarrelEdge(mid+d*depth*.5f,y)-.067f);
             return P(Mathf.Lerp(.397f,edge,u),y,d*depth*.5f);
         }
         for(int j=-1;j<=1;j+=2)

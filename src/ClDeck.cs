@@ -203,7 +203,7 @@ internal sealed partial class Jet
         // Keep both live EFIS dimmers clear of the inboard CDU lip.
         string[] legends={"MAP","ADI","HSI","CTR","PANEL","FLOOD"};
         for(int i=0;i<6;i++){
-            float x=s*(.468f+.083f*i);
+            float x=s*(.468f+.083f*i+(i==1?.039f:0));
             var p=V(x,-.04f,18.11f);
             Legend(legends[i],p+V(0,.036f,0),.0072f);
             if(i==3){

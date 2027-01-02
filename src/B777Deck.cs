@@ -38,8 +38,8 @@ internal sealed partial class Jet
                     Rod(0xb1a491,p,p+V(-side*.012f,0,0),.01f,10);
                 }
             }
-            Grid(0x756f66,21,12,(u,v)=>{
-                float station=Mathf.Lerp(GlazingCenter77w(1.625f),glazing77w[1,0],u);
+            Grid(0x756f66,16,12,(u,v)=>{
+                float station=Mathf.Lerp(GlazingCenter77w(1.625f),glazing77w[1,0],u*u);
                 return Skin77w(side,station,Mathf.Lerp(1.625f,Profile77w(station,4),Mathf.Sin(v*Mathf.PI*.5f)),.105f);
             },side>0);
             CastPanel(0x857e71,V(side*1.521f,-.067f,33.206f),V(.411f,.713f,1.88f),Quaternion.Euler(0,side*9,0),.061f);

@@ -135,7 +135,7 @@ internal sealed partial class Jet
                 Box(Ink388,p,V(.036f,.002f,.003f));
                 Legend(side>0?Airbus380.Positions[k]:k==0?"RET":k==4?"FULL":"-",p+V(-side*.039f,0,0),.013f,Ink388,90);
             }
-            if(side>0)Keycap388(slot+V(.092f,.023f,.122f),.070f,.048f,"FLAP UP",Command.FlapUp,0,90);
+            if(side>0)Keycap388(slot+V(.072f,.023f,.169f),.070f,.048f,"FLAP UP",Command.FlapUp,0,90);
             Legend(side>0?"FLAPS":"SPEED BRAKE",slot+V(0,.023f,.19f),.014f,Ink388,90);
         }
         CastPanel(Panel388,X388(0,.136f,4.16f),V(.335f,.042f,.458f),Quaternion.identity,.015f);

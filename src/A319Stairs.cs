@@ -18,7 +18,8 @@ internal sealed partial class Jet
     void StairOpening()
     {
         float start=FrontDoor-.47f;
-        Band(-1,-16.51f+NeoAft,start,-Mathf.PI/2,-.47f,Belly);
+        Band(-1,-16.51f+NeoAft,NeoMain-BayHalf,-Mathf.PI/2,-.47f,Belly);
+        Band(-1,NeoMain+BayHalf,start,-Mathf.PI/2,-.47f,Belly);
         Band(-1,-16.51f+NeoAft,start,-.47f,-.425f,StripePaint);
         Band(-1,-16.51f+NeoAft,start,-.425f,-.25f,SkinPaint);
         Band(-1,start,WellStart,-Mathf.PI/2,-.80f,Belly);

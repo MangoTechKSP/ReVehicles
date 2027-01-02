@@ -233,6 +233,30 @@ internal static class GuidanceTests
             sample.Mach=2.06f;
             Require(!ap.Safe(sample)&&ap.Status=="OVERSPEED","Concorde Mach cutout");
         }
+        // Sweep through the dry/augmented handoffs, including the last
+        // dry sample before .95. Solve the axial lift balance at each step.
+        foreach(float tonnes in new[]{135f,156f,175f})
+        foreach(float entry in new[]{.35f,.48f,.70f}){
+            float sound=entry>.6f?320:295;
+            int last=entry==.48f?2020:1070;
+            float worst=float.MaxValue,at=0;
+            for(int k=800;k<=last;k++){
+                float m=k*.001f;
+                float density=entry==.48f?entry-.34f*ConcordeSystems.Unit((m-1)/1.02f):entry;
+                float q=JetModel.DynamicLoad(density,sound*m,Airliner.Concorde);
+                bool wet=ConcordeSystems.Reheat(true,1,1,m);
+                float thrust=4*ConcordeSystems.Thrust(1,density,m,wet);
+                float alpha=0;
+                for(int i=0;i<7;i++)
+                    alpha=ConcordeSystems.TrimAlpha((tonnes*9.81f-thrust*(float)Math.Sin(alpha))/
+                        (q*(float)Math.Pow(Math.Cos(alpha),2)),m);
+                float lift=ConcordeSystems.Lift(alpha,m);
+                float net=thrust*(float)Math.Cos(alpha)-q*ConcordeSystems.Drag(lift,alpha,m,0,0);
+                if(net<worst){worst=net;at=m;}
+                Require(net>0&&alpha<ConcordeSystems.Stall,"Concorde acceleration "+tonnes+" t M"+m+" margin "+net);
+            }
+            Console.WriteLine($"PASS Concorde {last-799} trim points rho {entry} {tonnes} t, minimum {worst:F1} kN at M{at:F3}");
+        }
         const float rho=.142f,speed2=594.0f,mach2=2.02f,mass=142;
         float qS=JetModel.DynamicLoad(rho,speed2,Airliner.Concorde), cl=mass*9.81f/qS;
         float trim=ConcordeSystems.TrimAlpha(cl,mach2);

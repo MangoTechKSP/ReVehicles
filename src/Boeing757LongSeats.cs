@@ -29,9 +29,10 @@ internal static class Boeing757LongSeats
             }
         }
         for(int r=1;r<=6;r++)Row(r,"ABCD",6.51f+(r-1)*.954f,true);
+        // Keep both overwing rows fixed and a full seat pitch ahead of row 27.
         Row(14,"DE",14.61f);
-        for(int r=15;r<=20;r++)Row(r,"ABCDEF",15.51f+(r-15)*.856f);
-        for(int r=21;r<=26;r++)Row(r,"ABCDEF",20.59f+(r-21)*.774f);
+        for(int r=15;r<=20;r++)Row(r,"ABCDEF",15.43f+(r-15)*.800f);
+        for(int r=21;r<=26;r++)Row(r,"ABCDEF",20.20f+(r-21)*.762f);
         Row(27,"ABCDEF",24.79f);
         Row(28,"BCDE",25.70f);
         for(int r=29;r<=40;r++)Row(r,"ABCDEF",26.68f+(r-29)*.764f);

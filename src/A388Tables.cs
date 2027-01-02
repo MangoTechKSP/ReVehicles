@@ -34,6 +34,9 @@ internal sealed partial class Jet
         Flush();
         banks388=new List<TableBank388>(16);
         trayStates=new ErTray[A388Seats.Capacity];
+        // Suite lighting ends at a lamp pivot. This template is reused
+        // in seat coordinates, so it must not inherit the last lamp offset.
+        offset=Vector3.zero;
         TrayTemplate();
         var shape=new Mesh{vertices=trayRest};
         var indices=new List<int[]>();

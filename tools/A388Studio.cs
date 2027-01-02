@@ -169,15 +169,14 @@ public static partial class Studio
                 for(int k=0;k<2;k++)
                     Inspect(Jet.Eye789(s),jet.PostSocket789(s,k));
             }else if(jet.b777){
-                var eye=new Vector3(s*.704f,1.033f,jet.short777?Boeing772.PilotZ:Boeing777Seats.PilotZ);
+                var eye=DeckStation.Eye(type,s<0?0:1);
                 for(int k=-1;k<=1;k++){
                     Inspect(eye,new Vector3(s*1.087f+k*.147f,.628f,33.858f));
                     Inspect(eye,new Vector3(s*.581f+k*.145f,.628f,33.858f));
                     Inspect(eye,new Vector3(k*.155f,.628f,33.858f));
                 }
             }else{
-                var eye=jet.b767?new Vector3(s*.618f,.94f,type==Airliner.B762?Boeing767Short.PilotZ:Boeing767Seats.PilotZ):
-                    new Vector3(s*.535f,.914f,Boeing757Seats.PilotZ+(type==Airliner.B753?Boeing757Long.NoseShift:0));
+                var eye=DeckStation.Eye(type,s<0?0:1);
                 for(int k=-1;k<=1;k++){
                     Inspect(eye,jet.b767?new Vector3(s*.711f+k*.121f,.669f,25.258f):new Vector3(s*.603f+k*.112f,.671f,21.765f));
                     Inspect(eye,jet.b767?new Vector3(s*.999f+k*.053f,.577f,25.208f):new Vector3(s*.868f+k*.053f,.549f,21.615f));
@@ -802,7 +801,13 @@ public static partial class Studio
             jet.AirbusPilotSide=seat;
             Move(0,0,0);
             var handles=jet.switches.Where(k=>k.action==Jet.Command.DragColumn&&k.channel==seat).ToArray();
-            if(handles.Length!=(bus?1:2))throw new Exception("Grip count "+type);
+            if(handles.Length!=(bus?1:3))throw new Exception("Grip count "+type);
+            if(!bus){
+                var hub=handles.Single(h=>h.half.x>.10f);
+                int id=CheckAim(hub,seat);
+                if(id<0||jet.switches[id].action!=Jet.Command.DragColumn||jet.switches[id].channel!=seat)
+                    throw new Exception("Unreachable yoke hub "+type+" "+seat);
+            }
             var rest=handles[0].Center;
             var other=jet.switches.First(k=>k.action==Jet.Command.DragColumn&&k.channel!=seat);
             var far=other.Center;
@@ -936,7 +941,6 @@ public static partial class Studio
         }
         Debug.Log($"RVTEST cockpit ray {type} {reachable}/{visible} selectable at 3 screen ratios + glazing");
         if(type==Airliner.Concorde||type==Airliner.Max9||type==Airliner.A388||type==Airliner.B789){
-            jet.DeckVisibility(6);
             prefix="Glass-";
             Shot(type.ToString(),eye+new Vector3(-3,.86f,4.58f),eye,39);
             prefix="Pilot-";

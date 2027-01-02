@@ -23,7 +23,7 @@ public sealed partial class RVJet
     bool Has737=>JetModel.Is737(aircraft);
     bool TwinStand=>Is777||Is787;
     bool GatedStand=>Has737||TwinStand;
-    string GateFlapName=>Is787?Boeing789.Flaps[detent]:Is777?Boeing777.Flaps[detent]:JetModel.Positions[detent];
+    string GateFlapName=>!GatedStand?detent.ToString():Is787?Boeing789.Flaps[detent]:Is777?Boeing777.Flaps[detent]:JetModel.Positions[detent];
     int SpeedBrakeGate=>brakeGate737<0?(spoilers?3:0):brakeGate737;
     void SetSpeedBrakeGate(int setting)
     {
@@ -45,24 +45,38 @@ public sealed partial class RVJet
         automaticDump=landingDump.Deployed;
         return target;
     }
-    string SpeedBrakeSetting=>SpeedBrakeGate==0?"DOWN":SpeedBrakeGate==1?"ARM":SpeedBrakeGate==2?"FLT":"UP";
-    bool CanUseStand=>GatedStand&&walk.CanPoint&&walk.Seat>=0&&walk.Seat<2&&OwnsActiveCommand()&&
+    string SpeedBrakeSetting=>!GatedStand?(spoilers?"UP":"DOWN"):SpeedBrakeGate==0?"DOWN":SpeedBrakeGate==1?"ARM":SpeedBrakeGate==2?"FLT":"UP";
+    bool CanUseStand=>walk.CanPoint&&walk.Seat>=0&&walk.Seat<2&&OwnsActiveCommand()&&
         vessel.IsControllable&&!vessel.packed&&!atmosphere.Conflict&&!GuideCapturesInput;
+    bool RailOnScreen(Jet jet,Jet.Switch key,out Vector2 axis)
+    {
+        axis=Vector2.zero;
+        if(!jet.SelectorEnds(key,out var a,out var b))return false;
+        var cam=walk.ViewCamera;
+        var from=cam.WorldToViewportPoint(model.TransformPoint(a));
+        var to=cam.WorldToViewportPoint(model.TransformPoint(b));
+        if(from.z<=0||to.z<=0)return false;
+        axis=new Vector2((to.x-from.x)*walk.ViewRect.width,(from.y-to.y)*walk.ViewRect.height);
+        return axis.sqrMagnitude>4;
+    }
+    static bool ReheatGrip(Jet.Command action)=>action>=Jet.Command.ReheatC1&&action<=Jet.Command.ReheatC4;
     void BeginStandHandle(Jet jet,Jet.Switch key,Vector2 p)
     {
-        if(!CanUseStand||!jet.SelectorEnds(key,out var a,out var b))return;
-        bool flaps=key.action!=Jet.Command.Spoilers;
-        if(!flaps&&WingSlides)return;
-        var cam=walk.ViewCamera;
-        var inverse=Quaternion.Inverse(cam.transform.localRotation);
-        var view=walk.ViewRect;
-        float focal=.5f*view.height/Mathf.Tan(.5f*cam.fieldOfView*Mathf.Deg2Rad);
-        if(FlightDeckPointer.Project(walk.Eye,inverse,focal,view.center,a,out var from)&&
-            FlightDeckPointer.Project(walk.Eye,inverse,focal,view.center,b,out var to)){
-            var axis=to-from;
-            selector.Begin(flaps,flaps?detent:SpeedBrakeGate,flaps?(Is787?Boeing789.LastFlap:Is777?6:8):3,walk.Revision,walk.Seat,p.x,p.y,axis.x,axis.y);
-            selectorNode=key;
+        if(!CanUseStand||!key.moving)return;
+        selectorNode=key;
+        if(IsConcorde){
+            bool nose=key.action==Jet.Command.NoseCNext;
+            bool heat=ReheatGrip(key.action);
+            if(!nose&&!heat&&key.action!=Jet.Command.OriginalReverse)return;
+            int start=nose?noseSelectorC:heat?(reheatArmedC>>key.channel)&1:reverse.Active?1:0;
+            selector.Begin(false,start,nose?3:1,walk.Revision,walk.Seat,p.x,p.y,0,Screen.height*(nose?.15f:-.06f));
+            return;
         }
+        bool flaps=key.action==Jet.Command.FlapDown||key.action==Jet.Command.FlapUp;
+        if(!flaps&&(key.action!=Jet.Command.Spoilers||WingSlides))return;
+        if(!RailOnScreen(jet,key,out var axis))axis=new Vector2(0,Screen.height*.15f);
+        selector.Begin(flaps,flaps?detent:GatedStand?SpeedBrakeGate:spoilers?1:0,
+            flaps?LastFlapDetent:GatedStand?3:1,walk.Revision,walk.Seat,p.x,p.y,axis.x,axis.y);
     }
     Jet.Switch selectorNode;
     bool DragStandHandle(Vector2 p)
@@ -72,7 +86,15 @@ public sealed partial class RVJet
         bool release=Input.GetMouseButtonUp(0);
         if(!Input.GetMouseButton(0)&&!release){CancelPointer();return true;}
         if(selector.Sample(walk.Revision,walk.Seat,p.x,p.y)){
-            if(selector.Flaps)SelectFlapDetent(selector.Selected);
+            if(IsConcorde){
+                if(selectorNode.action==Jet.Command.NoseCNext)SelectNoseC(selector.Selected);
+                else if(ReheatGrip(selectorNode.action)){
+                    int mask=1<<selectorNode.channel;
+                    reheatArmedC=selector.Selected==0?reheatArmedC&~mask:reheatArmedC|mask;
+                }else if(reverse.Active!=(selector.Selected==1))ToggleReverse();
+            }
+            else if(selector.Flaps)SelectFlapDetent(selector.Selected);
+            else if(!GatedStand)spoilers=selector.Selected!=0;
             else SetSpeedBrakeGate(selector.Selected);
             ClickPanel(selectorNode.Center);
         }

@@ -407,8 +407,8 @@ internal sealed partial class Jet
         Rod(Chrome,flap,flap+V(0,.109f,0),.009f);
         Box(Bakelite,flap+V(0,.11f,0),V(.064f,.031f,.044f));
         Box(White,flap+V(0,.127f,0),V(.034f,.004f,.029f));
-        Hot(Command.FlapDown,"Extend flaps",flap+V(0,.101f,-.034f),V(.077f,.085f,.065f),busFlaps);
-        Hot(Command.FlapUp,"Retract flaps",flap+V(0,.101f,.034f),V(.077f,.085f,.065f),busFlaps);
+        Hot(Command.FlapDown,"Extend flaps",flap+V(0,.119f,-.011f),V(.066f,.038f,.026f),busFlaps);
+        Hot(Command.FlapUp,"Retract flaps",flap+V(0,.119f,.011f),V(.066f,.038f,.026f),busFlaps);
         var brake=V(-.18f,.047f,BusSelectorZ);
         busSpeedBrake=Begin("Airbus speed brake",cabin,brake);
         Rod(Chrome,brake,brake+V(0,.11f,0),.009f);

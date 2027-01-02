@@ -78,7 +78,6 @@ public sealed partial class RVJet
     internal void UpdateDisplays(Jet j,float speed,float alt,float vs,float pitch,float bank)
     {
         if(!walk.Active)return;
-        var camera=walk.ViewCamera.transform;
         if(j.dreamliner||j.b777){
             Vector3 velocity=vessel.srf_velocity;
             Vector3 localUp=vessel.upAxis;
@@ -87,7 +86,7 @@ public sealed partial class RVJet
             var daylight=RenderSettings.sun;
             float ambient=daylight?Mathf.Clamp01(.21f-Vector3.Dot(daylight.transform.forward,vessel.upAxis)*1.58f):
                 Mathf.Clamp01(RenderSettings.ambientLight.grayscale*2.5f);
-            j.ShowHud789(camera.localPosition,new Jet.HudSample{
+            j.ShowHud789(walk.Eye,new Jet.HudSample{
                 Velocity=model.InverseTransformDirection(velocity),Drift=track.sqrMagnitude>1?Vector3.SignedAngle(forward,track,localUp):0,Speed=PanelAirKnots,GroundSpeed=speed*1.943844f,
                 Altitude=alt*3.28084f,Radio=grounded&&contact?0:Mathf.Max(0,(float)vessel.radarAltitude*3.28084f),
                 Climb=vs*196.85f,Heading=Mathf.Repeat(Vector3.SignedAngle(vessel.north,
@@ -100,11 +99,8 @@ public sealed partial class RVJet
             },Time.unscaledDeltaTime);
         }
         if(j.concorde)j.ConcordePassengerInfo(alt,speed);
-        if(j.a388)j.View388(camera.localPosition,(camera.localRotation*Vector3.forward).z>.82f);
-        else j.ConfigureView(j.jumbo?camera.localPosition.y>2.26f&&camera.localPosition.z>26.35f&&
-            (camera.localRotation*Vector3.forward).z>.80f:camera.localPosition.z>((j.concorde||j.a388||j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner)?j.passage.Wall:airbus?17.13f:j.er?ErSeats.FrontBulkhead:JetModel.ShortBoeing(aircraft)?MaxEightSeats.FrontBulkhead:16f) && (camera.localRotation*Vector3.forward).z>.82f);
         if((j.jumbo||j.a388||j.xlr||(j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner))&&j.PassengerMode!=0)RefreshPassengerScreen(j);
-        if(j.jumbo?(camera.localPosition.y<=2.26f||camera.localPosition.z<24.9f):camera.localPosition.z<((j.concorde||j.a388||j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner)?j.passage.Wall:13))return;
+        if(j.jumbo?(walk.Eye.y<=2.26f||walk.Eye.z<24.9f):walk.Eye.z<((j.concorde||j.a388||j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner)?j.passage.Wall:13))return;
         Vector3 up=vessel.upAxis,north=vessel.north;
         float hdg=Mathf.Repeat(Vector3.SignedAngle(north,Vector3.ProjectOnPlane(model.forward,up),up),360);
         if(j.jumbo||(j.concorde||j.a388||j.a333||j.sevenFiftySeven||j.b767||j.b777||j.dreamliner)||JetModel.HasSlatsOnly(aircraft)||j.plainNg||j.er||j.vintage)j.equivalentKnots=PanelAirKnots;
@@ -409,7 +405,10 @@ public sealed partial class RVJet
     bool ThrottleManaged=>IsConcorde?concordeAfcs.Throttles!=0:AutopilotOn&&!ManualThrust;
     void ShowGrip(Vector2 p)
     {
-        string label=selector.Held?
+        string label=selector.Held&&IsConcorde?
+            (selectorNode.action==Jet.Command.NoseCNext?ConcordeSystems.NoseModes[noseSelectorC]:
+                ReheatGrip(selectorNode.action)?"RH "+(selectorNode.channel+1)+(((reheatArmedC>>selectorNode.channel)&1)==1?" ARM":" OFF"):reverse.Status):
+            selector.Held?
             (selector.Flaps?(RVText.Chinese?"襟翼 ":"FLAPS ")+GateFlapName:
                 (RVText.Chinese?"减速板 ":"SPEED BRAKE ")+SpeedBrakeSetting):
             grip.Kind==AircraftInput.Grip.Throttle?
@@ -627,9 +626,10 @@ public sealed partial class RVJet
             if(button>=0){
                 pointerPress.Cancel();
                 if(button==0&&down&&CanDrag(kind,channel)){
-                    var right=walk.ViewCamera.transform.localRotation*Vector3.right;
+                    var right=walk.Rotation*Vector3.right;
                     grip.Begin(kind,walk.Seat,walk.Revision,p.x,p.y,Screen.height,
                         throttle?FlightInputHandler.state.mainThrottle:vessel.ctrlState.mainThrottle,right.z);
+                    if(throttle&&RailOnScreen(jet,jet.switches[target],out var rail))grip.Rail(rail.x,rail.y);
                 }
                 return;
             }
@@ -662,9 +662,9 @@ public sealed partial class RVJet
                 label=reason!=null?RVText.T(reason):GearReadout+" | "+
                     RVText.T(retract?"Click or drag down to extend":"Click or drag up to retract");
             }
-            else if(GatedStand&&(action==Jet.Command.FlapUp||action==Jet.Command.FlapDown))
+            else if(target>=0&&target<jet.switches.Count&&jet.switches[target].moving&&(action==Jet.Command.FlapUp||action==Jet.Command.FlapDown))
                 label+=RVText.T(" | Drag to set ")+GateFlapName+(TwinStand?RVText.T("   L +   R -"):"");
-            else if(GatedStand&&action==Jet.Command.Spoilers)label+=RVText.T(" | Drag to set ")+SpeedBrakeSetting;
+            else if(action==Jet.Command.Spoilers)label+=RVText.T(" | Drag to set ")+SpeedBrakeSetting;
             else if(TwinStand&&action==Jet.Command.Stab777){
                 bool open=(stab777&(1<<channel))!=0,cut=(stab777&(4<<channel))!=0;
                 label+=RVText.T(cut?" | R NORM":open?" | L CUTOUT   R close guard":" | L lift guard");
@@ -675,9 +675,8 @@ public sealed partial class RVJet
             else if(action==Jet.Command.Altitude||action==Jet.Command.Speed||action==Jet.Command.Heading)
                 label+=AutopilotOn||ManualCue789?RVText.T("   L +   R -"):Is787||Is777?RVText.T("   Engage A/P or F/D"):RVText.T("   Engage CMD first");
             if(target>=0&&target<jet.switches.Count){
-                var cam=walk.ViewCamera;
-                float focal=.5f*Screen.height/Mathf.Tan(.5f*cam.fieldOfView*Mathf.Deg2Rad);
-                if(FlightDeckPointer.Project(walk.Eye,Quaternion.Inverse(cam.transform.localRotation),focal,
+                float focal=.5f*Screen.height/Mathf.Tan(.5f*walk.Field*Mathf.Deg2Rad);
+                if(FlightDeckPointer.Project(walk.Eye,Quaternion.Inverse(walk.Rotation),focal,
                     walk.ViewRect.center,jet.switches[target].Center,out var center)&&walk.WorldContains(center))
                     DrawMark(center,pointerPress.Held?new Color(1,.68f,.2f):new Color(.33f,1,.68f),6);
             }
@@ -688,9 +687,8 @@ public sealed partial class RVJet
                 if(action==Jet.Command.Gear&&target>=0&&target<jet.switches.Count){
                     if(button==0){
                         gearNode=jet.switches[target];
-                        var camera=walk.ViewCamera;
                         float distance=Mathf.Max(.15f,(gearNode.Center-walk.Eye).magnitude);
-                        float scale=.5f*walk.ViewRect.height/Mathf.Tan(camera.fieldOfView*.5f*Mathf.Deg2Rad);
+                        float scale=.5f*walk.ViewRect.height/Mathf.Tan(walk.Field*.5f*Mathf.Deg2Rad);
                         GrabGear(p,scale*.09f/distance);
                     }
                     return;
@@ -698,7 +696,7 @@ public sealed partial class RVJet
                 pointerPress.Begin(button,target,walk.Revision,p.x,p.y,
                     scroll?Time.unscaledTime:-1);
                 if(button==0)jet.PushConsole(target);
-                if(button==0&&GatedStand&&target>=0&&target<jet.switches.Count)
+                if(button==0&&target>=0&&target<jet.switches.Count)
                     BeginStandHandle(jet,jet.switches[target],p);
                 return;
             }

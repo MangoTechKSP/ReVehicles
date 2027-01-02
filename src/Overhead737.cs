@@ -21,7 +21,7 @@ internal sealed class Overhead737
     {
         internal string en,zh;
         internal string[] labels;
-        internal int value,first,end;
+        internal int value,first,end,target;
         internal bool rotary,bound;
         internal Vector3 pivot;
         internal float angle=float.NaN;
@@ -230,7 +230,8 @@ internal sealed partial class Jet
         if(c.bound)throw new System.InvalidOperationException("Duplicate roof address "+(RoofId)k);
         c.bound=true;c.rotary=rotary;c.pivot=p;
         if(gauge!=RoofId.Count)return;
-        Hot(Command.Roof737,c.en,RoofMap(p-V(0,.024f,0)),V(rotary?.042f:.031f,.042f,.031f),null,k);
+        c.target=switches.Count;
+        Hot(Command.Roof737,c.en,RoofMap(p-V(0,.029f,0)),V(rotary?.042f:.031f,.042f,.031f),null,k);
     }
     void BuildRoofMotion(Transform parent)
     {
@@ -272,6 +273,13 @@ internal sealed partial class Jet
             c.angle=dt<=0||float.IsNaN(c.angle)?target:Mathf.MoveTowards(c.angle,target,dt*690);
             var q=Quaternion.AngleAxis(c.angle,c.rotary?Vector3.up:Vector3.right);
             var pivot=c.pivot-V(0,c.rotary?0:.008f,0);
+            // The batched mesh has one transform for the entire roof.
+            // Move each pick centre with its own knob before compressing Z.
+            if(i<(int)RoofId.Oxygen){
+                var targetSwitch=switches[c.target];
+                targetSwitch.center=RoofMap(pivot+q*V(0,c.rotary?-.029f:-.021f,0));
+                switches[c.target]=targetSwitch;
+            }
             for(int v=c.first;v<c.end;v++){
                 roofWork[v]=pivot+q*(roofRest[v]-pivot);
                 roofNormalWork[v]=q*roofNormals[v];

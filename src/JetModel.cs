@@ -1105,7 +1105,7 @@ internal static class JetModel
     internal const float BodyDrag=.021f;
     // Approximate changes in barrel friction from pi*D*deltaLength*Cf/S
     // with Cf ~0.003. Use the shorter plain-tip span for induced drag.
-    static float Parasite(Airliner type)=>type==Airliner.A388?Airbus380.BodyDrag:type==Airliner.A333?Airbus333.BodyDrag:type==Airliner.B78X?Boeing78X.BodyDrag:type==Airliner.B788?Boeing788.BodyDrag:type==Airliner.B789?Boeing789.BodyDrag:type==Airliner.B772?Boeing772.BodyDrag:type==Airliner.B77W?Boeing777.BodyDrag:type==Airliner.B762?Boeing767.ShortDrag:type==Airliner.B763?Boeing767.BodyDrag:type==Airliner.B753?Boeing757Long.BodyDrag:type==Airliner.B752?Boeing757.BodyDrag:type==Airliner.B744?JumboModel.BodyDrag:type==Airliner.B732?.0215f:ClSeries(type)?ClCd0:LongBus(type)?BodyDrag+.0021f:
+    static float Parasite(Airliner type)=>type==Airliner.Concorde?.0187f:type==Airliner.A388?Airbus380.BodyDrag:type==Airliner.A333?Airbus333.BodyDrag:type==Airliner.B78X?Boeing78X.BodyDrag:type==Airliner.B788?Boeing788.BodyDrag:type==Airliner.B789?Boeing789.BodyDrag:type==Airliner.B772?Boeing772.BodyDrag:type==Airliner.B77W?Boeing777.BodyDrag:type==Airliner.B762?Boeing767.ShortDrag:type==Airliner.B763?Boeing767.BodyDrag:type==Airliner.B753?Boeing757Long.BodyDrag:type==Airliner.B752?Boeing757.BodyDrag:type==Airliner.B744?JumboModel.BodyDrag:type==Airliner.B732?.0215f:ClSeries(type)?ClCd0:LongBus(type)?BodyDrag+.0021f:
         type==Airliner.A318?BodyDrag-.00185f:(type==Airliner.A319||type==Airliner.A319Neo)?BodyDrag-.00113f:type==Airliner.B736?BodyDrag-.00233f:type==Airliner.B737?BodyDrag-.00166f:BodyDrag;
     internal static float DragCredit(bool replaced,float load,float opposingKn,bool acf=false)=>
         DragCredit(replaced,load,opposingKn,acf?Airliner.A321Acf:Airliner.Max9);
@@ -1146,6 +1146,11 @@ internal sealed class SeatMap<T> where T:class
     readonly T[] pending=new T[JetModel.MaxCapacity];
     internal T this[int i]=>i>=0&&i<assigned.Length?assigned[i]:null;
     internal void Clear()=>System.Array.Clear(assigned,0,assigned.Length);
+    internal void AssignSlots(T[] crew,int capacity)
+    {
+        Clear();
+        if(crew!=null)System.Array.Copy(crew,assigned,System.Math.Min(crew.Length,System.Math.Min(capacity,assigned.Length)));
+    }
     internal void Assign(System.Collections.Generic.IList<T> crew,System.Func<T,int> seat,int capacity=180)
     {
         Clear();

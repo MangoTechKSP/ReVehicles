@@ -139,7 +139,7 @@ public sealed partial class RVJet
         // CabinView renders through a secondary camera. The stock listener
         // may be dozens of metres away in chase view. Pan and attenuate this
         // short sound against the pilot eye without creating another listener.
-        var local=Quaternion.Inverse(walk.ViewCamera.transform.localRotation)*(point-walk.Eye);
+        var local=Quaternion.Inverse(walk.Rotation)*(point-walk.Eye);
         float distance=Mathf.Max(.2f,local.magnitude);
         concordeControls.transform.localPosition=point;
         concordeControls.panStereo=Mathf.Clamp(local.x/distance,-.88f,.88f);

@@ -113,10 +113,36 @@ internal sealed partial class Jet
         var toRoot=root.worldToLocalMatrix*current.localToWorldMatrix;
         var toLocal=toRoot.inverse;
         float tip=concorde?ConcordeSystems.Z(0):a388?Airbus380.Z(0):Z757(0);
+        bool reveal=concorde&&current.name=="Concorde aisle carpet and cabin window liners";
         for(int k=0;k<vertices.Count;k++){
             var p=toRoot.MultiplyPoint3x4(vertices[k]);
             float d=tip-p.z;
-            if(d<(concorde?6.88f:1.25f)||d>(concorde?13.64f:a388?6.69f:8.12f))continue;
+            if(a388&&d>6.69f){
+                // Taper the outboard backs of monuments, leaving their
+                // aisle-facing doors, pulls and service panels planar.
+                if(Mathf.Abs(p.x)<1.7f||d<45&&Mathf.Abs(p.x)<2.4f&&p.y<2.5f)continue;
+                float edge=Skin388(1,d,p.y,.056f).x;
+                if(Mathf.Abs(p.x)>edge)vertices[k]=toLocal.MultiplyPoint3x4(V(Mathf.Sign(p.x)*edge,p.y,p.z));
+                continue;
+            }
+            if(sevenFiftySeven&&d>8.12f){
+                if(Mathf.Abs(p.x)<.83f&&p.y<1.62f)continue;
+                float span757=Skin757(1,d,p.y,.075f).x;
+                if(Mathf.Abs(p.x)>span757)vertices[k]=toLocal.MultiplyPoint3x4(V(Mathf.Sign(p.x)*span757,p.y,p.z));
+                continue;
+            }
+            if(d<(concorde?6.80f:1.25f)||d>(concorde?50.3f:a388?6.69f:8.12f))continue;
+            if(concorde&&d>10.8f){
+                // Leave the reveals in the thickness of the wall. Furniture,
+                // monuments and bulkheads stay inside the pressure skin.
+                if(Mathf.Abs(p.x)<.7f&&p.y<1.2f&&p.y>-.85f)continue;
+                float clearance=reveal?.012f:.055f;
+                float h=Mathf.Clamp(p.y,SectionC(d,3)+clearance,SectionC(d,4)-clearance);
+                float limit=SkinC(1,d,h,clearance).x;
+                if(h!=p.y||Mathf.Abs(p.x)>limit)
+                    vertices[k]=toLocal.MultiplyPoint3x4(V(Mathf.Clamp(p.x,-limit,limit),h,p.z));
+                continue;
+            }
             if(!concorde&&!a388&&d>4.9f&&Mathf.Abs(p.x)<1.3f&&p.y<1.15f&&p.y>-.65f)continue;
             float y=Mathf.Clamp(p.y,(concorde?SectionC(d,3):ForwardProfile(d,3))+.081f,
                 (concorde?SectionC(d,4):ForwardProfile(d,4))-.081f);

@@ -43,7 +43,7 @@ internal sealed partial class Jet
             Ring(0xe2e0d7,0,0,.097f,.152f,.218f,.135f,true);
             Ring(0xb9bdc3,.152f,.218f,.135f,.141f,.202f,.013f,true);
             // Dark exterior glazing only. Preserve a clear view from inside.
-            Ring(Glass,.141f,.202f,.013f,.0001f,.0001f,.019f,false);
+            Ring(PassengerGlazing,.141f,.202f,.013f,.0001f,.0001f,.019f,false);
         }
     }
 

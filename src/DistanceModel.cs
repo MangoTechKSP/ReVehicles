@@ -2,14 +2,22 @@ using UnityEngine;
 
 internal sealed partial class Jet
 {
-    // Keep physics, contact and controller state on the original root. The
-    // low-detail shell is used only for small projected screen sizes.
+    // The catalogue proxy has no interior. Once placed in a scene an
+    // airframe must retain the fitted cabin even below icon size.
+    bool installed;
+    internal void InstallCabin()
+    {
+        installed=true;
+        Range(float.PositiveInfinity,true);
+        ShowCabin(true);
+        ConfigureView(false);
+    }
     Renderer[] highRenderers;
     Transform lowShell,lowGear;
     bool distant;
     internal void Range(float pixels,bool exploring)
     {
-        bool far=!exploring&&!EvacMovingOrDeployed && pixels<(distant?193:152);
+        bool far=!installed&&!exploring&&!EvacMovingOrDeployed && pixels<(distant?193:152);
         if(far==distant)return;
         if(!lowShell)BuildDistant();
         distant=far;

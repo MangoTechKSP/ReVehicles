@@ -65,9 +65,43 @@ internal sealed partial class Jet
             for(int f=-1;f<=1;f+=2){
                 int face=f;
                 float end=i<3&&f>0?spoiler:flap;
-                Grid(f>0?0xbfc7d2:0xb9c1cc,56,32,(u,v)=>SmoothFoil388(side,X(u),Mathf.Lerp(slat,end,v),face),side!=f);
+                if(i==0&&f<0){
+                    void Draw(float from,float to,int span,int opening){
+                        if(from>=to)return;
+                        float BayEdge(float x,bool forward){
+                            float z=forward?BayFore388(opening):BayAft388(opening);
+                            float chord=Mathf.InverseLerp(Foil388(side,x,0,-1).z,Foil388(side,x,1,-1).z,z);
+                            return Mathf.Clamp(chord,slat,end);
+                        }
+                        if(opening<0){
+                            Grid(0xb9c1cc,span,32,(u,v)=>SmoothFoil388(side,Mathf.Lerp(from,to,u),Mathf.Lerp(slat,end,v),-1),side>0);
+                            return;
+                        }
+                        for(int strip=0;strip<2;strip++){
+                            bool forward=strip==0;
+                            Grid(0xb9c1cc,span,24,(u,v)=>{
+                                float x=Mathf.Lerp(from,to,u);
+                                float chord=forward?Mathf.Lerp(slat,BayEdge(x,true),v):Mathf.Lerp(BayEdge(x,false),end,v);
+                                return SmoothFoil388(side,x,chord,-1);
+                            },side>0);
+                        }
+                    }
+                    Draw(low,BodyBayOuter388,8,3);
+                    Draw(BodyBayOuter388,WingBayOuter388,29,1);
+                    Draw(WingBayOuter388,high,29,-1);
+                }else Grid(f>0?0xbfc7d2:0xb9c1cc,56,32,(u,v)=>SmoothFoil388(side,X(u),Mathf.Lerp(slat,end,v),face),side!=f);
                 if(i<3&&f>0)
                     Grid(0x6b747b,48,9,(u,v)=>Foil388(side,X(u),Mathf.Lerp(spoiler,flap,v),0),side<0);
+            }
+            // Close the spar nose below the deployed slats. The slot
+            // stays between the slat and the rounded fixed lip.
+            for(int face=-1;face<=1;face+=2){
+                int skin=face;
+                Grid(face>0?0xbfc7d2:0xb9c1cc,55,14,(u,v)=>{
+                    float x=X(u),t=Mathf.Lerp(.094f,slat,v);
+                    float thickness=Mathf.SmoothStep(0,1,v);
+                    return Foil388(side,x,t,0)+(Foil388(side,x,t,skin)-Foil388(side,x,t,0))*thickness;
+                },side!=face);
             }
             void Move(string label,Surface388 kind,float a,float b,float t0,float t1,int paint,int position=0)
             {
@@ -86,7 +120,7 @@ internal sealed partial class Jet
                 Move("A380 droop nose",Surface388.DroopNose,low+.016f,8.97f,0,slat-.003f,SkinPaint);
                 Move("A380 slat",Surface388.Slat,9.01f,high-.021f,0,slat-.003f,Al,1);
             }else for(int j=0;j<2;j++)
-                Move("A380 slat",Surface388.Slat,Mathf.Lerp(low,high,j*.5f)+.018f,Mathf.Lerp(low,high,(j+1)*.5f)-.020f,0,
+                Move("A380 slat",Surface388.Slat,Mathf.Lerp(low,high,j*.5f)+.011f,Mathf.Lerp(low,high,(j+1)*.5f)-.014f,0,
                     slat-.003f,Al,2*i+j);
             if(i<3){
                 Move("A380 Fowler flap",Surface388.Flap,low+.044f,high-.046f,flap+.003f,1,0xc0c8cd,i);
@@ -165,6 +199,9 @@ internal sealed partial class Jet
         }
     }
 
+    // The dorsal fillet begins over the rear stair. Leave its buried
+    // edge above the stairwell ceiling until past the pressure partition.
+    static float FinRoot388(float station)=>Mathf.Lerp(3.82f,3.48f,Mathf.InverseLerp(56.75f,59.50f,station));
     void A380Tail()
     {
         Vector3 FinShape(int side,float u,float v,int face)
@@ -172,7 +209,8 @@ internal sealed partial class Jet
             float y=Mathf.Lerp(3.48f,Airbus380.Ground+Airbus380.Height,v);
             float front=Mathf.Lerp(53.94f,68.02f,v),aft=Mathf.Lerp(65.93f,72.66f,v);
             float thickness=(.615f-.579f*v)*Mathf.Sin(Mathf.PI*u);
-            return X388(side*face*thickness,y,Mathf.Lerp(front,aft,u));
+            float d=Mathf.Lerp(front,aft,u);
+            return X388(side*face*thickness,Mathf.Max(y,FinRoot388(d)),d);
         }
         float split=.509f;
         Begin("A380 swept vertical stabilizer",root,Vector3.zero);

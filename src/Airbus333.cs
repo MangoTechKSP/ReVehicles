@@ -29,7 +29,9 @@ internal static class Airbus333
     internal static float DoorWidth(int door)=>Overwing(door)?.788f:1.073f;
     internal static float DoorHeight(int door)=>Overwing(door)?1.55f:1.90f;
     internal static float Sill(int door)=>Floor(Z(Entry(door)))+.027f;
-    internal static float Floor(float z)=>-.467f+.0223f*(Station(z)-5.85f);
+    // The passenger deck follows the fuselage datum. Only the short
+    // transition between the flight deck and door 1 is inclined.
+    internal static float Floor(float z)=>-.467f+.0223f*Math.Min(0,Station(z)-5.85f);
     internal static float Clamp(float v)=>Math.Max(0,Math.Min(1,v));
 
     static float Sample(float[] t,float progress)

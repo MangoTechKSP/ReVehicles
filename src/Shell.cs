@@ -103,13 +103,18 @@ internal sealed partial class Jet
             },s<0);
             Grid(0xc2cad1,segments,3,(u,v)=>Rim(u,1.03f-.067f*v,-.130f-.004f*Mathf.Sin(Mathf.PI*v)),s<0);
             Grid(0x87949d,segments,2,(u,v)=>Rim(u,.963f-.041f*v,-.130f+.026f*v),s<0);
-            Grid(0x46535f,segments,2,(u,v)=>Rim(u,.922f-.022f*v,-.104f+.117f*v),s<0);
+            Grid(0x46535f,segments,2,(u,v)=>Rim(u,.922f-.019f*v,-.104f+.098f*v),s<0);
             return;
         }
         Grid(Al,segments,1,(u,v)=>Rim(u,1.08f-.11f*v,.006f+.012f*v),s>0);
         Grid(Dark,segments,1,(u,v)=>Rim(u,.97f-.07f*v,.018f-.005f*v),s>0);
-        Grid(Glass,segments,1,(u,v)=>Rim(u,.9f*(1-v),.013f+.009f*v),s>0);
-        if(separate)return;
+        Grid(passenger?PassengerGlazing:Glass,segments,1,(u,v)=>Rim(u,.9f*(1-v),.013f+.009f*v),s>0);
+        if(separate){
+            // The lip from the cabin bead to the outside pane belongs
+            // to the window, beyond the pressure shell.
+            Grid(0x46535f,48,1,(u,v)=>Rim(u,.903f-.003f*v,-.006f+.019f*v),s<0);
+            return;
+        }
         Grid(0xe4e7ee,segments,4,(u,v)=>Rim(u,1.45f-.43f*v,-.055f-.088f*Mathf.Sin(v*2.2f)),s<0);
         Grid(0xabbcce,segments,1,(u,v)=>Rim(u,1.02f-.10f*v,-.126f+.021f*v),s<0);
         if(passenger)Grid(0x576776,segments,1,(u,v)=>Rim(u,.92f-.02f*v,-.105f+.118f*v),s<0);

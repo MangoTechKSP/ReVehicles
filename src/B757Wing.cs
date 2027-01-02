@@ -62,7 +62,9 @@ internal sealed partial class Jet
             float nose=i<5?.129f:0;
             const float hinge=.722f;
             for(int face=-1;face<=1;face+=2){
-                Grid(face>0?0xc5cbd0:0xaeb8be,14,15,
+                if(i==0&&face<0)OpenLowerWingBay(s,0xaeb8be,start,end,TwinMainOuter,TwinBayZ(TwinMainFore),TwinBayZ(TwinMainAft),
+                    nose,hinge,(x,chordwise)=>Foil757(s,x,chordwise,-1));
+                else Grid(face>0?0xc5cbd0:0xaeb8be,14,15,
                     (u,v)=>Foil757(s,X(u),Mathf.Lerp(nose,face>0&&spoiler?.557f:hinge,v),face),s!=face);
                 if(face>0)Grid(0x777f84,14,2,(u,v)=>Foil757(s,X(u),.317f+.002f*v,1)+V(0,.0035f,0),s<0);
             }
