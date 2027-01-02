@@ -1,5 +1,11 @@
 # Change log
 
+## 0.1.2-alpha.28 - Fleet nose profiles and forward visibility
+
+- Complete the family-by-family forebody pass after the Alpha 27 737 update. Refit the A320 family, 747, 757, 767, 777, 787, A330, A380 and Concorde noses using original geometry.
+- Narrow center pillars on the 757, 767, 777, 787 and A330. Extend the A380 windshield to the centerline and raise both pilot views. Fit the forward liner inside the 757, Concorde and A380.
+- Regenerate 32 catalogue meshes and add repeatable front, quarter, side and cabin-hidden comparison views.
+
 ## 0.1.2-alpha.27 - 737 flight deck and nose
 
 - Move both eyes back 181 mm, widen the normal field of view and center the overhead view ahead of the door. Fit a paneled windshield header, vents, handles and lighting.

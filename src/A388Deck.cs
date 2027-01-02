@@ -43,11 +43,11 @@ internal sealed partial class Jet
         });
         for(int side=-1;side<=1;side+=2){
             Grid(0x8f9898,28,16,(u,v)=>{
-                float d=Mathf.Lerp(2.02f,6.39f,u);
+                float d=Mathf.Lerp(2.43f,6.39f,u);
                 return Skin388(side,d,Mathf.Lerp(f,DeckGlassLower388(d)-.01f,v),.133f);
             },side>0);
             Grid(0x869190,33,17,(u,v)=>{
-                float d=Mathf.Lerp(2.028f,6.39f,u),cap=Shell388(d,4);
+                float d=Mathf.Lerp(2.438f,6.39f,u),cap=Shell388(d,4);
                 return Skin388(side,d,Mathf.Lerp(DeckGlassUpper388(d)+.017f,cap-.01f,Mathf.Sin(v*Mathf.PI*.5f)),.117f);
             },side>0);
             Sidewall388(side);

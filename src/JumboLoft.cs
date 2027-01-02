@@ -48,6 +48,7 @@ internal sealed partial class Jet
             int i=j-1,p=i>0?i-1:0,k=j<last?j+1:last;
             float u=Mathf.InverseLerp(t[i,0],t[j,0],d),a=t[j,0]-t[i,0];
             float Value(int col){
+                if(col!=2&&col!=5&&d<t[3,0])return Dome(t,d,col,3,col==1?1.31f:col==3?1.06f:1.17f);
                 float x=t[i,col],y=t[j,col];
                 if(x==y)return x;
                 float m=a*(y-t[p,col])/(t[j,0]-t[p,0]);

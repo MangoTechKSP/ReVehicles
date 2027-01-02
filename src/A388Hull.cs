@@ -35,7 +35,8 @@ internal sealed partial class Jet
         float n=span*(table[b,k]-p)/(table[b,0]-start);
         return Mathf.Clamp(Mathf.Lerp(p,q,t*t*(3-2*t))+t*(1-t)*(m*(1-t)-n*t),Math.Min(p,q),Math.Max(p,q));
     }
-    static float Shell388(float d,int col)=>Loft388(loft388,d,col);
+    static float Shell388(float d,int col)=>col!=2&&d<loft388[3,0]?
+        Dome(loft388,d,col,3,col==1?1.02f:col==4?.76f:1.1f):Loft388(loft388,d,col);
     static Vector3 X388(float x,float y,float d)=>V(x,y,Airbus380.Z(d));
     static Vector3 Skin388(int side,float d,float height,float inset=0)
     {
@@ -61,8 +62,8 @@ internal sealed partial class Jet
     {
         float mid=(from+to)*.5f;
         if(top(mid)<=Shell388(mid,3)||bottom(mid)>=Shell388(mid,4))return;
-        Grid(paint,Mathf.Max(1,Mathf.CeilToInt((to-from)*2.9f)),bands,(u,v)=>{
-            float d=Mathf.Lerp(from,to,u),a=Mathf.Max(bottom(d),Shell388(d,3)),b=Mathf.Min(top(d),Shell388(d,4));
+        Grid(paint,from==0?14:mid<3?Mathf.Max(3,Mathf.CeilToInt((to-from)*16)):Mathf.Max(1,Mathf.CeilToInt((to-from)*2.9f)),bands,(u,v)=>{
+            float d=NoseSample(from,to,u),a=Mathf.Max(bottom(d),Shell388(d,3)),b=Mathf.Min(top(d),Shell388(d,4));
             if(a==Shell388(d,3))v=1-Mathf.Cos(v*Mathf.PI*.5f);
             if(b==Shell388(d,4))v=Mathf.Sin(v*Mathf.PI*.5f);
             float height=Mathf.Lerp(a,b,v);
@@ -92,16 +93,16 @@ internal sealed partial class Jet
         return -1;
     }
     static bool Window388(bool upper,float d)=>Array.Exists(windowStations388[upper?1:0],w=>Mathf.Abs(w-d)<WindowX388);
-    static float DeckGlassLower388(float d)=>Mathf.Lerp(.876f,1.158f,Mathf.InverseLerp(2.02f,4.56f,d));
+    static float DeckGlassLower388(float d)=>Mathf.Lerp(.876f,1.158f,Mathf.InverseLerp(2.43f,4.56f,d));
     static float DeckGlassUpper388(float d)
     {
-        float rise=Mathf.SmoothStep(.558f,1.029f,Mathf.InverseLerp(2.02f,3.49f,d));
+        float rise=Mathf.SmoothStep(.88f,.864f,Mathf.InverseLerp(2.43f,3.49f,d));
         float taper=Mathf.SmoothStep(0,.168f,Mathf.InverseLerp(3.72f,4.56f,d));
-        return Mathf.Min(DeckGlassLower388(d)+rise-taper,Shell388(d,4)-.185f);
+        return Mathf.Min(DeckGlassLower388(d)+rise-taper,Shell388(d,4)-.101f);
     }
     SortedSet<float> Cuts388()
     {
-        var cuts=new SortedSet<float>{0,2.02f,2.55f,3.17f,3.62f,4.07f,4.56f,Airbus380.Length};
+        var cuts=new SortedSet<float>{0,2.43f,2.55f,3.17f,3.62f,4.07f,4.56f,Airbus380.Length};
         for(float d=.278f;d<Airbus380.Length;d+=.429f)cuts.Add(d);
         foreach(var row in windowStations388)
         foreach(float d in row){cuts.Add(d-WindowX388);cuts.Add(d+WindowX388);}
@@ -112,27 +113,65 @@ internal sealed partial class Jet
         return cuts;
     }
 
+    // Complete the front panes on the section that rolls across the
+    // centreline. The outboard edge shares the existing side pane grid.
+    void FrontGlass388(int side,bool distance=false)
+    {
+        const float end=2.43f;
+        float lo=DeckGlassLower388(end),hi=DeckGlassUpper388(end);
+        Vector3 Point(float u,float v,float lift){
+            float y=Mathf.Lerp(lo,hi,v);
+            float left=1.05f,right=end;
+            for(int j=0;j<19;j++){
+                float d=.5f*(left+right);
+                if(Shell388(d,4)>y)right=d;else left=d;
+            }
+            var p=Skin388(side,Mathf.Lerp(right,end,u*u),y);
+            if(u==0)p.x=0;
+            return p+V(0,.65f,.76f)*lift;
+        }
+        if(distance){
+            Grid(0x29434f,14,7,(u,v)=>Point(u,v,.026f),side<0);
+            return;
+        }
+        Grid(DeckGlazing,26,18,(u,v)=>Point(u,v,0),side<0);
+        Grid(Seal388,3,22,(u,v)=>Point(.042f*u,v,.008f),side<0);
+        Grid(Seal388,3,22,(u,v)=>Point(.042f*u,v,-.012f),side>0);
+        for(int edge=0;edge<2;edge++){
+            float t=edge==0?.012f:.985f;
+            Grid(Seal388,26,3,(u,v)=>Point(u,edge==0?.055f*v:1-.055f*v,.009f),(side<0)!=(edge==1));
+            for(int k=0;k<22;k++)Rod(Seal388,Point(k/22f,t,-.01f),Point((k+1)/22f,t,-.01f),.017f,8);
+        }
+        var hub=Point(.14f,.019f,.021f);
+        Rod(Guard,hub,Point(.42f,.131f,.034f),.009f,12);
+        for(int k=0;k<16;k++)
+            Rod(Dark,Point(.23f+k*.04f,.117f,.028f),Point(.23f+(k+1)*.04f,.117f,.028f),.007f,9);
+    }
+
     void Build388Body()
     {
         Begin("A380 full length double-deck pressure hull",root,Vector3.zero);
         var cuts=Cuts388();
+        DomeCuts(cuts,GlassY388(false)-WindowY388,GlassY388(false)+WindowY388,
+            DeckGlassLower388(2.43f),DeckGlassUpper388(2.43f));
+        for(int k=1;k<=19;k++)cuts.Add(k*.099f);
         foreach(int side in new[]{-1,1}){
             float from=0;
             foreach(float to in cuts){
                 if(to<=from)continue;
                 float d=(from+to)*.5f;
-                bool deck=d>2.02f&&d<4.56f;
+                bool front=d<2.43f,deck=d>2.43f&&d<4.56f;
                 int low=Door388(side,false,d),high=Door388(side,true,d);
                 float groundWin=GlassY388(false);
                 float topWin=GlassY388(true);
                 Func<float,float> lowBottom=s=>low>=0?Airbus380.Sill(low):groundWin-WindowY388;
                 Func<float,float> lowTop=s=>low>=0?Airbus380.Sill(low)+Airbus380.DoorHeight(low):groundWin+WindowY388;
-                Func<float,float> highBottom=s=>deck?DeckGlassLower388(s):high>=0?Airbus380.Sill(high):topWin-WindowY388;
-                Func<float,float> highTop=s=>deck?DeckGlassUpper388(s):high>=0?Airbus380.Sill(high)+Airbus380.DoorHeight(high):topWin+WindowY388;
+                Func<float,float> highBottom=s=>front?DeckGlassLower388(2.43f):deck?DeckGlassLower388(s):high>=0?Airbus380.Sill(high):topWin-WindowY388;
+                Func<float,float> highTop=s=>front?DeckGlassUpper388(2.43f):deck?DeckGlassUpper388(s):high>=0?Airbus380.Sill(high)+Airbus380.DoorHeight(high):topWin+WindowY388;
                 Band388(side,from,to,SkinPaint,_=>-8,lowBottom,21);
                 if(low<0&&!Window388(false,d))Band388(side,from,to,SkinPaint,lowBottom,lowTop,5);
                 Band388(side,from,to,SkinPaint,lowTop,highBottom,8);
-                if(high<0&&!Window388(true,d))Band388(side,from,to,deck?DeckGlazing:SkinPaint,highBottom,highTop,deck?14:5);
+                if(!front&&high<0&&!Window388(true,d))Band388(side,from,to,deck?DeckGlazing:SkinPaint,highBottom,highTop,deck?14:5);
                 Band388(side,from,to,SkinPaint,highTop,_=>8,21);
                 if(deck){
                     Band388(side,from,to,0x333b40,highBottom,s=>highBottom(s)+.043f,4,-.018f);
@@ -144,11 +183,16 @@ internal sealed partial class Jet
                 float y=GlassY388(row==1);
                 foreach(float d in windowStations388[row])Window388Exterior(side,d,y);
             }
-            foreach(float d in new[]{2.057f,2.78f,3.64f,4.52f}){
+            FrontGlass388(side);
+            foreach(float d in new[]{2.467f,3.108f,3.794f,4.52f}){
                 float skew=d<3.2f?.147f:-.128f;
                 Grid(0x4b555b,5,17,(u,v)=>{
-                    float station=Mathf.Clamp(d+skew*v+.074f*(u-.5f),2.02f,4.56f);
+                    float station=Mathf.Clamp(d+skew*v+.074f*(u-.5f),2.43f,4.56f);
                     return Skin388(side,station,Mathf.Lerp(DeckGlassLower388(station),DeckGlassUpper388(station),v),-.021f);
+                },side<0);
+                Grid(SkinPaint,3,20,(u,v)=>{
+                    float station=Mathf.Clamp(d+skew*v+.042f*(u-.5f),2.43f,4.56f);
+                    return Skin388(side,station,Mathf.Lerp(DeckGlassLower388(station),DeckGlassUpper388(station),v),-.028f);
                 },side<0);
             }
         }

@@ -63,6 +63,7 @@ internal sealed partial class Jet
             Build388Body();
             for(int side=-1;side<=1;side+=2)Build388Wing(side);
             A380Tail();Build388Gear();ExteriorFixtures();Flush();Repaint(0);
+            RadomeTrim();
             highRenderers=root.GetComponentsInChildren<Renderer>(true);
             BuildJetExhaust();
             return;
@@ -83,6 +84,7 @@ internal sealed partial class Jet
             Body333();RootFairing333();
             for(int side=-1;side<=1;side+=2)BuildWing333(side);
             Tail333();Gear333();ExteriorFixtures();Flush();
+            RadomeTrim();
             highRenderers=root.GetComponentsInChildren<Renderer>(true);
             BuildJetExhaust();
             return;
@@ -92,6 +94,7 @@ internal sealed partial class Jet
             for(int side=-1;side<=1;side+=2)Wing789(side);
             Tail789();BuildGear789();InstallTint789();
             ExteriorFixtures();Flush();
+            RadomeTrim();
             highRenderers=root.GetComponentsInChildren<Renderer>(true);
             BuildJetExhaust();
             return;
@@ -104,6 +107,7 @@ internal sealed partial class Jet
             Gear77w();
             ExteriorFixtures();
             Flush();
+            RadomeTrim();
             highRenderers=root.GetComponentsInChildren<Renderer>(true);
             BuildJetExhaust();
             return;
@@ -116,6 +120,7 @@ internal sealed partial class Jet
             Undercarriage757();
             ExteriorFixtures();
             Flush();
+            RadomeTrim();
             highRenderers=root.GetComponentsInChildren<Renderer>(true);
             BuildJetExhaust();
             return;
@@ -129,6 +134,7 @@ internal sealed partial class Jet
             if(long757)BuildSkid753();
             ExteriorFixtures();
             Flush();
+            RadomeTrim();
             highRenderers=root.GetComponentsInChildren<Renderer>(true);
             BuildJetExhaust();
             return;
@@ -138,6 +144,7 @@ internal sealed partial class Jet
             JumboBody();
             for(int s=-1;s<=1;s+=2)JumboWing(s);
             JumboTail();JumboGear();ExteriorFixtures();Flush();
+            RadomeTrim();
             highRenderers=root.GetComponentsInChildren<Renderer>(true);
             BuildJetExhaust();
             if(!parent)EnsureCabin();
@@ -349,7 +356,8 @@ internal sealed partial class Jet
     {
         if(vertices.Count==0)return;
         if(cabin&&current.IsChildOf(cabin)){
-            if(a333)FitCabin333();
+            if(concorde||sevenFiftySeven||a388)FitForwardLiner();
+            else if(a333)FitCabin333();
             else if(b767)FitCabin763();
             else if(b777)FitCabin77w();
             else if(dreamliner)FitCabin789();

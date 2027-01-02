@@ -10,12 +10,12 @@ internal sealed partial class Jet
     // Close the inboard ends explicitly where the skin loft rolls over the nose.
     void Windshield388()
     {
-        const float front=2.057f,end=4.52f;
+        const float front=2.467f,end=4.52f;
         Vector3 Rim(int side,float d,bool top)=>
             Skin388(side,d,top?DeckGlassUpper388(d):DeckGlassLower388(d),.161f);
         Vector3 Cross(int side,float t,bool top){
             var p=Rim(side,top?front+.147f:front,top);
-            var centre=X388(0,p.y+(top?.12f:.024f),top?2.132f:1.962f);
+            var centre=X388(0,p.y+(top?.052f:.024f),top?2.412f:1.962f);
             return Vector3.Lerp(centre,p,t)+V(0,0,.026f*Mathf.Sin(t*Mathf.PI));
         }
         Vector3 Roof(float u,float d){
@@ -52,7 +52,7 @@ internal sealed partial class Jet
                 return Vector3.Lerp(Rim(side,d,false),Rim(side,d,true),v);
             },side>0);
             for(int i=0;i<4;i++){
-                float d=new[]{front,2.78f,3.64f,end}[i];
+                float d=new[]{front,3.108f,3.794f,end}[i];
                 var low=Rim(side,d,false);var high=Rim(side,d+(d<3.2f?.147f:-.128f),true);
                 Rod(Seal388,low,high,.060f,18);
                 var step=V(-.037f*side,0,-.021f);

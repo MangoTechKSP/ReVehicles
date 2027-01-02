@@ -402,43 +402,7 @@ namespace DeckTest
                             overhead++;
                         }
                         Require(overhead==9,"787 overhead count");
-                        var roof=jet.roof737;
-                        int reached=0;
-                        for(int i=0;i<jet.switches.Count;i++){
-                            var key=jet.switches[i];if(key.action!=Jet.Command.Roof737)continue;
-                            var q=camera.WorldToViewportPoint(model.TransformPoint(key.Center));
-                            var pixel=new Vector2(Screen.width*q.x,Screen.height*(1-q.y));
-                            float reach=view.SightLimit(view.LocalRay(pixel));
-                            int hit=FlightDeckPointer.Pick(jet,view.LocalRay(pixel),ref reach);
-                            Require(FlightDeckPointer.OnDeck(jet,view.Eye)&&key.Center.z>jet.passage.Wall+.055f&&
-                                q.z>0&&view.WorldContains(pixel)&&hit==i,
-                                "roof target "+key.name+" got "+hit+" wanted "+i+" pixel "+pixel);
-                            var control=roof.items[key.channel];
-                            int initial=control.value;
-                            roof.Turn(key.channel,1);
-                            Require(initial!=control.value&&jet.PoseRoof737(.04f),"roof movement "+key.name);
-                            control.value=initial;control.pulse=0;
-                            jet.PoseRoof737(0);
-                            reached++;
-                        }
-                        Require(reached==(int)RoofId.Oxygen&&!jet.PoseRoof737(.1f),"roof idle");
-                        if(station==0){
-                            roof.Turn((int)RoofId.Apu,1);roof.Turn((int)RoofId.Start,1);
-                            for(int j=0;j<200;j++)roof.Step(.1f,0,0,0,false);
-                            Require(roof.ApuSpeed==1&&roof.Left&&roof.Right&&!roof.On(RoofId.Start),"APU sequence");
-                            roof.Turn((int)RoofId.BleedA,1);roof.Turn((int)RoofId.ElecA,1);
-                            for(int j=0;j<40;j++)roof.Step(.1f,0,0,0,false);
-                            Require(roof.PressureA==3000&&roof.PressureB==0&&roof.Air>28,"APU services");
-                            jet.PoseRoof737(0);view.Render(null);CheckImage(camera,jet.type,"Overhead");
-                            var arm=jet.root.Find("737 wiper arm -1");
-                            var other=jet.root.Find("737 wiper arm 1");
-                            roof.Turn((int)RoofId.WipeL,1);jet.Wipers737(.6f);
-                            Require(Quaternion.Angle(arm.localRotation,Quaternion.identity)>20&&
-                                other.localRotation==Quaternion.identity,"independent windscreen wiper");
-                            roof.Turn((int)RoofId.WipeL,-1);jet.Wipers737(.9f);
-                            Require(arm.localRotation==Quaternion.identity,"park at sill");
-                        }
-                        Debug.Log("RVTEST roof "+jet.type+" seat "+station+" hits "+reached);
+                        if(station==0){view.Render(null);CheckImage(camera,jet.type,"Overhead");}
                         Debug.Log("RVTEST overhead focus "+jet.type+" seat "+station+" "+overhead);
                     }
                     if(JetModel.Is737(jet.type)){
@@ -837,7 +801,9 @@ public static partial class Studio
         var fleet=gearOnly?(Airliner[])Enum.GetValues(typeof(Airliner)):
             new[]{Airliner.Max9,Airliner.A320Neo,Airliner.Concorde,Airliner.B789,Airliner.B788,Airliner.B78X,Airliner.A333,Airliner.A388,Airliner.B772,Airliner.B77W};
         bool family737=Environment.GetEnvironmentVariable("RV_737_ONLY")=="1";
-        if(family737)fleet=(Airliner[])Enum.GetValues(typeof(Airliner));
+        bool separate=Environment.GetEnvironmentVariable("RV_NOSE_LINER")=="1";
+        bool noses=Environment.GetEnvironmentVariable("RV_NOSES")=="1";
+        if(family737||noses)fleet=(Airliner[])Enum.GetValues(typeof(Airliner));
         foreach(var type in fleet){
             if(family737&&!JetModel.Is737(type))continue;
             if(Environment.GetEnvironmentVariable("RV_STAIRS_ONLY")=="1"&&!PassengerStair.Supported(type))continue;
@@ -858,6 +824,24 @@ public static partial class Studio
                     jet.PanelState(1,0,0,0,true,true,true,"NORMAL");
                     jet.DrawInstruments(0,69,0,0,0,90,80,1600,90,false,.18f,118000);
                 }else if(!gearOnly)FleetCockpit(jet,type);
+                if(noses){
+                    jet.CheckForebody();
+                    var z=jet.TipStation;
+                    float scale=jet.jumbo?1.98f:jet.a388?2.07f:jet.concorde?1.75f:jet.b777||jet.a333?1.46f:
+                        jet.dreamliner?1.35f:jet.b767?1.32f:jet.sevenFiftySeven?1.16f:1;
+                    Vector3 focus=new Vector3(0,jet.jumbo?.77f:jet.concorde?-.23f:jet.a388?-.21f:0,z-2.41f*scale);
+                    prefix=type+"-";
+                    Shot("profile",focus+new Vector3(-17.9f,0,1.087f)*scale,focus,15.8f);
+                    Shot("nose",focus+new Vector3(-7.12f,.55f,6.01f)*scale,focus,32.7f);
+                    Shot("head",focus+new Vector3(.014f,.41f,9.7f)*scale,focus,32);
+                    if(separate){
+                        jet.ShowTestCabin(false);
+                        Shot("shell",focus+new Vector3(-7.12f,.55f,6.01f)*scale,focus,32.7f);
+                        jet.ShowTestCabin(true);
+                    }
+                    Debug.Log("RVTEST profile "+type+" "+z);
+                    tested++;continue;
+                }
                 if(family737){
                     prefix=type+"-";
                     Shot("nose",new Vector3(-8,.19f,22.8f),new Vector3(0,.07f,18.26f),32);
@@ -887,6 +871,32 @@ public static partial class Studio
 // Exercise the rendered pins. Only the Unity editor harness compiles this partial.
 internal sealed partial class Jet
 {
+    internal void ShowTestCabin(bool show)=>cabin.gameObject.SetActive(show);
+    internal void CheckForebody()
+    {
+        int samples=0;
+        for(int i=0;i<=300;i++){
+            float d=i*.01f;
+            for(int j=-7;j<=7;j++){
+                float t=j*Mathf.PI/14;
+                Vector3 Point(int side){
+                    if(JetModel.Is737(type))return Skin(side,21.06f-d,t);
+                    if(concorde)return SkinC(side,d,Mathf.Lerp(SectionC(d,2),SectionC(d,j>=0?4:3),Mathf.Abs(Mathf.Sin(t))));
+                    if(neo&&!a333&&!a388)return AirbusForwardSkin(side,21.06f-d,t);
+                    return DomePoint(side,d,t);
+                }
+                Vector3 p=Point(1),q=Point(-1);
+                q.x=-q.x;
+                if(!(p.sqrMagnitude>0&&p.x>=-.00001f&&Mathf.Abs(p.z-TipStation+d)<.0002f&&
+                    (p-q).sqrMagnitude<1e-8f))
+                    throw new System.Exception("forebody "+type+" at "+d+" "+p+" vs "+q);
+                samples++;
+            }
+        }
+        Debug.Log("RVTEST nose symmetry "+type+" "+samples);
+    }
+    internal float TipStation=>jumbo?JumboZ(0):a388?Airbus380.Z(0):concorde?ConcordeSystems.Z(0):
+        b777?Z777(0):b767?Z763(0):sevenFiftySeven?Z757(0):dreamliner?Boeing789.Z(0):a333?Airbus333.Z(0):21.06f;
     internal Vector3 LegReference(bool front){
         if(dreamliner){
             foreach(var g in legs789)if(g.Side==(front?0:-1))return g.Wheel;

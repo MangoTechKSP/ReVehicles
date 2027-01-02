@@ -20,9 +20,9 @@ internal sealed partial class Jet
     // The lower cockpit radome rises into the double-lobe 757 body.
     // Entries are station, maximum half breadth, vertical datum, keel and crown.
     static readonly float[,] body757={
-        {0,.009f,-.956f,-.965f,-.944f},{.095f,.315f,-.934f,-1.115f,-.724f},
-        {.284f,.508f,-.907f,-1.248f,-.527f},{.671f,.729f,-.798f,-1.457f,-.245f},
-        {1.13f,.981f,-.667f,-1.641f,.326f},{1.68f,1.186f,-.377f,-1.786f,.986f},
+        {0,.004f,-.798f,-.802f,-.794f},{.095f,.32f,-.792f,-1.05f,-.50f},
+        {.284f,.54f,-.781f,-1.23f,-.28f},{.671f,.768f,-.741f,-1.47f,-.02f},
+        {1.13f,1.026f,-.62f,-1.641f,.454f},{1.68f,1.232f,-.405f,-1.786f,.986f},
         {2.30f,1.408f,-.216f,-1.873f,1.491f},{2.95f,1.572f,-.124f,-1.904f,1.727f},
         {3.76f,1.711f,-.019f,-1.931f,1.833f},{4.70f,1.818f,.041f,-1.953f,1.954f},
         {6.15f,1.878f,.061f,-1.982f,2.014f},{8.2f,1.88f,.065f,-1.994f,2.016f},
@@ -36,6 +36,7 @@ internal sealed partial class Jet
     {
         float station=d;
         if(long757)d=Boeing757Long.BaseStation(d);
+        if(channel!=2&&d<body757[4,0])return Dome(body757,d,channel,4,channel==1?1.07f:channel==4?.89f:1.19f);
         int last=body757.GetLength(0)-1,k=1;
         while(k<last&&d>body757[k,0])k++;
         int i=k-1;
@@ -90,18 +91,19 @@ internal sealed partial class Jet
                 float d=Boeing757.Entry(j),w=Boeing757.DoorWidth(j)*.5f+.047f;
                 cut.Add(d-w);cut.Add(d+w);
             }
+            DomeCuts(cut,.477f,WindscreenLip757);
             float left=0;
             foreach(float right in cut){
                 if(right-left<.00015f)continue;
                 float a=left,b=right,d=(a+b)*.5f;
                 left=right;
                 float floor=Body757Value(d,3),top=Body757Value(d,4);
-                int rings=d<6||d>ShipStation757(36)?3:1;
+                int rings=a==0?10:d<1.6f?5:d<6||d>ShipStation757(36)?3:1;
                 void Section(int paint,float bottom,float crown,int bands)
                 {
                     if(floor>=crown||top<=bottom)return;
                     Vector3 Point(float u,float v,float inset){
-                        float t=Mathf.Lerp(a,b,u);
+                        float t=NoseSample(a,b,u);
                         float low=Body757Value(t,3),high=Body757Value(t,4);
                         float h0=Mathf.Clamp(bottom,low,high),h1=Mathf.Clamp(crown,low,high);
                         float y=Mathf.Lerp(h0,h1,v);
@@ -109,7 +111,7 @@ internal sealed partial class Jet
                         if(h1==high)y=h0+(h1-h0)*Mathf.Sin(v*Mathf.PI*.5f);
                         return Skin757(s,t,y,inset);
                     }
-                    Grid(paint,rings,bands,(u,v)=>Point(u,v,0),s<0);
+                    Grid(paint,rings,bands,(u,v)=>ForebodyNormal(s,NoseSample(a,b,u),Point(u,v,0)),s<0);
                     if(d>3.8f&&d<ShipStation757(39.52f)&&crown>Boeing757.Floor)
                         Grid(0xdadedf,rings,bands,(u,v)=>Point(u,v,.085f),s>0);
                 }
@@ -203,7 +205,7 @@ internal sealed partial class Jet
             float Bottom(float u)=>Mathf.Lerp(panes[i,1],panes[i+1,1],u);
             float Top(float u)=>Mathf.Lerp(panes[i,2],panes[i+1,2],u);
             Vector3 At(float u,float y,float inset){
-                var p=Skin(Mathf.Lerp(i==0?Start(y):a,b,u),y,inset);
+                var p=Skin(Mathf.Lerp(i==0?Start(y):a,b,i==0?u*u:u),y,inset);
                 if(i==0&&u==0)p.x=0;
                 return p;
             }
@@ -233,9 +235,10 @@ internal sealed partial class Jet
                     }
                 }
             }else{
-                Grid(SkinPaint,21,10,(u,v)=>At(u,Mathf.Lerp(lowBand,Bottom(u),v),0),side<0);
-                Grid(SkinPaint,21,8,(u,v)=>At(u,Mathf.Lerp(Top(u),highBand,v),0),side<0);
-                Grid(DeckGlazing,21,14,(u,v)=>P(.026f+.948f*u,.042f+.916f*v,-.009f),side<0);
+                Grid(SkinPaint,38,12,(u,v)=>At(u,Mathf.Lerp(lowBand,Bottom(u),v),0),side<0);
+                Grid(SkinPaint,38,10,(u,v)=>At(u,Mathf.Lerp(Top(u),highBand,v),0),side<0);
+                ScreenTrim(side,P,.027f,.044f);
+                Grid(DeckGlazing,26,16,(u,v)=>P(.026f+.948f*u,.042f+.916f*v,-.009f),side<0);
                 for(int e=0;e<2;e++){
                     Grid(0x282c32,3,17,(u,v)=>P(e==0?.027f*u:1-.027f*u,v,-.011f),side<0);
                     Grid(0x30363a,22,3,(u,v)=>P(u,e==0?.044f*v:1-.044f*v,-.013f),side<0);

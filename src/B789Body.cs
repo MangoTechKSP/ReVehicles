@@ -35,6 +35,7 @@ internal sealed partial class Jet
     {
         if(stretch787)station=Boeing78X.ShellTemplate(station);
         else if(short787)station=Boeing788.ShellTemplate(station);
+        if(column!=2&&station<sections789[3,0])return Dome(sections789,station,column,3,column==1?1.05f:column==4?.85f:1.13f);
         int last=sections789.GetLength(0)-1,upper=1;
         while(upper<last&&station>sections789[upper,0])upper++;
         int lower=upper-1,previous=Math.Max(0,lower-1),next=Math.Min(last,upper+1);
@@ -91,7 +92,7 @@ internal sealed partial class Jet
     {
         float joint=Joint789(y);
         float start=panel==0?GlassCenter789(y):joint;
-        var p=Skin789(side,Mathf.Lerp(start,panel==0?joint:glass789[2,0],u),y,inset);
+        var p=Skin789(side,Mathf.Lerp(start,panel==0?joint:glass789[2,0],panel==0?u*u:u),y,inset);
         if(panel==0&&u==0)p.x=0;
         return p;
     }
@@ -124,6 +125,7 @@ internal sealed partial class Jet
             }
 
             Begin("787 molded pressure shell "+side,root,Vector3.zero);
+            DomeCuts(cuts,WindowY789-WindowRise789,Crown789);
             float before=0;
             foreach(float next in cuts){
                 float a=before,mid=(before+next)*.5f;
@@ -134,7 +136,7 @@ internal sealed partial class Jet
                     if(Section789(mid,4)<=low||Section789(mid,3)>=high)return;
                     Vector3 P(float u,float v,float inset)
                     {
-                        float st=Mathf.Lerp(a,next,u);
+                        float st=NoseSample(a,next,u);
                         float baseY=Section789(st,3),cap=Section789(st,4);
                         float bottom=Mathf.Max(low,baseY),top=Mathf.Min(high,cap);
                         float y=bottom==baseY?top-(top-bottom)*Mathf.Cos(v*Mathf.PI*.5f):
@@ -142,7 +144,7 @@ internal sealed partial class Jet
                         var p=Skin789(side,st,y,inset);
                         return inset==0?ShellNormal789(side,st,p):p;
                     }
-                    Grid(rgb,mid<6.5f||mid>ShellStation787(55f)?4:1,cells,(u,v)=>P(u,v,0),side<0);
+                    Grid(rgb,a==0?12:mid<1.6f?6:mid<6.5f||mid>ShellStation787(55f)?4:1,cells,(u,v)=>P(u,v,0),side<0);
                     if(mid>glass789[2,0]&&mid<ShellStation787(54.68f)&&high>Boeing789.Floor)
                         Grid(0xdddcd6,1,cells,(u,v)=>P(u,v,.146f),side>0);
                 }
@@ -239,8 +241,9 @@ internal sealed partial class Jet
                 var p=GlassPoint789(side,n,u,y,0);
                 return ShellNormal789(side,Boeing789.Station(p.z),p);
             }
-            Grid(SkinPaint,18,9,(u,v)=>Border(u,Mathf.Lerp(WindowY789-WindowRise789,Point(u,0,0).y,v)),side<0);
-            Grid(SkinPaint,17,7,(u,v)=>Border(u,Mathf.Lerp(Point(u,1,0).y,Crown789,v)),side<0);
+            Grid(SkinPaint,36,12,(u,v)=>Border(u,Mathf.Lerp(WindowY789-WindowRise789,Point(u,0,0).y,v)),side<0);
+            Grid(SkinPaint,36,11,(u,v)=>Border(u,Mathf.Lerp(Point(u,1,0).y,Crown789,v)),side<0);
+            ScreenTrim(side,Point,.032f,.041f);
             Grid(DeckGlazing,34,26,(u,v)=>Point(.030f+.94f*u,.037f+.926f*v,-.015f),side<0);
             for(int edge=0;edge<2;edge++){
                 int direction=edge;

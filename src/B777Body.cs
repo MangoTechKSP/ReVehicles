@@ -52,7 +52,7 @@ internal sealed partial class Jet
     static Vector3 GlazingPoint77w(int side,int pane,float u,float height,float inset,bool shorter=false)
     {
         float start=pane==0?GlazingCenter77w(height):glazing77w[pane,0];
-        var point=Skin77w(side,Mathf.Lerp(start,glazing77w[pane+1,0],u),height,inset,shorter);
+        var point=Skin77w(side,Mathf.Lerp(start,glazing77w[pane+1,0],pane==0?u*u:u),height,inset,shorter);
         if(pane==0&&u==0)point.x=0;
         return point;
     }
@@ -60,6 +60,7 @@ internal sealed partial class Jet
     static float Profile77w(float station,int column,bool shorter=false)
     {
         if(shorter)station=Boeing772.Reference(station);
+        if(column!=2&&station<body77w[4,0])return Dome(body77w,station,column,4,column==1?1.21f:column==4?1.07f:1.14f);
         int last=body77w.GetLength(0)-1,upper=1;
         while(upper<last&&station>body77w[upper,0])upper++;
         int lower=upper-1,back=Mathf.Max(0,lower-1),next=Mathf.Min(last,upper+1);
@@ -139,19 +140,20 @@ internal sealed partial class Jet
                 float d=ExitStation777(i),half=Boeing777.DoorWidth*.5f+.037f;
                 cuts.Add(d-half);cuts.Add(d+half);
             }
+            DomeCuts(cuts,.546f,1.625f);
             float last=0;
             Begin("777 lobed pressure shell "+side,root,Vector3.zero);
             foreach(float b in cuts){
                 float a=last,d=(a+b)*.5f;
                 if(b-a<.0001f)continue;
                 last=b;
-                int slices=d<7.8f||d>ShortStation777(57.4f)?3:1;
+                int slices=a==0?10:d<1.6f?5:d<7.8f||d>ShortStation777(57.4f)?3:1;
                 void Strip(int color,float low,float high,int cells)
                 {
                     if(BodyProfile777(d,4)<=low||BodyProfile777(d,3)>=high)return;
                     Vector3 Point(float u,float v,float inset)
                     {
-                        float station=Mathf.Lerp(a,b,u);
+                        float station=NoseSample(a,b,u);
                         float baseY=BodyProfile777(station,3),top=BodyProfile777(station,4);
                         float min=Mathf.Max(low,baseY),max=Mathf.Min(high,top);
                         float y=Mathf.Lerp(min,max,v);
@@ -159,7 +161,7 @@ internal sealed partial class Jet
                         if(max==top)y=min+(max-min)*Mathf.Sin(v*Mathf.PI*.5f);
                         return BodySkin777(side,station,y,inset);
                     }
-                    Grid(color,slices,cells,(u,v)=>ShellFinish77w(side,Mathf.Lerp(a,b,u),Point(u,v,0)),side<0);
+                    Grid(color,slices,cells,(u,v)=>ShellFinish77w(side,NoseSample(a,b,u),Point(u,v,0)),side<0);
                     if(high>Boeing777.Floor&&d>4.38f&&d<ShortStation777(63.57f))
                         Grid(0xe1dfd9,slices,cells,(u,v)=>Point(u,v,.167f),side>0);
                 }
@@ -245,9 +247,10 @@ internal sealed partial class Jet
                 var point=GlazingPoint77w(side,k,u,height,0,short777);
                 return ShellFinish77w(side,Station777(point.z),point);
             }
-            Grid(SkinPaint,14,6,(u,v)=>Border(u,Mathf.Lerp(.546f,Edge(u,0,0).y,v)),side<0);
-            Grid(SkinPaint,14,6,(u,v)=>Border(u,Mathf.Lerp(Edge(u,1,0).y,1.625f,v)),side<0);
-            Grid(DeckGlazing,15,10,(u,v)=>Edge(.037f+.926f*u,.058f+.884f*v,-.02f),side<0);
+            Grid(SkinPaint,36,10,(u,v)=>Border(u,Mathf.Lerp(.546f,Edge(u,0,0).y,v)),side<0);
+            Grid(SkinPaint,36,10,(u,v)=>Border(u,Mathf.Lerp(Edge(u,1,0).y,1.625f,v)),side<0);
+            ScreenTrim(side,Edge,.037f,.06f);
+            Grid(DeckGlazing,24,17,(u,v)=>Edge(.037f+.926f*u,.058f+.884f*v,-.02f),side<0);
             foreach(int boundary in new[]{0,1}){
                 Grid(0x4b5359,3,10,(u,v)=>Edge(boundary==0?.037f*u:1-.037f*u,v,-.022f),side<0);
                 Grid(0x4b5359,10,3,(u,v)=>Edge(u,boundary==0?.062f*v:1-.062f*v,-.022f),side<0);

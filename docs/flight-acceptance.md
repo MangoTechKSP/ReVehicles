@@ -2,6 +2,12 @@
 
 **Pending. No in-game sign-off.** Use a clean sandbox with a licensed KSP 1.12.5 installation on a host where game execution is permitted. Use this engineering preview only in a separate test save. Record the exact commit and ZIP checksum with each test result.
 
+## Alpha 28 forward visibility
+
+1. Check the A380 from both seats with the new center panes. Compare the threshold, horizon, glare shield and center post with the [runway render](../Pics/Forebody/A388-runway.png).
+2. Inspect the 757-200 and -300 at the forward exits. Rotate around Concorde in all nose detents and inspect the engineer panels, visor and radar cover. Zoom from near to far on each family and compare the [nose renders](forebody.md).
+3. Check the editor catalogue and flight models at the same scale. Look for transparent holes and compare daylight and night materials.
+
 ## Alpha 27 737 overhead
 
 1. Check the pilot and observer perspectives with a narrow and a wide display. Cycle the 737 controls through the overhead panel and back. Verify that the cabin door does not obscure the last bank of switches.

@@ -23,7 +23,7 @@ internal sealed partial class Jet
     static readonly float[,] body763={
         {0,.003f,-.739f,-.743f,-.735f},{.091f,.303f,-.728f,-.952f,-.487f},
         {.316f,.584f,-.697f,-1.214f,-.265f},{.653f,.914f,-.608f,-1.528f,.036f},
-        {1.16f,1.225f,-.466f,-1.833f,.477f},{1.85f,1.561f,-.259f,-2.139f,1.054f},
+        {1.16f,1.255f,-.466f,-1.833f,.495f},{1.85f,1.561f,-.259f,-2.139f,1.054f},
         {2.58f,1.859f,-.110f,-2.407f,1.623f},{3.31f,2.103f,-.024f,-2.614f,2.067f},
         {4.19f,2.281f,.014f,-2.719f,2.408f},{5.16f,2.434f,.026f,-2.774f,2.581f},
         {6.82f,2.515f,.033f,-2.787f,2.612f},{38.95f,2.515f,.033f,-2.787f,2.612f},
@@ -36,6 +36,7 @@ internal sealed partial class Jet
 
     static float Profile763(float d,int c)
     {
+        if(c!=2&&d<body763[4,0])return Dome(body763,d,c,4,c==1?1.14f:c==4?1f:1.15f);
         int last=body763.GetLength(0)-1,upper=1;
         while(upper<last&&d>body763[upper,0])upper++;
         int lower=upper-1,back=Mathf.Max(0,lower-1),next=Mathf.Min(last,upper+1);
@@ -89,18 +90,19 @@ internal sealed partial class Jet
                 float d=ExitStation763(i),width=Boeing767.DoorWidth(i)*.5f+.043f;
                 cuts.Add(d-width);cuts.Add(d+width);
             }
+            DomeCuts(cuts,.51f,WindscreenLip767);
             float prior=0;
             Begin("767 double-lobe pressure shell "+side,root,Vector3.zero);
             foreach(float b in cuts){
                 if(b-prior<.0001f)continue;
                 float a=prior,station=(a+b)*.5f;
                 prior=b;
-                int profileBands=station<6.7f||station>BodyStation763(39.5f)?3:1;
+                int profileBands=a==0?10:station<1.6f?5:station<6.7f||station>BodyStation763(39.5f)?3:1;
                 void Band(int color,float min,float max,int rings)
                 {
                     if(BodyProfile763(station,4)<=min||BodyProfile763(station,3)>=max)return;
                     Vector3 P(float u,float v,float inset){
-                        float d=Mathf.Lerp(a,b,u);
+                        float d=NoseSample(a,b,u);
                         float low=BodyProfile763(d,3),high=BodyProfile763(d,4);
                         float y0=Mathf.Max(min,low),y1=Mathf.Min(max,high);
                         float y=Mathf.Lerp(y0,y1,v);
@@ -108,7 +110,7 @@ internal sealed partial class Jet
                         if(y1==high)y=y0+(y1-y0)*Mathf.Sin(v*Mathf.PI*.5f);
                         return Skin763(side,d,y,inset);
                     }
-                    Grid(color,profileBands,rings,(u,v)=>P(u,v,0),side<0);
+                    Grid(color,profileBands,rings,(u,v)=>ForebodyNormal(side,NoseSample(a,b,u),P(u,v,0)),side<0);
                     if(max>Boeing767.Floor&&station>3.78f&&station<BodyStation763(45.16f))
                         Grid(0xe1e0dc,profileBands,rings,(u,v)=>P(u,v,.155f),side>0);
                 }

@@ -1,5 +1,13 @@
 # Flight readiness
 
+## 0.1.2-alpha.28 - Fleet nose profiles and forward visibility
+
+- Unity 2019.4.18f1 batch render of all 32 forward fuselages on the Microsoft Basic Render Driver. Verified the station coordinate and bilateral symmetry at 301 distances and 15 angular samples per model (144,480 pairs). The images are in [Pics/Forebody](../Pics/Forebody/).
+- Repeated the A380, Concorde and both 757 front-quarter renders with cabin geometry hidden. The earlier exposed structures at the 757 forward vestibule and Concorde panels no longer appear in the comparison. The A380 pilot sees the runway threshold and center markings in the test scene. Also rendered the runway on MAX 9, A320neo, 787-9 and Concorde.
+- Corrected an extra 737-only overhead assertion in the 787 branch of the test host. Rechecked the camera lifecycle on MAX 9, A330, A380, 777-300ER, 787-9 and Concorde.
+- Regenerated all 32 editor meshes. Aircraft length, span and axle station columns match the previous catalogue. Parked heights differ by at most 1 mm. Input, model, guidance, link and editor checks passed. Rebuilt the 68-file install ZIP and checked clean and upgrade layouts. SHA-256 `5586bff7fee76ea240f24e7c8fbcdf520e015e0cfa909408c3de9ee81e23c9d6`.
+- Offline measurements and renders only. KSP flight, renderer interaction with other mods, all liveries and every station in every variant were not tested. See the [forebody review](forebody.md) for visual references and the scope of the reconstruction.
+
 ## 0.1.2-alpha.27 - 737 flight deck and nose
 
 - Unity 2019.4.18f1 batch rendering on the Microsoft Basic Render Driver. Tested MAX 8, MAX 9 and 737-200 through -900ER across ten models. Each pilot station reached all 77 added roof targets in the dedicated view. The host exercised switch travel, return to rest, independent wipers, APU, left electric pump and air supply. Both MAX variants exposed 151 of 151 registered targets to the existing ray test.

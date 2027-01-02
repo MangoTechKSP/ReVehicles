@@ -12,10 +12,10 @@ internal sealed partial class Jet
         {18.93f,1.489f, 1.005f,-1.970f},
         {19.24f,1.358f,  .705f,-1.936f},
         {19.80f,1.137f,  .155f,-1.850f},
-        {20.20f, .961f, -.013f,-1.751f},
-        {20.57f, .758f, -.233f,-1.602f},
-        {20.88f, .479f, -.526f,-1.372f},
-        {21.06f,    0f, -.963f, -.963f}
+        {20.20f, .983f,  .012f,-1.759f},
+        {20.57f, .781f, -.191f,-1.628f},
+        {20.88f, .516f, -.472f,-1.391f},
+        {21.06f,    0f, -.935f, -.935f}
     };
 
     static Vector3 AirbusSection(int i)
@@ -112,7 +112,7 @@ internal sealed partial class Jet
             AirbusPane(s,i,sill[i],sill[i+1],brow[i+1],brow[i]);
         // Uniform polar spacing resolves the blunt tip with no flat cap.
         for(int strip=0;strip<2;strip++){
-            Grid(SkinPaint,36,strip==0?16:26,(u,v)=>{
+            Grid(SkinPaint,44,strip==0?21:32,(u,v)=>{
                 float z=Mathf.Lerp(fore,21.06f,2*u-u*u);
                 float a=Mathf.Lerp(strip==0?-top:belt,strip==0?belt:top,v);
                 return NeoFinish(s,z,a,AirbusForwardSkin(s,z,a));
@@ -188,6 +188,11 @@ internal sealed partial class Jet
         // Raised lightning diverters terminate short of the centre of the cap.
         Grid(Steel,1,70,(u,v)=>AirbusForwardSkin(s,20.205f-.057f*Mathf.Sin((v-.5f)*Mathf.PI)+u*.008f,
             (v-.5f)*Mathf.PI,.003f),s>0);
+        for(int k=0;k<18;k++){
+            float angle=((k+.5f)/18-.5f)*Mathf.PI;
+            float line=20.185f-.057f*Mathf.Sin(angle);
+            Rod(0x89929c,AirbusForwardSkin(s,line,angle,.002f),AirbusForwardSkin(s,line,angle,.006f),.0034f,8);
+        }
         for(int i=0;i<4;i++){
             float k=-1.19f+.741f*i;
             Grid(Al,28,1,(u,v)=>AirbusForwardSkin(s,20.222f-.057f*Mathf.Sin(k)+u*.731f,k+.009f*v,.006f),s>0);

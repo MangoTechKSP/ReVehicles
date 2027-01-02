@@ -17,8 +17,9 @@ internal sealed partial class Jet
                     float y=GlassY388(deck!=0);
                     Grid(Glass,1,1,(u,v)=>Skin388(side,d+(u-.5f)*.27f,y+(v-.5f)*.39f,-.027f),side<0);
                 }
+            FrontGlass388(side,true);
             Grid(0x29434f,11,5,(u,v)=>{
-                float d=Mathf.Lerp(2.02f,4.56f,u);
+                float d=Mathf.Lerp(2.43f,4.56f,u);
                 return Skin388(side,d,Mathf.Lerp(DeckGlassLower388(d),DeckGlassUpper388(d),v),-.018f);
             },side<0);
             foreach(int face in new[]{-1,1})

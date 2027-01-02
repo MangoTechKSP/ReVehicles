@@ -22,9 +22,9 @@ internal sealed partial class Jet
     internal bool ConcordeOpen=>Array.Exists(exitTravelC,t=>t>.025f);
     static Vector3 C(float x,float y,float d)=>V(x,y,ConcordeSystems.Z(d));
     static readonly float[,] fuselageC={
-        {0,.014f,-.686f,-.701f,-.673f},{.55f,.120f,-.625f,-.760f,-.504f},
-        {2,.319f,-.492f,-.897f,-.131f},{4,.596f,-.328f,-1.152f,.269f},
-        {5.72f,.831f,-.195f,-1.396f,.652f},{6.85f,1.028f,-.104f,-1.530f,.913f},
+        {0,.014f,-.686f,-.701f,-.673f},{.55f,.095f,-.644f,-.748f,-.534f},
+        {2,.286f,-.528f,-.863f,-.182f},{4,.553f,-.372f,-1.103f,.227f},
+        {5.72f,.809f,-.221f,-1.372f,.617f},{6.85f,1.028f,-.104f,-1.530f,.913f},
         {7.78f,1.145f,-.066f,-1.581f,1.290f},{8.92f,1.287f,-.012f,-1.595f,1.574f},
         {10.24f,1.391f,.018f,-1.591f,1.591f},{12.38f,1.44f,.024f,-1.580f,1.568f},
         {22.5f,1.44f,.025f,-1.585f,1.565f},{31.7f,1.417f,.021f,-1.541f,1.548f},
@@ -99,7 +99,7 @@ internal sealed partial class Jet
     {
         float at=(a+b)*.5f;
         if(upper(at)<=SectionC(at,3)||lower(at)>=SectionC(at,4))return;
-        Grid(paint,Mathf.Max(1,Mathf.CeilToInt((b-a)*4)),n,(u,v)=>{
+        Grid(paint,Mathf.Max(1,Mathf.CeilToInt((b-a)*(a<NoseJointC?13:4))),n,(u,v)=>{
             float d=Mathf.Lerp(a,b,u);
             float low=Mathf.Max(SectionC(d,3),lower(d)),high=Mathf.Min(SectionC(d,4),upper(d));
             if(low==SectionC(d,3))v=1-Mathf.Cos(v*Mathf.PI*.5f);
@@ -118,7 +118,15 @@ internal sealed partial class Jet
             BandC(side,0,NoseJointC,SkinPaint,_=>.87f,_=>4,12);
             BandC(side,.076f,.106f,0x929da2,_=>-2,_=>4,30,.0001f);
             BandC(side,1.09f,1.100f,0xaeb9ba,_=>-2,_=>4,32,-.002f);
-            Rod(0x687779,C(side*.272f,-.622f,1.96f),C(side*.248f,-.622f,1.43f),.012f,12);
+            for(int j=0;j<16;j++){
+                float d=1.41f+.036f*j;
+                Rod(0x959ea2,SkinC(side,d,-.622f,-.004f),SkinC(side,d+.036f,-.622f,-.004f),.0042f,7);
+            }
+            for(int j=0;j<12;j++){
+                float t=(j+.5f)*Mathf.PI/12;
+                float y=Mathf.Lerp(SectionC(1.12f,3),SectionC(1.12f,4),.5f-.5f*Mathf.Cos(t));
+                Rod(0x737c83,SkinC(side,1.12f,y),SkinC(side,1.12f,y,-.005f),.003f,7);
+            }
         }
         Rod(0x78838a,C(0,-.688f,0),C(0,-.687f,.19f),.021f,19);
         visorC=Begin("Concorde visor rail carriage",noseC,pivot,pivot);

@@ -80,6 +80,7 @@ internal sealed partial class Jet
         foreach(float p in jumboExits){stations.Add(p-.535f);stations.Add(p+.535f);}
         stations.Add(14.96f);stations.Add(15.94f);
         foreach(float p in new[]{4.48f,5.65f,5.84f,6.67f,7.56f})stations.Add(p);
+        DomeCuts(stations,.232f,.768f,1.45f,2.26f);
         float last=0;
         foreach(float end in stations){
             if(end-last<.0001f)continue;
@@ -91,20 +92,20 @@ internal sealed partial class Jet
             bool window=lower.Exists(x=>Mathf.Abs(x-mid)<.198f);
             bool upstairs=upper.Exists(x=>Mathf.Abs(x-mid)<.198f);
             bool cockpit=mid>=4.48f&&mid<7.56f;
-            int rings=mid<8?3:mid>53?2:1;
+            int rings=start==0?9:mid<2?5:mid<8?3:mid>53?2:1;
             for(int s=-1;s<=1;s+=2){
                 void Strip(float lowerY,float upperY,int n,int paint=SkinPaint){
                     var probe=new JumboSection(mid);
                     float from=Mathf.Max(JumboSill(mid,probe),lowerY);
                     if(upperY<=from||from>=probe.top+.05f)return;
                     Vector3 Point(float u,float v,float inset){
-                        float d=Mathf.Lerp(start,end,u);var a=new JumboSection(d);
+                        float d=NoseSample(start,end,u);var a=new JumboSection(d);
                         float m=Mathf.Max(JumboSill(d,a),lowerY);
                         float t=Mathf.Min(upperY,a.top);
                         float h=Mathf.Lerp(Mathf.Min(m,t),t,t>=a.top-.001f?Mathf.Sin(v*Mathf.PI*.5f):v);
                         return JumboSide(s,d,h,inset);
                     }
-                    Grid(paint,rings,n,(u,v)=>Point(u,v,0),s<0);
+                    Grid(paint,rings,n,(u,v)=>ForebodyNormal(s,NoseSample(start,end,u),Point(u,v,0)),s<0);
                     if(mid>1.71f&&mid<59.7f)
                         Grid(0xd8d9d6,rings,n,(u,v)=>Point(u,v,.097f),s>0);
                 }
@@ -155,11 +156,11 @@ internal sealed partial class Jet
         }
         void Under(float low,float high,int n){
             Vector3 P(float u,float v){
-                float d=Mathf.Lerp(start,end,u);
+                float d=NoseSample(start,end,u);
                 float x=Mathf.Lerp(low,high<0?Edge(d):high,Mathf.Sin(Mathf.PI*.5f*v));
                 return V(s*x,JumboKeel(x,JumboDatum-d),JumboZ(d));
             }
-            Grid(mid<2.4f||mid>61?SkinPaint:Belly,rings,n,P,s<0);
+            Grid(mid<2.4f||mid>61?SkinPaint:Belly,rings,n,(u,v)=>ForebodyNormal(s,NoseSample(start,end,u),P(u,v)),s<0);
         }
         if(nose)Under(.78f,-1,20);
         else if(wing){Under(0,.53f,3);Under(6.03f,-1,2);}
@@ -167,7 +168,7 @@ internal sealed partial class Jet
         else Under(0,-1,23);
         if(BodyFairing(mid)>0){
             Vector3 Top(float u,float v){
-                float d=Mathf.Lerp(start,end,u);var a=new JumboSection(d);
+                float d=NoseSample(start,end,u);var a=new JumboSection(d);
                 float x=Edge(d);
                 var lower=V(s*x,JumboKeel(x,JumboDatum-d),JumboZ(d));
                 var upper=JumboSide(s,d,JumboSill(d,a));

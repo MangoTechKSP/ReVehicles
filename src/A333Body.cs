@@ -24,6 +24,7 @@ internal sealed partial class Jet
 
     static float Section333(float station,int column)
     {
+        if(column!=2&&station<sections333[3,0])return Dome(sections333,station,column,3,column==1?1.08f:column==4?.97f:1.03f);
         int last=sections333.GetLength(0)-1,next=1;
         while(next<last&&station>sections333[next,0])next++;
         int from=next-1,left=Math.Max(0,from-1),right=Math.Min(last,next+1);
@@ -90,6 +91,7 @@ internal sealed partial class Jet
                 cuts.Add(at-w);cuts.Add(at+w);
             }
             Begin("A330 riveted pressure shell "+side,root,Vector3.zero);
+            DomeCuts(cuts,.475f,1.63f);
             float last=0;
             foreach(float next in cuts){
                 float a=last,b=next,mid=(a+b)*.5f;
@@ -100,14 +102,14 @@ internal sealed partial class Jet
                     if(Section333(mid,4)<=low(mid)||Section333(mid,3)>=high(mid))return;
                     Vector3 P(float u,float v,float inset)
                     {
-                        float s=Mathf.Lerp(a,b,u);
+                        float s=NoseSample(a,b,u);
                         float baseY=Section333(s,3),topY=Section333(s,4);
                         float lo=Mathf.Max(baseY,low(s)),hi=Mathf.Min(topY,high(s));
                         float y=lo==baseY?hi-(hi-lo)*Mathf.Cos(v*Mathf.PI*.5f):
                             hi==topY?lo+(hi-lo)*Mathf.Sin(v*Mathf.PI*.5f):Mathf.Lerp(lo,hi,v);
                         return inset==0?SmoothSkin333(side,s,y):Skin333(side,s,y,inset);
                     }
-                    Grid(paint,mid<8||mid>53?4:1,height,(u,v)=>P(u,v,0),side<0);
+                    Grid(paint,a==0?12:mid<1.6f?6:mid<8||mid>53?4:1,height,(u,v)=>P(u,v,0),side<0);
                     if(mid>4.087f&&mid<55.1f&&high(mid)>Airbus333.Floor(Airbus333.Z(mid)))
                         Grid(0xdeddda,1,height,(u,v)=>P(u,v,.147f),side>0);
                 }
@@ -170,7 +172,7 @@ internal sealed partial class Jet
             }
             nose=tail;
         }else nose=cockpitGlass333[pane,0];
-        var p=Skin333(side,Mathf.Lerp(nose,cockpitGlass333[pane+1,0],u),y,inset);
+        var p=Skin333(side,Mathf.Lerp(nose,cockpitGlass333[pane+1,0],pane==0?u*u:u),y,inset);
         if(pane==0&&u==0)p.x=0;
         return p;
     }
@@ -184,9 +186,10 @@ internal sealed partial class Jet
                 float hi=Mathf.Lerp(cockpitGlass333[pane,2],cockpitGlass333[pane+1,2],u);
                 return GlassPoint333(side,pane,u,Mathf.Lerp(lo,hi,v),inset);
             }
-            Grid(DeckGlazing,23,14,(u,v)=>P(.026f+u*.948f,.041f+.918f*v,-.012f),side<0);
-            Grid(SkinPaint,22,8,(u,v)=>GlassPoint333(side,pane,u,Mathf.Lerp(.475f,P(u,0,0).y,v),-.001f),side<0);
-            Grid(SkinPaint,22,8,(u,v)=>GlassPoint333(side,pane,u,Mathf.Lerp(P(u,1,0).y,1.63f,v),-.001f),side<0);
+            ScreenTrim(side,P,.029f,.044f);
+            Grid(DeckGlazing,25,16,(u,v)=>P(.026f+u*.948f,.041f+.918f*v,-.012f),side<0);
+            Grid(SkinPaint,38,12,(u,v)=>GlassPoint333(side,pane,u,Mathf.Lerp(.475f,P(u,0,0).y,v),-.001f),side<0);
+            Grid(SkinPaint,38,12,(u,v)=>GlassPoint333(side,pane,u,Mathf.Lerp(P(u,1,0).y,1.63f,v),-.001f),side<0);
             for(int edge=0;edge<2;edge++){
                 int dir=edge;
                 Grid(0x4b5359,4,16,(u,v)=>P(dir==0?u*.029f:1-u*.029f,v,-.017f),side<0);
