@@ -130,6 +130,13 @@ static class InputTests
         new RVJet().CheckTwinColdStarts();
         var jet=new RVJet();
         var key=new RVCameraKey{Owner=jet};
+        foreach(float sign in new[]{-1f,1f}){
+            var drag=new AircraftInput.Drag();
+            drag.Begin(AircraftInput.Grip.Throttle,0,1,600,400,900,.2f);
+            drag.Rail(sign*160,-120);
+            Check(drag.Sample(0,1,600+sign*80,340)&&Math.Abs(drag.Lever-.7f)<.0001f,"projected lever travel");
+            Check(drag.Sample(0,1,600,400)&&Math.Abs(drag.Lever-.2f)<.0001f,"return along rail");
+        }
         var handle=new AircraftInput.Lever();
         foreach(float axis in new[]{-1f,1f}){
             handle.Begin(true,0,8,4,0,300,400,axis*144,0);

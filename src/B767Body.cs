@@ -81,8 +81,8 @@ internal sealed partial class Jet
     {
         for(int side=-1;side<=1;side+=2){
             var windows=Windows763(side);
-            float bayStart=BodyStation763(24.53f),bayEnd=BodyStation763(29.41f),tail=BodyStation763(54.24f);
-            var cuts=new SortedSet<float>{0,1.93f,2.765f,3.207f,3.64f,2.66f,6.10f,bayStart,bayEnd,tail};
+            float bayStart=TwinMainFore,bayEnd=TwinMainAft,tail=BodyStation763(54.24f);
+            var cuts=new SortedSet<float>{0,1.93f,2.765f,3.207f,3.64f,TwinNoseFore,TwinNoseAft,bayStart,bayEnd,tail};
             for(int k=1;k*.29f<tail;k++)cuts.Add(k*.29f);
             for(int k=0;k<body763.GetLength(0);k++)cuts.Add(BodyStation763(body763[k,0]));
             foreach(float d in windows){cuts.Add(d-.218f);cuts.Add(d+.218f);}
@@ -104,7 +104,10 @@ internal sealed partial class Jet
                     Vector3 P(float u,float v,float inset){
                         float d=NoseSample(a,b,u);
                         float low=BodyProfile763(d,3),high=BodyProfile763(d,4);
-                        float y0=Mathf.Max(min,low),y1=Mathf.Min(max,high);
+                        float start=min;
+                        if(color==Belly&&station>TwinNoseFore&&station<TwinNoseAft)
+                            start=LowerHullAt(d,TwinNoseHalf);
+                        float y0=Mathf.Max(start,low),y1=Mathf.Min(max,high);
                         float y=Mathf.Lerp(y0,y1,v);
                         if(y0==low)y=y1-(y1-y0)*Mathf.Cos(v*Mathf.PI*.5f);
                         if(y1==high)y=y0+(y1-y0)*Mathf.Sin(v*Mathf.PI*.5f);
@@ -118,8 +121,8 @@ internal sealed partial class Jet
                 for(int i=0;i<ExitCount763;i++)
                     if(ExitSide763(i)==side&&Mathf.Abs(station-ExitStation763(i))<Boeing767.DoorWidth(i)*.5f+.043f)exit=i;
                 bool glass=System.Array.Exists(windows,d=>Mathf.Abs(station-d)<.218f)||station<3.64f;
-                bool well=station>2.66f&&station<6.10f||station>bayStart&&station<bayEnd;
-                Band(Belly,well?-2.492f:-8,-1.594f,14);
+                bool mainWell=station>bayStart&&station<bayEnd;
+                if(!mainWell)Band(Belly,-8,-1.594f,14);
                 Band(StripePaint,-1.594f,-1.55f,2);
                 Band(SkinPaint,-1.55f,Boeing767.Sill(0),7);
                 if(exit>=0){
@@ -179,7 +182,7 @@ internal sealed partial class Jet
         }
         Ring(SkinPaint,1,0,true,.864f,0,false);
         Ring(0x3e4c58,.864f,-.004f,false,.812f,.032f,false);
-        Ring(Glass,.812f,.035f,false,.002f,.053f,false);
+        Ring(PassengerGlazing,.812f,.035f,false,.002f,.053f,false);
         Ring(0xd9dcda,1,.155f,true,.875f,.164f,true);
     }
 

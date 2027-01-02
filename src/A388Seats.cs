@@ -34,6 +34,12 @@ internal static class A388Seats
                 bool rear=cabin==Service.Club&&(label=='A'||label=='E'||label=='K'||!upper&&label=='F');
                 float x=positions[arrangement.IndexOf(label)];
                 if(upper&&cabin==Service.Economy&&number>=81)x*=1-.041f*(number-80);
+                // Bring the whole outboard triple inboard as the lower hull
+                // closes. Keep a shared position for chair, screen, eye and crew.
+                if(number>=39&&number<=42&&Math.Abs(x)>1.7f){
+                    float offset=.080f+.042f*(Math.Abs(x)-1.780f)/.516f;
+                    x-=Math.Sign(x)*offset*(number-38)/4;
+                }
                 // The centre pairs start under the high end of the stair.
                 float rowStation=cabin==Service.First&&(label=='E'||label=='F')?11.92f+(number-2)*1.77f:station;
                 seats[i++]=new Place{X=x,Y=Airbus380.Floor(upper),Z=Airbus380.Z(rowStation),Yaw=rear?180:0,

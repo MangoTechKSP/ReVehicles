@@ -99,7 +99,7 @@ internal sealed partial class Jet
         for(int s=-1;s<=1;s+=2){
             var b=V(.91f*s,.992f,18.42f);
             var lower=V(1.125f*s,.55f,18.83f);
-            var aft=V(1.28f*s,1.065f,17.92f);
+            var aft=V(1.238f*s,1.032f,17.92f);
             Vector3 Strip(Vector3 u,Vector3 v,float along,float across,float radius)
             {
                 var axis=(v-u).normalized;
@@ -133,7 +133,7 @@ internal sealed partial class Jet
             Rod(Plate,line-V(.026f*s,.012f,.041f),pivot,.014f,14);
             Rod(Trim,pivot-V(.034f,0,0),pivot+V(.034f,0,0),.016f,16);
         }
-        Rod(Plate,a-V(0,.012f,.061f),nose-V(0,0,.068f),.041f,16);
+        Rod(Plate,a-V(0,.012f,.061f),nose-V(0,.060f,.104f),.041f,16);
         Box(Slate,mid,V(.109f,.092f,.08f),Quaternion.Euler(-38,0,0));
         for(int i=-1;i<=1;i+=2)
             Rod(Chrome,mid+V(.038f*i,0,0),mid+V(.038f*i,0,-.054f),.0045f,10);

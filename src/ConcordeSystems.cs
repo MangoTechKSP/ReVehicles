@@ -88,7 +88,7 @@ internal static class ConcordeSystems
 
     internal static float Floor(float z)=>-.585f-.0036f*(Station(z)-12.1f);
     internal const float Pilot=Datum-8.50f,Engineer=Datum-9.68f,Bulkhead=Datum-10.75f,Aft=Datum-50.07f;
-    static readonly float[] SeatColumns={-1.044f,-.555f,.555f,1.044f};
+    static readonly float[] SeatColumns={-1.003f,-.514f,.514f,1.003f};
     static float Row(int r)=>r<10?16.43f+.943f*r:29.04f+.944f*(r-10);
     internal static bool Seat(int i,out float x,out float z)
     {
@@ -184,8 +184,10 @@ internal static class ConcordeSystems
     {
         float sonic=(mach-1.015f)/.214f;
         float cruise=Smooth((mach-1.08f)/.83f);
-        return .0224f-.0116f*cruise+.168f*cl*cl+.13f*alpha*alpha+.0195f*(float)Math.Exp(-sonic*sonic)
-            +.0047f*cruise+.038f*gear+.00083f*nose;
+        // Separate wave drag from lift-dependent losses. The cruise polar
+        // targets L/D near 7.1 at CL .155, with a distinct transonic peak.
+        return .0224f-.0037f*cruise+(.168f+.030f*cruise)*cl*cl+.13f*alpha*alpha
+            +.014f*(float)Math.Exp(-sonic*sonic)+.038f*gear+.00083f*nose;
     }
     internal static float Vmo(float height)=>
         height<1524?300+100*Unit(height/1524):400+130*Unit((height-9753.6f)/3352.8f);
@@ -245,8 +247,12 @@ internal static class ConcordeSystems
     internal static float Thrust(float rpm,float rho,float mach,bool reheat)
     {
         if(!(rpm>0)||!(rho>0))return 0;
-        float ram=1+1.15f*Ramp(mach)+.19f*Unit(mach);
-        return (reheat?EngineWet:EngineDry)*rpm*rpm*(float)Math.Pow(Unit(rho/1.225f),.69)*ram;
+        // Net installed thrust. Recover inlet pressure before the variable
+        // ramps move. Keep the original static and low-speed ratings.
+        float recovery=Smooth((mach-.54f)/.39f)*(1-Smooth((mach-1.02f)/.48f));
+        float ram=1+1.15f*Ramp(mach)+.19f*Unit(mach)+.13f*recovery;
+        float wet=EngineWet+(1.30f*EngineDry-EngineWet)*Smooth((mach-.56f)/.39f);
+        return (reheat?wet:EngineDry)*rpm*rpm*(float)Math.Pow(Unit(rho/1.225f),.69)*ram;
     }
     internal static double Fuel(float thrust,bool reheat,float mach,float dt)=>
         Math.Max(0,thrust)*(reheat?.0440:.025+.008*Smooth(mach-1))*Math.Max(0,dt)/5;

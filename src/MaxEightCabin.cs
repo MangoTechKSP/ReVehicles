@@ -18,7 +18,9 @@ internal sealed partial class Jet
                 var rim=Skin(1,z,0,-.038f);
                 float radius=Skin(1,z,Mathf.PI/2,-.038f).y-rim.y;
                 float h=(.48f+rim.y)/radius;
-                return V(s*Mathf.Lerp(1.275f,rim.x*Mathf.Sqrt(1-h*h),u),-.48f,z);
+                float edge=rim.x*Mathf.Sqrt(1-h*h);
+                if(er&&z< -6.8f)edge=Mathf.Min(edge,BarrelEdge(z,-.48f)-.045f);
+                return V(s*Mathf.Lerp(1.275f,edge,u),-.48f,z);
             },s>0);
         }
         float rear=original?OriginalSeats.RunnerEnd:six?SixSeats.RunnerEnd:cl500?FiveSeats.RunnerEnd:cl400?FourSeats.RunnerEnd:er?-13.43f:(seven||cl300)?SevenSeats.RunnerEnd:-10.47f;

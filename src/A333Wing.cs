@@ -71,7 +71,9 @@ internal sealed partial class Jet
             for(int face=-1;face<=1;face+=2){
                 int f=face;
                 float back=i==2||f<0?flap:spoiler;
-                Grid(f>0?0xbec6d0:0xb3bfc8,45,23,(u,v)=>SmoothFoil333(side,X(u),Mathf.Lerp(slat,back,v),f),side!=f);
+                if(i==0&&f<0)OpenLowerWingBay(side,0xb3bfc8,low,high,GearMainOuter333,
+                    Airbus333.Z(GearMainFore333),Airbus333.Z(GearMainAft333),slat,back,(x,chord)=>SmoothFoil333(side,x,chord,-1));
+                else Grid(f>0?0xbec6d0:0xb3bfc8,45,23,(u,v)=>SmoothFoil333(side,X(u),Mathf.Lerp(slat,back,v),f),side!=f);
                 if(i<2&&f>0)
                     Grid(0x687581,42,10,(u,v)=>Foil333(side,X(u),Mathf.Lerp(spoiler,flap,v),0),side<0);
             }

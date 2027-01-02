@@ -82,7 +82,7 @@ internal sealed partial class Jet
     void Body333()
     {
         for(int side=-1;side<=1;side+=2){
-            var cuts=new SortedSet<float>{0,1.68f,4.087f,4.83f,8.07f,30.12f,34.47f,ShellEnd333};
+            var cuts=new SortedSet<float>{GearNoseFore333,GearNoseAft333,0,1.68f,4.087f,GearMainFore333,GearMainAft333,ShellEnd333};
             for(int i=1;i*.39f<ShellEnd333;i++)cuts.Add(i*.39f);
             foreach(float s in Windows333){cuts.Add(s-WindowRadius333);cuts.Add(s+WindowRadius333);}
             for(int i=0;i<sections333.GetLength(0);i++)cuts.Add(sections333[i,0]);
@@ -117,8 +117,9 @@ internal sealed partial class Jet
                 for(int i=0;i<8;i++)
                     if(Airbus333.Side(i)==side&&Math.Abs(mid-Airbus333.Entry(i))<Airbus333.DoorWidth(i)*.5f+.030f)door=i;
                 bool window=Array.Exists(Windows333,s=>Math.Abs(s-mid)<WindowRadius333);
-                bool gearBay=(mid>4.83f&&mid<8.07f)||(mid>30.12f&&mid<34.47f);
-                Band(Belly,_=>gearBay?-2.61f:-7,_=>-1.615f,11);
+                bool noseBay=mid>GearNoseFore333&&mid<GearNoseAft333;
+                bool mainBay=mid>GearMainFore333&&mid<GearMainAft333;
+                if(!mainBay)Band(Belly,d=>noseBay?LowerHullAt(d,GearNoseHalf333):-7,_=>-1.615f,11);
                 Band(StripePaint,_=>-1.615f,_=>-1.574f,2);
                 Band(SkinPaint,_=>-1.574f,s=>door>=0?Airbus333.Sill(door):s<4.087f?.475f:WindowLine333(s)-WindowHeight333,16);
                 if(door>=0)Band(SkinPaint,_=>Airbus333.Sill(door)+Airbus333.DoorHeight(door)+.023f,_=>7,18);
@@ -136,7 +137,7 @@ internal sealed partial class Jet
                 }
                 Gasket(SkinPaint,1,.936f,0,0,true,false);
                 Gasket(0xa4a4a0,.936f,.842f,-.004f,.032f,false,false);
-                Gasket(Glass,.842f,.002f,.033f,.042f,false,false);
+                Gasket(PassengerGlazing,.842f,.002f,.033f,.042f,false,false);
                 Gasket(0xe0dfd8,1,.824f,.148f,.127f,true,true);
                 Gasket(0xc2bfb7,.824f,.769f,.127f,.059f,false,true);
             }

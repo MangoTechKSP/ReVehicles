@@ -34,6 +34,15 @@ internal static class AircraftInput
         int revision;
         float x,y,scale,along;
         bool horizontal;
+        float railX,railY,railLength;
+        bool tracking;
+        internal void Rail(float dx,float dy)
+        {
+            float length=(float)System.Math.Sqrt(dx*dx+dy*dy);
+            if(Kind!=Grip.Throttle||!Finite(length)||length<12)return;
+            railX=dx/length;railY=dy/length;
+            railLength=System.Math.Max(48,length);
+        }
         static float Limit(float value,float min)=>System.Math.Max(min,System.Math.Min(1f,value));
         static bool Finite(float n)=>!float.IsNaN(n)&&!float.IsInfinity(n);
         internal void Begin(Grip kind,int seat,int view,float px,float py,float height,float throttle,float projectedForward=0)
@@ -53,16 +62,19 @@ internal static class AircraftInput
             if(!Current(seat,view)||!Finite(px+py)){Cancel();return false;}
             float dx=px-x,dy=py-y;
             if(!Moved){
-                horizontal=along!=0&&System.Math.Abs(dx)>System.Math.Abs(dy);
-                if((Kind==Grip.Throttle?(horizontal?dx*dx:dy*dy):dx*dx+dy*dy)<16)return false;
+                if(dx*dx+dy*dy<16)return false;
+                float dot=dx*railX+dy*railY;
+                tracking=railLength>0&&dot*dot>.55f*(dx*dx+dy*dy);
+                horizontal=!tracking&&along!=0&&System.Math.Abs(dx)>System.Math.Abs(dy);
+                if(Kind==Grip.Throttle&&!tracking&&(horizontal?dx*dx:dy*dy)<16)return false;
                 Moved=true;
             }
             if(Kind==Grip.Throttle){
                 // Accumulate relative motion, so the first pixel back from
                 // either mechanical stop moves the lever immediately.
-                float delta=horizontal?dx*along:-dy;
+                float delta=tracking?(dx*railX+dy*railY)/railLength:(horizontal?dx*along:-dy)*scale;
                 if(delta==0)return false;
-                Lever=Limit(Lever+delta*scale,0);x=px;y=py;
+                Lever=Limit(Lever+delta,0);x=px;y=py;
             }else{
                 Pitch=Limit(dy*scale,-1);Roll=Limit(dx*scale,-1);
             }

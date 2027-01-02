@@ -123,7 +123,7 @@ internal sealed partial class Jet
             Case(shell,.384f,.408f,k*.294f,.071f,1.779f,.057f);
             Case(edge,.369f,.406f,k*.266f,.055f,1.782f,.007f,.002f);
         }
-        Case(shell,.854f,1.328f,0,1.016f,.038f,.663f);
+        Case(shell,.781f,1.328f,0,.870f,.038f,.663f);
         Case(shell,.377f,1.302f,0,.093f,.172f,.655f);
         Legend("LAVATORY",Lav9(.328f,1.309f),.041f,0x39424a,0,-90);
         Case(edge,.385f,-.459f,0,.094f,.025f,.538f);

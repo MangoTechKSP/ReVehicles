@@ -51,12 +51,18 @@ internal sealed partial class Jet
         Begin("787 wing body fairing",root,Vector3.zero);
         for(int s=-1;s<=1;s+=2){
             int side=s;
-            Grid(Belly,48,25,(u,v)=>{
-                float station=MainWingStation787(19.75f+22.61f*u);
-                var skin=Skin789(side,station,-2.862f+.74f*v,-.013f);
-                float rise=SectionRise(u,1.88f)*Mathf.Sin(Mathf.PI*.86f*v);
-                return skin+V(side*1.301f*rise,.744f*rise*v,0);
-            },side<0);
+            void Draw(float from,float to)
+            {
+                Grid(Belly,26,25,(u,v)=>{
+                    float station=Mathf.Lerp(from,to,u);
+                    var skin=Skin789(side,station,-2.862f+.74f*v,-.013f);
+                    float t=Mathf.InverseLerp(MainWingStation787(19.75f),MainWingStation787(42.36f),station);
+                    float rise=SectionRise(t,1.88f)*Mathf.Sin(Mathf.PI*.86f*v);
+                    return skin+V(side*1.301f*rise,.744f*rise*v,0);
+                },side<0);
+            }
+            Draw(MainWingStation787(19.75f),MainWingStation787(MainBayFore789));
+            Draw(MainWingStation787(MainBayAft789),MainWingStation787(42.36f));
         }
         Flush();
     }

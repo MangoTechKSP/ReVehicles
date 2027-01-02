@@ -117,7 +117,7 @@ internal sealed partial class Jet
         const float depth=.035f;
         float dx=.53f*depth/(red.z-17.52f);
         var basePoint=red+V(0,-.026f,depth);
-        Rod(BusFrame,basePoint,basePoint+V(0,0,.103f),.011f,10);
+        Rod(BusFrame,basePoint,basePoint+V(0,0,.056f),.011f,10);
         Rod(Guard,basePoint-V(dx,0,0),basePoint+V(dx,0,0),.005f,8);
         for(int s=-1;s<=1;s++){
             var p=red+V(s*dx,0,s==0?0:depth);

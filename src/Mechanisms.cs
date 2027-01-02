@@ -153,7 +153,7 @@ internal sealed partial class Jet
                     float x=side*(.407f-.403f*span);
                     return Skin(side,z,WellAngle(z,Mathf.Abs(x)),.012f-inset);
                 }
-                Grid(SkinPaint,4,1,(u,v)=>Leaf(Mathf.Lerp(z0,z1,v),u,0),side>0);
+                Grid(neo?Belly:SkinPaint,4,1,(u,v)=>Leaf(Mathf.Lerp(z0,z1,v),u,0),side>0);
                 Grid(vintage?ClPrimer:0x919ca4,4,1,(u,v)=>Leaf(Mathf.Lerp(z0,z1,v),u,.026f),side<0);
                 foreach(float edge in new[]{0f,1f})
                     Panel(Steel,Leaf(z0,edge,0),Leaf(z1,edge,0),Leaf(z1,edge,.026f),Leaf(z0,edge,.026f),true);
@@ -188,7 +188,10 @@ internal sealed partial class Jet
         var axle=axles[s+1]=Begin("Oleo "+s,g,hub,p);
         neutral[s+1]=axle.localPosition;
         LowerGear(s,hub,r);
-        if(xlr&&!nose)XlrLegPanel(s,p,true);
+        if(xlr&&!nose){
+            Begin("A321XLR sliding strut fairing "+s,axle,hub,hub);
+            XlrLegPanel(s,p,true);
+        }
         tires[s+1]=Begin("Wheel pair "+s,axle,hub,hub);
         for(int side=-1;side<=1;side+=2)Wheel(s,side,hub,r);
         TorqueLinks(s+1,g);
@@ -221,6 +224,8 @@ internal sealed partial class Jet
         return weights;
     }
     internal float leverThrust;
+    internal bool handOnColumn;
+    internal float handPitch,handRoll;
     internal int FlapSelector=-1;
     readonly float[] entryTravel=new float[4];
     bool individualEntries;
@@ -239,24 +244,25 @@ internal sealed partial class Jet
             return;
         }
         if(cabin&&cabin.gameObject.activeInHierarchy)JumboStepBins(dt);
+        float stickPitch=handOnColumn?handPitch:pitch,stickRoll=handOnColumn?handRoll:roll;
         if(a388){
             Pose388Doors();Pose388Gear(gear,dt);PoseWing388(pitch,roll,yaw,flap,spoiler,wings);Pose388Engines(dt);
-            if(cabin&&cabin.gameObject.activeInHierarchy){PoseDeck388(roll,pitch,gear,flap,spoiler,dt);StepTrays(dt);}
+            if(cabin&&cabin.gameObject.activeInHierarchy){PoseDeck388(stickRoll,stickPitch,gear,flap,spoiler,dt);StepTrays(dt);}
             return;
         }
         if(concorde){
             GearPoseC(gear,dt);PoseC(pitch,roll,yaw,wings,dt);
-            if(cabin&&cabin.gameObject.activeInHierarchy){ConcordeDeckPose(pitch,roll);MoveGearPanelC(gear,dt);MoveLightRailC(dt);StepTrays(dt);}
+            if(cabin&&cabin.gameObject.activeInHierarchy){ConcordeDeckPose(stickPitch,stickRoll);MoveGearPanelC(gear,dt);MoveLightRailC(dt);StepTrays(dt);}
             return;
         }
         if(a333){
             PoseGear333(gear,dt);PoseWing333(roll,pitch,yaw,flap,spoiler,wings);PoseEngines333(dt);
-            if(cabin&&cabin.gameObject.activeInHierarchy)PoseDeck333(pitch,roll,gear,flap,spoiler);
+            if(cabin&&cabin.gameObject.activeInHierarchy)PoseDeck333(stickPitch,stickRoll,gear,flap,spoiler);
             return;
         }
         if(dreamliner){
             PoseGear789(gear,dt);PoseWing789(roll,pitch,yaw,flap,spoiler,wings,dt);PoseGEnx789(dt);
-            if(cabin&&cabin.gameObject.activeInHierarchy)PoseDeck789(pitch,roll,gear,spoiler,dt);
+            if(cabin&&cabin.gameObject.activeInHierarchy)PoseDeck789(stickPitch,stickRoll,gear,spoiler,dt);
             return;
         }
         if(b777){
@@ -264,7 +270,7 @@ internal sealed partial class Jet
             PoseSurfaces77w(roll,pitch,yaw,flap,spoiler,wings,dt);
             if(cabin&&cabin.gameObject.activeInHierarchy){
                 StepSuite77w(dt);
-                PoseDeck77w(pitch,roll,gear,spoiler,dt);
+                PoseDeck77w(stickPitch,stickRoll,gear,spoiler,dt);
             }
             return;
         }
@@ -272,7 +278,7 @@ internal sealed partial class Jet
             Heat763(dt);
             PoseGear757(gear,dt);
             PoseWing763(roll,pitch,yaw,flap,spoiler,wings,dt);
-            if(cabin&&cabin.gameObject.activeInHierarchy)PoseDeck763(pitch,roll,gear,spoiler);
+            if(cabin&&cabin.gameObject.activeInHierarchy)PoseDeck763(stickPitch,stickRoll,gear,spoiler);
             return;
         }
         if(sevenFiftySeven){
@@ -280,29 +286,29 @@ internal sealed partial class Jet
             PoseGear757(gear,dt);
             if(long757)PoseSkid753(gear,SkidCompression753);
             PoseWing757(roll,pitch,yaw,flap,spoiler,wings,dt);
-            if(cabin&&cabin.gameObject.activeInHierarchy)PoseDeck757(pitch,roll,leverThrust,gear);
+            if(cabin&&cabin.gameObject.activeInHierarchy)PoseDeck757(stickPitch,stickRoll,leverThrust,gear);
             return;
         }
         if(jumbo){
             PoseJumboGear(gear,dt);
             JumboSurfaces(roll,pitch,yaw,flap,spoiler,spool,wings,dt);
             JumboDoorMotion(door);
-            if(cabin&&cabin.gameObject.activeInHierarchy)PoseJumboDeck(roll,pitch,yaw,flap,spoiler,gear,spool,dt);
+            if(cabin&&cabin.gameObject.activeInHierarchy)PoseJumboDeck(stickRoll,stickPitch,yaw,flap,spoiler,gear,spool,dt);
             return;
         }
         if((xlr||shortBus||six||er||classic||vintage)&&cabin&&cabin.gameObject.activeInHierarchy){
             StepShades(dt);
             if(xlr||a318||a319n||six||er||classic||vintage)StepTrays(dt);
         }
-        if(neo&&cabin&&cabin.gameObject.activeInHierarchy)AirbusMotion(roll,pitch,leverThrust,a318&&(steepLever||steepActive)?1:spoiler,FlapSelector<0?flap:FlapSelector/4f,gear,dt);
+        if(neo&&cabin&&cabin.gameObject.activeInHierarchy)AirbusMotion(stickRoll,stickPitch,leverThrust,a318&&(steepLever||steepActive)?1:spoiler,FlapSelector<0?flap:FlapSelector/4f,gear,dt);
         else if(yokes[0]&&yokes[0].gameObject.activeInHierarchy){
         if(er)ErShadeMotion(dt);
-        var rake=Quaternion.Euler(-10*pitch,0,0);
+        var rake=Quaternion.Euler(-10*stickPitch,0,0);
         for(int i=0;i<2;i++){
             HornMotion737(i,dt);
             columns737[i].localRotation=rake;
             yokes[i].localPosition=columns737[i].localPosition+rake*V(0,.609f,-.123f);
-            yokes[i].localRotation=rake*Quaternion.Euler(0,0,-roll*76);
+            yokes[i].localRotation=rake*Quaternion.Euler(0,0,-stickRoll*76);
         }
         // Control levers move to the command before the surfaces finish
         // their hydraulic travel. The gear lamps still follow actual travel.

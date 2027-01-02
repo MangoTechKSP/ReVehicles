@@ -1,5 +1,44 @@
 # Flight readiness
 
+## 0.1.2-alpha.32 - Landing gear bays and 747 wings
+
+- The Unity gear suite passed on all 32 aircraft. A separate underside mesh probe found no exposed wheels, oleos or folding stays on the 22 variants with covered bays. The ten 737 variants retain their open wheel wells.
+- The 737 wheel and cover suite passed six cycle checks. The A318, A319neo and A321XLR passed their dedicated geometry checks. Each variant of the 747 passed 540 wing skin joint checks under asymmetric wing flex and high-lift motion.
+- The Release build and the input, link, model, guidance, editor model and package checks passed. KSP flight and graphics mod compatibility still require an in-game pass.
+
+Use `tools/Preview.ps1 -GearChecks` for the fleet run. Set `RV_GEAR_BAY_VIEWS=1`, `RV_GEAR_PROBE=1` and `RV_WING_VIEWS=1` for the underside probes and 747 joint checks. Use `-BayChecks` for the 737 covers and `-A318ChecksOnly`, `-Neo19ChecksOnly` and `-XlrChecksOnly` for the Airbus sweeps.
+
+## 0.1.2-alpha.30 - Fleet cockpit and cabin fit (local build)
+
+See [the aircraft-by-aircraft results and reproduction commands](fleet-fit.md). Unity 2019.4.18f1 checked 32 variants. Each exposed control had to be selectable from at least one crew position and physically reachable in the mesh test. All 3,882 starting targets passed, along with 1,633 repeat and newly exposed targets in the second pose. The projection suite checked three aspect ratios and the control grip suite checked 668 rays.
+
+The host populated 6,410 seats with oversized fixtures and verified the fitted bodies against each other and the aircraft profiles. It sampled 27,565,031 cabin vertices with equipment closed and 28,760,231 with equipment open. No mesh crossed the profile by more than 0.5 mm in the sampled poses. The 787-8, -9 and -10 passed 24,960 additional rays along the edges of the 24 closed entry doors. The separate gear suite passed on all 32 types.
+
+These are offline checks. In KSP, verify the live crew models, external visibility in the editors and on the runway, C-key transitions, moving controls, cabin lighting and view occlusion with installed graphics mods. The mesh tests cannot establish that every pair of internal parts stays clear during motion.
+
+Input, link, model, guidance, editor model and package checks passed. The reproducible ZIP contains 68 files. SHA-256 `8b7b4a5839ba1fd4b27b2757833e27181867e16abfcc1d6a1d29d1e5b0dff575`.
+
+## 0.1.2-alpha.29 - Flight camera, persistent cabins and Concorde (local build)
+
+### Camera and model references
+
+The [SSA seat adjustment](https://github.com/NecrosisO-O/SSA-Airfield-Avionics/blob/32ad37d90d3826f28c07d3f817a2aa5531917072/Source/SSAAvionics/SSAIvaEye.cs) and [display picking](https://github.com/NecrosisO-O/SSA-Airfield-Avionics/blob/32ad37d90d3826f28c07d3f817a2aa5531917072/Source/SSAAvionics/SSASillDisplay.cs#L270-L281) illustrate how a stock internal model ties eye placement and targeting to the active camera. ReVehicles seats and instruments live in the exterior model. The view therefore positions KSP's flight rig and projects input through the same lens.
+
+The Concorde changes draw on the [gear layout](https://www.concordesst.com/02/02gear.html), [engine reheat description](https://www.heritageconcorde.com/concorde-engine-re-heats) and [cruise performance discussion](https://academieairespace.com/wp-content/uploads/2019/06/AAE_D46_UK_WEB.pdf#page=13). Dimensions, animation timing and aerodynamic curves are simulation approximations.
+
+### Offline checks
+
+- Unity 2019.4.18f1, 32 aircraft. The cockpit projection test exercises 3,882 exposed controls within reach at 1920×1080, 1280×960 and 3440×1440. It compares screen markers, rays, press and release from the available crew stations. Each placed cabin retains its meshes at a projected size of one pixel.
+- Concorde also has a separate geometry test. Cast from each of the three crew positions until a control is reachable. Require both the correct control ID and a first mesh hit within 3 mm of the target box. All 119 centres passed at each of the neutral and two end positions of the engineer switches. Decorative fittings are excluded.
+- Checked 1,283,002 and 1,305,834 cabin vertices with bins shut and open. No mesh extended through the fuselage envelope by more than 0.5 mm between stations 7 and 51. This checks skin clearance. It cannot rule out every contact between interior parts. Sampled the Concorde nose and landing gear through 101 positions each. The separate fleet gear suite passed on all 32 aircraft.
+- Tested fitted appearances with synthetic oversized occupants in all 103 Concorde and 471 A380 seats. Runtime appearance still depends on KSP returning a usable crew model.
+- Checked 5,289 full-power, clean, trimmed conditions at 135, 156 and 175 tonnes. Two fixed densities cover Mach 0.80–1.07. A third profile falls from 0.48 to 0.14 kg/m³ and covers Mach 0.80–2.02. Minimum axial thrust margin was 33.5 kN at Mach 0.949. These are steady force balances. A climb, fuel burn and the interaction with external aerodynamics require a KSP flight.
+- The cockpit uses the existing flight camera in world space. Stock portrait and IVA events remain separate. The Unity host cannot verify third-party visual effects, KSP crew resources or frame times with several fully fitted aircraft.
+
+The Release build, input, link, model, guidance and editor model tests passed. The package check reproduced the 68-file ZIP and verified both clean and upgrade layouts. Local ZIP SHA-256 `a96b9d924df9833328fdc6cceaf503a1d6a7d0feb2f6c8016ba4b56257816112`.
+
+Run `tools/Preview.ps1 -CabinChecks` with `RV_ALL_CABINS=1` and `RV_PREVIEW_SHOTS=check-only` for the fleet checks. In a separate run, set `RV_DECK_FOCUS=Concorde` and `RV_CONCORDE_DETAIL=1` for the mesh probes and close views. Use `-GearChecks` for the fleet gear sweep.
+
 ## 0.1.2-alpha.28 - Fleet nose profiles and forward visibility
 
 - Unity 2019.4.18f1 batch render of all 32 forward fuselages on the Microsoft Basic Render Driver. Verified the station coordinate and bilateral symmetry at 301 distances and 15 angular samples per model (144,480 pairs). The images are in [Pics/Forebody](../Pics/Forebody/).

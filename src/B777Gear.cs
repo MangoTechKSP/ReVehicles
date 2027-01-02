@@ -6,7 +6,8 @@ internal sealed partial class Jet
     sealed class Truck77w
     {
         internal Transform Strut,Oleo,Steering,Bogie,RearYoke,Lever,Rod,UpperLink,LowerLink;
-        internal readonly Transform[] Doors=new Transform[2],Axles=new Transform[3];
+        internal readonly Vector3[] DoorAxes=new Vector3[4];
+        internal readonly Transform[] Doors=new Transform[4],Axles=new Transform[3];
         internal readonly float[] Compression=new float[3],Rolling=new float[3],Spin=new float[3];
         internal Vector3 Pivot,Wheel,LeverLug;
         internal float Steer;
@@ -145,29 +146,7 @@ internal sealed partial class Jet
 
     void Well77w(Truck77w gear)
     {
-        bool nose=gear.Side==0;int s=gear.Side;
-        float near=Z777(nose?3.44f:WingStation777(34.49f)),far=Z777(nose?7.22f:WingStation777(39.81f)),z=(near+far)*.5f;
-        float a=nose?-.823f:s*.435f,b=nose?.823f:s*3.440f;
-        float ceiling=nose?-1.79f:-1.23f,bottom=nose?-2.729f:-3.095f;
-        float center=(a+b)*.5f,width=Mathf.Abs(b-a);
-        Begin("777 wheel well "+s,root,Vector3.zero);
-        Box(0x737c68,V(center,ceiling,z),V(width,.071f,near-far));
-        for(int i=0;i<2;i++){
-            Box(0x818976,V(i==0?a:b,(ceiling+bottom)*.5f,z),V(.033f,ceiling-bottom,near-far));
-            Box(0x798174,V(center,(ceiling+bottom)*.5f,i==0?far:near),V(width,ceiling-bottom,.043f));
-        }
-        for(int j=0;j<8;j++){
-            float d=Mathf.Lerp(far+.062f,near-.06f,j/7f);
-            Box(0x95a091,V(center,ceiling-.078f,d),V(width,.138f,.055f));
-            Rod(0x7a8481,V(center-.28f*width,ceiling-.19f,d),V(center-.30f*width,ceiling-.27f,d+.06f),.023f,15);
-        }
-        for(int i=0;i<2;i++){
-            float edge=i==0?a:b;
-            gear.Doors[i]=Begin("777 wheel bay leaf "+s+" "+i,root,V(edge,bottom,z));
-            Box(Belly,V((edge+center)*.5f,bottom,z),V(width*.5f-.021f,.089f,near-far-.031f));
-            for(int j=0;j<6;j++)Box(0x818574,V((edge+center)*.5f,bottom+.081f,Mathf.Lerp(far+.21f,near-.18f,j*.2f)),
-                V(width*.429f,.089f,.063f));
-        }
+        BuildTwinWheelBay(gear.Side,"777",gear.Doors,gear.DoorAxes);
     }
 
     internal void ClearGearContacts77w(float dt)
@@ -193,14 +172,11 @@ internal sealed partial class Jet
             if(gear==null)continue;
             int side=gear.Side;
             bool nose=side==0;
-            float open=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.024f,.24f,travel))*
-                (1-.906f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.79f,.994f,travel)));
-            for(int j=0;j<2;j++)
-                gear.Doors[j].localRotation=Quaternion.Euler(0,0,(nose?1:side)*(j==0?1:-1)*98*open);
+            PoseTwinBay(side,gear.Doors,gear.DoorAxes,travel);
             float sweep=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.20f,.846f,travel));
-            gear.Strut.localRotation=Quaternion.AngleAxis((1-sweep)*(nose?-89:-side*100),nose?Vector3.right:Vector3.forward);
+            gear.Strut.localRotation=Quaternion.AngleAxis((1-sweep)*(nose?-98:-side*104),nose?Vector3.right:Vector3.forward);
             float compression=nose?gear.Compression[0]:Mathf.Max(gear.Compression[0],gear.Compression[1],gear.Compression[2]);
-            gear.Oleo.localPosition=gear.Wheel-gear.Pivot+Vector3.up*(sweep*compression);
+            gear.Oleo.localPosition=gear.Wheel-gear.Pivot+Vector3.up*(sweep*compression+(nose?.22f:0)*(1-sweep));
             gear.Steering.localRotation=Quaternion.Euler(0,nose?sweep*gear.Steer:0,0);
             if(!nose){
                 float pitch=Mathf.Clamp(Mathf.Atan2(gear.Compression[2]-gear.Compression[0],2.926f)*Mathf.Rad2Deg,0,10);

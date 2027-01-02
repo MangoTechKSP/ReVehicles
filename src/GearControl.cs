@@ -9,12 +9,40 @@ public sealed partial class RVJet
     string gearNotice;
     bool gearGroupReady,gearGroupUp;
 
-    bool grounded,wheelContactReported;
+    bool grounded,wheelContactReported,wheelSampleReady;
+
+    bool HasExternalGroundContact(Part candidate)
+    {
+        if(candidate.PermanentGroundContact)return true;
+        var hits=candidate.currentCollisions;
+        if(hits==null)return false;
+        for(int i=0;i<hits.Count;i++){
+            var hit=hits.KeyAt(i);
+            if(!hit||hit.isTrigger)continue;
+            var other=hit.attachedRigidbody?hit.attachedRigidbody.GetComponentInParent<Part>():null;
+            if(!other||other.vessel!=vessel)return true;
+        }
+        return false;
+    }
+
+    bool GearSupported()
+    {
+        if(contact||vessel.Splashed)return true;
+        // The stock landed flag can outlive the wheel contact we reported.
+        // Use the stock state until the custom suspension has sampled once.
+        if(!wheelSampleReady&&vessel.Landed)return true;
+        if(HasExternalGroundContact(part))return true;
+        var contacts=vessel.GroundContacts;
+        if(contacts!=null)foreach(var candidate in contacts)
+            if(candidate&&candidate!=part&&HasExternalGroundContact(candidate))return true;
+        return false;
+    }
 
     // KSP exempts ModuleWheelBase from the idle vessel anchor. These
     // wheels run inside RVJet, so reset the timer only on this vessel.
     void ReportGroundContact()
     {
+        wheelSampleReady=true;
         if(grounded)vessel.ResetRBAnchor();
         var contacts=vessel.GroundContacts;
         if(contacts==null)return;
@@ -28,15 +56,7 @@ public sealed partial class RVJet
             // Keep ownership pending until the last independent contact
             // clears. A collision between two parts of this craft is not
             // runway support, even if both colliders remain overlapped.
-            if(part.PermanentGroundContact)return;
-            var hits=part.currentCollisions;
-            if(hits!=null)for(int i=0;i<hits.Count;i++){
-                var hit=hits.KeyAt(i);
-                if(!hit||hit.isTrigger)continue;
-                if(hit.gameObject.layer==15)return;
-                var other=hit.attachedRigidbody?hit.attachedRigidbody.GetComponentInParent<Part>():null;
-                if(!other||other.vessel!=vessel)return;
-            }
+            if(HasExternalGroundContact(part))return;
             wheelContactReported=false;
             part.GroundContact=false;
             contacts.Remove(part);
@@ -48,7 +68,7 @@ public sealed partial class RVJet
     string GearBlocked()
     {
         if(SlidesOut)return "Gear locked down | Slides deployed";
-        if(contact||vessel.Landed||vessel.Splashed)return "Gear locked down | Weight on wheels";
+        if(GearSupported())return "Gear locked down | Weight on wheels";
         if(open||door>.001f)return "Gear locked down | Close exterior doors";
         return null;
     }

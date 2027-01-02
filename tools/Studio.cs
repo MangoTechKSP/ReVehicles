@@ -1708,15 +1708,30 @@ public static partial class Studio
             return tex.GetPixels32();
         }
         var deck=jet.root.Find(jet.er||jet.vintage?"Cabin":jet.longBus?"Cabin/A321 flight deck":"Cabin/A320 cockpit");
-        var full=Grab();
-        // Switch only visible geometry. Deactivating the cabin would also
-        // remove its lights, changing exterior shading in the comparison.
         var visible=deck.GetComponentsInChildren<Renderer>().Where(r=>r.enabled).ToArray();
-        Color32[] shell;
+        var shadows=visible.Select(r=>r.shadowCastingMode).ToArray();
+        var panes=jet.root.GetComponentsInChildren<MeshRenderer>()
+            .Where(r=>r.name.StartsWith("Flight deck pane ")).ToArray();
+        var glass=panes.Select(r=>r.sharedMaterial).ToArray();
+        var mask=new Material(Shader.Find("Unlit/Color"));
+        Color32[] full,shell;
         try{
+            // Measure geometry outside the skin. The panes block the expected
+            // view into the cockpit and cockpit shadows must not alter either frame.
+            foreach(var pane in panes)pane.sharedMaterial=mask;
+            foreach(var r in visible)r.shadowCastingMode=ShadowCastingMode.Off;
+            full=Grab();
             foreach(var r in visible)r.enabled=false;
             shell=Grab();
-        }finally{foreach(var r in visible)r.enabled=true;}
+        }finally{
+            for(int i=0;i<visible.Length;i++){
+                visible[i].enabled=true;
+                visible[i].shadowCastingMode=shadows[i];
+            }
+            for(int i=0;i<panes.Length;i++)panes[i].sharedMaterial=glass[i];
+            cam.targetTexture=null;RenderTexture.active=null;rt.Release();
+            Object.DestroyImmediate(tex);Object.DestroyImmediate(rt);Object.DestroyImmediate(mask);
+        }
         int diff=0;
         for(int i=0;i<full.Length;i++){
             int change=Mathf.Abs(full[i].r-shell[i].r)+Mathf.Abs(full[i].g-shell[i].g)+Mathf.Abs(full[i].b-shell[i].b);
@@ -1727,8 +1742,6 @@ public static partial class Studio
         }
         Debug.Log("RVTEST "+(jet.original?"737-200":jet.er?"737-900ER":jet.cl500?"737-500":jet.cl400?"737-400":jet.clSeries?"737-300":"Airbus")+" exterior cockpit difference "+diff+" pixels of "+full.Length);
         if(diff>15)throw new System.Exception("Cockpit penetrates outside skin");
-        cam.targetTexture=null;RenderTexture.active=null;rt.Release();
-        Object.DestroyImmediate(tex);Object.DestroyImmediate(rt);
     }
     static void VerifyAirbus(Jet jet)
     {
@@ -2375,7 +2388,10 @@ public static partial class Studio
         Count("outside");
         var all=jet.root.GetComponentsInChildren<MeshFilter>();
         var box=new Bounds(Vector3.zero,Vector3.zero);
-        foreach(var m in all)box.Encapsulate(m.GetComponent<Renderer>().bounds);
+        foreach(var m in all){
+            var renderer=m.GetComponent<Renderer>();
+            if(renderer.enabled)box.Encapsulate(renderer.bounds);
+        }
         Debug.Log("RVTEST Airbus bounds "+box.size.ToString("F4")+" top "+(box.max.y+3.8f)+" base "+(box.min.y+3.8f));
         if(Mathf.Abs(box.size.z-(a318?31.45f:(a319||neo19)?33.84f:longBody?44.51f:37.57f))>.06f||Mathf.Abs(box.size.x-(ceo?34.10f:35.8f))>.012f)throw new System.Exception("Airbus planform");
         if(a318&&Mathf.Abs(box.size.y-12.79f)>.02f)throw new System.Exception("A318 height");

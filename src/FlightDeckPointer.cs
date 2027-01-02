@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Work in aircraft coordinates. No world-space subtraction at altitude, no
-// dependence on the render texture resolution or the stock external camera.
+// dependence on the parent transform of the stock flight camera.
 internal static class FlightDeckPointer
 {
     internal static Ray LocalRay(Vector3 eye,Quaternion attitude,float fov,Rect viewport,Vector2 pixel)
@@ -122,13 +122,13 @@ internal static class DeckStation
         }else if(dreamliner)eye=seat<0?new Vector3(-Boeing789Seats.Aisle,1.159f,Boeing789.Z(6.30f)):
             Jet.Eye789(seat==0?-1:1);
         else if(b777)eye=seat<0?new Vector3(-Boeing777Seats.AisleX,.94f,short777?Boeing772.Z(6.75f):Boeing777.Z(6.74f)):
-            new Vector3(seat==0?-.704f:.704f,1.033f,short777?Boeing772.PilotZ:Boeing777Seats.PilotZ);
+            new Vector3(seat==0?-.704f:.704f,1.128f,short777?Boeing772.PilotZ:Boeing777Seats.PilotZ);
         else if(b767)eye=seat<0?new Vector3(-.963f,.94f,short767?Boeing767Short.Z(5.70f):Boeing767.Z(5.70f)):
-            new Vector3(seat==0?-.618f:.618f,.94f,short767?Boeing767Short.PilotZ:Boeing767Seats.PilotZ);
+            new Vector3(seat==0?-.618f:.618f,1.036f,short767?Boeing767Short.PilotZ:Boeing767Seats.PilotZ);
         else if(JetModel.Is757(aircraft)){
             float shift=aircraft==Airliner.B753?Boeing757Long.NoseShift:0;
             eye=seat<0?new Vector3(0,.93f,Boeing757.Z(5.05f)+shift):
-                new Vector3(seat==0?-.535f:.535f,.914f,Boeing757Seats.PilotZ+shift);
+                new Vector3(seat==0?-.535f:.535f,1.017f,Boeing757Seats.PilotZ+shift);
         }
         else eye = seat < 0 ? new Vector3(0, 1, 13) : airbus ? new Vector3(seat==0?-.53f:.53f,.45f,18.65f) : new Vector3(seat == 0 ? -.52f : .52f, .817f, 17.339f);
         return eye;

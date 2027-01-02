@@ -12,7 +12,9 @@ internal sealed partial class Jet
         internal float Steer;
     }
     readonly Leg333[] gear333=new Leg333[3];
-    static float BaySkin333(float x,bool nose)=>nose?-2.652f+.080f*x*x:
+    const float GearNoseFore333=3.82f,GearNoseAft333=8.25f,GearNoseHalf333=.775f;
+    const float GearMainFore333=29.91f,GearMainAft333=34.58f,GearMainInner333=.235f,GearMainOuter333=3.905f;
+    float BaySkin333(float x,bool nose,float z=0)=>nose?LowerHullAt(Airbus333.Station(z),x):
         -2.894f+.47f*Mathf.Pow(Mathf.Clamp01((Mathf.Abs(x)-.24f)/3.57f),2.61f);
 
     void Gear333()
@@ -28,41 +30,66 @@ internal sealed partial class Jet
         var pivot=V(nose?0:side*4.04f,nose?-2.21f:-1.79f,hub.z+(nose?.044f:.260f));
         var leg=new Leg333{Hub=hub,Pivot=pivot,Side=side};
         gear333[side+1]=leg;
-        float fore=Airbus333.Z(nose?4.44f:29.91f),aft=Airbus333.Z(nose?8.25f:34.58f),center=nose?0:2.07f*side;
-        float width=nose?1.55f:3.67f,roof=nose?-1.48f:-.374f;
+        float fore=Airbus333.Z(nose?GearNoseFore333:GearMainFore333),aft=Airbus333.Z(nose?GearNoseAft333:GearMainAft333),center=nose?0:2.07f*side;
+        float width=nose?2*GearNoseHalf333:3.67f,roof=nose?-1.48f:-.374f;
+        float Ceiling(float x,float z)
+        {
+            if(nose||Mathf.Abs(x)<2.56f)return roof;
+            float span=Mathf.Max(2.82f,Mathf.Abs(x));
+            float chord=Mathf.InverseLerp(Foil333(side,span,0,1).z,Foil333(side,span,1,1).z,z);
+            float wing=Foil333(side,span,chord,1).y-.108f;
+            return Mathf.Lerp(roof,Mathf.Min(roof,wing),JumboEase(2.56f,3.17f,Mathf.Abs(x)));
+        }
+        if(!nose)MainWellFairing(side,GearMainFore333,GearMainAft333,GearMainInner333,GearMainOuter333,
+            (x,d)=>V(side*x,BaySkin333(x,false),Airbus333.Z(d)),_=>-1.615f,(x,d)=>{
+                float chord=Mathf.InverseLerp(Plan333(x,1),Plan333(x,2),d);
+                return Foil333(side,x,chord,-1);
+            });
         Begin("A330 lined gear well "+side,root,Vector3.zero);
-        Box(0x77817e,V(center,roof,(fore+aft)*.5f),V(width,.074f,fore-aft));
+        Grid(0x77817e,32,29,(u,v)=>{
+            float x=center+width*(u-.5f),z=Mathf.Lerp(aft,fore,v);
+            return V(x,Ceiling(x,z),z);
+        },true);
         for(int j=0;j<2;j++){
             float rail=center+(j-.5f)*width;
-            float lip=BaySkin333(rail,nose);
-            Box(0x768278,V(rail,(roof+lip)*.5f,(fore+aft)*.5f),V(.037f,roof-lip,fore-aft));
+            Grid(0x768278,29,4,(u,v)=>{
+                float along=Mathf.Lerp(aft,fore,u);
+                return V(rail,Mathf.Lerp(BaySkin333(rail,nose,along),Ceiling(rail,along),v),along);
+            },j!=0);
             float z=j==0?fore:aft;
             Grid(0x7b867b,23,5,(u,v)=>{
                 float x=center+width*(u-.5f);
-                return V(x,Mathf.Lerp(BaySkin333(x,nose)+.035f,roof,v),z);
+                return V(x,Mathf.Lerp(BaySkin333(x,nose,z)+.035f,Ceiling(x,z),v),z);
             },j==0);
         }
-        for(int j=0;j<8;j++)
-            Box(0x92998c,V(center,roof-.032f,Mathf.Lerp(aft+.13f,fore-.11f,j/7f)),V(width,.075f,.048f));
+        for(int j=0;j<8;j++){
+            float along=Mathf.Lerp(aft+.13f,fore-.11f,j/7f);
+            for(int k=0;k<8;k++){
+                float a=center+width*(k/8f-.5f),b=a+width/8f;
+                Rod(0x92998c,V(a,Ceiling(a,along)-.040f,along),V(b,Ceiling(b,along)-.040f,along),.022f,9);
+            }
+        }
         for(int j=0;j<(nose?4:2);j++){
             int hinge=j%2;
             float edge=center+(hinge-.5f)*width;
+            float split=nose?center:center+side*.67f;
             float from=nose&&j<2?Mathf.Lerp(aft,fore,.45f):aft;
             float to=nose&&j>=2?Mathf.Lerp(aft,fore,.45f):fore;
-            var p=V(edge,BaySkin333(edge,nose),(from+to)*.5f);
+            var p=V(edge,BaySkin333(edge,nose,(from+to)*.5f),(from+to)*.5f);
             leg.Doors[j]=Begin("A330 gear bay leaf "+side+" "+j,root,p);
             for(int i=0;i<2;i++){
                 int layer=i;
                 Grid(i==0?Belly:0x92978e,24,16,(u,v)=>{
-                    float x=Mathf.Lerp(edge,center,.007f+.985f*u);
-                    return V(x,BaySkin333(x,nose)+layer*.045f,Mathf.Lerp(from+.019f,to-.019f,v));
+                    float x=Mathf.Lerp(edge,split,.007f+.985f*u);
+                    float along=Mathf.Lerp(from+.008f,to-.008f,v);
+                    return V(x,BaySkin333(x,nose,along)+layer*.045f,along);
                 },(hinge==1)==(i==0));
             }
             for(int rib=0;rib<4;rib++){
                 float z=Mathf.Lerp(from+.095f,to-.095f,rib/3f);
-                float b=Mathf.Lerp(edge,center,.891f);
-                Rod(0x798478,V(edge,BaySkin333(edge,nose)+.055f,z),
-                    V(b,BaySkin333(b,nose)+.055f,z),.027f,13);
+                float b=Mathf.Lerp(edge,split,.891f);
+                Rod(0x798478,V(edge,BaySkin333(edge,nose,z)+.055f,z),
+                    V(b,BaySkin333(b,nose,z)+.055f,z),.027f,13);
             }
         }
 
@@ -136,13 +163,14 @@ internal sealed partial class Jet
             float doors=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.026f,.241f,gear))*
                 (1-.951f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.797f,.985f,gear)));
             for(int j=0;j<(nose?4:2);j++){
-                float angle=nose&&j>=2?Mathf.SmoothStep(0,1,Mathf.InverseLerp(.176f,.843f,gear)):doors;
-                leg.Doors[j].localRotation=Quaternion.Euler(0,0,(j%2==0?-1:1)*(nose?92:99)*angle);
+                bool linked=nose?j>=2:leg.Side<0?j==0:j==1;
+                float angle=linked?JumboEase(.048f,.29f,gear):doors;
+                leg.Doors[j].localRotation=Quaternion.Euler(0,0,(j%2==0?-1:1)*(nose?92:linked?76:99)*angle);
             }
             float down=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.241f,.827f,gear));
-            leg.Strut.localRotation=Quaternion.AngleAxis((1-down)*(nose?-83.6f:-leg.Side*116.8f),nose?Vector3.right:Vector3.forward);
+            leg.Strut.localRotation=Quaternion.AngleAxis((1-down)*(nose?-98f:-leg.Side*122f),nose?Vector3.right:Vector3.forward);
             float compress=nose?leg.Compression[0]:Mathf.Max(leg.Compression[0],leg.Compression[1]);
-            leg.Barrel.localPosition=leg.Hub-leg.Pivot+Vector3.up*(down*compress+(nose?0:.153f)*(1-down));
+            leg.Barrel.localPosition=leg.Hub-leg.Pivot+Vector3.up*(down*compress+(nose?.14f:.153f)*(1-down));
             leg.Steering.localRotation=Quaternion.Euler(0,nose?leg.Steer*down:0,0);
             if(!nose){
                 float pitch=Mathf.Atan2(leg.Compression[0]-leg.Compression[1],2*Airbus333.Axle)*Mathf.Rad2Deg;

@@ -5,7 +5,8 @@ internal sealed partial class Jet
     sealed class GearLeg388
     {
         internal Transform Trunnion,Piston,Truck,UpperLink,LowerLink;
-        internal Transform[] Axles=new Transform[3],Wheels=new Transform[3],Doors=new Transform[2];
+        internal Transform[] Axles=new Transform[3],Wheels=new Transform[3],Doors=new Transform[4];
+        internal readonly Vector3[] DoorAxes=new Vector3[4];
         internal Transform[] TiltRam=new Transform[2];
         internal Vector3 Pivot,Hub;
         internal readonly float[] Deflection=new float[3],Speed=new float[3],Spin=new float[3],Steer=new float[3];
@@ -19,42 +20,85 @@ internal sealed partial class Jet
         Flush();
     }
 
+    const float NoseBayHalf388=.805f,BodyBayInner388=1.48f,BodyBayOuter388=3.62f,
+        WingBayInner388=2.68f,WingBayOuter388=6.84f;
+    static float BayFore388(int i)=>Airbus380.GearZ(i)+(i==0?4.42f:i>=3?1.18f:3.49f);
+    static float BayAft388(int i)=>Airbus380.GearZ(i)-(i==0?1.17f:i>=3?5.56f:1.98f);
+    static bool BetweenBayEnds388(float station,int i)
+    {
+        float z=Airbus380.Z(station);
+        return z<BayFore388(i)&&z>BayAft388(i);
+    }
+
+    static float FairingSpan388(float station)=>2.169f+4.12f*SectionRise(Mathf.InverseLerp(14.37f,50.78f,station),1.46f);
+
+    float Sill388(int index,float x,float z)
+    {
+        float station=Airbus380.Station(z),width=Mathf.Abs(x);
+        if(index==0)return LowerHullAt(station,width);
+        float span=FairingSpan388(station),u=width/span;
+        float depth=.692f*SectionRise(Mathf.InverseLerp(14.37f,50.78f,station),1.46f);
+        float fairing=-2.61f-depth*Mathf.Sqrt(Mathf.Max(0,1-u*u));
+        if(index>=3)return Mathf.Min(fairing,LowerHullAt(station,width))-.011f;
+        float t=Mathf.InverseLerp(Foil388(1,width,0,-1).z,Foil388(1,width,1,-1).z,z);
+        return Mathf.Min(fairing,Foil388(1,width,t,-1).y)-.014f;
+    }
+
     void Build388Leg(int index)
     {
         bool nose=index==0,body=index>=3;
         int side=index==0?0:Airbus380.GearX(index)>0?1:-1;
         float x=Airbus380.GearX(index),z=Airbus380.GearZ(index),radius=Airbus380.Tire(index);
         var hub=V(x,Airbus380.Ground+radius,z);
-        var pivot=V(x+(body?-.208f:side*.23f),nose?-2.06f:body?-2.07f:-1.80f,z+(nose?.10f:body?-.27f:.44f));
+        var pivot=V(x+(body?-side*.208f:side*.23f),nose?-2.06f:body?-2.07f:-1.80f,z+(nose?.10f:body?-.27f:.44f));
         var leg=gear388[index]=new GearLeg388{Hub=hub,Pivot=pivot};
-        float bayCentre=nose?0:body?x:x-1.62f*side;
-        float fore=z+(nose?1.17f:body?2.14f:3.49f);
-        float aft=z-(nose?4.42f:body?5.21f:2.58f);
-        float width=nose?1.61f:body?2.67f:4.38f;
-        float skin=nose?-2.47f:body?-3.15f:-2.84f,roof=skin+1.26f;
+        float left=nose?-NoseBayHalf388:side*(body?BodyBayInner388:WingBayInner388);
+        float right=nose?NoseBayHalf388:side*(body?BodyBayOuter388:WingBayOuter388);
+        float fore=BayFore388(index),aft=BayAft388(index),bayCentre=(left+right)*.5f;
+        float width=Mathf.Abs(right-left),roof=nose?-1.62f:body?-1.50f:-1.32f;
         Begin("A380 detailed wheel bay "+index,root,Vector3.zero);
         Box(0x737976,V(bayCentre,roof,.5f*(fore+aft)),V(width,.071f,fore-aft));
         for(int i=0;i<2;i++){
-            float edge=bayCentre+(i-.5f)*width,back=i==0?fore:aft;
-            Box(0x757f75,V(edge,.5f*(skin+roof),.5f*(fore+aft)),V(.045f,roof-skin,fore-aft));
-            Box(0x70796f,V(bayCentre,.5f*(skin+roof),back),V(width,roof-skin,.042f));
+            float edge=i==0?left:right,back=i==0?fore:aft;
+            Grid(0x757f75,32,6,(u,v)=>{
+                float along=Mathf.Lerp(aft,fore,u);
+                return V(edge,Mathf.Lerp(Sill388(index,edge,along)+.014f,roof,v),along);
+            },(i==0)==(side>=0));
+            Grid(0x70796f,31,6,(u,v)=>{
+                float span=Mathf.Lerp(left,right,u);
+                return V(span,Mathf.Lerp(Sill388(index,span,back)+.014f,roof,v),back);
+            },(i==0)==(side>=0));
         }
         for(int j=0;j<12;j++){
             float rail=Mathf.Lerp(aft+.14f,fore-.16f,j/11f);
-            Rod(0x9da49a,V(bayCentre-width*.49f,roof-.048f,rail),
-                V(bayCentre+width*.49f,roof-.048f,rail),.035f,11);
+            Rod(0x9da49a,V(left,roof-.048f,rail),V(right,roof-.048f,rail),.035f,11);
         }
-        for(int i=0;i<2;i++){
-            float edge=bayCentre+(i-.5f)*width,center=(edge+bayCentre)*.5f;
-            leg.Doors[i]=Begin("A380 gear door "+index+" "+i,root,V(edge,skin,.5f*(fore+aft)));
-            CastPanel(SkinPaint,V(center,skin,.5f*(fore+aft)),V(width*.491f,.078f,(fore-aft)*.987f),
-                Quaternion.identity,.078f);
-            for(int j=0;j<6;j++){
-                float rail=Mathf.Lerp(aft+.16f,fore-.16f,j/5f);
-                Rod(0x939a8d,V(edge,skin+.050f,rail),V(Mathf.Lerp(edge,bayCentre,.93f),skin+.050f,rail),.033f,11);
+        int count=nose?4:2;
+        for(int i=0;i<count;i++){
+            float edge=i%2==0?left:right;
+            float split=nose?z+.63f:aft;
+            float start=nose&&i<2?aft:split,end=nose&&i<2?split:fore;
+            var hinge=V(edge,Sill388(index,edge,start)+.010f,start);
+            var other=V(edge,Sill388(index,edge,end)+.010f,end);
+            leg.DoorAxes[i]=(other-hinge).normalized;
+            leg.Doors[i]=Begin("A380 gear door "+index+" "+i,root,hinge);
+            Vector3 P(float u,float v,float offset){
+                float a=Mathf.Lerp(edge,bayCentre,.005f+.987f*u),b=Mathf.Lerp(start+.006f,end-.006f,v);
+                return V(a,Sill388(index,a,b)+offset,b);
+            }
+            bool reverse=bayCentre<edge;
+            Grid(SkinPaint,21,32,(u,v)=>P(u,v,0),reverse);
+            Grid(0x92998d,21,32,(u,v)=>P(u,v,.046f),!reverse);
+            foreach(float rim in new[]{0f,1f}){
+                Grid(0x59625e,21,1,(u,v)=>P(u,rim,.046f*v),reverse==(rim!=0));
+                Grid(0x59625e,32,1,(u,v)=>P(rim,u,.046f*v),reverse==(rim==0));
+            }
+            for(int j=0;j<7;j++){
+                float row=(j+.5f)/7f;
+                for(int k=0;k<8;k++)Rod(0x939a8d,P(.04f+.91f*k/8f,row,.055f),
+                    P(.04f+.91f*(k+1)/8f,row,.055f),.019f,11);
             }
         }
-
         leg.Trunnion=Begin("A380 gear trunnion "+index,root,pivot);
         float size=nose?.176f:body?.284f:.264f;
         Rod(Steel,pivot-V(size*1.6f,0,0),pivot+V(size*1.6f,0,0),size*1.02f,31);
@@ -133,20 +177,23 @@ internal sealed partial class Jet
             var leg=gear388[index];
             bool nose=index==0,body=index>=3;
             int side=Airbus380.GearX(index)<0?-1:1;
-            float closed=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.03f,.23f,gear))*
-                (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.80f,.99f,gear)));
-            for(int i=0;i<2;i++)leg.Doors[i].localRotation=Quaternion.Euler(0,0,(i==0?-96:96)*closed);
+            float swing=JumboEase(.026f,.225f,gear);
+            float closed=swing*(1-JumboEase(.83f,.994f,gear));
+            for(int i=0;i<(nose?4:2);i++){
+                float sign=(i%2==0?-1:1)*(nose?1:side);
+                leg.Doors[i].localRotation=Quaternion.AngleAxis(sign*91f*(nose&&i<2?swing:closed),leg.DoorAxes[i]);
+            }
             float extension=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.24f,.80f,gear));
             var axis=nose||body?Vector3.right:Vector3.forward;
-            leg.Trunnion.localRotation=Quaternion.AngleAxis((1-extension)*(nose?-87:body?-91:side*-104),axis);
+            leg.Trunnion.localRotation=Quaternion.AngleAxis((1-extension)*(nose?-95:body?93:side*-107),axis);
             int last=Airbus380.Axles(index)-1;
             float mid=(leg.Deflection[0]+leg.Deflection[last])*.5f;
-            leg.Piston.localPosition=leg.Hub-leg.Pivot+Vector3.up*(extension*mid+(1-extension)*.22f);
+            leg.Piston.localPosition=leg.Hub-leg.Pivot+Vector3.up*(extension*mid+(1-extension)*(nose?.25f:body?.22f:.49f));
             if(!nose){
                 float length=AxleOffset388(index,0)-AxleOffset388(index,last);
                 float pitch=Mathf.Atan2(leg.Deflection[last]-leg.Deflection[0],length)*Mathf.Rad2Deg;
                 float free=1-Mathf.InverseLerp(-.102f,.031f,mid);
-                leg.Truck.localRotation=Quaternion.Euler(Mathf.Lerp(body?-9.2f:7.5f,
+                leg.Truck.localRotation=Quaternion.Euler(Mathf.Lerp(body?-92f:7.5f,
                     Mathf.Lerp(Mathf.Clamp(pitch,-11,11),body?-7.5f:8.1f,free),extension),0,0);
                 var ram=leg.Hub-leg.Pivot+V(side*.19f,1.03f,.109f);
                 var pin=leg.Piston.localPosition+leg.Truck.localRotation*V(side*.18f,.228f,.61f);

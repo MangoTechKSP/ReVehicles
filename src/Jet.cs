@@ -24,7 +24,7 @@ internal sealed partial class Jet
     internal float xlrTakeoffMix;
     internal XlrFuel xlrFuel;
     internal bool a319n=>type==Airliner.A319Neo;
-    internal bool keelDoors=>a318||a319n||xlr;
+    internal bool keelDoors=>neo;
     internal bool a318=>type==Airliner.A318;
     internal bool shortBus=>JetModel.IsShortBus(type);
     internal bool steepSelected,steepActive,steepLever;
@@ -239,7 +239,7 @@ internal sealed partial class Jet
         return current;
     }
     // Keep flight-deck panes separate from cabin windows and opaque LOD paint.
-    const int DeckGlazing=0x12507186,InsideGlazing=0x135b8290;
+    const int DeckGlazing=0x12507186,InsideGlazing=0x135b8290,PassengerGlazing=0x145b8290;
     bool Glazing(Material m,float alpha)
     {
         // Use a transparent pass even if a player build stripped Standard's
@@ -305,13 +305,6 @@ internal sealed partial class Jet
     }
     internal bool HasDeckGlass=>mats.TryGetValue(DeckGlazing,out var pane)&&
         pane.renderQueue>=3000&&pane.color.a>0&&pane.color.a<1;
-    internal void DeckVisibility(float distance)
-    {
-        if(!mats.TryGetValue(DeckGlazing,out var pane))return;
-        var color=pane.color;
-        color.a=Mathf.Lerp(concorde?.25f:.34f,.96f,Mathf.InverseLerp(12,22,distance));
-        pane.color=color;
-    }
     Material Paint(int rgb)
     {
         Material m;
@@ -328,7 +321,8 @@ internal sealed partial class Jet
         if(rgb==Letter||rgb==HudGreen789||rgb==0xfff4cd||rgb==0x8deaff||rgb==0x70eac2||rgb==0xfff4dd||rgb==0xaddcfb||rgb==0x65da9c||rgb==0x6bd8ee||rgb==0x3179ae){
             m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",m.color*.8f);
         }
-        if(rgb==DeckGlazing||rgb==InsideGlazing)Glazing(m,rgb==DeckGlazing?.34f:.085f);
+        if(rgb==DeckGlazing||rgb==InsideGlazing||rgb==PassengerGlazing)
+            Glazing(m,rgb==PassengerGlazing?.16f:rgb==InsideGlazing?.085f:concorde?.25f:.28f);
         mats.Add(rgb,m);
         return m;
     }
@@ -374,6 +368,7 @@ internal sealed partial class Jet
         foreach(var f in faces){
             int key=f.Key;
             var material=cockpitFinish?InteriorCoat(key):Paint(key);
+            if(key==PassengerGlazing&&material.renderQueue<3000)continue;
             if(key==DeckGlazing||key==InsideGlazing||key==WindshieldInsideC||key==VisorInsideC){
                 WindowSurface(key,material,f.Value);continue;
             }

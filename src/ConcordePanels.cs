@@ -31,14 +31,14 @@ internal sealed partial class Jet
         CastPanel(DeckShadeC,V(0,f+1.233f,z+.981f),V(1.143f,.214f,.164f),Quaternion.identity,.027f);
         CastPanel(DeckPanelC,V(0,f+1.237f,z+.890f),V(1.089f,.179f,.013f),Quaternion.identity,.006f);
         foreach(int side in new[]{-1,1}){
-            Quaternion tilt=Quaternion.Euler(10,-side*14,-side*3);
-            var p=V(side*.848f,f+1.216f,z+.959f);
-            CastPanel(DeckShadeC,p,V(.495f,.149f,.260f),tilt,.027f);
-            CastPanel(DeckTrimC,p+tilt*V(0,.007f,-.137f),V(.432f,.093f,.018f),tilt,.009f);
+            Quaternion tilt=Quaternion.Euler(7,-side*9,0);
+            var p=V(side*.738f,f+1.191f,z+.958f);
+            CastPanel(DeckShadeC,p,V(.337f,.131f,.228f),tilt,.027f);
+            CastPanel(DeckTrimC,p+tilt*V(0,.007f,-.137f),V(.322f,.088f,.018f),tilt,.009f);
             for(int i=0;i<4;i++){
-                var lens=p+tilt*V(side*(i-1.5f)*.088f,.014f,-.150f);
-                CastPanel(0x292820,lens,V(.076f,.035f,.016f),tilt,.005f);
-                Legend(i==0?"LAND":i==1?"INS":i==2?"RDR":"WARN",lens+tilt*V(0,0,-.009f),.012f,ScaleC,10,-side*14);
+                var lens=p+tilt*V(side*(i-1.5f)*.073f,.014f,-.150f);
+                CastPanel(0x21241e,lens,V(.067f,.035f,.016f),tilt,.005f);
+                Legend(i==0?"LAND":i==1?"INS":i==2?"RDR":"WARN",lens+tilt*V(0,0,-.009f),.012f,ScaleC,7,-side*9);
             }
             for(int i=0;i<5;i++){
                 var a=p+tilt*V(side*(.031f+i*.036f),.077f,-.099f);
@@ -65,27 +65,30 @@ internal sealed partial class Jet
             Legend(i==0?"VOR":"ILS",p-Vector3.forward*.009f,.012f,ScaleC);
         }
         for(int i=0;i<2;i++){
-            var strip=V(side*(.582f+i*.246f),f+.894f-i*.123f,z+.889f);
-            CastPanel(FaceC,strip,V(.040f,.173f,.022f),Quaternion.identity,.004f);
+            var strip=V(side*(.562f+i*.255f),f+.879f,z+.889f);
+            Box(DeckPanelC,strip+V(0,0,.013f),V(.023f,.171f,.008f));
+            CastPanel(FaceC,strip,V(.026f,.178f,.022f),Quaternion.identity,.004f);
             for(int k=0;k<9;k++){
                 var p=strip+V(0,(k-4)*.016f,-.012f);
                 Box(ScaleC,p,V(k%4==0?.023f:.013f,.0012f,.0014f));
             }
             int index=(side>0?2:0)+i;
+            tapeOriginC[index]=strip;
             tapeC[index]=Begin("Concorde vertical indicator "+index,deck,strip);
             Panel(NeedleC,strip+V(-.012f,.006f,-.015f),strip+V(.012f,0,-.015f),
                 strip+V(-.012f,-.006f,-.015f),strip+V(-.012f,.006f,-.015f));
             Begin("Concorde standby instruments "+index,deck,Vector3.zero);
         }
-        var outer=V(side*1.039f,f+.728f,z+.876f);
-        CastPanel(DeckShadeC,outer,V(.113f,.101f,.035f),Quaternion.identity,.009f);
+        var outer=V(side*1.034f,f+.682f,z+.876f);
+        CastPanel(DeckPanelC,outer+V(0,0,.021f),V(.099f,.101f,.019f),Quaternion.identity,.006f);
+        CastPanel(DeckShadeC,outer,V(.091f,.091f,.035f),Quaternion.identity,.009f);
         Legend(side<0?"TCAS":"NAV",outer+V(0,.036f,-.018f),.010f,ScaleC);
         CastPanel(0x171f1b,outer+V(0,-.005f,-.019f),V(.081f,.048f,.008f),Quaternion.identity,.010f);
         for(int i=0;i<3;i++)
             Box(0x626a58,outer+V((i-1)*.013f,-.006f+i*.006f,-.024f),V(.0044f,.0025f,.002f));
         if(side<0){
             var standby=V(-.367f,f+.916f,z+.889f);
-            Rod(DialEdgeC,standby+Vector3.forward*.011f,standby,.044f,24);
+            Rod(DialEdgeC,standby+Vector3.forward*.017f,standby,.044f,24);
             Rod(0x242a28,standby,standby-Vector3.forward*.004f,.038f,24);
             standbyHorizonC=Begin("Concorde standby horizon card",deck,standby);
             Grid(0x3c4b55,24,4,(u,v)=>standby+V(.033f*Mathf.Cos(Mathf.PI*u)*v,
@@ -115,7 +118,7 @@ internal sealed partial class Jet
             Begin("Concorde thrust management lights "+(i+1),deck,Vector3.zero);
             AnnunciatorC(i,V(x-.020f,f+.999f,z+.894f),V(.035f,.024f,.018f),"CON");
             AnnunciatorC(4+i,V(x+.019f,f+.999f,z+.894f),V(.034f,.024f,.018f),"REV");
-            Legend((i+1).ToString(),V(x,f+.472f,z+.874f),.018f,ScaleC);
+            Legend((i+1).ToString(),V(x,f+.484f,z+.874f),.012f,ScaleC);
         }
     }
 
@@ -140,12 +143,11 @@ internal sealed partial class Jet
             for(int column=0;column<5;column++){
                 var group=center+V(.181f*(column-2),-.047f,0);
                 CastPanel(DeckPanelC,group,V(.171f,.022f,.294f),Quaternion.identity,.010f);
+                OverheadFaceC(group,bank,column);
                 for(int row=0;row<4;row++){
                     var p=group+V(0,-.015f,(row-1.5f)*.065f);
-                    if(p.z-z>.193f&&p.z-z<.379f)continue;
-                    CastPanel(FaceC,p,V(.118f,.011f,.053f),Quaternion.identity,.004f);
-                    Rod(DialEdgeC,p,p-Vector3.up*.010f,.014f,17);
-                    Rod(0x939187,p-Vector3.up*.010f,p+V(.008f,-.027f,.006f),.0043f,12);
+                    if(p.z-z>.193f&&p.z-z<.379f||Mathf.Abs(p.z-z+.035f)<.111f&&column>0&&column<4)continue;
+                    OverheadCellC(p,bank,column,row);
                 }
             }
         }
@@ -166,21 +168,23 @@ internal sealed partial class Jet
     void ConcordeEngineerRacks(Transform deck,float f,float z)
     {
         Begin("Concorde engineer fuel synoptic and aft breakers",deck,Vector3.zero);
+        // Breaker strips below the live hydraulic and power panels.
         for(int i=0;i<3;i++){
-            var wing=V(.957f,f+1.363f,z-.756f+i*.187f);
-            CastPanel(DeckShadeC,wing,V(.097f,.447f,.171f),Quaternion.identity,.013f);
-            for(int j=0;j<6;j++){
-                var knob=wing+V(-.053f,(j-2.5f)*.068f,-.016f);
-                Rod(DialEdgeC,knob,knob-Vector3.right*.012f,.017f,16);
-                Rod(0x858277,knob-Vector3.right*.012f,knob+V(-.028f,j%2==0?.014f:-.014f,0),.005f,11);
-                Box(j%5==0?GuardC:SatinC,knob+V(-.013f,0,.052f),V(.012f,.024f,.035f));
+            var rack=V(.94f,f+.693f,z+.537f-i*.318f);
+            CastPanel(DeckPanelC,rack,V(.03f,.211f,.304f),Quaternion.identity,.008f);
+            Legend(i==0?"FUEL":i==1?"AIR":"AC BUS",rack+V(-.016f,.083f,0),.014f,ScaleC,0,90);
+            for(int row=0;row<3;row++)
+            for(int col=0;col<6;col++){
+                var p=rack+V(-.014f,.040f-.052f*row,(col-2.5f)*.045f);
+                Rod(SatinC,p,p-Vector3.right*.006f,.014f,15);
+                Rod(FaceC,p-Vector3.right*.006f,p-Vector3.right*.018f,.011f,15);
             }
         }
-        var centre=V(.980f,f+.838f,z-.707f);
-        CastPanel(FaceC,centre,V(.103f,.417f,.309f),Quaternion.identity,.012f);
-        Legend("FUEL TRIM",centre+V(-.056f,.157f,0),.020f,ScaleC,0,90);
+        var centre=V(.965f,f+.676f,z-.701f);
+        CastPanel(FaceC,centre,V(.091f,.243f,.309f),Quaternion.identity,.012f);
+        Legend("FUEL TRIM",centre+V(-.056f,.098f,0),.020f,ScaleC,0,90);
         for(int i=0;i<6;i++){
-            var a=centre+V(-.054f,Mathf.Abs(i-2.5f)*-.027f+.088f,(i-2.5f)*.044f);
+            var a=centre+V(-.054f,Mathf.Abs(i-2.5f)*-.019f+.054f,(i-2.5f)*.044f);
             CastPanel(DialEdgeC,a,V(.013f,.054f,.034f),Quaternion.identity,.003f);
             Rod(ScaleC,a+V(-.008f,-.028f,0),centre+V(-.062f,-.048f,0),.0017f,9);
             Rod(0x8c8878,a-Vector3.up*.094f,a+V(-.017f,-.073f,.002f),.0057f,11);

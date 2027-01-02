@@ -185,6 +185,7 @@ internal sealed partial class Jet
                 Rod(Rubber,p,p+V(0,.008f,0),.063f-.004f*k,18);
             }
             jWheels[i]=Begin("747 control wheel",cabin,hub);
+            FlightGrip(jWheels[i],hub+V(0,.014f,-.023f),V(.284f,.091f,.082f),i==0?-1:1);
             Rod(JDark,hub+V(0,0,.012f),hub-V(0,0,.044f),.046f,24);
             for(int side=-1;side<=1;side+=2){
                 Vector3 A(float x,float y,float z)=>hub+V(x*side,y,z);
@@ -234,7 +235,7 @@ internal sealed partial class Jet
             CastPanel(Bakelite,p+V(0,.171f,0),V(.025f,.227f,.04f),Quaternion.identity,.008f);
             Box(Trim,p+V(0,.157f,-.02f),V(.009f,.162f,.003f));
             var grip=p+V(0,.278f,0);
-            ThrottleGrip(jThrottle,grip,V(.043f,.056f,.055f));
+            ThrottleGrip(jThrottle,grip+V(0,.018f,0),V(.043f,.044f,.055f));
             Rod(JIvory,grip-V(.02f,0,0),grip+V(.02f,0,0),.028f,20);
             Rod(JIvory,grip+V(0,0,.017f),grip+V(0,.039f,.031f),.009f,12);
             Rod(JIvory,grip+V(-.019f,.039f,.03f),grip+V(.019f,.039f,.03f),.011f,14);
@@ -250,7 +251,7 @@ internal sealed partial class Jet
         Box(JIvory,path+V(0,.22f,0),V(.052f,.039f,.056f));
         for(int k=-1;k<=1;k+=2)
             Hot(k<0?Command.FlapDown:Command.FlapUp,k<0?"Extend flaps":"Retract flaps",
-                path+V(0,.22f,.024f*k),V(.036f,.034f,.024f),jFlaps);
+                path+V(0,.232f,.014f*k),V(.052f,.037f,.030f),jFlaps);
         var brake=JThrust-V(.161f,0,0);
         jSpoiler=Begin("747 speed brake",cabin,brake);
         Rod(Al,brake+V(0,.075f,0),brake+V(0,.236f,0),.009f);

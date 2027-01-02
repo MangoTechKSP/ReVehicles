@@ -75,7 +75,10 @@ internal sealed partial class Jet
             float X(float u)=>Mathf.Lerp(low,high,u);
             for(int face=-1;face<=1;face+=2){
                 int f=face;
-                Grid(f>0?0xc3cace:0xb5bec7,44,23,(u,v)=>SmoothFoil789(side,X(u),
+                if(i==0&&f<0)OpenLowerWingBay(side,0xb5bec7,low,high,MainBayOuter789,
+                    Boeing789.Z(MainWingStation787(MainBayFore789)),Boeing789.Z(MainWingStation787(MainBayAft789)),
+                    nose,trail,(x,chord)=>SmoothFoil789(side,x,chord,-1));
+                else Grid(f>0?0xc3cace:0xb5bec7,44,23,(u,v)=>SmoothFoil789(side,X(u),
                     Mathf.Lerp(nose,i==2?trail:f>0?spoiler:trail,v),f),side!=f);
                 if(i<2&&f>0)
                     Grid(0x69747d,40,8,(u,v)=>Foil789(side,X(u),Mathf.Lerp(spoiler,trail,v),0),side<0);

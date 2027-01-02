@@ -75,7 +75,6 @@ internal sealed partial class Jet
             for(int s=-1;s<=1;s+=2){
                 Box(0xb1babf,V(1.558f*s,1.885f,z-.283f),V(.082f,.041f,.568f));
                 Box(Diffuser,V(1.594f*s,1.868f,z-.283f),V(.059f,.021f,.561f));
-                Box(0xc3c9c8,V(2.194f*s,.431f,z-.283f),V(.072f,.013f,.566f));
             }
         }
         for(int side=-1;side<=1;side+=2){

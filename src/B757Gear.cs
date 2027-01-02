@@ -9,7 +9,8 @@ internal sealed partial class Jet
         internal float Radius,Stroke,Spin,Speed,Steer;
         internal Vector3 Trunnion,WheelCenter,RamAnchor,ActuatorLug;
         internal Transform Arm,Slide,Truck,Yoke;
-        internal readonly Transform[] Wheels=new Transform[2],Door=new Transform[2],Links=new Transform[2],Actuator=new Transform[2];
+        internal readonly Vector3[] DoorAxes=new Vector3[4];
+        internal readonly Transform[] Wheels=new Transform[2],Door=new Transform[4],Links=new Transform[2],Actuator=new Transform[2];
     }
 
     readonly GearUnit757[] legs757=new GearUnit757[3];
@@ -28,7 +29,7 @@ internal sealed partial class Jet
             float pivotY=b767?(nose?-2.072f:-1.365f):nose?-1.598f:-.991f;
             var pivot=V(hub.x,pivotY,hub.z+(nose?-.104f:.181f));
             var leg=legs757[i]=new GearUnit757{Side=side,Radius=radius,Trunnion=pivot,WheelCenter=hub};
-            if(b767)GearWell763(leg);else BuildWell757(leg);
+            BuildTwinWheelBay(side,family,leg.Door,leg.DoorAxes);
             leg.Arm=Begin(family+(nose?" nose trunnion":" main trunnion "+side),root,pivot);
             Rod(Steel,pivot-V(.21f,0,0),pivot+V(.21f,0,0),nose?.131f:.202f,24);
             Rod(0x8797a4,pivot,hub+V(0,.608f,0),nose?.116f:.197f,24);
@@ -79,7 +80,7 @@ internal sealed partial class Jet
                 leg.Actuator[j]=Begin("757 retract ram "+side+" "+j,root,Vector3.zero);
                 Rod(j==0?0x7b8993:Al,Vector3.zero,Vector3.forward,j==0?.081f:.046f,16);
             }
-            leg.RamAnchor=pivot+V(nose?-.53f:-side*.61f,.34f,nose?.51f:-.71f);
+            leg.RamAnchor=pivot+V(nose?-.38f:-side*.61f,.48f,nose?.51f:-.60f);
             leg.ActuatorLug=Vector3.Lerp(pivot,hub,.41f)+V(0,.02f,-.071f);
         }
         Flush();
@@ -115,55 +116,17 @@ internal sealed partial class Jet
         }
     }
 
-    void BuildWell757(GearUnit757 leg)
-    {
-        bool nose=leg.Side==0;
-        int side=leg.Side;
-        float z0=nose?Boeing757.Z(6.72f):Boeing757.Z(25.71f);
-        float z1=nose?Boeing757.Z(3.26f):Boeing757.Z(22.23f);
-        float x0=nose?-.572f:side*.42f,x1=nose?.572f:side*2.93f;
-        float top=nose?-1.142f:-.715f;
-        Begin("757 gear well "+side,root,Vector3.zero);
-        Box(0x6d7665,V((x0+x1)*.5f,top,(z0+z1)*.5f),V(Mathf.Abs(x1-x0),.049f,z1-z0));
-        for(int j=0;j<=1;j++){
-            float x=j==0?x0:x1,z=j==0?z0:z1;
-            Box(0x656f61,V(x,top-.421f,(z0+z1)*.5f),V(.025f,.841f,z1-z0));
-            Box(0x656f61,V((x0+x1)*.5f,top-.421f,z),V(Mathf.Abs(x1-x0),.841f,.026f));
-        }
-        for(int j=1;j<=5;j++){
-            float z=Mathf.Lerp(z0,z1,j/6f);
-            Box(0x748272,V((x0+x1)*.5f,top-.074f,z),V(Mathf.Abs(x1-x0),.139f,.041f));
-        }
-        for(int j=0;j<3;j++)Rod(j==2?0x343942:Al,V(Mathf.Lerp(x0,x1,.12f+.073f*j),top-.312f-j*.091f,z0+.125f),
-            V(Mathf.Lerp(x0,x1,.12f+.073f*j),top-.312f-j*.091f,z1-.152f),.014f,8);
-        for(int j=0;j<2;j++){
-            float hinge=nose?(j==0?x0:x1):j==0?x0:x1;
-            float edge=nose?0:Mathf.Lerp(x0,x1,.514f);
-            float belly=-1.996f;
-            var p=V(hinge,belly,(z0+z1)*.5f);
-            leg.Door[j]=Begin("757 wheel door "+side+" "+j,root,p);
-            Box(Belly,V((hinge+edge)*.5f,belly,p.z),V(Mathf.Abs(hinge-edge)-.007f,.029f,z1-z0-.017f));
-            for(int k=0;k<4;k++){
-                var beam=V(Mathf.Lerp(hinge,edge,.55f),belly+.021f,Mathf.Lerp(z0,z1,.15f+.229f*k));
-                Box(0x6d776e,beam,V(Mathf.Abs(hinge-edge)*.78f,.054f,.027f));
-            }
-        }
-    }
-
     void PoseGear757(float travel,float dt)
     {
         for(int i=0;i<legs757.Length;i++){
             var g=legs757[i];
             if(g==null)continue;
             bool nose=g.Side==0;
-            float door=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.038f,.27f,travel))
-                *(1-.882f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.78f,.987f,travel)));
-            for(int j=0;j<2;j++)
-                g.Door[j].localRotation=Quaternion.Euler(0,0,(nose?(j==0?1:-1):g.Side*(j==0?1:-1))*96*door);
+            PoseTwinBay(g.Side,g.Door,g.DoorAxes,travel);
             float move=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.22f,.83f,travel));
-            Quaternion rotation=Quaternion.AngleAxis((nose?-88:-g.Side*98)*(1-move),nose?Vector3.right:Vector3.forward);
+            Quaternion rotation=Quaternion.AngleAxis((nose?-96:-g.Side*100)*(1-move),nose?Vector3.right:Vector3.forward);
             g.Arm.localRotation=rotation;
-            g.Slide.localPosition=g.WheelCenter-g.Trunnion+V(0,g.Stroke*move,0);
+            g.Slide.localPosition=g.WheelCenter-g.Trunnion+V(0,g.Stroke*move+(nose?(b767?.40f:.12f):0)*(1-move),0);
             g.Yoke.localRotation=Quaternion.Euler(0,nose?g.Steer*move:0,0);
             g.Truck.localRotation=Quaternion.Euler(nose?0:(1-move)*-31f+move*8f*Mathf.InverseLerp(.001f,-.15f,g.Stroke),0,0);
             g.Spin=Mathf.Repeat(g.Spin+g.Speed*dt,360);

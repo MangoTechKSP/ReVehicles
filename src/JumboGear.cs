@@ -474,6 +474,16 @@ internal sealed partial class Jet
         g.lug=wing?V(5.42f*g.side,-2.79f,3.665f):nose?V(.14f,-2.966f,27.66f):V(g.hub.x+.13f*g.side,-2.951f,.30f);
         g.ramBase=wing?V(3.20f*g.side,-.913f,2.58f):nose?V(-.52f,-.94f,29.222f):V(g.hub.x-g.side*.51f,-.976f,-1.171f);
         g.ramEnd=wing?V(5.33f*g.side,-2.486f,3.226f):nose?V(-.155f,-2.295f,27.50f):V(g.hub.x-g.side*.153f,-2.29f,.70f);
+        if(intercontinental){
+            // Fixed bearings follow the stretched shell. Moving eyes stay
+            // at their original offsets from the measured wheel station.
+            float axleZ=nose?27.585f:wing?3.515f:.445f;
+            var offset=Vector3.forward*(g.hub.z-axleZ);
+            g.anchor.z=JumboZ(JumboDatum-g.anchor.z);
+            g.ramBase.z=JumboZ(JumboDatum-g.ramBase.z);
+            g.lug+=offset;
+            g.ramEnd+=offset;
+        }
         g.braceLength=(g.anchor-g.lug).magnitude*.502f;
         Box(Pin,g.anchor+Vector3.up*((ceiling-g.anchor.y)*.5f),V(.135f,ceiling-g.anchor.y,.125f));
         Box(Pin,g.ramBase+Vector3.up*((ceiling-g.ramBase.y)*.5f),V(.12f,ceiling-g.ramBase.y,.12f));

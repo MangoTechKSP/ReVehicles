@@ -501,6 +501,8 @@ internal static class ModelTests
             var labels=new System.Collections.Generic.HashSet<string>();
             var positions=new System.Collections.Generic.HashSet<Tuple<float,float>>();
             int capacity=JetModel.Capacity(type);
+            int upstairs=type==Airliner.B744?JumboSeats.UpperStart:type==Airliner.B748?IntercontinentalSeats.UpperStart:
+                type==Airliner.A388?A388Seats.UpperStart:capacity;
             for(int i=-1;i<=JetModel.MaxCapacity;i++){
                 bool valid=JetModel.Seat(type,i,out float x,out float z);
                 string name=JetModel.SeatLabel(type,i);
@@ -508,6 +510,15 @@ internal static class ModelTests
                 if(!valid)continue;
                 total++;
                 Check(labels.Add(name)&&positions.Add(Tuple.Create(x,z)),"distinct label and position");
+                // Reject stacked seat pans and rows with less room than a
+                // straight seat and its backrest. Unity checks angled suites.
+                if(JetModel.SeatYaw(type,i)==0){
+                    for(int j=i>=upstairs?upstairs:2;j<i;j++){
+                        if(!JetModel.Seat(type,j,out float otherX,out float otherZ)||
+                           Math.Abs(otherX-x)>=.395f||Math.Abs(otherZ-z)>=.66f||JetModel.SeatYaw(type,j)!=0)continue;
+                        Check(false,type+" seat clearance "+name+" and "+JetModel.SeatLabel(type,j)+" at "+Math.Abs(otherZ-z)+" m");
+                    }
+                }
                 if(type!=ng)continue;
                 int row=NGSeats.RowOf(i);
                 Check(row>=0&&row<28&&i>=NGSeats.First(row)&&i<NGSeats.First(row)+2*NGSeats.Columns(row),"737-800W row");

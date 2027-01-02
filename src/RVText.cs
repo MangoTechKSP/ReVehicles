@@ -148,6 +148,7 @@ internal static class RVText
         {"HUD brightness","平视显示器亮度"},
         {"HUD declutter","精简平视显示"},
         {"HUD flight director","平视飞行指引"},
+        {"CDU 6L  |  Request ATC clearance","CDU 6L 请求空管放行"},
         {"CDU 6R  |  Request ATC clearance","CDU 6R 请求空管放行"},
         {"Engine master","发动机主开关"},
         {"Engines","发动机"},

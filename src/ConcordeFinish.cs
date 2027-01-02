@@ -14,6 +14,15 @@ internal sealed partial class Jet
         {0xf8f8f3,0xf8f8f3,0xdbe5e8,0xf3f7f7,0xf9f9f4,0xebf3f5,0x586172}
     };
 
+    void SkinLegendC(int side,string title,float station,float height,float size,int color)
+    {
+        int start=vertices.Count;
+        Legend(title,C(0,height,station),size,color,0,-90*side);
+        for(int n=start;n<vertices.Count;n++){
+            var p=vertices[n];
+            vertices[n]=SkinC(side,ConcordeSystems.Station(p.z),p.y,-.008f);
+        }
+    }
     void PaintConcordeTitles()
     {
         string[] name={"BRITISH AIRWAYS","BRITISH AIRWAYS","BRITISH AIRWAYS","AIR FRANCE"};
@@ -21,9 +30,8 @@ internal sealed partial class Jet
         for(int i=0;i<4;i++){
             concordePaint[i]=Begin("Concorde period paint "+i,root,Vector3.zero);
             for(int side=-1;side<=1;side+=2){
-                Legend(name[i],SkinC(side,15.07f,i==0?.418f:1.009f,-.030f),i==3?.395f:.367f,
-                    i==3?0x2e3f5b:0x28374b,0,-90*side);
-                Legend(code[i],SkinC(side,48.09f,.971f,-.024f),.157f,0x384456,0,-90*side);
+                SkinLegendC(side,name[i],17.48f,1.007f,i==3?.304f:.283f,i==3?0x2e3f5b:0x28374b);
+                SkinLegendC(side,code[i],47.71f,.971f,.157f,0x384456);
                 if(i==0){
                     Grid(0xb22639,35,13,(u,v)=>{
                         float d=Mathf.Lerp(12.12f,15.42f,u);

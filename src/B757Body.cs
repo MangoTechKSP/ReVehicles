@@ -81,9 +81,9 @@ internal sealed partial class Jet
     {
         for(int s=-1;s<=1;s+=2){
             var windows=Windows757(s);
-            float end=ShipStation757(46.965f),wellStart=ShipStation757(22.23f),wellEnd=ShipStation757(25.71f);
+            float end=ShipStation757(46.965f),wellStart=TwinMainFore,wellEnd=TwinMainAft;
             var cut=new SortedSet<float>{0,end,1.45f,1.73f,2.12f,2.49f,2.994f,3.45f,
-                4.42f,6.6f,wellStart,wellEnd,ShipStation757(31.18f)};
+                4.42f,TwinNoseFore,TwinNoseAft,wellStart,wellEnd,ShipStation757(31.18f)};
             for(int n=1;n*.315f<end;n++)cut.Add(n*.315f);
             for(int n=0;n<body757.GetLength(0);n++)cut.Add(ShipStation757(body757[n,0]));
             foreach(float d in windows){cut.Add(d-.209f);cut.Add(d+.209f);}
@@ -105,7 +105,10 @@ internal sealed partial class Jet
                     Vector3 Point(float u,float v,float inset){
                         float t=NoseSample(a,b,u);
                         float low=Body757Value(t,3),high=Body757Value(t,4);
-                        float h0=Mathf.Clamp(bottom,low,high),h1=Mathf.Clamp(crown,low,high);
+                        float start=bottom;
+                        if(paint==Belly&&d>TwinNoseFore&&d<TwinNoseAft)
+                            start=LowerHullAt(t,TwinNoseHalf);
+                        float h0=Mathf.Clamp(start,low,high),h1=Mathf.Clamp(crown,low,high);
                         float y=Mathf.Lerp(h0,h1,v);
                         if(h0==low)y=h1-(h1-h0)*Mathf.Sin((1-v)*Mathf.PI*.5f);
                         if(h1==high)y=h0+(h1-h0)*Mathf.Sin(v*Mathf.PI*.5f);
@@ -119,8 +122,7 @@ internal sealed partial class Jet
                 for(int j=0;j<Doors757.Length;j++)if(DoorSide757(j)==s&&Mathf.Abs(DoorStation757(j)-d)<DoorWidth757(j)*.5f+.047f)door=j;
                 bool window=System.Array.Exists(windows,p=>Mathf.Abs(p-d)<.209f);
                 bool cockpit=d<3.45f;
-                if(!(d>3.26f&&d<6.72f||d>wellStart&&d<wellEnd))Section(Belly,-9,-1.403f,12);
-                else Section(Belly,-1.694f,-1.403f,3);
+                if(d<=wellStart||d>=wellEnd)Section(Belly,-9,-1.403f,12);
                 Section(StripePaint,-1.403f,-1.352f,2);
                 Section(SkinPaint,-1.352f,Boeing757.PressureSill,8);
                 if(door>=0){
@@ -171,7 +173,7 @@ internal sealed partial class Jet
         Return(Rubber,.766f,-.006f,false,.728f,.033f,false);
         Return(0xdadedc,1,.085f,true,.745f,.105f,true);
         Return(0x88919a,.745f,.105f,false,.722f,.031f,true);
-        Return(Glass,.728f,.033f,false,.001f,.043f,false);
+        Return(PassengerGlazing,.728f,.033f,false,.001f,.043f,false);
     }
 
     // The forward panes meet on the crown at a different body station
@@ -212,14 +214,17 @@ internal sealed partial class Jet
             Vector3 P(float u,float v,float inset)=>At(u,Mathf.Lerp(Bottom(u),Top(u),v),inset);
             if(inside){
                 Grid(0x65605b,22,15,(u,v)=>At(u,Mathf.Lerp(i==0?.391f:-.45f,Bottom(u),v),.113f),side>0);
-                Grid(0x756f66,22,12,(u,v)=>At(u,Mathf.Lerp(Top(u),i==0?highBand:Crown(Mathf.Lerp(a,b,u)),v),.109f),side>0);
-                if(i==0){
-                    float start=Start(highBand);
-                    Grid(0x756f66,22,15,(u,v)=>{
-                        float d=Mathf.Lerp(start,b,u);
-                        return Skin(d,Mathf.Lerp(highBand,Crown(d),Mathf.Sin(v*Mathf.PI*.5f)),.109f);
-                    },side>0);
+                // Join the lip and crown on the same station samples. The
+                // forward pane uses a squared parameter near the centre post.
+                Grid(0x756f66,22,12,(u,v)=>At(u,Mathf.Lerp(Top(u),highBand,v),.109f),side>0);
+                float start=i==0?Start(highBand):a;
+                Vector3 Vault(float station,float v){
+                    var p=Skin(station,Mathf.Lerp(highBand,Crown(station),Mathf.Sin(v*Mathf.PI*.5f)),.109f);
+                    if(v==1||station==start&&i==0)p.x=0;
+                    return p;
                 }
+                Grid(0x756f66,22,18,(u,v)=>Vault(Mathf.Lerp(start,b,i==0?u*u:u),v),side>0);
+                if(i==2)Grid(0x756f66,9,18,(u,v)=>Vault(Mathf.Lerp(b,wide?3.83f:3.68f,u),v),side>0);
                 for(int n=0;n<17;n++){
                     float u=n/17f,v=(n+1)/17f;
                     var bottom=P(1,u,.109f);var top=P(1,v,.109f);

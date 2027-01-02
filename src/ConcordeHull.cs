@@ -95,16 +95,16 @@ internal sealed partial class Jet
     float SillC(int i)=>ConcordeSystems.Floor(ConcordeSystems.Z(ConcordeSystems.Exit(i)))+.027f;
 
     void BandC(int side,float a,float b,int paint,Func<float,float> lower,Func<float,float> upper,int n=11,
-        float inset=0,bool inner=false)
+        float inset=0,bool inner=false,bool roundBottom=false)
     {
         float at=(a+b)*.5f;
         if(upper(at)<=SectionC(at,3)||lower(at)>=SectionC(at,4))return;
-        Grid(paint,Mathf.Max(1,Mathf.CeilToInt((b-a)*(a<NoseJointC?13:4))),n,(u,v)=>{
+        Grid(paint,Mathf.Max(1,Mathf.CeilToInt((b-a)*(a<10?36:6))),n,(u,v)=>{
             float d=Mathf.Lerp(a,b,u);
             float low=Mathf.Max(SectionC(d,3),lower(d)),high=Mathf.Min(SectionC(d,4),upper(d));
-            if(low==SectionC(d,3))v=1-Mathf.Cos(v*Mathf.PI*.5f);
+            if(roundBottom||low==SectionC(d,3))v=1-Mathf.Cos(v*Mathf.PI*.5f);
             if(high==SectionC(d,4))v=Mathf.Sin(v*Mathf.PI*.5f);
-            float y=Mathf.Lerp(low,high,v);
+            float y=v<=0?low:v>=1?high:Mathf.Lerp(low,high,v);
             return inset==0&&!inner?SmoothSkinC(side,d,y):SkinC(side,d,y,inset);
         },(side<0)!=inner);
     }
@@ -114,8 +114,7 @@ internal sealed partial class Jet
         var pivot=C(0,-.517f,NoseJointC);
         noseC=Begin("Concorde droop nose and radome",root,pivot);
         foreach(int side in new[]{-1,1}){
-            BandC(side,0,NoseJointC,SkinPaint,_=>-9,_=>.87f,36);
-            BandC(side,0,NoseJointC,SkinPaint,_=>.87f,_=>4,12);
+            Grid(SkinPaint,116,64,(u,v)=>NoseRingC(side,NoseLipC*u,v),side<0);
             BandC(side,.076f,.106f,0x929da2,_=>-2,_=>4,30,.0001f);
             BandC(side,1.09f,1.100f,0xaeb9ba,_=>-2,_=>4,32,-.002f);
             for(int j=0;j<16;j++){
@@ -129,33 +128,13 @@ internal sealed partial class Jet
             }
         }
         Rod(0x78838a,C(0,-.688f,0),C(0,-.687f,.19f),.021f,19);
+        BuildCollarC(pivot);
         visorC=Begin("Concorde visor rail carriage",noseC,pivot,pivot);
         MakeConcordePane(WindshieldInsideC,.145f);
         MakeConcordePane(VisorInsideC,.234f);
-        for(int side=-1;side<=1;side+=2){
-            Vector3 Visor(float u,float v){
-                float d=Mathf.Lerp(6.16f,8.34f,u);
-                float top=SectionC(d,4)-.0001f,y=Mathf.Lerp(.498f+.293f*u,top,Mathf.Sin(v*Mathf.PI*.5f));
-                return SkinC(side,d,y,-.035f-.030f*u);
-            }
-            for(int i=0;i<3;i++){
-                float a=i/3f,b=(i+1)/3f;
-                float edge=i==0?.046f:.018f,end=i==2?.047f:.019f;
-                Grid(DeckGlazing,24,19,(u,v)=>Visor(Mathf.Lerp(a+edge,b-end,u),Mathf.Lerp(.082f,.969f,v)),side<0);
-                Grid(VisorInsideC,24,19,(u,v)=>Visor(Mathf.Lerp(a+edge,b-end,u),Mathf.Lerp(.082f,.969f,v)),side>0);
-                Grid(0x40423e,10,19,(u,v)=>Visor(Mathf.Lerp(Mathf.Max(0,a-end),a+edge,u),v),side<0);
-                Grid(0x343631,10,19,(u,v)=>Visor(Mathf.Lerp(Mathf.Max(0,a-end),a+edge,u),v),side>0);
-            }
-            Grid(0x40423e,38,4,(u,v)=>Visor(u,.082f*v),side<0);
-            Grid(0x40423e,38,6,(u,v)=>Visor(u,.969f+.031f*v),side<0);
-            Grid(0x40423e,7,18,(u,v)=>Visor(.953f+.047f*u,v),side<0);
-            Grid(0x343631,38,4,(u,v)=>Visor(u,.082f*v),side>0);
-            Grid(0x343631,38,6,(u,v)=>Visor(u,.969f+.031f*v),side>0);
-            Grid(0x343631,7,18,(u,v)=>Visor(.953f+.047f*u,v),side>0);
-            Rod(Al,C(side*.643f,.508f,6.44f),C(side*.919f,.748f,7.60f),.018f,17);
-        }
+        BuildVisorC();
         Begin("Concorde fixed pressure shell and flight deck glazing",root,Vector3.zero);
-        var cuts=new SortedSet<float>(DeckFrameStationsC){NoseJointC,BayFrontC,BayAftC,TipStationC};
+        var cuts=new SortedSet<float>(DeckFrameStationsC){NoseJointC,BayFrontC,BayAftC,MainFrontC,MainRearC,TipStationC};
         for(float d=NoseJointC+.371f;d<TipStationC;d+=.371f)cuts.Add(d);
         foreach(float d in windowsC){
             cuts.Add(d-CabinWindowC);
@@ -163,21 +142,41 @@ internal sealed partial class Jet
         }
         for(int j=0;j<exitC.Length;j++){
             float d=ConcordeSystems.Exit(j),w=ConcordeSystems.DoorWidth(j)*.5f+.016f;
-            cuts.Add(d-w);cuts.Add(d+w);
+            cuts.Add(d-w-.08f);cuts.Add(d-w);cuts.Add(d+w);cuts.Add(d+w+.08f);
         }
         foreach(int side in new[]{-1,1}){
-            float a=NoseJointC;
+            float a=7.04f;
             foreach(float b in cuts){
                 if(!(b>a))continue;
                 float d=(a+b)*.5f;
                 int door=ExitAtC(side,d);
                 bool wind=d<9.64f&&d>7.04f,window=AtWindowC(d),bay=d>BayFrontC&&d<BayAftC;
-                Func<float,float> lo=s=>wind?DeckSillC(s):CenterWindowC(s)-WindowHalfHeightC;
-                Func<float,float> hi=s=>wind?DeckHeaderC(s):CenterWindowC(s)+WindowHalfHeightC;
-                BandC(side,a,b,SkinPaint,s=>bay?BellyC(s,BayHalfC):-5,s=>door>=0?SillC(door):lo(s),15);
-                BandC(side,a,b,SkinPaint,s=>door>=0?SillC(door)+ConcordeSystems.DoorHeight(door):hi(s),_=>5,14);
+                Func<float,float> lo=s=>s<=9.64f?DeckSillC(s):CenterWindowC(s)-WindowHalfHeightC;
+                Func<float,float> hi=s=>s<=9.64f?DeckHeaderC(s):CenterWindowC(s)+WindowHalfHeightC;
+                // Give the shared edge identical vertical samples on
+                // either side of a well, window or passenger-door cut.
+                float Bottom(float s){
+                    float noseCut=Mathf.Clamp01(1-Mathf.Max(BayFrontC-s,s-BayAftC)/.49f);
+                    float mainCut=Mathf.Clamp01(1-Mathf.Max(MainFrontC-s,s-MainRearC)/.55f);
+                    if(noseCut>0)return BellyC(s,noseCut*BayHalfC);
+                    return Mathf.Lerp(SectionC(s,3),-.91f,mainCut*mainCut);
+                }
+                float FrameHeight(float s,bool top){
+                    float y=top?hi(s):lo(s);
+                    if(s<10||s>50)return y;
+                    for(int j=0;j<exitC.Length;j++){
+                        if(ConcordeSystems.Side(j)!=side)continue;
+                        float gap=Mathf.Abs(s-ConcordeSystems.Exit(j))-.5f*ConcordeSystems.DoorWidth(j)-.016f;
+                        if(gap<.08f)return Mathf.Lerp(SillC(j)+(top?ConcordeSystems.DoorHeight(j):0),y,gap/.08f);
+                    }
+                    return y;
+                }
+                if(!bay&&(d<MainFrontC||d>MainRearC))
+                    BandC(side,a,b,SkinPaint,_=>-5,Bottom,12);
+                BandC(side,a,b,SkinPaint,Bottom,s=>FrameHeight(s,false),24,roundBottom:true);
+                BandC(side,a,b,SkinPaint,s=>FrameHeight(s,true),_=>5,14);
                 if(door<0&&!window){
-                    BandC(side,a,b,wind?DeckGlazing:SkinPaint,lo,hi,7);
+                    BandC(side,a,b,wind?DeckGlazing:SkinPaint,s=>FrameHeight(s,false),s=>FrameHeight(s,true),24);
                     if(wind){
                         BandC(side,a,b,WindshieldInsideC,lo,hi,14,.014f,true);
                         BandC(side,a,b,0x363938,lo,s=>lo(s)+.028f,4,-.010f);
@@ -192,24 +191,23 @@ internal sealed partial class Jet
                 Vector3 Pane(float t,float scale,float inset){
                     float angle=Tau*t,c=Mathf.Cos(angle),s=Mathf.Sin(angle);
                     float r=Mathf.Pow(Mathf.Pow(Mathf.Abs(c),3.4f)+Mathf.Pow(Mathf.Abs(s),3.4f),1/3.4f);
-                    return SkinC(side,d+CabinWindowC*scale*c/r,CenterWindowC(d)+WindowHalfHeightC*scale*s/r,inset);
+                    float at=d+CabinWindowC*scale*c/r;
+                    return SkinC(side,at,CenterWindowC(at)+WindowHalfHeightC*scale*s/r,inset);
                 }
-                Grid(SkinPaint,24,3,(u,v)=>{
+                Grid(SkinPaint,48,3,(u,v)=>{
                     float angle=Tau*u;
                     float edge=1/Mathf.Max(Mathf.Abs(Mathf.Sin(angle)),Mathf.Abs(Mathf.Cos(angle)));
-                    return Vector3.Lerp(SkinC(side,d+CabinWindowC*Mathf.Cos(angle)*edge,CenterWindowC(d)+WindowHalfHeightC*Mathf.Sin(angle)*edge),
-                        Pane(u,1.005f,0),v);
+                    float at=d+CabinWindowC*Mathf.Cos(angle)*edge;
+                    return Vector3.Lerp(SkinC(side,at,CenterWindowC(at)+WindowHalfHeightC*Mathf.Sin(angle)*edge),
+                        Pane(u,1,0),v);
                 },side<0);
-                Grid(0x959da0,24,3,(u,v)=>Pane(u,1-.189f*v,.043f*v-.008f),side<0);
-                Grid(Glass,24,4,(u,v)=>Pane(u,.806f*(1-v)+.002f,.041f),side<0);
+                Grid(0x959da0,48,4,(u,v)=>Pane(u,1-.189f*v,.035f*v),side<0);
+                Grid(PassengerGlazing,48,4,(u,v)=>Pane(u,.811f*(1-v),.035f),side<0);
             }
             FrameC(side,7.062f,7.111f,.033f);
             FrameC(side,7.88f,8.231f,.043f);
             FrameC(side,9.605f,9.594f,.035f);
-            var wiper=SkinC(side,7.61f,DeckSillC(7.61f)+.033f,-.020f);
-            var blade=SkinC(side,7.86f,Mathf.Lerp(DeckSillC(7.86f),DeckHeaderC(7.86f),.716f),-.019f);
-            Rod(Dark,wiper,blade,.009f,12);
-            Rod(Dark,blade-Vector3.up*.091f,blade+Vector3.up*.143f,.0065f,12);
+            WiperC(side);
         }
         for(int i=0;i<exitC.Length;i++)BuildExitC(i);
         PaintConcordeTitles();
@@ -239,13 +237,13 @@ internal sealed partial class Jet
         Vector3 At(float t,float u,float inset)
         {
             float d=Mathf.Lerp(foot,crown,t)+width*(u-.5f);
-            float y=Mathf.Lerp(DeckSillC(d)-.042f,DeckHeaderC(d)+.027f,t);
+            float y=Mathf.Lerp(DeckSillC(d)+.006f,DeckHeaderC(d)-.006f,t);
             return SkinC(side,d,y,inset);
         }
-        Grid(0x454740,5,24,(u,v)=>At(v,u,-.007f),side<0);
+        Grid(0x454740,5,24,(u,v)=>At(v,u,-.014f),side<0);
         Grid(DeckShadeC,5,24,(u,v)=>At(v,u,.067f),side>0);
         foreach(float edge in new[]{0,1})
-            Grid(0x2a2a25,4,24,(u,v)=>At(v,edge,Mathf.Lerp(-.007f,.067f,u)),(side<0)==(edge==0));
+            Grid(0x2a2a25,4,24,(u,v)=>At(v,edge,Mathf.Lerp(-.014f,.067f,u)),(side<0)==(edge==0));
     }
 
     void BuildExitC(int i)
@@ -253,7 +251,18 @@ internal sealed partial class Jet
         int side=ConcordeSystems.Side(i);
         float d=ConcordeSystems.Exit(i),width=ConcordeSystems.DoorWidth(i),bottom=SillC(i),height=ConcordeSystems.DoorHeight(i);
         Vector3 P(float u,float v,float inset)=>SkinC(side,d+(u-.5f)*width,bottom+height*v,inset);
-        var hinge=P(.08f,.5f,0);
+        // Continue the jamb through the full wall depth. The rebate
+        // stays fixed when the leaf swings clear of the opening.
+        Begin("Concorde door jamb "+i,root,Vector3.zero);
+        for(int k=0;k<2;k++){
+            float x=k==0?-.016f/width:1+.016f/width;
+            float inner=k==0?.016f:.984f,top=k==0?.013f:.986f;
+            Grid(0x454942,3,28,(u,v)=>P(Mathf.Lerp(x,inner,u),v,0),side<0!=(k==1));
+            Grid(0x454942,15,2,(u,v)=>P(u,Mathf.Lerp(k,top,v),0),side<0!=(k==1));
+            Grid(CreamC,3,28,(u,v)=>P(inner,v,u*.126f),side<0!=(k==0));
+            Grid(CreamC,15,3,(u,v)=>P(u,top,.126f*v),side<0!=(k==0));
+        }
+        var hinge=P(.014f,.5f,-.006f);
         exitC[i]=Begin("Concorde pressure door "+ConcordeSystems.Doors[i],root,hinge);
         Grid(SkinPaint,12,19,(u,v)=>P(.014f+.972f*u,.011f+.977f*v,-.006f),side<0);
         Grid(0xd0c9b8,12,19,(u,v)=>P(.020f+.96f*u,.013f+.969f*v,.052f),side>0);
@@ -318,6 +327,7 @@ internal sealed partial class Jet
         float Hinge(float x)=>Mathf.Lerp(.826f,.718f,Mathf.InverseLerp(1.47f,12.56f,x));
         for(int face=-1;face<=1;face+=2){
             int beam=face;
+            if(beam<0){LowerWingC(side);continue;}
             Grid(Al,78,11,(u,v)=>FoilC(side,Mathf.Lerp(.88f,12.78f,u),.12f*v,beam),side*face<0);
             Grid(SkinPaint,90,53,(u,v)=>{
                 float x=Mathf.Lerp(.88f,12.78f,u);
@@ -393,7 +403,9 @@ internal sealed partial class Jet
     {
         float y=Mathf.Lerp(.74f,5.94f,u);
         float w=.511f*(1-.92f*u)*Mathf.Pow(Mathf.Max(0,Mathf.Sin(Mathf.PI*v)),.70f);
-        return C(w*f,y,Mathf.Lerp(FinFrontC(u),FinBackC(u),v));
+        float d=Mathf.Lerp(FinFrontC(u),FinBackC(u),v);
+        if(d<50.35f)y=Mathf.Max(y,SectionC(d,4)-.045f);
+        return C(w*f,y,d);
     }
     void FinC()
     {
@@ -429,9 +441,8 @@ internal sealed partial class Jet
             ratRotorC.localRotation=Quaternion.Euler(0,0,ratTurnC);
         }
         noseC.localRotation=Quaternion.Euler(NoseC,0,0);
-        visorC.localPosition=V(0,-1.12f*ConcordeSystems.Smooth(VisorC),1.48f*VisorC);
-        if(visorC.gameObject.activeSelf!=(VisorC<.996f))visorC.gameObject.SetActive(VisorC<.996f);
-        visorC.localRotation=Quaternion.Euler(9*VisorC,0,0);
+        FitCollarC();
+        SlideVisorC();
         for(int i=0;i<2;i++){
             int side=i==0?-1:1;
             deltaC[i].localRotation=Quaternion.Euler(0,0,side*(i==0?response.left:response.right)*Mathf.Rad2Deg/11.6f);

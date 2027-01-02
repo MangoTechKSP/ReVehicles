@@ -4,7 +4,9 @@
 
 **[Download an install ZIP from Releases](https://github.com/MangoTechKSP/ReVehicles/releases)**. Choose the attached `ReVehicles-*.zip`. Extract it beside `KSP_x64.exe` to merge `GameData`. If you are already in `GameData`, copy only the `ReVehicles` folder. GitHub's automatic source archives do not contain the built plugin.
 
-**[0.1.2 Alpha 28](https://github.com/MangoTechKSP/ReVehicles/releases/tag/v0.1.2-alpha.28)** reworks [nose profiles and flight deck visibility](docs/forebody.md) across the fleet and includes the [737 overhead controls](docs/737-controls.md).
+**[0.1.2 Alpha 32](https://github.com/MangoTechKSP/ReVehicles/releases/tag/v0.1.2-alpha.32)** refits landing gear bays across the fleet, reshapes the 747 leading edge and joins the wing skins through flex. It includes the stock flight camera, persistent cabins and Concorde updates from Alphas 29 to 31.
+
+The [CKAN recipe](Distribution/ReVehicles.netkan) targets KSP 1.12.5 and installs [ReCam](https://github.com/MangoTechKSP/ReCam) as a dependency.
 
 **Concorde still parked?** Select **One-click cold start** on the first tutorial page for idle with brakes set. Alternatively, use **Space** on the engine stage to retain your brake and power settings. If the stage was already used, clear the fault before using the cold start. Tap and release **X** to idle. After about five seconds check four N1 readings near 21.5%. Wait for any trim countdown to finish. Click **5° nose + arm four reheats**, wait for 5°, then select **Release brakes + 15% power**. Use **X** for idle and hold **B** to brake.
 
@@ -28,7 +30,7 @@ See the [illustrated gear controls](docs/flight-controls.md#landing-gear). Read 
 | Walk | Select **Stand & walk**, move with **WASD**, adjust height with **Q/E** and hold **Shift** to move faster. **Flight controls** returns the axes to the aircraft once the movement keys are released. |
 | Change the interface language | The initial language follows KSP. Select **中文** or **EN** in the aircraft panel or tutorial to switch for this session. Catalogue language follows the game's language. |
 
-The view uses the aircraft's full-screen camera. Stock IVA portraits and IVA-only add-ons have a separate camera lifecycle. Flight deck markings retain their original abbreviations. Some equipment labels and diagnostic values remain in English.
+The cockpit follows the pilot's eyes using KSP's flight camera, its normal screen resolution and its scaled-space view. The procedural cabin lives in flight space. Stock portrait and IVA-only callbacks remain separate. Flight deck markings retain their original abbreviations. Some equipment labels and diagnostic values remain in English.
 
 **Editor hotfix for all 32 aircraft**  Select an airliner under Pods and place it first. Right-click the aircraft and select **Toggle cargo loading view** to expose two stack nodes. Snap a payload's bottom node to a pad, then right-click a pad or the small centre block to restore the aircraft. Check clearance, gross mass and centre of mass. The temporary pads have no flight role. Gate placement still requires a single-part craft.
 
@@ -371,7 +373,7 @@ Look up from a pilot seat. The forward utility row operates the landing lights, 
 
 The walkthrough uses KSP IVA meshes and materials at runtime. No character assets are included. A matching live Kerbal takes priority. Without one, the controller asks the game for the assigned crew member's IVA appearance using a separate record. A failed lookup has no placeholder. The editor previews have no access to game models and are intentionally empty.
 
-Only the nearest 12 visible crew within 8 m are considered. One appearance can be sampled per frame. These are seated snapshots, without facial animation. The optional TextureReplacer 4.5.3 integration and the seating pose still require in-game review. Mods depending on stock portrait or IVA startup events may not apply to the separate camera.
+All assigned occupants stay seated in the aircraft for exterior and interior views. The current viewer’s seat is hidden to keep the view clear. The editor reads the crew manifest. Empty seats stay empty. These are seated snapshots without facial animation. TextureReplacer integration and the seating pose still require in-game review.
 
 ### Doors and flaps
 

@@ -19,7 +19,7 @@ internal sealed partial class Jet
             section=new Vector3[steps+1]};
         if(structure.HasValue){
             var lining=structure.Value;
-            b.StockX=(lining.x+face(1,.5f).x)*.5f;
+            b.StockX=concorde?side*.83f:(lining.x+face(1,.5f).x)*.5f;
             b.gasMount=V(Mathf.Lerp(grip.x,lining.x,.64f),Mathf.Lerp(grip.y,lining.y,.69f),z);
         }
         jumboBins.Add(b);
@@ -27,7 +27,7 @@ internal sealed partial class Jet
         b.build=()=>{
             draw();
             var thickness=V(side*.017f,.004f,0);
-            Grid(0xa9b1ba,steps,2,(u,v)=>face(u,v)+thickness,side>0);
+            Grid(0xa9b1ba,steps,2,(u,v)=>face(u,v)+thickness,concorde?side<0:side>0);
             for(int end=0;end<=1;end++){
                 int edge=end;
                 Grid(0x838c98,steps,1,(u,v)=>face(u,edge)+v*thickness,(edge==0)==(side>0));
@@ -103,9 +103,9 @@ internal sealed partial class Jet
                 float len=Mathf.Min(.457f+.012f*v,(2*h-.14f)/n-.043f);
                 if(len<.22f)continue;
                 float z=b.pin.z+(j-(n-1)*.5f)*(len+.057f);
-                float w=scoop?.213f:neo&&!ceo?.229f:.258f;
+                float w=concorde?.107f:scoop?.213f:neo&&!ceo?.229f:.258f;
                 float x=scoop?.885f:neo&&!ceo?1.038f:1.013f;
-                float rise=scoop?.163f:neo&&!ceo?.162f:.202f;
+                float rise=concorde?.133f:scoop?.163f:neo&&!ceo?.162f:.202f;
                 float y=(scoop?1.203f:floor+.017f)+rise*.5f;
                 int color=v==0?0x943c40:v==1?0x3d5352:v==2?0x233e64:v==3?0x967054:v==4?0x595469:0x26303b;
                 Vector3 P(float u,float a,float t)=>V((b.StockX??s*x)+s*u,y+a,z+t);

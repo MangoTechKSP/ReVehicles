@@ -1,12 +1,23 @@
 using UnityEngine;
 
-// The cockpit fills the viewport. It never reparents a stock or third-party camera.
+// The cabin is already in world space. As in stock IVA, stop the orbit
+// controller and drive the existing flight rig and scaled-space FOV together.
 internal sealed class CabinView
 {
     Camera camera;
     Transform owner;
     internal System.Action<Vector3> Seated;
-    RenderTexture target;
+    FlightCamera rig;
+    Vector3 orbitPosition;
+    Quaternion orbitRotation;
+    float orbitField, orbitNear;
+    float cabinNear;
+    internal Quaternion Rotation { get; private set; }
+    internal float Field { get; private set; }
+    static bool FlightMode=>CameraManager.Instance!=null&&
+        CameraManager.Instance.currentCameraMode==CameraManager.CameraMode.Flight;
+    bool HasRig=>rig&&rig==FlightCamera.fetch&&camera&&camera==rig.mainCamera;
+    bool OwnsView=>HasRig&&FlightMode&&!rig.updateActive;
     Vector3 eye;
     float heading, elevation;
     string lockName;
@@ -45,8 +56,13 @@ internal sealed class CabinView
     internal int Seat { get; private set; } = -1;
     internal Rect ViewRect=>new Rect(0,0,Screen.width,Screen.height);
     internal bool WorldContains(Vector2 p)=>ViewRect.Contains(p)&&p.y<Screen.height-BarHeight;
-    internal Ray LocalRay(Vector2 pixel)=>FlightDeckPointer.LocalRay(camera.transform.localPosition,
-        camera.transform.localRotation,camera.fieldOfView,ViewRect,pixel);
+    internal Ray LocalRay(Vector2 pixel)
+    {
+        // Use the same projection that drew the handles, including lens
+        // shifts. Retain the exact local origin at floating-origin distances.
+        var ray=camera.ViewportPointToRay(new Vector3(pixel.x/Screen.width,1-pixel.y/Screen.height,0));
+        return new Ray(eye,Rotation*camera.transform.InverseTransformDirection(ray.direction));
+    }
 
     // Cache projections separately from cursor selection. A fast pointer
     // move must discard old markers immediately. Recheck occlusion in
@@ -70,12 +86,12 @@ internal sealed class CabinView
     float hintFov,hintTime;
     internal int Nearby(Jet jet,Vector2 pointer,float now,Vector2[] pixels)
     {
-        var rot=camera.transform.localRotation;
+        var rot=Rotation;
         var view=ViewRect;
         if(hintRevision!=Revision||hintEye!=eye||rot!=hintRotation||hintView!=view||
-           hintFov!=camera.fieldOfView||now>=hintTime){
+           hintFov!=Field||now>=hintTime){
             hintRevision=Revision;hintEye=eye;hintRotation=rot;hintView=view;
-            hintFov=camera.fieldOfView;hintTime=now+.18f;
+            hintFov=Field;hintTime=now+.18f;
             var inverse=Quaternion.Inverse(rot);
             float focal=.5f*view.height/Mathf.Tan(.5f*hintFov*Mathf.Deg2Rad);
             projectedCount=0;
@@ -372,19 +388,50 @@ internal sealed class CabinView
         return distance;
     }
 
-    bool Resize()
+    bool TakeView()
     {
-        int w=Mathf.Max(1,Screen.width),h=Mathf.Max(1,Screen.height);
-        float scale=Mathf.Min(1,Mathf.Sqrt(2073600f/(w*(float)h)));
-        int width=Mathf.Max(1,Mathf.RoundToInt(w*scale)),height=Mathf.Max(1,Mathf.RoundToInt(h*scale));
-        if(target&&target.width==width&&target.height==height&&target.IsCreated())return true;
-        var next=new RenderTexture(width,height,24){name="RV flight deck",filterMode=FilterMode.Bilinear};
-        if(!next.Create()){Object.Destroy(next);return false;}
-        camera.targetTexture=next;
-        camera.aspect=w/(float)h;
-        if(target){target.Release();Object.Destroy(target);}
-        target=next;Revision++;
+        var flight=FlightCamera.fetch;
+        if(!FlightMode||!flight||!flight.updateActive||!flight.mainCamera||!flight.mainCamera.enabled)return false;
+        rig=flight;
+        camera=flight.mainCamera;
+        orbitPosition=rig.transform.localPosition;
+        orbitRotation=rig.transform.localRotation;
+        orbitField=rig.FieldOfView;
+        orbitNear=camera.nearClipPlane;
+        cabinNear=Mathf.Min(.025f,orbitNear);
+        rig.DeactivateUpdate();
+        camera.nearClipPlane=cabinNear;
+        Camera.onPreCull+=PreserveCabinNearPlane;
         return true;
+    }
+
+    // PRE can write the stock near plane after the cockpit update.
+    // Apply the cabin limit on the camera that is about to draw it.
+    void PreserveCabinNearPlane(Camera rendering)
+    {
+        if(rendering!=camera||!owner||!OwnsView||rendering.nearClipPlane==cabinNear)return;
+        orbitNear=rendering.nearClipPlane;
+        cabinNear=Mathf.Min(.025f,orbitNear);
+        rendering.nearClipPlane=cabinNear;
+    }
+
+    void ReturnView()
+    {
+        Camera.onPreCull-=PreserveCabinNearPlane;
+        if(camera&&camera.nearClipPlane==cabinNear)camera.nearClipPlane=orbitNear;
+        if(HasRig){
+            if(OwnsView){
+                rig.transform.localPosition=orbitPosition;
+                rig.transform.localRotation=orbitRotation;
+                rig.ActivateUpdate();
+                rig.SetFoV(orbitField);
+            }else if(!FlightMode&&CameraManager.Instance!=null){
+                // Map and IVA save the current zoom before taking control.
+                CameraManager.Instance.existingFlightFoV=orbitField;
+            }
+        }
+        camera=null;
+        rig=null;
     }
 
     internal void Toggle(Transform model)
@@ -409,19 +456,8 @@ internal sealed class CabinView
             lavatory9=jet.HasForwardLav?jet:null;
             stair=jet.stair;
             accessC=jet.concorde?jet.cabinC:null;
-            camera = new GameObject("ReVehicles walkthrough").AddComponent<Camera>();
-            camera.enabled = false;
-            camera.transform.SetParent(model, false);
-            camera.nearClipPlane = .025f;
-            camera.farClipPlane = 30000;
-            var outside=FlightCamera.fetch?FlightCamera.fetch.mainCamera:Camera.main;
-            if(outside)camera.cullingMask=outside.cullingMask|(1<<owner.gameObject.layer)|1|(1<<15);
-            // The external camera can cull the near runway through terrain
-            // occluders when the user is seated inside a large single part.
-            camera.useOcclusionCulling=false;
-            camera.clearFlags = CameraClearFlags.Skybox;
-            camera.backgroundColor = new Color(.56f,.71f,.84f);
-            if(!Resize()){Close(true);return false;}
+            if(!TakeView()){Close(true);return false;}
+            jet.CabinGlass(true);
             jet.Range(float.PositiveInfinity,true);
             jet.ShowCabin(true);
             lockName = "ReVehicles.View." + camera.GetInstanceID();
@@ -438,7 +474,7 @@ internal sealed class CabinView
         eye=DeckStation.Eye(aircraft,seat);
         heading=DeckStation.Heading(aircraft,seat);
         elevation=DeckStation.Pitch(aircraft,seat);
-        camera.fieldOfView=DeckStation.Field(aircraft,seat);
+        Field=DeckStation.Field(aircraft,seat);
         Position();
         if(entering){
             // The cushion stays at the chair even as the player changes views.
@@ -460,15 +496,14 @@ internal sealed class CabinView
         }
         if (owner)
         {
-            if (Airframe.Find(owner, out var jet)) { jet.ClearPassengerDisplay(); jet.ConfigureView(false); }
+            if (Airframe.Find(owner, out var jet)) { jet.ClearPassengerDisplay(); jet.CabinGlass(false); if(jet.dreamliner)jet.HideHud789(); }
         }
         CancelLook();
-        if (camera || target) Revision++;
-        if (camera) { camera.targetTexture = null; Object.Destroy(camera.gameObject); }
-        if (target) { target.Release(); Object.Destroy(target); }
-        if(!ReferenceEquals(owner,null)||!ReferenceEquals(camera,null))visuals.Clear();
-        camera = null;
-        target = null;
+        if (!ReferenceEquals(rig,null)){
+            Revision++;
+            visuals.HideSeat(-1);
+            ReturnView();
+        }
         accessC=null;stair=null;lavatory9=null;
         owner = null;
         passage = null;
@@ -596,7 +631,7 @@ internal sealed class CabinView
             Vector3 d=center-eye;
             heading=Mathf.Atan2(d.x,d.z)*Mathf.Rad2Deg;
             elevation=-Mathf.Asin(Mathf.Clamp(d.normalized.y,-1,1))*Mathf.Rad2Deg;
-            camera.fieldOfView=Mathf.Clamp(2*Mathf.Atan2(.236f,d.magnitude)*Mathf.Rad2Deg,23,59);
+            Field=Mathf.Clamp(2*Mathf.Atan2(.236f,d.magnitude)*Mathf.Rad2Deg,23,59);
             focusStep=0;Revision++;
             waitForRelease=true;openedFrame=Time.frameCount;
             CancelLook();Position();return;
@@ -610,23 +645,23 @@ internal sealed class CabinView
             eye=DeckStation.Eye(aircraft,Seat);
             heading=DeckStation.Heading(aircraft,Seat);
             elevation=DeckStation.Pitch(aircraft,Seat);
-            camera.fieldOfView=DeckStation.Field(aircraft,Seat);
+            Field=DeckStation.Field(aircraft,Seat);
         }else if(JetModel.Is737(aircraft)&&next==(jet.maxPanel?4:3)){
             // Centre the view under the roof so neither chair nor the
             // glare shield hides the switch rows. Forward is screen down.
             eye=jet.DeckOffset+new Vector3(0,.498f,jet.RoofStation737);
             heading=0;elevation=-90;
-            camera.fieldOfView=75;
+            Field=75;
         }else if(next==7&&dreamliner){
             eye=Jet.LightCentre789+jet.DeckOffset+new Vector3(0,-.726f,-.157f);
             heading=0;elevation=-78;
-            camera.fieldOfView=Screen.width<Screen.height*1.5f?57:46;
+            Field=Screen.width<Screen.height*1.5f?57:46;
         }else if(next==6&&dreamliner){
             eye=Jet.CduEye789(Seat);
             var vector=Jet.CduAim789(Seat)-eye;
             heading=Mathf.Atan2(vector.x,vector.z)*Mathf.Rad2Deg;
             elevation=-Mathf.Asin(vector.normalized.y)*Mathf.Rad2Deg;
-            camera.fieldOfView=36;
+            Field=36;
         }else if(next==4&&(b777||dreamliner)||next==5&&dreamliner){
             eye=jet.StandView777(Seat);
             if(next==5)eye+=new Vector3(0,-.203f,-.39f);
@@ -634,7 +669,7 @@ internal sealed class CabinView
             if(next==5)vector=new Vector3(0,.358f,27.31f)+jet.DeckOffset-eye;
             heading=Mathf.Atan2(vector.x,vector.z)*Mathf.Rad2Deg;
             elevation=-Mathf.Asin(vector.normalized.y)*Mathf.Rad2Deg;
-            camera.fieldOfView=next==4&&dreamliner?51:Screen.width<Screen.height*1.5f?47:42;
+            Field=next==4&&dreamliner?51:Screen.width<Screen.height*1.5f?47:42;
         }else{
             int count=0;
             Vector3 aim=Vector3.zero;
@@ -649,7 +684,7 @@ internal sealed class CabinView
             Vector3 d=aim/count-eye;
             heading=Mathf.Atan2(d.x,d.z)*Mathf.Rad2Deg;
             elevation=-Mathf.Asin(Mathf.Clamp(d.normalized.y,-1,1))*Mathf.Rad2Deg;
-            camera.fieldOfView=next==1?43:next==2?56:31;
+            Field=next==1?43:next==2?56:31;
             if(next>=3&&!jet.maxPanel){
                 // Keep these controls inside the glass at both seats, with
                 // room below the row for the toolbar on narrow screens.
@@ -662,7 +697,7 @@ internal sealed class CabinView
                     slope=Mathf.Max(slope,Mathf.Max((Mathf.Abs(v.x)+.055f)*Screen.height/Screen.width,
                         (Mathf.Abs(v.y)+.052f)*1.13f)/v.z);
                 }
-                camera.fieldOfView=Mathf.Clamp(2*Mathf.Atan(slope)*Mathf.Rad2Deg,24,80);
+                Field=Mathf.Clamp(2*Mathf.Atan(slope)*Mathf.Rad2Deg,24,80);
             }
         }
         focusStep=next;
@@ -674,9 +709,10 @@ internal sealed class CabinView
     internal void Zoom(float deltaDegrees)
     {
         if(!Active)return;
-        float fov=Mathf.Clamp(camera.fieldOfView+deltaDegrees,18,94);
-        if(fov==camera.fieldOfView)return;
-        camera.fieldOfView=fov;
+        float fov=Mathf.Clamp(Field+deltaDegrees,18,94);
+        if(fov==Field)return;
+        Field=fov;
+        Follow();
         Revision++;
     }
 
@@ -701,7 +737,7 @@ internal sealed class CabinView
         if (!dragging && (pointer - lookStart).sqrMagnitude < 16) return;
         if (!dragging) Revision++; // Invalidate a pending right-click on an instrument.
         dragging = true;
-        float sensitivity = camera.fieldOfView / 33;
+        float sensitivity = Field / 33;
         heading = Mathf.Repeat(heading + Input.GetAxis("Mouse X") * sensitivity, 360);
         elevation = Mathf.Clamp(elevation - Input.GetAxis("Mouse Y") * sensitivity, -90, 90);
     }
@@ -737,7 +773,7 @@ internal sealed class CabinView
 
     internal void InputStep(Transform model, bool allowed, bool keys)
     {
-        if (!allowed || ReVehiclesBridge.PositionOpen || (lockName != null && (!Active || !owner || !target)))
+        if (!allowed || ReVehiclesBridge.PositionOpen || (lockName != null && (!OwnsView || !owner)))
         { Close(true); return; }
         ReleaseMovement(false);
         // Backspace triggers stock Abort. IJKL and H/N control spacecraft translation.
@@ -805,31 +841,32 @@ internal sealed class CabinView
 
     void Position()
     {
-        camera.transform.localPosition = eye;
-        camera.transform.localRotation = Quaternion.Euler(elevation, heading, 0);
+        Rotation=Quaternion.Euler(elevation,heading,0);
+        Follow();
     }
 
-    internal void Render(Part part)
+    // Repeat after physics/interpolation and any floating origin shift.
+    internal void Follow()
     {
-        if (!Active) return;
-        if (!Resize()) { Close(true); return; }
-        visuals.Prepare(part,owner,camera,Seat,aircraft);
-        if(Seat>=2&&Occupied(Seat))Stand();
-        if(Airframe.Find(owner,out var jet)){
-            jet.CabinGlass(true);
-            try{
-                if(lavatory9!=null)lavatory9.Mirror9(eye,camera.transform.localRotation*Vector3.forward);
-                visuals.Render(camera);
-            }
-            finally{jet.CabinGlass(false);}
-        }else visuals.Render(camera);
+        if(ReferenceEquals(rig,null))return;
+        if(!owner||!OwnsView){Close(true);return;}
+        rig.transform.SetPositionAndRotation(owner.TransformPoint(eye),owner.rotation*Rotation);
+        if(rig.FieldOfView!=Field||camera.fieldOfView!=Field)rig.SetFoV(Field);
     }
+
+    internal void UpdateCrew(Part part,Transform root,Airliner type)
+    {
+        visuals.Prepare(part,root,Active?Seat:-1,type);
+        if(!Active)return;
+        if(Seat>=(concorde?3:2)&&Occupied(Seat))Stand();
+        if(lavatory9!=null)lavatory9.Mirror9(eye,Rotation*Vector3.forward);
+    }
+    internal void ClearCrew()=>visuals.Clear();
 
     internal void Draw()
     {
         if (!Active) return;
         Rect rect = ViewRect;
-        GUI.DrawTexture(rect,target,ScaleMode.StretchToFill,false);
         var jet = RVJet.ActiveAircraft;
         if(JetModel.Is737(aircraft)&&focusStep==(JetModel.IsMax(aircraft)?4:3)&&
             Airframe.Find(owner,out var deck737)&&deck737.roof737!=null&&rect.width>=950){

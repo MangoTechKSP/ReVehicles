@@ -72,6 +72,9 @@ internal sealed partial class Jet
     {
         if(twinWheels==null)twinWheels=new Transform[2];
         var node=twinWheels[hand<0?0:1]=Begin(name+" handwheel "+hand,deck,grip);
+        // The exposed cap sits aft of the column pivot.
+        var face=concorde?V(0,0,-.027f):V(0,.017f,-.025f);
+        FlightGrip(node,grip+face,V(.268f,b777?.111f:.093f,.071f),hand);
         return node;
     }
     void TwinColumnPose(Transform[] shafts,Vector3 arm,float pitch,float roll)
@@ -213,8 +216,14 @@ internal sealed partial class Jet
         }else if(maxPanel||original){
             var tilt=Quaternion.Euler(50,0,0);
             for(int s=-1;s<=1;s+=2){
-                var lsk=V(.302f*s,-.04f,17.967f)+tilt*V(.092f,.027f,-.041f);
-                Hot(Command.Send,"CDU 6R  |  Request ATC clearance",lsk,V(.026f,.018f,.018f));
+                bool left=original&&s>0;
+                var lsk=V(.302f*s,-.04f,17.967f)+tilt*V(left?-.092f:.092f,.027f,-.041f);
+                if(original){
+                    // Mark the line-select key with its own raised ivory cap.
+                    lsk+=tilt*V(0,0,-.006f);
+                    Box(Knob,lsk,V(.017f,.012f,.014f),tilt);
+                }
+                Hot(Command.Send,left?"CDU 6L  |  Request ATC clearance":"CDU 6R  |  Request ATC clearance",lsk,V(.026f,.018f,.018f));
             }
         }else Hot(Command.Send,"Request ATC clearance",V(-.302f,-.024f,17.926f),V(.224f,.202f,.164f));
         if(!maxPanel){
@@ -274,6 +283,7 @@ internal sealed partial class Jet
             Rod(Trim,hub-shaft*.061f,hub-shaft*.054f,.054f,24);
             Rod(Bakelite,hub,hub+V(0,0,.066f),.057f,24);
             yokes[i]=Begin("Control wheel",shell,hub);
+            FlightGrip(yokes[i],hub+V(0,.014f,-.020f),V(.282f,.092f,.072f),i==0?-1:1);
             Rod(HornEnamel737,hub-V(.122f,0,0),hub+V(.122f,0,0),.022f,32);
             Box(Bakelite,hub+V(0,.022f,-.016f),V(.109f,.11f,.066f));
             Box(0x51555c,hub+V(0,.018f,-.053f),V(.08f,.052f,.009f));
@@ -351,7 +361,7 @@ internal sealed partial class Jet
         var brakeHead=pivot+V(maxPanel?-.136f:-.115f,maxPanel?.161f:.145f,0);
         Hot(Command.Spoilers,"Speedbrake",brakeHead,V(.046f,.046f,.054f),brakeLever);
         var flapHead=pivot+V(maxPanel?.137f:original?.127f:.117f,maxPanel?.163f:original?.17f:.135f,0);
-        Hot(Command.FlapDown,"Extend flaps",flapHead-V(0,0,.013f),V(.055f,.047f,.026f),flapLever);
-        Hot(Command.FlapUp,"Retract flaps",flapHead+V(0,0,.013f),V(.055f,.047f,.026f),flapLever);
+        Hot(Command.FlapDown,"Extend flaps",flapHead+V(0,.011f,-.013f),V(.057f,.042f,.029f),flapLever);
+        Hot(Command.FlapUp,"Retract flaps",flapHead+V(0,.011f,.013f),V(.057f,.042f,.029f),flapLever);
     }
 }

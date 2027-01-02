@@ -108,11 +108,14 @@ internal sealed partial class Jet
             p=V(x,.397f,ahead-.323f);q=Quaternion.Euler(-7,0,0);
             backrest=true;break;
         }
-        if(!backrest){
-            float side=x<0?-1:1;
-            var a=p+V(.138f*side,-.212f,.107f);
-            Rod(0x828f9a,p+V(-.031f*side,-.06f,.023f),a,.023f,15);
-            Box(SeatPlastic763,a,V(.101f,.074f,.105f));
+        if(suite){
+            var post=V(x,Boeing767.Floor+.585f,z+.816f);
+            var bracket=p+q*V(0,0,.029f);
+            Rod(Al,post,bracket,.025f,14);
+            CastPanel(SeatPlastic763,bracket,V(.106f,.086f,.038f),q,.013f);
+        }else if(!backrest){
+            float half=.5f*(premium?(short767?.5334f:.517f):short767?.455f:.469f);
+            DisplayArm(V(x+(x<0?-half:half),Boeing767.Floor+.603f,z+.177f),p,q);
         }
         CastPanel(0x495767,p+q*V(0,0,.014f),V(width+.038f,width*.59f+.036f,.04f),q,.015f);
         Box(0x162438,p,V(width,width*.5625f,.006f),q);

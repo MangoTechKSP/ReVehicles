@@ -134,7 +134,7 @@ internal sealed partial class Jet
                     Box(Knob,dial+V(0,.004f*k,-.008f),V(.02f,.002f,.004f));
             }else JKnob(dial,0,.016f,JIvory);
             Command action=i==0?Command.Speed:i==1?Command.Heading:i==2?Command.Panel:Command.Altitude;
-            Hot(action,i==2?"Flight controls":names[i],dial-V(0,0,.009f),V(.036f,.045f,.015f));
+            Hot(action,i==2?"Flight controls":names[i],dial-V(0,0,i==2?.009f:.019f),V(.036f,.045f,.024f));
             JKey(dial+V(.04f,0,.004f),0,i==0?"SPD":i==1?"SEL":i==2?"VS":"HOLD",.031f,.024f);
             Hot(action,i==2?"Flight controls":names[i]+" select",dial+V(.04f,0,0),V(.025f,.027f,.021f));
         }
@@ -255,7 +255,7 @@ internal sealed partial class Jet
     {
         float tilt=s==0?90:70;
         var q=Quaternion.Euler(tilt,0,0);
-        var centre=s==0?V(0,2.793f,28.746f):V(.208f*s,2.633f,29.893f);
+        var centre=s==0?V(0,2.793f,28.929f):V(.208f*s,2.633f,29.893f);
         Vector3 A(float x,float y,float z)=>centre+q*V(x,y,-z);
         CastPanel(JDark,A(0,0,-.023f),V(.167f,.273f,.047f),q,.008f);
         Box(JWalnut,A(0,0,.002f),V(.16f,.265f,.004f),q);
@@ -310,7 +310,7 @@ internal sealed partial class Jet
             var mark=tune+V(.038f*i,0,0);
             Legend(i<0?"-":"+",mark,.014f,Letter,90);
             Hot(i<0?Command.NgTuneLeft:Command.NgTuneRight,i<0?"Standby -25 kHz":"Standby +25 kHz",
-                tune+V(.018f*i,.046f,0),V(.031f,.023f,.042f));
+                tune+V(.009f*i,.056f,0),V(.019f,.022f,.036f));
         }
         // Three rows of audio selectors, volume knobs and push-to-talk keys.
         var a=V(x,2.795f,28.637f);

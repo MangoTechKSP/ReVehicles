@@ -47,14 +47,12 @@ internal sealed partial class Jet
                 float station=Mathf.Lerp(GlassCenter789(Crown789),Joint789(Crown789),u);
                 return Skin789(side,station,Mathf.Lerp(Crown789,Section789(station,4),Mathf.Sin(v*Mathf.PI*.5f)),.103f);
             },side>0);
-            for(int j=0;j<2;j++){
-                int section=j;
-                Grid(0x484e52,21,17,(u,v)=>{
-                    float station=Mathf.Lerp(section==0?Joint789(glass789[1,2]):glass789[2,0],section==0?glass789[2,0]:5.24f,u);
-                    float edge=section==0?Mathf.Lerp(glass789[1,2],glass789[2,2],u):.746f;
-                    return Skin789(side,station,Mathf.Lerp(edge,Section789(station,4),Mathf.Sin(v*Mathf.PI*.5f)),.147f);
-                },side>0);
-            }
+            // The upper side-pane return already spans the joint to the aft
+            // post. Start the headliner there, sharing its edge exactly.
+            Grid(0x484e52,21,17,(u,v)=>{
+                float station=Mathf.Lerp(glass789[2,0],5.24f,u);
+                return Skin789(side,station,Mathf.Lerp(.746f,Section789(station,4),Mathf.Sin(v*Mathf.PI*.5f)),.103f);
+            },side>0);
             WindshieldPost789(side);
             Vents789(side);
         }

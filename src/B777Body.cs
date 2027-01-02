@@ -132,7 +132,7 @@ internal sealed partial class Jet
     {
         for(int side=-1;side<=1;side+=2){
             var windows=Windows77w(side);
-            var cuts=new SortedSet<float>{0,1.93f,2.66f,3.41f,4.38f,3.44f,7.22f,WingStation777(34.49f),WingStation777(39.81f),EndBody777};
+            var cuts=new SortedSet<float>{0,1.93f,2.66f,3.41f,4.38f,TwinNoseFore,TwinNoseAft,TwinMainFore,TwinMainAft,EndBody777};
             for(int i=1;i*.319f<EndBody777;i++)cuts.Add(i*.319f);
             for(int i=0;i<body77w.GetLength(0);i++)cuts.Add(ShortStation777(body77w[i,0]));
             foreach(float d in windows){cuts.Add(d-.213f);cuts.Add(d+.213f);}
@@ -155,7 +155,10 @@ internal sealed partial class Jet
                     {
                         float station=NoseSample(a,b,u);
                         float baseY=BodyProfile777(station,3),top=BodyProfile777(station,4);
-                        float min=Mathf.Max(low,baseY),max=Mathf.Min(high,top);
+                        float bottom=low;
+                        if(color==Belly&&d>TwinNoseFore&&d<TwinNoseAft)
+                            bottom=LowerHullAt(station,TwinNoseHalf);
+                        float min=Mathf.Max(bottom,baseY),max=Mathf.Min(high,top);
                         float y=Mathf.Lerp(min,max,v);
                         if(min==baseY)y=max-(max-min)*Mathf.Cos(v*Mathf.PI*.5f);
                         if(max==top)y=min+(max-min)*Mathf.Sin(v*Mathf.PI*.5f);
@@ -170,8 +173,8 @@ internal sealed partial class Jet
                     if(ExitSide777(i)==side&&Mathf.Abs(d-ExitStation777(i))<Boeing777.DoorWidth*.5f+.037f)door=i;
                 bool windowsHere=System.Array.Exists(windows,n=>Mathf.Abs(d-n)<.213f);
                 bool cockpit=d<4.38f;
-                bool bay=d>3.44f&&d<7.22f||d>WingStation777(34.49f)&&d<WingStation777(39.81f);
-                Strip(Belly,bay?-2.729f:-7,-1.84f,12);
+                bool bay=d>TwinMainFore&&d<TwinMainAft;
+                if(!bay)Strip(Belly,-7,-1.84f,12);
                 Strip(StripePaint,-1.84f,-1.797f,2);
                 Strip(SkinPaint,-1.797f,door>=0?ExitSill777(door):.546f,11);
                 if(door>=0)Strip(SkinPaint,ExitSill777(door)+Boeing777.DoorHeight+.062f,8,13);
@@ -228,7 +231,7 @@ internal sealed partial class Jet
         }
         Rim(SkinPaint,1,.822f,0,0,true,false);
         Rim(0x5d6b73,.822f,.775f,-.003f,.033f,false,false);
-        Rim(Glass,.775f,.002f,.035f,.041f,false,false);
+        Rim(PassengerGlazing,.775f,.002f,.035f,.041f,false,false);
         Rim(0xd8d9d5,1,.79f,.166f,.15f,true,true);
     }
 

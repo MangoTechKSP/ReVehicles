@@ -4,7 +4,7 @@ internal sealed partial class Jet
 {
     // Local reconstruction of the keel-hinged doors. Stations are referenced
     // to the main axle. The aft lip stops forward of the flap cove.
-    internal const float BayHalf=.666f;
+    internal const float BayHalf=.718f;
     const float Keel=.231f, DoorWidth=2.129f, HingeY=-2.22f;
     readonly Transform[] mainLeaves=new Transform[2];
 
@@ -115,6 +115,13 @@ internal sealed partial class Jet
                 float x=4.109f+.192f*v;
                 return Shoulder(x,NeoMain-NeoWing+dz,-1.19f,Mathf.Max(h,Mathf.SmoothStep(0,1,v)));
             },s>0);
+            // The outboard lip under the leg fairing backs the joint
+            // between the main leaf and the folding strut fittings.
+            Grid(Guard,21,5,(u,v)=>{
+                float z=NeoMain+Mathf.Lerp(-BayHalf,BayHalf,u);
+                float x=2.36f+.089f*v;
+                return V(s*x,-1.756f+.164f*v*v,z);
+            },s>0);
             var hinge=BaySkin(s,0,0);
             Box(Belly,V(s*Keel*.5f,HingeY+.032f,NeoMain),V(Keel,.064f,BayHalf*2));
             Box(0x404953,V(.147f*s,-1.368f,NeoMain),V(.143f,1.61f,2*BayHalf));
@@ -133,7 +140,7 @@ internal sealed partial class Jet
     void A318MainLeaf(int s)
     {
         var pivot=BaySkin(s,0,0);
-        mainLeaves[s<0?0:1]=Begin((xlr?"XLR main door ":a319n?"A319neo main door ":"A318 main door ")+s,root,pivot);
+        mainLeaves[s<0?0:1]=Begin((xlr?"XLR main door ":a319n?"A319neo main door ":a318?"A318 main door ":"Airbus main wheel bay door ")+s,root,pivot);
         Vector3 P(float u,float v,float thickness=0)=>
             BaySkin(s,u,(2*v-1)*(BayHalf-.010f))+Vector3.up*thickness;
         Grid(Belly,32,2,(u,v)=>P(u,v),s<0);

@@ -149,6 +149,19 @@ internal sealed partial class Jet
         Legend(JetModel.SeatLabel(type,i),P(0,1.129f,-.308f),.025f,0xe0dacc);
     }
 
+    // Rows at partitions and exits have no seatback to carry the display.
+    // The hinge sits in the end of the armrest and extends behind the bezel.
+    void DisplayArm(Vector3 mount,Vector3 screen,Quaternion rotation)
+    {
+        var swivel=screen+rotation*V(0,-.029f,.029f);
+        var elbow=V(mount.x,swivel.y-.084f,swivel.z);
+        CastPanel(0x434d5a,mount,V(.044f,.054f,.067f),Quaternion.identity,.012f);
+        Rod(Al,mount,elbow,.017f,12);
+        Rod(0x566370,elbow,swivel,.014f,12);
+        Ball(0x343f49,elbow,V(.026f,.026f,.024f),12);
+        Ball(0x535e69,swivel,V(.036f,.026f,.028f),12);
+    }
+
     void Screen77w(int i)
     {
         SeatPosition777(i,out float x,out float z);
@@ -158,14 +171,31 @@ internal sealed partial class Jet
         Quaternion yaw=Quaternion.Euler(0,angle,0);
         float floor=a333?Airbus333.Floor(z):dreamliner?Floor787(z):Floor777(z,short777);
         Vector3 center=V(x,floor+(first?1.112f:suite?.983f:.881f),z)+yaw*V(0,0,first?1.046f:short777&&i<6?.655f:suite?.804f:.415f);
+        bool backrest=false;
         for(int j=i-1;!suite&&j>=business;j--){
             SeatPosition777(j,out float from,out float prior);
             if(prior-z>1.24f)break;
             if(prior-z<.61f||Mathf.Abs(from-x)>.017f)continue;
             center=V(x,floor+.908f,prior-.369f);
+            backrest=true;
             break;
         }
         Quaternion q=yaw*Quaternion.Euler(suite?7:-7,0,0);
+        if(suite){
+            float run=first?.918f:a333?.748f:short777&&i<6?.654f:dreamliner||short777?.737f:.732f;
+            float height=a333||short777||dreamliner?.45f:.556f;
+            var basePoint=V(x,floor+height,z)+yaw*V(0,0,run+.056f);
+            var bracket=center+q*V(0,0,.037f);
+            CastPanel(0x565d65,basePoint,V(.154f,.055f,.075f),yaw,.016f);
+            foreach(float offset in new[]{-.047f,.047f}){
+                var shift=yaw*Vector3.right*offset;
+                Rod(0x747e86,basePoint+shift,bracket+shift,.016f,12);
+            }
+            CastPanel(0x484f58,bracket,V(.162f,.096f,.044f),q,.012f);
+        }else if(!backrest){
+            float half=(i<JetModel.FirstEconomy(type)?.496f:a333?.456f:.434f)*.46f;
+            DisplayArm(V(x+(x<0?-half:half),floor+.595f,z+.173f),center,q);
+        }
         CastPanel(0x6b6560,center+q*V(0,0,.021f),V(width+.047f,width*.5625f+.042f,.052f),q,.018f);
         Box(0x202832,center,V(width,width*.5625f,.006f),q);
         Rod(0x6f7779,center+q*V(0,-width*.306f,-.012f),center+q*V(0,-width*.308f,-.014f),.011f,11);

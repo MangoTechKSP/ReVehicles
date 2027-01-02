@@ -62,8 +62,10 @@ internal sealed partial class Jet
             CastPanel(0x525c67,P(0,.507f,monitorZ-.012f),V(width*.77f,.134f,.029f),q,.011f);
             CastPanel(edge,P(0,.975f,monitorZ+.096f),V(width*.84f,.071f,.093f),q,.021f);
             for(int side=-1;side<=1;side+=2){
-                CastPanel(plastic,P(side*width*.384f,.208f,monitorZ+.012f),V(.058f,.39f,.204f),q,.018f);
-                Box(Al,P(side*width*.384f,.031f,monitorZ+.027f),V(.072f,.027f,.262f),q);
+                // The forward first-class monitor foot follows the closing nose section.
+                float leg=side*width*(first?.282f:.384f);
+                CastPanel(plastic,P(leg,.208f,monitorZ+.012f),V(.058f,.39f,.204f),q,.018f);
+                Box(Al,P(leg,.031f,monitorZ+.027f),V(.072f,.027f,.262f),q);
                 Grid(0x7d8896,4,1,(u,v)=>P(side*width*.419f,.498f+.117f*u,monitorZ-.018f+.035f*v),side>0);
             }
         }else{

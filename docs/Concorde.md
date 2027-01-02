@@ -1,11 +1,13 @@
 # Concorde production aircraft
 
-The production Concorde preview models the late-service British Airways 100-seat, three-crew layout with four Olympus 593 engines, 12 coupled elevons and two rudders. The onboard tutorial covers start, taxi, climb, cruise, approach and cabin exploration. A380-800 is next in the fleet sequence.
+The production Concorde preview models the late-service British Airways 100-seat, three-crew layout with four Olympus 593 engines, 12 coupled elevons and two rudders. The onboard tutorial covers start, taxi, climb, cruise, approach and cabin exploration.
 
 ## Preview controls
 
 - Use **UP**, **VIS/0**, **5°** and **12.5°** in the aircraft panel or the cockpit selector. The windscreen remains attached to the pressure shell. The visor lowers before the nose moves down and rises after the nose locks up. The model warns above Mach 0.95 with the visor unlocked and above 270 kt with the nose below 5°. The normal cruise speed warning uses the altitude-dependent calibrated airspeed limits given in [Mach 2 magazine](https://mach-2-magazine.co.uk/wp-content/uploads/2016/05/Mach-2-magazine-May-2016.pdf#page=4).
 - Arm reheat separately for each running engine. The model enables it at takeoff power and for the transonic range through Mach 1.70. The paired intake ramps, spill doors and TRA28 buckets animate with flight state. Ground reverse uses the common weight-on-wheels and idle-throttle interlock.
+- For a supersonic acceleration run in this simulation, retract the gear, lock the nose and visor up, release both autothrottles and arm all four reheats. Use full manual power in a shallow climb at altitude. Reheat returns at Mach 0.95 and cuts out at Mach 1.70. Check the speed limits before accelerating. The [offline force checks](validation.md) use a decreasing air density up to Mach 2.02.
+- Drag the wheel centre or either grip for pitch and roll. Drag the numbered throttle grips along their travel. The reheat paddles, nose selector and reverse controls retain their detents and interlocks.
 - Select **FWD**, **AUTO** or **AFT** on the engineer's panel. Trim fuel movement changes the part's longitudinal centre of mass within the available LiquidFuel quantity.
 - Use **Explore cabin** to reach either of the two cabins, the six exterior exits and the closed flight deck door. Use the passenger seat selector to sit, and click the table or an overhead bin handle to move it. The aircraft panel opens the flight engineer's view. Passenger seats use the late-service Project Rocket profiles and skip row 13.
 - Click **INST** on the glareshield to adjust the warm instrument scale lighting. Left-click raises the level and right-click lowers it. The overhead **FLOOD** and **CAB** keys separately control flight deck flood lights and passenger lighting. The aircraft panel also exposes the dimmer and flood toggle.
